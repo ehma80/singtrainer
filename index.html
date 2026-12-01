@@ -264,6 +264,7 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
 .areas button b{font-size:20px;line-height:1.15}.areas button span{font-size:14px;opacity:.92}
 .areas button[aria-pressed=true]{outline:4px solid var(--ink);outline-offset:2px}
 .ar-sing{background:#e5484d}.ar-blas{background:#d08a00}.ar-allg{background:#2563c9}
+#adNote:empty,#devNote:empty{display:none}
 </style>
 </head>
 <body>
@@ -314,6 +315,7 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
   <div class="panel" id="devPanel">
     <h2>Wem gehört dieses Gerät?</h2>
     <div class="areas" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><button type="button" class="ar-allg" id="devPriv"><b>Mein eigenes Gerät</b><span>Dein Fortschritt, deine Flammen und Pokale werden auf diesem Gerät gespeichert.</span></button><button type="button" class="ar-blas" style="background:#2f3340" id="devSchool"><b>Leihgerät der Schule</b><span>Es wird nichts gespeichert. Dafür kannst du jede Übung frei auswählen.</span></button></div>
+    <p id="devNote" class="msg" aria-live="polite" style="margin:10px 0 0"></p>
   </div>
   <div class="panel" id="areaPanel">
     <h2>Was machst du?</h2>
@@ -382,6 +384,11 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
   <h1 id="areaHi">Was möchtest du üben?</h1>
   <p class="lead">Je nach Auswahl siehst du andere Trainer. Deine Flammen, Pokale und Kronen bleiben erhalten.</p>
   <div class="areas" id="setArea"><button type="button" class="ar-sing" data-area="sing"><b>Ich singe</b><span>Singtrainer</span></button><button type="button" class="ar-blas" data-area="blas"><b>Ich spiele ein Blasinstrument</b><span>Bläsertrainer</span></button><button type="button" class="ar-allg" data-area="allg"><b>Musik allgemein</b><span>Musiktrainer</span></button></div>
+  <div class="panel" id="areaDev" style="margin-top:16px">
+    <h2>Wem gehört dieses Gerät?</h2>
+    <div class="areas" id="adBtns" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><button type="button" class="ar-allg" id="adPriv"><b>Mein eigenes Gerät</b><span>Fortschritt, Flammen und Pokale werden gespeichert.</span></button><button type="button" class="ar-blas" style="background:#2f3340" id="adSchool"><b>Leihgerät der Schule</b><span>Es wird nichts gespeichert, alle Übungen sind frei wählbar.</span></button></div>
+    <p id="adNote" class="msg" aria-live="polite" style="margin:10px 0 0"></p>
+  </div>
 </section>
 
 <!-- INSTRUMENT -->
@@ -887,7 +894,7 @@ function show(v){stopSession();recStop();try{BL.stop()}catch(e){}stopLoop();if(T
   $('#stats').hidden=!P||(v==='start'&&!editing);$('#hHome').hidden=true;
   if(v==='home')renderHome();if(v==='test'){$('#testIntro').hidden=false;$('#testRes').hidden=true}
   if(v==='start')renderStart();if(v==='voice')renderVoice();if(v==='mel'){renderPicker('m');renderMel();resetTuner('m')}if(v==='har'){renderPicker('h');renderHar();resetTuner('h')}
-  if(v==='mem'){if(!MEMSRC)renderPicker('a');renderMem();resetTuner('a')}if(v==='cust')renderCust();if(v==='rhy'){renderPicker('r');loadRhythm()}if(v==='win')renderWin();if(v==='not')ntOpen();if(v==='inst')BL.renderInst();if(v==='bl')BL.renderEx();if(v==='area'){brand();$('#areaHi').textContent=ownName()?`Hallo ${P.name}! Was möchtest du üben?`:'Hallo! Was möchtest du üben?';header()}if(v==='area')$$('#setArea button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.area===area()));if(P)header();syncSettings();testBar();window.scrollTo(0,0)}
+  if(v==='mem'){if(!MEMSRC)renderPicker('a');renderMem();resetTuner('a')}if(v==='cust')renderCust();if(v==='rhy'){renderPicker('r');loadRhythm()}if(v==='win')renderWin();if(v==='not')ntOpen();if(v==='inst')BL.renderInst();if(v==='bl')BL.renderEx();if(v==='area'){brand();$('#adPriv').setAttribute('aria-pressed',!SCHOOL);$('#adSchool').setAttribute('aria-pressed',SCHOOL);$('#adNote').textContent='';$('#adSchool').dataset.sure='';$('#areaHi').textContent=ownName()?`Hallo ${P.name}! Was möchtest du üben?`:'Hallo! Was möchtest du üben?';header()}if(v==='area')$$('#setArea button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.area===area()));if(P)header();syncSettings();testBar();window.scrollTo(0,0)}
 $$('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='mem'&&!b.closest('#v-mem'))MEMSRC=null;if(b.closest('#v-mem')&&MEMSRC){show('cust');return}show(b.dataset.go)});
 $('#hHome').onclick=()=>show('home');$('#hProf').onclick=$('#homeProf').onclick=()=>{editing=true;show('start')};
 const SONGS_URL='https://lieder.grammarbox.de/';
@@ -906,7 +913,7 @@ function renderHome(){const ar=area();brand();$('#schoolBanner').hidden=!SCHOOL;
 /* ================= Start / Profil ================= */
 let fGender='',editing=false;
 function setGender(g){fGender=g;$$('#fGender button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.g===g))}
-function renderStart(){const has=DB.profiles.length>0,ed=editing&&P;brand();const asked=SCHOOL||!!DB.device;$('#devPanel').hidden=asked||!!ed;
+function renderStart(){const has=DB.profiles.length>0,ed=editing&&P;brand();const asked=SCHOOL||!!DB.device;$('#devPanel').hidden=!!ed;$('#devPriv').setAttribute('aria-pressed',asked&&!SCHOOL);$('#devSchool').setAttribute('aria-pressed',SCHOOL);$('#devNote').textContent='';$('#devSchool').dataset.sure='';
   $('#formPanel').hidden=!asked;$('#areaPanel').hidden=!!ed||!asked;$$('#fArea button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.area===fArea));
   const bl=(ed?area():fArea)==='blas';$('#fAgeL').hidden=bl;$('#fGenderL').hidden=bl;$('#fHelp').hidden=bl;
   $('#heroL').textContent=bl?'Für die Bläserklasse: Ansatz, Melodien und Harmonien üben – alle Noten in der Stimmung deines Instruments. Für jeweils 10 Punkte bekommst du eine Flamme, mit 3 Flammen in einer Woche einen Pokal, und wer 4 Wochen hintereinander dranbleibt, bekommt die Krone.':'Trainiere Melodien, Harmonien und Rhythmus. Für jeweils 10 Punkte bekommst du eine Flamme (jede geschaffte Übung bringt 1 Punkt, vom Blatt 2). Mit 3 Flammen in einer Woche gibt es einen Pokal, und wer 4 Wochen hintereinander dranbleibt, bekommt die Krone.';
@@ -918,8 +925,17 @@ function renderStart(){const has=DB.profiles.length>0,ed=editing&&P;brand();cons
   $('#plist').innerHTML=DB.profiles.map(p=>`<div class="prof"><div><b>${esc(DEFNAMES.includes((p.name||'').trim())?DEFNAME[p.area||'sing']:p.name)}</b><br><span>${p.age?(p.age>=18?'18+':esc(p.age))+' Jahre · ':''}${AREAS[p.area||'sing']} · ${(p.area||'sing')==='blas'?(p.inst?BL.INST[p.inst].name:'Instrument offen'):(p.voice?VOICES[p.voice].name:'Stimmlage offen')} · ${p.flames} Flammen</span></div><button class="btn small primary" data-pid="${esc(p.id)}">${editing&&P?(p.id===P.id?'Aktiv':'Wechseln'):"Los geht's"}</button></div>`).join('');
   $$('[data-pid]').forEach(b=>b.onclick=()=>{useProfile(b.dataset.pid);if(URL_AREA&&!editing){P.area=URL_AREA;save()}header();show(area()==='blas'?'home':P.voice?'home':'voice')})}
 $$('#fArea button').forEach(b=>b.onclick=()=>{fArea=b.dataset.area;renderStart()});
-$('#devPriv').onclick=()=>{setDevice(false);renderStart()};
-$('#devSchool').onclick=()=>{setDevice(true);toast('Leihgerät: Es wird nichts gespeichert, alle Übungen sind frei.');renderStart()};
+/* Geräte-Auswahl auf der Startseite (immer sichtbar) */
+function devChoose(school,btn,note){const was=!!DB.device||SCHOOL;
+  if(!school){if(!SCHOOL&&was)return;setDevice(false);if(P){P.unlockAll=false;DB.current=P.id;save()}if(was)toast('Eigenes Gerät: Dein Fortschritt wird ab jetzt gespeichert.')}
+  else{if(SCHOOL)return;const b=$(btn);
+    if(DB.profiles.some(p=>p.solved||p.flames)&&!b.dataset.sure){b.dataset.sure='1';$(note).textContent='Achtung: Auf einem Leihgerät wird der gespeicherte Fortschritt von diesem Gerät gelöscht. Zum Bestätigen nochmal auf „Leihgerät der Schule“ tippen.';return}
+    setDevice(true);toast('Leihgerät: Es wird nichts gespeichert, alle Übungen sind frei.')}
+  if(P)show('area');else{show('start')}}
+$('#adPriv').onclick=()=>devChoose(false,'#adSchool','#adNote');
+$('#adSchool').onclick=()=>devChoose(true,'#adSchool','#adNote');
+$('#devPriv').onclick=()=>devChoose(false,'#devSchool','#devNote');
+$('#devSchool').onclick=()=>devChoose(true,'#devSchool','#devNote');
 $$('#setArea button').forEach(b=>b.onclick=()=>{P.area=b.dataset.area;save();show(P.area!=='blas'&&!P.voice?'voice':'home');header()});
 $$('[data-bl]').forEach(b=>b.onclick=()=>BL.go(b.dataset.bl));
 $$('#fGender button').forEach(b=>b.onclick=()=>setGender(b.dataset.g));
