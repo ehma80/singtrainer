@@ -507,10 +507,13 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
   <div class="actions">
     <button id="hPlay" class="btn"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>Vorspielen</button>
     <button id="hSing" class="btn primary"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1a7 7 0 0 0 6-6.9z"/></svg>Dazusingen</button>
+    <button id="hRec" class="btn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg>Aufnehmen &amp; auswerten</button>
     <button id="hNext" class="btn ghost">Nächste Übung</button>
   </div>
+  <p id="hInfo" style="margin:8px 0 0;font-size:14px;color:var(--mut);line-height:1.45"><b>Dazusingen:</b> Du singst deinen Ton in Ruhe – die Anzeige zeigt dir sofort, ob er passt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen erklingt einen Takt lang die Vorgabe, dann singst du deinen Ton einen Takt lang im Tempo. Danach siehst du, ob er richtig, zu hoch oder zu tief, pünktlich und ruhig gehalten war.</p>
   <div id="hTuner"></div>
   <p id="hMsg" class="msg" aria-live="polite"></p>
+  <div class="panel" id="hRecRes" hidden></div>
   <div class="panel settings">
     <div>Dein Ton wird …<div class="seg" id="hMode"><button data-m="hear">vorgespielt</button><button data-m="note">nur als Note gezeigt</button></div></div>
     <label class="chk"><input type="checkbox" id="hDrone">Vorgabe beim Singen weiterklingen lassen (nur mit Kopfhörern)</label>
@@ -1048,7 +1051,7 @@ function renderPicker(k){if(!P)return;const el=$('#'+k+'Pick'),{lv,start,total}=
   const lc=lv.length>5?[1,1,2,3,4,5][curL]:curL+1;$('#'+k+'Title').innerHTML=`<span><span class="lv lv${lc}">${lv[curL][0]}</span><strong>Übung ${cur+1}: ${esc(KIND[k].name(cur))}</strong>${sightPill(k)}</span>${P.done[k][cur]?`<span style="color:var(--ok);font-weight:800">✓ ${P.done[k][cur]}× geschafft</span>`:''}`;
   const nb=$('#'+k+'Next');if(nb){const last=cur>=total-1,canGo=!last&&isOpen(k,cur+1);nb.disabled=!canGo;nb.classList.toggle('go',canGo&&!!P.done[k][cur]);nb.classList.toggle('ghost',!(canGo&&P.done[k][cur]));
     nb.textContent=last?'Letzte Übung':canGo?'Nächste Übung →':'Erst diese Übung schaffen'}}
-function selectEx(k,i){if(!isOpen(k,i))return;stopSession();recStop();if(k==='m')$('#mRecRes').hidden=true;HEARD[k]=false;P.cur[k]=i;pickL[k]=levelOf(k,i);save();renderPicker(k);if(k==='m')renderMel();if(k==='h')renderHar();if(k==='r')loadRhythm();if(k==='a'){memListens=0;SES.lastMem=null;renderMem()}
+function selectEx(k,i){if(!isOpen(k,i))return;stopSession();recStop();if(k==='m')$('#mRecRes').hidden=true;if(k==='h')$('#hRecRes').hidden=true;HEARD[k]=false;P.cur[k]=i;pickL[k]=levelOf(k,i);save();renderPicker(k);if(k==='m')renderMel();if(k==='h')renderHar();if(k==='r')loadRhythm();if(k==='a'){memListens=0;SES.lastMem=null;renderMem()}
   $('#'+k+'Msg')&&($('#'+k+'Msg').textContent='');resetTuner(k)}
 $('#aNext').onclick=()=>selectEx('a',P.cur.a+1);$('#mNext').onclick=()=>selectEx('m',P.cur.m+1);$('#hNext').onclick=()=>selectEx('h',P.cur.h+1);$('#rNext').onclick=()=>selectEx('r',P.cur.r+1);
 
@@ -1223,7 +1226,18 @@ function renderHar(){if(!P||!P.voice||VIEW!=='har')return;const v=V(),e=curHar()
 $('#hPlay').onclick=()=>{if(P.hMode==='hear')setHeard('h');const c=ac(),e=curHar(),t0=c.currentTime+0.05;e.g.forEach(dn=>tone(dnMidi(dn),t0,1.6,0.26));let end=2;
   if(P.hMode==='hear'){tone(dnMidi(e.t),t0+2,1.4);setTimeout(()=>{hHL=true;renderHar()},2050);setTimeout(()=>{hHL=false;renderHar()},3500);end=3.6}
   if(SES.kind==='har')SES.pause=performance.now()+end*1000+300};
-$('#hSing').onclick=()=>startSession('har');
+$('#hSing').onclick=()=>{recStop();$('#hRecRes').hidden=true;startSession('har')};
+/* Harmonie aufnehmen: 1 Takt Vorgabe hören, 1 Takt den eigenen Ton im Tempo singen */
+$('#hRec').onclick=async()=>{if(REC){recStop();return}stopSession();const e=curHar(),tm=dnMidi(e.t);$('#hRecRes').hidden=true;
+  const notes=[{m:null,d:4},{m:tm,d:4,name:midiName(tm)}];
+  const b=$('#hRec'),done=()=>{b.innerHTML=REC_OFF;b.classList.remove('primary');hHL=false;$('#hSing').disabled=false};
+  const ok=await recTake({notes,bpm:P.bpm,beats:4,tol:P.tol,oct:P.oct,metro:P.metro,
+    accomp:(st,beat)=>{e.g.forEach(dn=>tone(dnMidi(dn),st,beat*(P.drone?8:4)-0.05,0.26))},
+    onCount:(k,n)=>{$('#hMsg').textContent=`Einzählen: ${k} von ${n} – dann erst zuhören`},
+    onNote:i=>{hHL=i===1;renderHar();if(i===0)$('#hMsg').textContent='Hör zu …';if(i===1)$('#hMsg').textContent='Jetzt singen!'},
+    onDone:r=>{done();$('#hMsg').textContent='';renderHarDone([recCls(r.res[1])]);$('#hRecRes').innerHTML=recHTML(r);$('#hRecRes').hidden=false;$('#hRecRes').scrollIntoView({behavior:'smooth',block:'nearest'});if(r.ok)award('h',P.cur.h)},
+    onAbort:()=>{done();$('#hMsg').textContent='Aufnahme abgebrochen.';renderHar()}});
+  if(ok){b.innerHTML=REC_ON;b.classList.add('primary');$('#hSing').disabled=true}};
 
 /* ================= Sing-Sitzung (Melodie + Harmonie) ================= */
 const TUNER=p=>`<div class="panel tuner"><svg class="gauge" id="${p}Gauge" viewBox="0 0 240 150" aria-hidden="true"></svg><div><div class="big" id="${p}Note">–</div><div class="cents" id="${p}Cents">&nbsp;</div><div class="hint" id="${p}Hint"></div><div class="holdbar" aria-hidden="true"><i id="${p}Hold"></i></div><div class="micl" aria-hidden="true"><span>Mikro</span><i><b id="${p}Lvl"></b></i></div></div>
@@ -1540,6 +1554,7 @@ function recStop(){if(!REC)return;stopLoop();const r=REC;REC=null;r.onAbort&&r.o
 async function recTake(o){if(!await startMic())return false;recStop();const c=ac(),beat=60/o.bpm,bpb=Math.max(2,Math.round(o.beats||4));
   let pos=0;const notes=o.notes.map(n=>{const x={...n,s:pos*beat,dur:n.d*beat};pos+=n.d;return x});const total=pos*beat,t0=c.currentTime+0.35,start=t0+bpb*beat;
   for(let i=0;i<bpb;i++)click(t0+i*beat,i===0);
+  if(o.accomp)o.accomp(start,beat,notes);
   if(o.metro)for(let b=0;b<Math.ceil(pos);b++)click(start+b*beat,b%bpb===0,0.25);
   REC={samples:[],onAbort:o.onAbort};const R=REC;hist=[];let last=-1;
   startLoop(now=>{if(REC!==R)return;if(now-lastTick<18)return;lastTick=now;const m=readPitch(),t=c.currentTime-start;
@@ -1563,7 +1578,7 @@ function recAnalyze(S,notes,beat,tol,oct){const cents=(m,tg)=>{let c=(m-tg)*100;
       const lim=Math.max(0.12,beat*0.22);if(r.dev!=null&&r.pitch==='ok'){if(r.dev<-lim){r.time='early';r.st='early'}else if(r.dev>lim){r.time='late';r.st='late'}}}
     return r});
   const R=res.filter(Boolean),n=R.length,hit=R.filter(r=>r.pitch==='ok').length,onTime=R.filter(r=>r.pitch==='ok'&&r.time==='ok').length;
-  const L=(f)=>R.filter(f).map(r=>`${r.i+1} (${r.name})`);
+  const L=(f)=>R.map((r,j)=>[r,j]).filter(([r])=>f(r)).map(([r,j])=>n===1?r.name:`${j+1} (${r.name})`);
   const good=[],bad=[];
   if(hit===n)good.push('Alle Töne richtig getroffen.');else if(hit>=n*0.7)good.push(`${hit} von ${n} Tönen richtig getroffen.`);
   if(onTime===n)good.push('Rhythmus sehr pünktlich.');else if(onTime>=n*0.7)good.push('Rhythmus meistens pünktlich.');
@@ -1762,7 +1777,7 @@ function renderPicker(){const mode=BP().mode,lv=LVS[mode],start=lvStart(mode),do
 function selectEx(i){if(!isOpen(i))return;stopSession();recStop();$('#exRecRes').hidden=true;HEARD=false;C()[BP().mode]=i;pickL=levelOf(i);save();renderPicker();drawEx();resetTuner();$('#exMsg').textContent=''}
 $('#exNext').onclick=()=>selectEx(C()[BP().mode]+1);
 
-function renderEx(){const mode=CUST?'m':BP().mode;pickL=null;HEARD=false;stopPlay();recStop();$('#exRecRes').hidden=true;$('#exRec').hidden=mode!=='m';$('#exInfo').hidden=mode!=='m';$('#exH').textContent=CUST?'Eigene Melodie':MODE[mode].name;
+function renderEx(){const mode=CUST?'m':BP().mode;pickL=null;HEARD=false;stopPlay();recStop();$('#exRecRes').hidden=true;$('#exRec').hidden=mode==='a';$('#exInfo').hidden=mode==='a';$('#exInfo').innerHTML=mode==='h'?'<b>Ich spiele:</b> Du spielst jeden Ton in Ruhe – die Anzeige zeigt dir sofort, ob er passt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen erklingt jeweils einen Takt lang die Begleitung, dann spielst du deinen Ton einen Takt lang im Tempo. Danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren.':'<b>Ich spiele:</b> Ton für Ton in deinem Tempo – die Anzeige zeigt dir sofort, ob der Ton passt, und es geht erst weiter, wenn er stimmt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen spielst du die ganze Melodie am Stück im Tempo. Danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren.';$('#exH').textContent=CUST?'Eigene Melodie':MODE[mode].name;
   $('#bModes').hidden=!!CUST;$('#exPick').hidden=!!CUST;$('#exNext').hidden=!!CUST;$('#exInst').textContent=`${I().name} ${I().stim} · Noten in deiner Stimmung`;
   $$('#bModes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.bmode===mode));$('#exLead').textContent=LEADS[mode];
   $('#exTip').textContent=mode==='a'?'Tipp: '+I().tip:mode==='h'?'Tipp: Mit Kopfhörern kannst du unten die Begleitung weiterklingen lassen.':'Tipp: Gleiche Töne hintereinander jeweils neu mit der Zunge anstoßen („tu“).';
@@ -1896,14 +1911,17 @@ function ansatzReport(cs,brk,tgs){const rows=cs.map((a,i)=>{if(a.length<5)return
     `<ul style="margin:6px 0 0;padding-left:20px">${rows.map(r=>`<li><b>${esc(r.name)}</b>: ${r.w} (±${r.sd} Cent)${esc(r.tip)}</li>`).join('')}</ul>`+
     (brk?`<p style="margin:8px 0 0">${brk}× ist der Ton abgerissen. Tipp: Vorher tief einatmen (Bauch), dann gleichmäßig ausatmen.</p>`:'');
   $('#exRecRes').hidden=false}
-$('#exRec').onclick=async()=>{if(REC){recStop();return}stopSession();stopPlay();const ex=curEx(),list=[];
-  ex.notes.forEach(n=>{if(n.tied&&list.length){list[list.length-1].d+=n.d;return}list.push(n.rest?{m:null,d:n.d}:{m:cMidi(n),d:n.d,name:nName(n)})});
+$('#exRec').onclick=async()=>{if(REC){recStop();return}stopSession();stopPlay();const ex=curEx(),list=[],harm=BP().mode==='h'&&!CUST;
+  if(harm)ex.steps.forEach(st=>{list.push({m:null,d:4,g:st.g});list.push({m:cMidi(st.t),d:4,name:nName(st.t)})});
+  else ex.notes.forEach(n=>{if(n.tied&&list.length){list[list.length-1].d+=n.d;return}list.push(n.rest?{m:null,d:n.d}:{m:cMidi(n),d:n.d,name:nName(n)})});
   const tIdx=[];let k=-1;list.forEach(x=>{if(x.m!=null)k++;tIdx.push(x.m!=null?k:-1)});
   $('#exRecRes').hidden=true;const b=$('#exRec'),done=()=>{b.innerHTML=REC_OFF;b.classList.remove('primary');HL=-1;$('#exGo').disabled=false};
-  const ok=await recTake({notes:list,bpm:P.bpm,beats:ex.beats,tol:P.btol,oct:false,metro:P.metro!==false,onCount:(c,n)=>{$('#tHint').textContent=`Einzählen: ${c} von ${n} – dann im Tempo spielen`;$('#tHint').className='hint'},
-    onNote:i=>{HL=i>=0?tIdx[i]:-1;drawEx();if(i>=0){$('#tHint').textContent='Aufnahme läuft …'}},
+  const ok=await recTake({notes:list,bpm:P.bpm,beats:harm?4:ex.beats,tol:P.btol,oct:false,metro:P.metro!==false,
+    accomp:harm?(st0,beat,ns)=>{ns.forEach(x=>{if(x.g)x.g.forEach(g=>piano(cMidi(g),st0+x.s,beat*(P.drone?8:4)-0.05,0.24))})}:null,
+    onCount:(c,n)=>{$('#tHint').textContent=harm?`Einzählen: ${c} von ${n} – dann erst zuhören`:`Einzählen: ${c} von ${n} – dann im Tempo spielen`;$('#tHint').className='hint'},
+    onNote:i=>{HL=i>=0?(harm?i>>1:tIdx[i]):-1;drawEx();if(i>=0){$('#tHint').textContent=harm?(i%2?'Jetzt spielen!':'Hör zu …'):'Aufnahme läuft …'}},
     onDone:r=>{done();$('#tHint').textContent=r.ok?'Geschafft!':'Schau dir die Auswertung an und probier es nochmal.';$('#tHint').className='hint'+(r.ok?' ok':'');
-      S.ex=ex.title;S.st=r.res.filter(Boolean).map(recCls);drawEx();$('#exRecRes').innerHTML=recHTML(r);$('#exRecRes').hidden=false;$('#exRecRes').scrollIntoView({behavior:'smooth',block:'nearest'});if(r.ok)award('m',C().m)},
+      S.ex=ex.title;S.st=r.res.filter(Boolean).map(recCls);drawEx();$('#exRecRes').innerHTML=recHTML(r);$('#exRecRes').hidden=false;$('#exRecRes').scrollIntoView({behavior:'smooth',block:'nearest'});if(r.ok)award(harm?'h':'m',harm?C().h:C().m)},
     onAbort:()=>{done();$('#tHint').textContent='Aufnahme abgebrochen.';drawEx()}});
   if(ok){b.innerHTML=REC_ON;b.classList.add('primary');$('#exGo').disabled=true}};
 $('#bModes').querySelectorAll('button').forEach(b=>b.onclick=()=>{stopSession();stopPlay();BP().mode=b.dataset.bmode;save();renderEx()});
