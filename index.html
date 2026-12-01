@@ -1268,7 +1268,7 @@ $('#hSing').onclick=()=>{recStop();$('#hRecRes').hidden=true;startSession('har')
 $('#hRec').onclick=async()=>{if(REC){recStop();return}stopSession();const e=curHar(),tm=dnMidi(e.t);$('#hRecRes').hidden=true;
   const notes=[{m:null,d:4},{m:tm,d:4,name:midiName(tm)}];
   const b=$('#hRec'),done=()=>{b.innerHTML=REC_OFF;b.classList.remove('primary');hHL=false;$('#hSing').disabled=false};
-  const ok=await recTake({kind:'har',verb:area()==='allg'?'singen oder spielen':'singen',notes,bpm:P.bpm,beats:4,tol:P.tol,oct:P.oct,metro:P.metro,
+  const ok=await recTake({kind:'har',live:recLive('h'),verb:area()==='allg'?'singen oder spielen':'singen',notes,bpm:P.bpm,beats:4,tol:P.tol,oct:P.oct,metro:P.metro,
     accomp:(st,beat)=>{e.g.forEach(dn=>tone(dnMidi(dn),st,beat*(P.drone?8:4)-0.05,0.26))},
     onCount:(k,n)=>{$('#hMsg').textContent=`Einzählen: ${k} von ${n} – dann erst zuhören`},
     onNote:i=>{hHL=i===1;renderHar();if(i===0)$('#hMsg').textContent='Hör zu …';if(i===1)$('#hMsg').textContent='Jetzt singen!'},
@@ -1590,6 +1590,9 @@ $('#wDel').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sur
    notes: [{m: klingende MIDI-Nummer oder null für Pause, d: Dauer in Vierteln, name}] */
 let REC=null;
 function recStop(){if(!REC)return;stopLoop();const r=REC;REC=null;r.onAbort&&r.onAbort()}
+/* Nadel und Mikro-Balken laufen auch während der Aufnahme mit */
+function recLive(p){return(m,tg)=>{let c=null;if(m!=null&&tg!=null){c=(m-tg)*100;if(P.oct)c=((c%1200)+1800)%1200-600}gauge(p,m,c);
+  const h=$('#'+p+'Hint');h.textContent=tg==null?'Aufnahme läuft …':c==null?'Aufnahme läuft – sing deinen Ton':Math.abs(c)<=P.tol?'Passt – halten!':c<0?'Etwas zu tief ↑':'Etwas zu hoch ↓';h.className='hint'+(c==null?'':Math.abs(c)<=P.tol?' ok':c<0?' lo':' hi')}}
 /* Anleitung vor der Aufnahme + große Anzeige während der Aufnahme */
 function howtoSteps(o){const v=o.verb||'singen',V=v==='spielen'?'spielst':'singst';
   const a=['Setz am besten <b>Kopfhörer</b> auf – dann hört das Mikrofon nur dich.'];
@@ -1620,7 +1623,7 @@ async function recRun(o){if(!await startMic())return false;recStop();const c=ac(
   if(o.accomp)o.accomp(start,beat,notes);
   if(o.metro)for(let b=0;b<Math.ceil(pos);b++)click(start+b*beat,b%bpb===0,0.25);
   REC={samples:[],onAbort:o.onAbort,peak:0,zero:0,frames:0};const R=REC;hist=[];let last=-1;
-  startLoop(now=>{if(REC!==R)return;if(now-lastTick<18)return;lastTick=now;const m=readPitch(),t=c.currentTime-start;recMeter();R.frames++;R.peak=Math.max(R.peak,micLevel);if(micLevel===0)R.zero++;
+  startLoop(now=>{if(REC!==R)return;if(now-lastTick<18)return;lastTick=now;const m=readPitch(),t=c.currentTime-start;recMeter();if(o.live){const ci=t>=0?notes.findIndex(n=>t>=n.s&&t<n.s+n.dur):-1;o.live(m,ci>=0?notes[ci].m:null)}R.frames++;R.peak=Math.max(R.peak,micLevel);if(micLevel===0)R.zero++;
     if(t<0){const k=Math.ceil(-t/beat);o.onCount&&o.onCount(Math.min(bpb,Math.max(1,bpb-k+1)),bpb);return}
     R.samples.push({t,m});const cur=notes.findIndex(n=>t>=n.s&&t<n.s+n.dur);if(cur!==last){last=cur;o.onNote&&o.onNote(cur)}
     if(t>total+0.5){stopLoop();REC=null;const an=recAnalyze(R.samples,notes,beat,o.tol,o.oct);
@@ -1668,7 +1671,7 @@ const recCls=r=>r?(r.st==='hit'?'hit':r.st==='early'||r.st==='late'?'early':'mis
 const REC_ON='<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Aufnahme stoppen',REC_OFF='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg>Aufnehmen &amp; auswerten';
 $('#mRec').onclick=async()=>{if(REC){recStop();return}stopSession();const notes=curMel().map(n=>({m:dnMidi(n.dn),d:n.d,name:midiName(dnMidi(n.dn))}));$('#mRecRes').hidden=true;
   const b=$('#mRec'),done=()=>{b.innerHTML=REC_OFF;b.classList.remove('primary');mHL=-1;$('#mSing').disabled=false};
-  const ok=await recTake({kind:'mel',verb:area()==='allg'?'singen oder spielen':'singen',notes,bpm:P.bpm,beats:4,tol:P.tol,oct:P.oct,metro:P.metro,onCount:(k,n)=>{$('#mMsg').textContent=`Einzählen: ${k} von ${n} – dann im Tempo singen`},onNote:i=>{mHL=i;renderMel();if(i>=0)$('#mMsg').textContent='Aufnahme läuft …'},
+  const ok=await recTake({kind:'mel',live:recLive('m'),verb:area()==='allg'?'singen oder spielen':'singen',notes,bpm:P.bpm,beats:4,tol:P.tol,oct:P.oct,metro:P.metro,onCount:(k,n)=>{$('#mMsg').textContent=`Einzählen: ${k} von ${n} – dann im Tempo singen`},onNote:i=>{mHL=i;renderMel();if(i>=0)$('#mMsg').textContent='Aufnahme läuft …'},
     onDone:r=>{done();$('#mMsg').textContent='';renderMelDone(r.res.map(recCls));$('#mRecRes').innerHTML=recHTML(r);$('#mRecRes').hidden=false;$('#mRecRes').scrollIntoView({behavior:'smooth',block:'nearest'});if(r.ok)award('m',P.cur.m)},
     onAbort:()=>{done();$('#mMsg').textContent='Aufnahme abgebrochen.';renderMel()}});
   if(ok){b.innerHTML=REC_ON;b.classList.add('primary');$('#mSing').disabled=true}};
@@ -1987,7 +1990,7 @@ $('#exRec').onclick=async()=>{if(REC){recStop();return}stopSession();stopPlay();
   else ex.notes.forEach(n=>{if(n.tied&&list.length){list[list.length-1].d+=n.d;return}list.push(n.rest?{m:null,d:n.d}:{m:cMidi(n),d:n.d,name:nName(n)})});
   const tIdx=[];let k=-1;list.forEach(x=>{if(x.m!=null)k++;tIdx.push(x.m!=null?k:-1)});
   $('#exRecRes').hidden=true;const b=$('#exRec'),done=()=>{b.innerHTML=REC_OFF;b.classList.remove('primary');HL=-1;$('#exGo').disabled=false};
-  const ok=await recTake({kind:harm?'har':'mel',multi:harm&&ex.steps.length>1,verb:'spielen',notes:list,bpm:P.bpm,beats:harm?4:ex.beats,tol:P.btol,oct:false,metro:P.metro!==false,
+  const ok=await recTake({live:(m,tg)=>{$('#tLvl').style.width=Math.min(100,micLevel*400)+'%';$('#tNow').textContent=m!=null?midiName(Math.round(m)+I().trans):'–';needle(m!=null&&tg!=null?(m-tg)*100:null)},kind:harm?'har':'mel',multi:harm&&ex.steps.length>1,verb:'spielen',notes:list,bpm:P.bpm,beats:harm?4:ex.beats,tol:P.btol,oct:false,metro:P.metro!==false,
     accomp:harm?(st0,beat,ns)=>{ns.forEach(x=>{if(x.g)x.g.forEach(g=>piano(cMidi(g),st0+x.s,beat*(P.drone?8:4)-0.05,0.24))})}:null,
     onCount:(c,n)=>{$('#tHint').textContent=harm?`Einzählen: ${c} von ${n} – dann erst zuhören`:`Einzählen: ${c} von ${n} – dann im Tempo spielen`;$('#tHint').className='hint'},
     onNote:i=>{HL=i>=0?(harm?i>>1:tIdx[i]):-1;drawEx();if(i>=0){$('#tHint').textContent=harm?(i%2?'Jetzt spielen!':'Hör zu …'):'Aufnahme läuft …'}},
