@@ -269,6 +269,10 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
 .areas button[aria-pressed=true]{outline:4px solid var(--ink);outline-offset:2px}
 .ar-sing{background:#e5484d}.ar-blas{background:#d08a00}.ar-allg{background:#2563c9}
 #adNote:empty,#devNote:empty{display:none}
+.leave{position:fixed;inset:0;background:rgba(20,22,30,.55);display:grid;place-items:center;z-index:20;padding:20px}
+.leave[hidden]{display:none}
+.leave .box{background:var(--card);color:var(--ink);border-radius:20px;padding:20px;max-width:380px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.leave h2{margin:0 0 8px}.leave p{margin:0 0 16px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -641,6 +645,7 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
 <div id="overlay" class="overlay" hidden><div class="celebrate" role="dialog" aria-modal="true"><svg viewBox="0 0 24 24" id="cIcon"></svg><h2 id="cTitle"></h2><p id="cText"></p><button class="btn primary" id="cOk">Weiter</button></div></div>
 <div id="toast" class="toast" hidden></div>
 
+<div class="leave" id="leaveDlg" hidden role="dialog" aria-modal="true" aria-labelledby="leaveT"><div class="box"><h2 id="leaveT">Möchtest du die Seite wirklich verlassen?</h2><p>Du hast im Browser auf „Zurück“ getippt.</p><div class="row"><button class="btn primary" id="leaveStay">Hierbleiben</button><button class="btn ghost" id="leaveGo">Verlassen</button></div></div></div>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -1924,6 +1929,18 @@ if(location.origin!==OLD_ORIGIN&&/grammarbox\.de$/.test(location.hostname)&&!loc
     toast('Dein Fortschritt von singtrainer.grammarbox.de ist übernommen.')});
   document.body.appendChild(fr)}
 if(P&&URL_AREA&&P.area!==URL_AREA){P.area=URL_AREA;save()}
+/* Browser-Zurück: innerhalb der App eine Ansicht zurück, auf der Startseite erst nachfragen */
+let leaving=false;
+function armBack(){try{if(!history.state||!history.state.mt)history.pushState({mt:1},'',location.href)}catch(e){}}
+window.addEventListener('popstate',e=>{if(leaving)return;if(e.state&&e.state.mt)return;
+  const dlg=$('#leaveDlg');
+  if(!dlg.hidden){dlg.hidden=true;armBack();return}
+  if(VIEW!=='area'&&VIEW!=='start'&&P){armBack();show(VIEW==='home'?'area':'home');return}
+  armBack();dlg.hidden=false;$('#leaveStay').focus()});
+$('#leaveStay').onclick=()=>{$('#leaveDlg').hidden=true};
+$('#leaveGo').onclick=()=>{leaving=true;$('#leaveDlg').hidden=true;history.go(-2)};
+window.addEventListener('beforeunload',e=>{if(leaving)return;if(SES&&SES.kind||REC){e.preventDefault();e.returnValue=''}});
+document.addEventListener('pointerdown',armBack,{capture:true});
 /* Beim Öffnen immer zuerst die Auswahl „Mein Musiktrainer“ */
 if(P){header();show('area')}else{show('start')}
 }
