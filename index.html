@@ -134,7 +134,7 @@ select,input[type=text]{font:600 16px Nunito,sans-serif;padding:10px 12px;border
 .tbtn:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
 .tbtn b{font-size:24px;line-height:1.1}.tbtn span{font-size:15px;opacity:.92;max-width:24ch}.tbtn small{margin-top:auto;font-weight:800;font-size:14px;background:rgba(255,255,255,.22);border-radius:999px;padding:3px 10px}
 .tbtn svg{position:absolute;right:-6px;bottom:-8px;width:96px;height:96px;opacity:.22}
-.tb-m{background:#e5484d}.tb-l{background:#1f7a52;grid-column:1/-1;min-height:120px;text-decoration:none}.tl-main{display:grid;gap:6px;color:#fff;text-decoration:none;position:relative;z-index:1}.songchips{display:flex;flex-wrap:wrap;gap:8px;position:relative;z-index:1;margin:4px 0 2px}.songchip{display:grid;background:rgba(255,255,255,.2);color:#fff;text-decoration:none;font-weight:800;font-size:16px;border-radius:12px;padding:8px 12px;min-height:44px}.songchip small{all:unset;font-size:12px;font-weight:600;opacity:.85}.songchip:active{background:rgba(255,255,255,.32)}.tl-load{opacity:.8;font-weight:600;background:none!important}.tb-c{background:#2f3340;grid-column:1/-1;min-height:120px}.tb-a{background:#d9840b}.tb-h{background:#7a5af5}.tb-r{background:#119c9c}
+.tb-m{background:#e5484d}.tb-l{background:#1f7a52;grid-column:1/-1;min-height:120px;text-decoration:none}.tl-main{display:grid;gap:6px;color:#fff;text-decoration:none;position:relative;z-index:1}.songchips{display:flex;flex-wrap:wrap;gap:8px;position:relative;z-index:1;margin:4px 0 2px}.songchip{display:grid;background:rgba(255,255,255,.2);color:#fff;text-decoration:none;font-weight:800;font-size:16px;border-radius:12px;padding:8px 12px;min-height:44px}.songchip small{all:unset;font-size:12px;font-weight:600;opacity:.85}.songchip:active{background:rgba(255,255,255,.32)}.tl-load{opacity:.8;font-weight:600;background:none!important}.tb-c{background:#2f3340;grid-column:1/-1;min-height:120px}.tb-a{background:#d9840b}.tb-h{background:#7a5af5}.tb-r{background:#119c9c}.tb-n{background:#2563c9;grid-column:1/-1;min-height:120px}
 .sub{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
 @media(max-width:520px){.sub{grid-template-columns:minmax(0,1fr)}}
 .sub .btn{justify-content:center}
@@ -169,6 +169,35 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
 .plist{display:grid;gap:8px}
 .prof{display:flex;align-items:center;justify-content:space-between;gap:10px;border:2px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--card)}
 .prof b{font-size:18px}.prof span{color:var(--mut);font-size:14px}
+/* Noten-Trainer */
+.ntmodes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:4px 0 12px}
+@media(max-width:700px){.ntmodes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ntmodes button{text-align:left;display:grid;gap:2px;align-content:start;padding:10px 12px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.ntmodes button b{font-size:15px;line-height:1.2}.ntmodes button span{color:var(--mut);font-size:13px;line-height:1.3}
+.ntmodes button[aria-pressed=true]{border-color:#2563c9;box-shadow:0 0 0 3px color-mix(in srgb,#2563c9 25%,transparent)}
+.ntopts{display:grid;grid-template-columns:minmax(0,1.4fr) auto auto;gap:6px 16px;align-items:end;font-weight:700;font-size:15px}
+.ntopts>label:first-child{display:grid;gap:6px}
+@media(max-width:640px){.ntopts{grid-template-columns:minmax(0,1fr)}}
+.ntbar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--mut);font-weight:800;font-size:14px}
+.ntq{font-size:20px;font-weight:800;margin:6px 0 8px}
+.ntq .ntbig{font-size:34px;font-family:Georgia,'Times New Roman',serif;margin-left:6px;color:#2563c9}
+#ntPic{width:100%;max-width:560px;display:block;margin:0 auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#ntPic .ln{stroke:var(--ink);stroke-width:1}#ntPic .clefp{fill:var(--ink)}
+#ntPic .nh{fill:none;stroke:var(--ink);stroke-width:2.2}#ntPic .ghost .nh{stroke:#2563c9}
+#ntPic .good .nh{stroke:var(--ok)}#ntPic .bad .nh{stroke:var(--acc)}
+#ntPic .wk{fill:#fff;stroke:#333;stroke-width:.8}#ntPic .bk{fill:#222}
+#ntPic .mk{fill:#2563c9}#ntPic .mk.good{fill:var(--ok)}#ntPic .mk.bad{fill:var(--acc)}
+#ntPic .acc{font:19px Georgia,'Times New Roman',serif;fill:var(--ink)}#ntPic .good .acc{fill:var(--ok)}#ntPic .bad .acc{fill:var(--acc)}#ntPic .ghost .acc{fill:#2563c9}
+#ntPic .lbl{font:800 7px Nunito,system-ui,sans-serif;text-anchor:middle;fill:var(--ok)}
+.ntans{display:grid;gap:6px;margin-top:10px}
+.ntans .row{gap:6px;flex-wrap:nowrap}
+.ntans .row>button{flex:1;min-width:0;min-height:48px;padding:4px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:700 19px Georgia,'Times New Roman',serif;cursor:pointer}
+.ntans .row>button.sm{font-size:15px}
+.ntans .row>button:disabled{opacity:.35;cursor:default}
+.ntans .row>button.good{background:var(--ok);color:#fff;border-color:var(--ok)}.ntans .row>button.bad{background:var(--acc);color:#fff;border-color:var(--acc)}
+.ntans .seg{flex:none}.ntans .seg button{font-size:15px;padding:4px 14px}
+.ntans #ntCheck{flex:0 1 260px;font:800 17px Nunito,sans-serif;background:var(--acc);border-color:var(--acc);color:#fff}
+.ntfb{min-height:1.6em;margin:10px 0 6px;font-weight:800;font-size:17px;text-align:center}.ntfb.good{color:var(--ok)}.ntfb.bad{color:var(--acc)}
 /* Erfolge */
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 @media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -182,7 +211,7 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
 .slot.on{border-style:solid;border-color:var(--fire);background:color-mix(in srgb,var(--fire) 12%,transparent)}
 .slot.gold.on{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,transparent)}
 .dots{display:flex;gap:8px;margin:6px 0}
-.dots i{width:22px;height:22px;border-radius:50%;border:2px solid var(--fire)}
+.dots{flex-wrap:wrap}.dots i{width:22px;height:22px;border-radius:50%;border:2px solid var(--fire)}
 .dots i.on{background:var(--fire)}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;font-size:13px;font-weight:800;color:var(--mut)}
 .week div{display:grid;gap:4px;justify-items:center}
@@ -233,7 +262,7 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
   <div class="hero">
     <div>
       <h1>Willkommen beim Singtrainer!</h1>
-      <p class="lead">Trainiere Melodien, Harmonien und Rhythmus. Für jede 5. geschaffte Übung bekommst du eine Flamme. Mit 3 Flammen in einer Woche gibt es einen Pokal, und wer 4 Wochen hintereinander dranbleibt, bekommt die Krone.</p>
+      <p class="lead">Trainiere Melodien, Harmonien und Rhythmus. Für jeweils 10 Punkte bekommst du eine Flamme (jede geschaffte Übung bringt 1 Punkt, vom Blatt gesungen 2). Mit 3 Flammen in einer Woche gibt es einen Pokal, und wer 4 Wochen hintereinander dranbleibt, bekommt die Krone.</p>
       <div class="row"><button class="btn primary" type="button" id="fSkip">Überspringen – gleich loslegen →</button></div>
       <p style="color:var(--mut);font-size:14px;margin:8px 0 0">Oder unten kurz ein Profil anlegen – dann passen die Übungen besser zu deiner Stimme.</p>
     </div>
@@ -290,6 +319,7 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
     <button class="tbtn tb-h" data-go="har"><b>Harmonie&shy;trainer</b><span>Intervalle und Akkorde – einen Ton dazusingen</span><small id="homeH"></small><svg viewBox="0 0 24 24"><g fill="#fff"><ellipse cx="8" cy="18" rx="4" ry="3"/><ellipse cx="8" cy="11" rx="4" ry="3"/><ellipse cx="16" cy="6" rx="4" ry="3"/></g></svg></button>
     <button class="tbtn tb-a" data-go="mem"><b>Auswendig&shy;trainer</b><span>Anhören, ansehen, merken – dann ohne Noten singen</span><small id="homeA"></small><svg viewBox="0 0 24 24"><path fill="#fff" d="M12 3C7.6 3 4 6.4 4 10.6c0 2.4 1.2 4.6 3.1 6V21h5v-2.2h2.3a2.6 2.6 0 0 0 2.6-2.6V14h2.2L17.9 10C17.6 6.1 15.1 3 12 3z"/></svg></button>
     <button class="tbtn tb-r" data-go="rhy"><b>Rhythmus&shy;trainer</b><span>Rhythmen hören und nachklopfen</span><small id="homeR"></small><svg viewBox="0 0 24 24"><g fill="#fff"><rect x="3" y="14" width="4" height="7" rx="1"/><rect x="10" y="9" width="4" height="12" rx="1"/><rect x="17" y="4" width="4" height="17" rx="1"/></g></svg></button>
+    <button class="tbtn tb-n" data-go="not"><b>Noten&shy;trainer</b><span>Klaviertasten und Noten im Violinschlüssel benennen oder einzeichnen</span><small id="homeN"></small><svg viewBox="0 0 24 24"><g fill="#fff"><rect x="2" y="5" width="20" height="14" rx="2" opacity=".5"/><rect x="5" y="5" width="2.6" height="8"/><rect x="9.5" y="5" width="2.6" height="8"/><rect x="15.5" y="5" width="2.6" height="8"/></g></svg></button>
     <div class="tbtn tb-l" id="homeSongs"><a class="tl-main" href="https://lieder.grammarbox.de/"><b>Unsere Lieder</b><span>Unsere Chorstücke: jede Stimme mit Text vorgesungen – tippe auf ein Lied</span></a><div class="songchips" id="songChips"><small class="tl-load">Lade Lieder …</small></div><small>Mit Chor-Passwort</small><svg viewBox="0 0 24 24"><g fill="#fff"><circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><circle cx="12" cy="6" r="3"/><path d="M2 20c0-3.3 2.2-6 5-6s5 2.7 5 6zM12 20c0-3.3 2.2-6 5-6s5 2.7 5 6z"/></g></svg></div>
     <button class="tbtn tb-c" data-go="cust"><b>Eigene Melodien</b><span>Von der Lehrkraft eingetragen oder als MusicXML hochgeladen</span><small id="homeC"></small><svg viewBox="0 0 24 24"><path fill="#fff" d="M5 3h10l4 4v14H5zM14 3v5h5M9 17.5a1.8 1.8 0 1 1-1.2-1.7V10l6-1v6.5a1.8 1.8 0 1 1-1.2-1.7v-3.2l-3.6.6z"/></svg></button>
   </div>
@@ -453,6 +483,32 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
 </section>
 
 <!-- ERFOLGE -->
+<!-- NOTEN-TRAINER -->
+<section id="v-not" class="view" hidden>
+  <button class="btn small ghost back" data-go="home">← Menü</button>
+  <h1>Noten&shy;trainer</h1>
+  <p class="lead">Klaviertasten und Noten im Violinschlüssel (g bis e''') benennen oder selbst einzeichnen. 10 richtige Antworten hintereinander bringen 1 Punkt für die Flammen.</p>
+  <div class="ntmodes" id="ntModes">
+    <button data-m="keys"><b>Klaviertaste benennen</b><span>Wie heißt die markierte Taste?</span></button>
+    <button data-m="name"><b>Note benennen</b><span>Wie heißt die Note in der Notenzeile?</span></button>
+    <button data-m="draw"><b>Note einzeichnen</b><span>Tippe die genannte Note in die Notenzeile.</span></button>
+    <button data-m="mix"><b>Gemischt</b><span>Alle drei Übungen durcheinander.</span></button>
+  </div>
+  <div class="panel" id="ntBox">
+    <div class="ntbar"><span id="ntProg"></span><span id="ntScore"></span></div>
+    <div class="ntq" id="ntQ"></div>
+    <svg id="ntPic" viewBox="0 0 240 150" role="img" aria-label="Aufgabe"></svg>
+    <div class="ntans" id="ntAns"></div>
+    <p class="ntfb" id="ntFb"></p>
+    <div class="row" style="justify-content:center"><button class="btn primary" id="ntNext" hidden>Weiter ▶</button></div>
+  </div>
+  <div class="ntopts" style="margin-top:14px">
+    <label>Stufe <select id="ntLvl"><option value="basic">Grundstufe – ohne Vorzeichen, 10 Aufgaben</option><option value="adv" selected>Fortgeschritten – mit ♯ und ♭, 20 Aufgaben</option></select></label>
+    <label class="chk"><input type="checkbox" id="ntOct" checked> Mit Oktave (g, g', g'' …)</label>
+    <label class="chk"><input type="checkbox" id="ntSound" checked> Ton vorspielen</label>
+  </div>
+</section>
+
 <section id="v-win" class="view" hidden>
   <button class="btn small ghost back" data-go="home">← Menü</button>
   <h1 id="wTitle">Deine Erfolge</h1>
@@ -579,14 +635,17 @@ function weekRun(){const d=monday();if((P.weeks[ymd(d)]||0)<3)d.setDate(d.getDat
 const HEARD={m:false,h:false,r:false,a:false};
 function setHeard(k){HEARD[k]=true;const e=$('#'+k+'Sight');if(e){e.className='sp heard';e.textContent='Gehört – zählt 1 Punkt'}}
 function sightPill(k){return HEARD[k]?`<span class="sp heard" id="${k}Sight">Gehört – zählt 1 Punkt</span>`:`<span class="sp sight" id="${k}Sight">★ Vom Blatt – zählt doppelt</span>`}
-function award(kind,idx){const hk=kind==='c'?'a':kind,sight=!HEARD[hk],pts=sight?2:1,before=Math.floor(P.solved/5);
-  P.done[kind][idx]=(P.done[kind][idx]||0)+1;if(sight){P.sight=P.sight||{};(P.sight[kind]=P.sight[kind]||{})[idx]=1}
-  P.solved+=pts;const dk=ymd(new Date());P.days[dk]=(P.days[dk]||0)+1;
-  const ev=[],gained=Math.floor(P.solved/5)-before;for(let g=0;g<gained;g++){P.flames++;const wk=ymd(monday());P.weeks[wk]=(P.weeks[wk]||0)+1;ev.push('flame');
+const FL=10; // Punkte pro Flamme (vorher 5 – doppelt so schwer)
+function addPts(pts){const before=Math.floor(P.solved/FL);P.solved+=pts;const dk=ymd(new Date());P.days[dk]=(P.days[dk]||0)+1;
+  const ev=[],gained=Math.floor(P.solved/FL)-before;for(let g=0;g<gained;g++){P.flames++;const wk=ymd(monday());P.weeks[wk]=(P.weeks[wk]||0)+1;ev.push('flame');
     if(P.weeks[wk]===3){ev.push('trophy');let n=0;const d=monday();while((P.weeks[ymd(d)]||0)>=3){n++;d.setDate(d.getDate()-7)}if(n%4===0){P.crowns++;ev.push('crown')}}}
-  P.best=Math.max(P.best,streak());save();header();if(KIND[kind])renderPicker(kind);testHook(kind,idx,true,sight);
-  const rest=5-P.solved%5;if(ev.length)celebrate(ev);else toast(`${sight?'Vom Blatt gesungen – 2 Punkte! ':'Richtig! +1 Punkt. '}Noch ${rest} ${rest===1?'Punkt':'Punkte'} bis zur nächsten Flamme.`);}
-const CEL={flame:['i-flame','Du hast eine Flamme!','5 Punkte geschafft – stark!'],
+  P.best=Math.max(P.best,streak());save();header();return ev}
+const ptsRest=()=>{const r=FL-P.solved%FL;return `Noch ${r} ${r===1?'Punkt':'Punkte'} bis zur nächsten Flamme.`};
+function award(kind,idx){const hk=kind==='c'?'a':kind,sight=!HEARD[hk],pts=sight?2:1;
+  P.done[kind][idx]=(P.done[kind][idx]||0)+1;if(sight){P.sight=P.sight||{};(P.sight[kind]=P.sight[kind]||{})[idx]=1}
+  const ev=addPts(pts);if(KIND[kind])renderPicker(kind);testHook(kind,idx,true,sight);
+  if(ev.length)celebrate(ev);else toast(`${sight?'Vom Blatt gesungen – 2 Punkte! ':'Richtig! +1 Punkt. '}${ptsRest()}`);}
+const CEL={flame:['i-flame','Du hast eine Flamme!','10 Punkte geschafft – stark!'],
   trophy:['i-trophy','Wochen-Pokal!','3 Flammen in dieser Woche. Du bist richtig fleißig!'],
   crown:['i-crown','Die Krone gehört dir!','4 Wochen hintereinander den Wochen-Pokal geholt. Wow!']};
 let celQ=[];
@@ -703,7 +762,7 @@ function show(v){stopSession();stopLoop();if(TEST&&!TEST.nav)testAbort(true);if(
   $('#stats').hidden=!P||(v==='start'&&!editing);$('#hHome').hidden=true;
   if(v==='home')renderHome();if(v==='test'){$('#testIntro').hidden=false;$('#testRes').hidden=true}
   if(v==='start')renderStart();if(v==='voice')renderVoice();if(v==='mel'){renderPicker('m');renderMel();resetTuner('m')}if(v==='har'){renderPicker('h');renderHar();resetTuner('h')}
-  if(v==='mem'){if(!MEMSRC)renderPicker('a');renderMem();resetTuner('a')}if(v==='cust')renderCust();if(v==='rhy'){renderPicker('r');loadRhythm()}if(v==='win')renderWin();syncSettings();testBar();window.scrollTo(0,0)}
+  if(v==='mem'){if(!MEMSRC)renderPicker('a');renderMem();resetTuner('a')}if(v==='cust')renderCust();if(v==='rhy'){renderPicker('r');loadRhythm()}if(v==='win')renderWin();if(v==='not')ntOpen();syncSettings();testBar();window.scrollTo(0,0)}
 $$('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='mem'&&!b.closest('#v-mem'))MEMSRC=null;if(b.closest('#v-mem')&&MEMSRC){show('cust');return}show(b.dataset.go)});
 $('#hHome').onclick=()=>show('home');$('#hProf').onclick=$('#homeProf').onclick=()=>{editing=true;show('start')};
 const SONGS_URL='https://lieder.grammarbox.de/';
@@ -714,7 +773,7 @@ function loadSongs(){try{const c=JSON.parse(localStorage.getItem('chorTitles')||
   if(songsLoaded)return;songsLoaded=true;fetch(SONGS_URL+'titles.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(list=>{if(!Array.isArray(list))return;try{localStorage.setItem('chorTitles',JSON.stringify(list))}catch(e){}renderSongChips(list)}).catch(()=>{if(!$('#songChips .songchip'))renderSongChips(null)})}
 function renderHome(){loadSongs();$('#testBanner').hidden=!!P.testDone;$('#homeHi').textContent=`Hallo ${P.name}! Was möchtest du üben?`;
   const wf=P.weeks[ymd(monday())]||0;$('#homeSub').textContent=`Diese Woche ${wf} von 3 Flammen · ${streak()} ${streak()===1?'Tag':'Tage'} in Folge · Stimmlage ${P.voice?VOICES[P.voice].name:'noch offen'}`;
-  [['m','#homeM'],['h','#homeH'],['r','#homeR'],['a','#homeA']].forEach(([k,id])=>$(id).textContent=Object.keys(P.done[k]).length+' von 50 geschafft');$('#homeC').textContent=DB.custom.length?DB.custom.length+(DB.custom.length===1?' Melodie':' Melodien'):'Noch keine – jetzt anlegen'}
+  [['m','#homeM'],['h','#homeH'],['r','#homeR'],['a','#homeA']].forEach(([k,id])=>$(id).textContent=Object.keys(P.done[k]).length+' von 50 geschafft');$('#homeN').textContent=P.nt&&P.nt.rounds?`${P.nt.rounds} ${P.nt.rounds===1?'Runde':'Runden'} · bestes Ergebnis ${P.nt.best}`:'Neu – jetzt ausprobieren';$('#homeC').textContent=DB.custom.length?DB.custom.length+(DB.custom.length===1?' Melodie':' Melodien'):'Noch keine – jetzt anlegen'}
 
 /* ================= Start / Profil ================= */
 let fGender='',editing=false;
@@ -738,7 +797,7 @@ function dangerOpen(act){dangerAct=act;$('#dangerBtns').hidden=true;$('#dangerAs
   $('#dangerQ').textContent=act==='reset'?`Wirklich den ganzen Fortschritt von ${P.name} löschen? Das kann man nicht rückgängig machen.`:`Wirklich das Profil ${P.name} mit allen Erfolgen löschen? Das kann man nicht rückgängig machen.`;
   $('#dangerYes').textContent=act==='reset'?'Ja, zurücksetzen':'Ja, löschen';$('#dangerNo').focus()}
 $('#pReset').onclick=()=>dangerOpen('reset');$('#pDelete').onclick=()=>dangerOpen('delete');$('#dangerNo').onclick=dangerClose;
-$('#dangerYes').onclick=()=>{if(!P)return;if(dangerAct==='reset'){Object.assign(P,{cur:{m:0,h:0,r:0,a:0},done:{m:{},h:{},r:{},a:{},c:{}},solved:0,flames:0,days:{},weeks:{},crowns:0,best:0});save();header();toast('Fortschritt zurückgesetzt – alles beginnt von vorn.');show('home')}
+$('#dangerYes').onclick=()=>{if(!P)return;if(dangerAct==='reset'){Object.assign(P,{cur:{m:0,h:0,r:0,a:0},done:{m:{},h:{},r:{},a:{},c:{}},solved:0,flames:0,days:{},weeks:{},crowns:0,best:0,nt:{}});save();header();toast('Fortschritt zurückgesetzt – alles beginnt von vorn.');show('home')}
   else{const n=P.name;DB.profiles=DB.profiles.filter(x=>x.id!==P.id);DB.current=null;P=null;editing=false;save();toast(`Profil ${n} gelöscht.`);show('start')}};$('#fNew').onclick=()=>{editing=false;renderStart();$('#fName').focus()};
 $('#pform').onsubmit=e=>{e.preventDefault();const age=+$('#fAge').value,err=$('#fErr');
   if(!age){err.textContent='Bitte wähle dein Alter.';err.hidden=false;return}if(!fGender){err.textContent='Bitte wähle aus, ob du ein Mädchen oder ein Junge bist (oder „keine Angabe“).';err.hidden=false;return}
@@ -1173,12 +1232,107 @@ $('#pad').addEventListener('pointerdown',e=>{e.preventDefault();tap()});
 document.addEventListener('keydown',e=>{if(VIEW!=='rhy'||e.target.tagName==='INPUT')return;if(e.code==='Space'&&!e.repeat){e.preventDefault();tap()}});
 
 /* ================= Erfolge ================= */
+/* ================= Noten-Trainer: Klaviertasten und Noten im Violinschlüssel (g bis e'''), Grundstufe und Fortgeschritten (♯/♭) ================= */
+const NT={mode:'keys',task:0,total:20,right:0,cur:null,done:false,last:'',wrong:[],acc:0,run:0,pick:null};
+const NT_L=['c','d','e','f','g','a','h'],NT_LO=25,NT_HI=44,NT_MLO=55,NT_MHI=88; // diatonische Nummer: Oktave*7 + Stufe (c' = 28); g = MIDI 55, e''' = 88
+const NT_RUN=10; // 10 richtige Antworten in Folge = 1 Punkt für die Flammen
+const ntMidi=(d,a=0)=>12*(Math.floor(d/7)+1)+[0,2,4,5,7,9,11][d%7]+a;
+const ntValid=(d,a)=>d>=NT_LO&&d<=NT_HI&&ntMidi(d,a)>=NT_MLO&&ntMidi(d,a)<=NT_MHI&&(a===0||(a===1?[0,1,3,4,5]:[1,2,4,5,6]).includes(d%7));
+const ntLetter=(d,a=0)=>{const l=NT_L[d%7];return a===1?l+'is':a===-1?({e:'es',a:'as',h:'b'}[l]||l+'es'):l};
+const ntName=(d,a=0,oct=true)=>{const o=Math.floor(d/7);return ntLetter(d,a)+(oct&&o>3?"'".repeat(o-3):'')};
+const ntAdv=()=>$('#ntLvl').value==='adv';
+const CLEF_D = "M441 -245c-23 -4 -48 -6 -76 -6c-59 0 -102 7 -130 20c-88 42 -150 93 -187 154c-26 44 -43 103 -48 176c0 6 -1 13 -1 19c0 54 15 111 45 170c29 57 65 106 110 148s96 85 153 127c-3 16 -8 46 -13 92c-4 43 -5 73 -5 89c0 117 16 172 69 257c34 54 64 82 89 82 c21 0 43 -30 69 -92s39 -115 41 -159v-15c0 -109 -21 -162 -67 -241c-13 -20 -63 -90 -98 -118c-13 -9 -25 -19 -37 -29l31 -181c8 1 18 2 28 2c58 0 102 -12 133 -35c59 -43 92 -104 98 -184c1 -7 1 -15 1 -22c0 -123 -87 -209 -181 -248c8 -57 17 -110 25 -162 c5 -31 6 -58 6 -80c0 -30 -5 -53 -14 -70c-35 -64 -88 -99 -158 -103c-5 0 -11 -1 -16 -1c-37 0 -72 10 -108 27c-50 24 -77 59 -80 105v11c0 29 7 55 20 76c18 28 45 42 79 44h6c49 0 93 -42 97 -87v-9c0 -51 -34 -86 -105 -106c17 -24 51 -36 102 -36c62 0 116 43 140 85 c9 16 13 41 13 74c0 20 -1 42 -5 67c-8 53 -18 106 -26 159zM461 939c-95 0 -135 -175 -135 -286c0 -24 2 -48 5 -71c50 39 92 82 127 128c40 53 60 100 60 140v8c-4 53 -22 81 -55 81h-2zM406 119l54 -326c73 25 110 78 110 161c0 7 0 15 -1 23c-7 95 -57 142 -151 142h-12 zM382 117c-72 -2 -128 -47 -128 -120v-7c2 -46 43 -99 75 -115c-3 -2 -7 -5 -10 -10c-70 33 -116 88 -123 172v11c0 68 44 126 88 159c23 17 49 29 78 36l-29 170c-21 -13 -52 -37 -92 -73c-50 -44 -86 -84 -109 -119c-45 -69 -67 -130 -67 -182v-13c5 -68 35 -127 93 -176 s125 -73 203 -73c25 0 50 3 75 9c-19 111 -36 221 -54 331z";
+function ntTone(m){if(!$('#ntSound').checked)return;try{piano(m,ac().currentTime+0.03,1.3)}catch(e){}}
+function ntData(){P.nt=P.nt||{};return P.nt}
+function ntOpen(){try{const l=localStorage.getItem('ntLvl');if(l)$('#ntLvl').value=l}catch(e){}ac();ntStart(NT.mode)}
+$$('#ntModes button').forEach(b=>b.onclick=()=>ntStart(b.dataset.m));
+$('#ntOct').onchange=()=>ntStart(NT.mode);
+$('#ntLvl').onchange=()=>{try{localStorage.setItem('ntLvl',$('#ntLvl').value)}catch(e){}ntStart(NT.mode)};
+function ntStart(m){NT.mode=m;NT.task=0;NT.right=0;NT.wrong=[];NT.last='';NT.run=0;NT.total=ntAdv()?20:10;
+  $$('#ntModes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('#ntNext').onclick=ntNew;ntNew()}
+function ntScoreTxt(){$('#ntScore').textContent=`✓ ${NT.right} richtig · in Folge ${NT.run}/${NT_RUN}`}
+function ntNew(){if(NT.task>=NT.total)return ntSummary();
+  NT.task++;NT.done=false;NT.pick=null;NT.acc=0;
+  const kind=NT.mode==='mix'?['keys','name','draw'][Math.floor(Math.random()*3)]:NT.mode,adv=ntAdv();let d,a,key;
+  do{if(kind==='keys'&&adv){const m=NT_MLO+Math.floor(Math.random()*(NT_MHI-NT_MLO+1));d=NT_LO;while(ntMidi(d+1)<=m)d++;a=m-ntMidi(d)}
+    else{d=NT_LO+Math.floor(Math.random()*(NT_HI-NT_LO+1));a=adv&&Math.random()<0.6?(Math.random()<0.5?1:-1):0}
+    key=kind==='keys'?String(ntMidi(d,a)%12):d+':'+a}while(!ntValid(d,a)||key===NT.last);
+  NT.last=key;NT.cur={kind,d,a};
+  $('#ntProg').textContent=`Aufgabe ${NT.task} von ${NT.total}`;ntScoreTxt();
+  $('#ntFb').textContent='';$('#ntFb').className='ntfb';$('#ntNext').hidden=true;
+  const oct=$('#ntOct').checked&&kind!=='keys';
+  if(kind==='keys'){$('#ntQ').textContent='Wie heißt die markierte Taste?';ntKeys(ntMidi(d,a))}
+  else if(kind==='name'){$('#ntQ').textContent='Wie heißt diese Note?';ntStaff({note:[d,a]});ntTone(ntMidi(d,a))}
+  else{$('#ntQ').innerHTML=`Zeichne diese Note in die Notenzeile: <span class="ntbig">${esc(ntName(d,a,oct))}</span>`;ntStaff({tap:true})}
+  ntAnswers(kind,oct)}
+// Notenzeile: Stufe über der untersten Linie (e' = 0), Abstand 5 je Stufe
+const NT_Y0=112,NT_NX=150,ntY=d=>NT_Y0-(d-30)*5;
+function ntNoteSvg([d,a],cls){let h=`<g class="${cls||''}">`;const y=ntY(d);
+  for(let k=28;k>=d;k-=2)if(k<30)h+=`<line class="ln" x1="${NT_NX-12}" x2="${NT_NX+12}" y1="${ntY(k)}" y2="${ntY(k)}"/>`;
+  for(let k=40;k<=d;k+=2)h+=`<line class="ln" x1="${NT_NX-12}" x2="${NT_NX+12}" y1="${ntY(k)}" y2="${ntY(k)}"/>`;
+  if(a)h+=`<text class="acc" x="${NT_NX-13}" y="${y+(a===1?5.5:3.5)}" text-anchor="end">${a===1?'♯':'♭'}</text>`;
+  return h+`<ellipse class="nh" cx="${NT_NX}" cy="${y}" rx="6.6" ry="4.4" transform="rotate(-18 ${NT_NX} ${y})"/></g>`}
+function ntStaff(o){const svg=$('#ntPic');svg.setAttribute('viewBox','0 0 240 150');
+  let h='';for(let k=0;k<5;k++)h+=`<line class="ln" x1="10" x2="230" y1="${NT_Y0-k*10}" y2="${NT_Y0-k*10}"/>`;
+  h+=`<path class="clefp" transform="translate(16 ${NT_Y0-10}) scale(0.04 -0.04)" d="${CLEF_D}"/>`;
+  if(o.note)h+=ntNoteSvg(o.note,o.cls);if(o.pick)h+=ntNoteSvg(o.pick,o.pickCls||'ghost');if(o.show)h+=ntNoteSvg(o.show,'good');
+  if(o.tap)h+=`<rect x="60" y="0" width="180" height="150" fill="transparent" style="cursor:pointer"/>`;
+  svg.innerHTML=h;
+  if(o.tap&&!NT.done)svg.querySelector('rect').onpointerdown=ev=>{const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());
+    NT.pick=Math.max(NT_LO,Math.min(NT_HI,Math.round(30+(NT_Y0-p.y)/5)));ntDrawPick();
+    $('#ntFb').className='ntfb';$('#ntFb').textContent='Passt die Note? Dann „Prüfen“ tippen – oder nochmal tippen, um sie zu verschieben.'}}
+function ntDrawPick(){if(NT.pick==null)return;const a=ntValid(NT.pick,NT.acc)?NT.acc:0;ntTone(ntMidi(NT.pick,a));ntStaff({tap:true,pick:[NT.pick,NT.acc]});$('#ntCheck').disabled=false}
+function ntKeys(m,cls){ // Klaviatur g bis e''', markierte Taste per MIDI-Nummer
+  const svg=$('#ntPic'),n=NT_HI-NT_LO+1,W=11,x0=10,H=62,y0=30;svg.setAttribute('viewBox',`0 0 ${x0*2+n*W} ${y0+H+18}`);let h='',mark=null;
+  for(let i=0;i<n;i++){h+=`<rect class="wk" x="${x0+i*W}" y="${y0}" width="${W}" height="${H}" rx="1.5"/>`;if(ntMidi(NT_LO+i)===m)mark=[x0+i*W+W/2,y0+H-9,NT_L[(NT_LO+i)%7]]}
+  for(let i=0;i<n-1;i++){const l=(NT_LO+i)%7;if(l!==2&&l!==6){const x=x0+(i+1)*W;h+=`<rect class="bk" x="${x-3.4}" y="${y0}" width="6.8" height="${H*0.6}" rx="1"/>`;if(ntMidi(NT_LO+i)+1===m)mark=[x,y0+H*0.6-6,ntLetter(NT_LO+i,1)+'/'+ntLetter(NT_LO+i+1,-1)]}}
+  if(mark){h+=`<circle class="mk ${cls||''}" cx="${mark[0]}" cy="${mark[1]}" r="3.4"/>`;if(cls)h+=`<text class="lbl" x="${mark[0]}" y="${y0+H+10}">${mark[2]}</text>`}
+  svg.innerHTML=h}
+function ntAccSeg(onchg){if(!ntAdv())return '';
+  setTimeout(()=>$$('#ntAcc button').forEach(b=>b.onclick=()=>{if(NT.done)return;NT.acc=+b.dataset.a;$$('#ntAcc button').forEach(x=>x.setAttribute('aria-pressed',x===b));onchg()}));
+  return `<div class="row" style="justify-content:center"><span class="seg" id="ntAcc"><button data-a="0" aria-pressed="true">ohne</button><button data-a="1" aria-pressed="false">♯ Kreuz</button><button data-a="-1" aria-pressed="false">♭ B</button></span></div>`}
+function ntAnswers(kind,oct){const box=$('#ntAns'),adv=ntAdv();
+  if(kind==='draw'){box.innerHTML=ntAccSeg(ntDrawPick)+'<div class="row" style="justify-content:center"><button id="ntCheck" disabled>Prüfen ✓</button></div>';$('#ntCheck').onclick=()=>ntCheck({d:NT.pick,a:NT.acc});return}
+  if(kind==='keys'){const nat=[0,1,2,3,4,5,6].map(l=>`<button data-pc="${[0,2,4,5,7,9,11][l]}">${NT_L[l]}</button>`).join('');
+    const blk=adv?'<div class="row">'+[[0,1],[1,3],[3,6],[4,8],[5,10]].map(([l,pc])=>`<button class="sm" data-pc="${pc}">${ntLetter(l,1)}/${ntLetter(l+1,-1)}</button>`).join('')+'</div>':'';
+    box.innerHTML=`<div class="row">${nat}</div>${blk}`;box.querySelectorAll('button').forEach(b=>b.onclick=()=>ntCheck({pc:+b.dataset.pc},b));return}
+  const rows=oct?[[25,26,27],[28,29,30,31,32,33,34],[35,36,37,38,39,40,41],[42,43,44]]:[[28,29,30,31,32,33,34]];
+  const label=()=>box.querySelectorAll('button[data-d]').forEach(b=>{const d=+b.dataset.d,ok=oct?ntValid(d,NT.acc):ntValid(d%7+28,NT.acc)||ntValid(d%7+35,NT.acc);b.textContent=ntName(d,NT.acc,oct);b.disabled=!ok});
+  box.innerHTML=ntAccSeg(label)+rows.map(r=>'<div class="row">'+r.map(d=>`<button data-d="${d}"></button>`).join('')+'</div>').join('');label();
+  box.querySelectorAll('button[data-d]').forEach(b=>b.onclick=()=>ntCheck({d:+b.dataset.d,a:NT.acc},b))}
+function ntCheck(ans,btn){if(NT.done||(ans.d==null&&ans.pc==null))return;NT.done=true;
+  const{kind,d,a}=NT.cur,oct=$('#ntOct').checked&&kind!=='keys',m=ntMidi(d,a);
+  if($('#ntCheck'))$('#ntCheck').disabled=true;const ok=kind==='keys'?ans.pc===m%12:ans.a===a&&(oct?ans.d===d:ans.d%7===d%7);let ev=null;
+  if(ok){NT.right++;NT.run++;if(NT.run>=NT_RUN){NT.run=0;const D=ntData();D.pts=(D.pts||0)+1;ev=addPts(1)}}else{NT.run=0;NT.wrong.push(NT.cur)}
+  const nm=kind==='keys'?(a?ntLetter(d,a)+' oder '+ntLetter(d+1,-1):ntLetter(d)):ntName(d,a,oct);
+  if(kind==='keys'){ntKeys(m,ok?'good':'bad');ntTone(m)}
+  else if(kind==='name')ntStaff({note:[d,a],cls:ok?'good':'bad'});
+  else{ntStaff({pick:[ans.d,ans.a],pickCls:ok?'good':'bad',show:ok?null:[oct?d:ntNearest(ans.d,d),a]});if(!ok)ntTone(m)}
+  if(btn)btn.classList.add(ok?'good':'bad');
+  if(!ok&&kind==='keys'){const w=$('#ntAns').querySelector(`button[data-pc="${m%12}"]`);if(w)w.classList.add('good')}
+  let hint='';
+  if(!ok&&kind!=='keys'){if(ans.d%7===d%7&&ans.a===a)hint=' Der Buchstabe stimmt, aber die Oktave nicht.';
+    else if(ans.d%7===d%7&&(!oct||ans.d===d))hint=a?` Die Stufe stimmt, aber ${a===1?'das Kreuz (♯ → -is)':'das B (♭ → -es)'} fehlt bzw. passt nicht.`:' Die Stufe stimmt, aber hier steht kein Vorzeichen.'}
+  $('#ntFb').className='ntfb '+(ok?'good':'bad');
+  $('#ntFb').textContent=(ok?['Richtig!','Super!','Genau!','Stimmt!'][Math.floor(Math.random()*4)]+` Das ist ${nm}.`:kind==='draw'?`Nicht ganz – ${nm} sitzt hier (grün).`:`Leider falsch – das ist ${nm}.`)+hint+(ev?` ${NT_RUN} in Folge – +1 Punkt!`:'');
+  if(ev){if(ev.length)celebrate(ev);else toast(`${NT_RUN} richtige in Folge – +1 Punkt! ${ptsRest()}`)}
+  ntScoreTxt();
+  $('#ntNext').hidden=false;$('#ntNext').textContent=NT.task>=NT.total?'Ergebnis ansehen ▶':'Weiter ▶';$('#ntNext').focus({preventScroll:true})}
+function ntNearest(ans,d){let best=d;for(let k=d%7+21;k<=NT_HI;k+=7)if(k>=NT_LO&&Math.abs(k-ans)<Math.abs(best-ans))best=k;return best} // ohne Oktave: nächstgelegene richtige Note zeigen
+function ntSummary(){const pct=Math.round(100*NT.right/NT.total),D=ntData();D.rounds=(D.rounds||0)+1;
+  if(!D.best||NT.right/NT.total>(D.bestR||0)){D.best=`${NT.right}/${NT.total}`;D.bestR=NT.right/NT.total}save();
+  $('#ntProg').textContent='Fertig!';$('#ntQ').textContent=`${NT.right} von ${NT.total} richtig – `+(pct>=90?'super, das sitzt!':pct>=70?'gut gemacht!':'weiter üben, das wird!');
+  $('#ntPic').innerHTML='';$('#ntPic').setAttribute('viewBox','0 0 240 1');const oct=$('#ntOct').checked;
+  $('#ntAns').innerHTML=(NT.wrong.length?'<p class="lead" style="margin:0">Noch üben: '+NT.wrong.map(w=>esc(w.kind==='keys'?(w.a?ntLetter(w.d,1)+'/'+ntLetter(w.d+1,-1):ntLetter(w.d)):ntName(w.d,w.a,oct))).join(', ')+'</p>':'')+
+    `<p class="lead" style="margin:6px 0 0">Je ${NT_RUN} richtige Antworten hintereinander gibt es 1 Punkt, ${FL} Punkte ergeben eine Flamme. ${ptsRest()}</p>`;
+  $('#ntFb').textContent='';$('#ntNext').hidden=false;$('#ntNext').textContent=`Nochmal ${NT.total} Aufgaben ▶`;$('#ntNext').onclick=()=>ntStart(NT.mode)}
+
 function renderWin(){const st=streak(),wk=ymd(monday()),wf=P.weeks[wk]||0,run=weekRun(),trophies=Object.values(P.weeks).filter(n=>n>=3).length;
   $('#wTitle').textContent=`Deine Erfolge, ${P.name}`;
   const K=[['i-flame',P.flames,'Flammen'],['i-streak',st,st===1?'Tag in Folge':'Tage in Folge'],['i-trophy',trophies,'Wochen-Pokale'],['i-crown',P.crowns,'Kronen']];
   $('#kpis').innerHTML=K.map(([i,n,l])=>`<div class="kpi"><svg viewBox="0 0 24 24"><use href="#${i}"/></svg><div><b>${n}</b><span>${l}</span></div></div>`).join('');
-  const r=P.solved%5;$('#wDots').innerHTML=Array.from({length:5},(_,i)=>`<i class="${i<r?'on':''}"></i>`).join('');
-  $('#wDotsT').textContent=`${r} von 5 Punkten – noch ${5-r} bis zur nächsten Flamme. Jede geschaffte Übung bringt 1 Punkt, vom Blatt gesungen (ohne Vorspielen) sogar 2. Insgesamt ${P.solved} Punkte.`;
+  const r=P.solved%FL;$('#wDots').innerHTML=Array.from({length:FL},(_,i)=>`<i class="${i<r?'on':''}"></i>`).join('');
+  $('#wDotsT').textContent=`${r} von ${FL} Punkten – noch ${FL-r} bis zur nächsten Flamme. Jede geschaffte Übung bringt 1 Punkt, vom Blatt gesungen (ohne Vorspielen) sogar 2, im Notentrainer 10 richtige Antworten in Folge 1 Punkt. Insgesamt ${P.solved} Punkte.`;
   $('#wWeek').innerHTML=[0,1,2].map(i=>`<div class="slot${i<wf?' on':''}">${i<wf?'<svg viewBox="0 0 24 24"><use href="#i-flame"/></svg>':''}</div>`).join('')+`<b style="font-size:22px;margin:0 4px">→</b><div class="slot gold${wf>=3?' on':''}"><svg viewBox="0 0 24 24" style="opacity:${wf>=3?1:.3}"><use href="#i-trophy"/></svg></div>`;
   $('#wWeekT').textContent=wf>=3?'Wochen-Pokal geholt! Jede weitere Flamme zählt trotzdem.':`${wf} von 3 Flammen diese Woche. Noch ${3-wf} bis zum Pokal (die Woche geht von Montag bis Sonntag).`;
   const k=run%4===0&&run>0?4:run%4;
@@ -1187,7 +1341,7 @@ function renderWin(){const st=streak(),wk=ymd(monday()),wf=P.weeks[wk]||0,run=we
   const mo=monday(),names=['Mo','Di','Mi','Do','Fr','Sa','So'],today=ymd(new Date());
   $('#wDays').innerHTML=names.map((n,i)=>{const d=new Date(mo);d.setDate(mo.getDate()+i);const k2=ymd(d),on=!!P.days[k2];return `<div>${n}<i class="${on?'on':''}${k2===today?' today':''}">${on?'✓':''}</i></div>`}).join('');
   $('#wDaysT').textContent=`Ein Tag zählt, sobald du mindestens eine Übung schaffst. Aktuell ${st} ${st===1?'Tag':'Tage'} in Folge, dein Rekord: ${Math.max(P.best,st)}.`;
-  $('#wProg').innerHTML=[['Melodie','m'],['Harmonie','h'],['Auswendig','a'],['Rhythmus','r']].map(([l,k3])=>{const n=Object.keys(P.done[k3]).length;return `<div>${l}: ${n} von 50<div class="meter"><i style="width:${n/50*100}%"></i></div></div>`}).join('');
+  $('#wProg').innerHTML=[['Melodie','m'],['Harmonie','h'],['Auswendig','a'],['Rhythmus','r']].map(([l,k3])=>{const n=Object.keys(P.done[k3]).length;return `<div>${l}: ${n} von 50<div class="meter"><i style="width:${n/50*100}%"></i></div></div>`}).join('')+(()=>{const N=P.nt||{},r=N.rounds||0,q=N.pts||0;return `<div>Notentrainer: ${r} ${r===1?'Runde':'Runden'}, ${q} ${q===1?'Punkt':'Punkte'}${N.best?', bestes Ergebnis '+N.best:''}</div>`})();
   $('#wProf').textContent=`${P.name} · ${P.age?(P.age>=18?'18+':P.age)+' Jahre · ':''}${P.gender==='w'?'Mädchen':P.gender==='m'?'Junge':'keine Angabe'} · Stimmlage ${P.voice?VOICES[P.voice].name:'offen'}`;
   $('#wDel').textContent='Profil löschen';$('#wDel').dataset.sure=''}
 $('#wSwitch').onclick=()=>{editing=true;show('start')};
