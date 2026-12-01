@@ -379,8 +379,7 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
 
 <!-- BEREICH -->
 <section id="v-area" class="view" hidden>
-  <button class="btn small ghost back" data-go="home">← Menü</button>
-  <h1>Was möchtest du üben?</h1>
+  <h1 id="areaHi">Was möchtest du üben?</h1>
   <p class="lead">Je nach Auswahl siehst du andere Trainer. Deine Flammen, Pokale und Kronen bleiben erhalten.</p>
   <div class="areas" id="setArea"><button type="button" class="ar-sing" data-area="sing"><b>Ich singe</b><span>Singtrainer</span></button><button type="button" class="ar-blas" data-area="blas"><b>Ich spiele ein Blasinstrument</b><span>Bläsertrainer</span></button><button type="button" class="ar-allg" data-area="allg"><b>Musik allgemein</b><span>Musiktrainer</span></button></div>
 </section>
@@ -728,7 +727,7 @@ const AREA_Q={saenger:'sing',sänger:'sing',singen:'sing',blaeser:'blas',bläser
 let fArea=(()=>{const q=(new URLSearchParams(location.search).get('bereich')||'').toLowerCase();return AREA_Q[q]||(AREAS[q]?q:null)})()||(location.hostname.startsWith('blaesertrainer')?'blas':null);
 const URL_AREA=fArea;
 const area=()=>P?(P.area||'sing'):(fArea||'allg');
-function brand(){const n=AREAS[area()];$('#brandT').textContent=n;document.title=n;$('#heroT').textContent='Willkommen beim '+n+'!'}
+function brand(){const n=AREAS[area()],t=(VIEW==='area'||VIEW==='start')?'Mein Musiktrainer':n;$('#brandT').textContent=t;document.title=t;$('#heroT').textContent='Willkommen beim '+n+'!'}
 let P=null;
 function newProfile(name,age,gender){return{unlockAll:SCHOOL,id:Date.now().toString(36),name,age,gender,voice:null,bpm:80,tol:30,oct:true,names:true,metro:true,hMode:'hear',drone:false,sound:'piano',
   cur:{m:0,h:0,r:0,a:0},done:{m:{},h:{},r:{},a:{},c:{}},memMode:'both',solved:0,flames:0,days:{},weeks:{},crowns:0,best:0}}
@@ -883,7 +882,7 @@ function show(v){stopSession();recStop();try{BL.stop()}catch(e){}stopLoop();if(T
   $('#stats').hidden=!P||(v==='start'&&!editing);$('#hHome').hidden=true;
   if(v==='home')renderHome();if(v==='test'){$('#testIntro').hidden=false;$('#testRes').hidden=true}
   if(v==='start')renderStart();if(v==='voice')renderVoice();if(v==='mel'){renderPicker('m');renderMel();resetTuner('m')}if(v==='har'){renderPicker('h');renderHar();resetTuner('h')}
-  if(v==='mem'){if(!MEMSRC)renderPicker('a');renderMem();resetTuner('a')}if(v==='cust')renderCust();if(v==='rhy'){renderPicker('r');loadRhythm()}if(v==='win')renderWin();if(v==='not')ntOpen();if(v==='inst')BL.renderInst();if(v==='bl')BL.renderEx();if(v==='area')$$('#setArea button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.area===area()));syncSettings();testBar();window.scrollTo(0,0)}
+  if(v==='mem'){if(!MEMSRC)renderPicker('a');renderMem();resetTuner('a')}if(v==='cust')renderCust();if(v==='rhy'){renderPicker('r');loadRhythm()}if(v==='win')renderWin();if(v==='not')ntOpen();if(v==='inst')BL.renderInst();if(v==='bl')BL.renderEx();if(v==='area'){brand();$('#areaHi').textContent=`Hallo ${P.name}! Was möchtest du üben?`}if(v==='area')$$('#setArea button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.area===area()));syncSettings();testBar();window.scrollTo(0,0)}
 $$('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='mem'&&!b.closest('#v-mem'))MEMSRC=null;if(b.closest('#v-mem')&&MEMSRC){show('cust');return}show(b.dataset.go)});
 $('#hHome').onclick=()=>show('home');$('#hProf').onclick=$('#homeProf').onclick=()=>{editing=true;show('start')};
 const SONGS_URL='https://lieder.grammarbox.de/';
@@ -914,7 +913,7 @@ function renderStart(){const has=DB.profiles.length>0,ed=editing&&P;brand();cons
 $$('#fArea button').forEach(b=>b.onclick=()=>{fArea=b.dataset.area;renderStart()});
 $('#devPriv').onclick=()=>{setDevice(false);renderStart()};
 $('#devSchool').onclick=()=>{setDevice(true);toast('Leihgerät: Es wird nichts gespeichert, alle Übungen sind frei.');renderStart()};
-$$('#setArea button').forEach(b=>b.onclick=()=>{P.area=b.dataset.area;save();header();toast('Jetzt im '+AREAS[P.area]+'.');show('home')});
+$$('#setArea button').forEach(b=>b.onclick=()=>{P.area=b.dataset.area;save();show(P.area!=='blas'&&!P.voice?'voice':'home');header()});
 $$('[data-bl]').forEach(b=>b.onclick=()=>BL.go(b.dataset.bl));
 $$('#fGender button').forEach(b=>b.onclick=()=>setGender(b.dataset.g));
 $('#fCancel').onclick=()=>show('home');
@@ -1874,7 +1873,8 @@ if(location.origin!==OLD_ORIGIN&&/grammarbox\.de$/.test(location.hostname)&&!loc
     toast('Dein Fortschritt von singtrainer.grammarbox.de ist übernommen.')});
   document.body.appendChild(fr)}
 if(P&&URL_AREA&&P.area!==URL_AREA){P.area=URL_AREA;save()}
-if(P){header();show(area()==='blas'?'home':P.voice?'home':'voice')}else{brand();show('start')}
+/* Beim Öffnen immer zuerst die Auswahl „Mein Musiktrainer“ */
+if(P){header();show('area')}else{show('start')}
 }
 </script>
 </body>
