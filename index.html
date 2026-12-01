@@ -1944,7 +1944,9 @@ window.addEventListener('popstate',e=>{if(leaving)return;if(e.state&&e.state.mt)
 $('#leaveStay').onclick=()=>{$('#leaveDlg').hidden=true};
 $('#leaveGo').onclick=()=>{leaving=true;$('#leaveDlg').hidden=true;history.go(-2)};
 window.addEventListener('beforeunload',e=>{if(leaving)return;if(SES&&SES.kind||REC){e.preventDefault();e.returnValue=''}});
-document.addEventListener('pointerdown',armBack,{capture:true});
+/* iOS Safari zählt nur echte Antipp-Gesten (touchend/click), nicht pointerdown – sonst wird der Eintrag beim Zurück übersprungen */
+['pointerdown','touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,armBack,{capture:true,passive:true}));
+window.addEventListener('pageshow',e=>{if(e.persisted){$('#leaveDlg').hidden=true;leaving=false}});
 /* Beim Öffnen immer zuerst die Auswahl „Mein Musiktrainer“ */
 if(P){header();show('area')}else{show('start')}
 }
