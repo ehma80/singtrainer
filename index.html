@@ -273,7 +273,7 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
     <button class="pill" data-go="win" title="Flammen"><svg viewBox="0 0 24 24"><use href="#i-flame"/></svg><span id="hFl">0</span></button>
     <button class="pill" data-go="win" title="Tage in Folge"><svg viewBox="0 0 24 24"><use href="#i-streak"/></svg><span id="hSt">0</span></button>
     <button class="pill" id="hSound" title="Ton testen" aria-label="Ton testen"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="var(--ink)"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></svg></button>
-    <button class="pill" id="hProf"><span id="hName"></span>·<span class="vc" id="hVoice"></span></button>
+    <button class="pill" id="hProf"><span id="hName"></span><span id="hDot">·</span><span class="vc" id="hVoice"></span></button>
   </div>
 </header>
 
@@ -725,7 +725,8 @@ function mergeDB(inc){if(!inc||!Array.isArray(inc.profiles))return 0;let n=0;
 const AREAS={sing:'Singtrainer',blas:'Bläsertrainer',allg:'Musiktrainer'};
 /* Profile ohne eigenen Namen heißen je nach Bereich passend */
 const DEFNAME={sing:'Singstar',blas:'Bläser-Profi',allg:'Musiktrainer'},DEFNAMES=['','Singstar','Bläser-Profi','Musiktrainer','Musik-Profi'];
-const pName=()=>!P?'':DEFNAMES.includes((P.name||'').trim())?DEFNAME[area()]:P.name;
+const ownName=()=>!!P&&!DEFNAMES.includes((P.name||'').trim());
+const pName=()=>!P?'':ownName()?P.name:VIEW==='area'?'Mein Profil':DEFNAME[area()];
 const tonlage=()=>area()==='allg'?'Tonlage':'Stimmlage';
 const AREA_Q={saenger:'sing',sänger:'sing',singen:'sing',blaeser:'blas',bläser:'blas',allgemein:'allg',musik:'allg'};
 let fArea=(()=>{const q=(new URLSearchParams(location.search).get('bereich')||'').toLowerCase();return AREA_Q[q]||(AREAS[q]?q:null)})()||(location.hostname.startsWith('blaesertrainer')?'blas':null);
@@ -776,7 +777,7 @@ function nextCel(){const e=celQ.shift();if(!e){$('#overlay').hidden=true;return}
 $('#cOk').onclick=nextCel;
 $('#hSound').onclick=soundTest;$('#fSound').onclick=soundTest;
 let toastT=0;function toast(s){const t=$('#toast');t.textContent=s;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
-function header(){if(!P)return;$('#hFl').textContent=P.flames;$('#hSt').textContent=streak();$('#hName').textContent=pName();
+function header(){if(!P)return;$('#hFl').textContent=P.flames;$('#hSt').textContent=streak();$('#hName').textContent=pName();$('#hDot').hidden=$('#hVoice').hidden=VIEW==='area';
   brand();if(area()==='blas'){$('#hVoice').textContent=P.inst?BL.INST[P.inst].name:'?';document.documentElement.style.setProperty('--vc',P.inst?BL.INST[P.inst].col:'var(--mut)')}else{$('#hVoice').textContent=P.voice?VOICES[P.voice].name:'?';document.documentElement.style.setProperty('--vc',P.voice?VOICES[P.voice].col:'var(--mut)')}
   $$('.vtag').forEach(e=>e.textContent=P.voice?tonlage()+' '+V().name+' · '+midiName(dnMidi(V().lo))+' bis '+midiName(dnMidi(V().hi)):'');}
 
@@ -886,7 +887,7 @@ function show(v){stopSession();recStop();try{BL.stop()}catch(e){}stopLoop();if(T
   $('#stats').hidden=!P||(v==='start'&&!editing);$('#hHome').hidden=true;
   if(v==='home')renderHome();if(v==='test'){$('#testIntro').hidden=false;$('#testRes').hidden=true}
   if(v==='start')renderStart();if(v==='voice')renderVoice();if(v==='mel'){renderPicker('m');renderMel();resetTuner('m')}if(v==='har'){renderPicker('h');renderHar();resetTuner('h')}
-  if(v==='mem'){if(!MEMSRC)renderPicker('a');renderMem();resetTuner('a')}if(v==='cust')renderCust();if(v==='rhy'){renderPicker('r');loadRhythm()}if(v==='win')renderWin();if(v==='not')ntOpen();if(v==='inst')BL.renderInst();if(v==='bl')BL.renderEx();if(v==='area'){brand();$('#areaHi').textContent=`Hallo ${P.name}! Was möchtest du üben?`}if(v==='area')$$('#setArea button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.area===area()));syncSettings();testBar();window.scrollTo(0,0)}
+  if(v==='mem'){if(!MEMSRC)renderPicker('a');renderMem();resetTuner('a')}if(v==='cust')renderCust();if(v==='rhy'){renderPicker('r');loadRhythm()}if(v==='win')renderWin();if(v==='not')ntOpen();if(v==='inst')BL.renderInst();if(v==='bl')BL.renderEx();if(v==='area'){brand();$('#areaHi').textContent=ownName()?`Hallo ${P.name}! Was möchtest du üben?`:'Hallo! Was möchtest du üben?';header()}if(v==='area')$$('#setArea button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.area===area()));if(P)header();syncSettings();testBar();window.scrollTo(0,0)}
 $$('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='mem'&&!b.closest('#v-mem'))MEMSRC=null;if(b.closest('#v-mem')&&MEMSRC){show('cust');return}show(b.dataset.go)});
 $('#hHome').onclick=()=>show('home');$('#hProf').onclick=$('#homeProf').onclick=()=>{editing=true;show('start')};
 const SONGS_URL='https://lieder.grammarbox.de/';
