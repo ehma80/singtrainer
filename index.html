@@ -934,10 +934,10 @@ function renderHome(){const ar=area();brand();if(ar==='blas'){$('#homeInst').inn
 let fGender='',editing=false;
 function setGender(g){fGender=g;$$('#fGender button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.g===g))}
 function renderStart(){const has=DB.profiles.length>0,ed=editing&&P;brand();const asked=SCHOOL||!!DB.device;$('#devPanel').hidden=!!ed;$('#devPriv').setAttribute('aria-pressed',asked&&!SCHOOL);$('#devSchool').setAttribute('aria-pressed',SCHOOL);$('#devNote').textContent='';$('#devSchool').dataset.sure='';
-  $('#formPanel').hidden=!asked;$('#areaPanel').hidden=!!ed||!asked;$$('#fArea button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.area===fArea));
+  $('#formPanel').hidden=!asked||(SCHOOL&&!ed);$('#areaPanel').hidden=!!ed||!asked;$$('#fArea button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.area===fArea));
   const bl=(ed?area():fArea)==='blas';$('#fAgeL').hidden=bl;$('#fGenderL').hidden=bl;$('#fHelp').hidden=bl||(!ed&&!fArea);
   $('#heroL').textContent=bl?'Für die Bläserklasse: Ansatz, Melodien und Harmonien üben – alle Noten in der Stimmung deines Instruments. Für jeweils 10 Punkte bekommst du eine Flamme, mit 3 Flammen in einer Woche einen Pokal, und wer 4 Wochen hintereinander dranbleibt, bekommt die Krone.':'Trainiere Melodien, Harmonien und Rhythmus. Für jeweils 10 Punkte bekommst du eine Flamme (jede geschaffte Übung bringt 1 Punkt, vom Blatt 2). Mit 3 Flammen in einer Woche gibt es einen Pokal, und wer 4 Wochen hintereinander dranbleibt, bekommt die Krone.';
-  $('#profList').hidden=!has||!(SCHOOL||DB.device);$('#profNew').hidden=!ed;$('#fCancel').hidden=!ed;
+  $('#profList').hidden=!has||!DB.device||SCHOOL;$('#profNew').hidden=!ed;$('#fCancel').hidden=!ed;
   $('#formTitle').textContent=ed?'Dein Profil bearbeiten':has?'Oder ein neues Profil anlegen':'Erzähl uns kurz etwas über dich';
   $('#fSubmit').textContent=ed?'Speichern':!fArea?'Weiter':bl?'Weiter zur Instrumentwahl':'Weiter zur Stimmlage';$('#fSkip').hidden=!!ed||!(SCHOOL||DB.device);$('#fSkipNote').hidden=!!ed||!(SCHOOL||DB.device);
   if(ed){$('#fName').value=DEFNAMES.includes((P.name||'').trim())?'':P.name;$('#fAge').value=P.age?String(P.age):'';setGender(P.gender)}else{$('#fName').value='';$('#fAge').value='';setGender('')}
@@ -950,6 +950,7 @@ $$('#fArea button').forEach(b=>b.onclick=()=>{fArea=b.dataset.area;fPicked=true;
   /* Tippen auf einen Bereich führt direkt hinein (ein Profil) bzw. zeigt, was als Nächstes kommt */
   if(DB.profiles.length===1){useProfile(DB.profiles[0].id);P.area=fArea;save();fPicked=false;goArea();return}
   if(DB.profiles.length>1){$('#profList').scrollIntoView({behavior:'smooth',block:'center'});toast('Jetzt unten auf dein Profil tippen.');return}
+  if(fArea==='allg'||SCHOOL){const np=newProfile('',null,'x');np.voice='mittel';np.area=fArea;DB.profiles.push(np);useProfile(np.id);fPicked=false;goArea();if(!SCHOOL)toast('Los geht’s! Ein Profil brauchst du hier nicht – anlegen kannst du es jederzeit unter „Profil & Einstellungen“.');return}
   $('#formPanel').scrollIntoView({behavior:'smooth',block:'start'});toast('Jetzt noch kurz ein Profil anlegen.')});
 /* Geräte-Auswahl auf der Startseite (immer sichtbar) */
 function devChoose(school,btn,note){const was=!!DB.device||SCHOOL;
