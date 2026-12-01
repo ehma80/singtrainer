@@ -877,7 +877,13 @@ function readPitch(){if(ctx.state!=='running')ctx.resume().catch(()=>{});analyse
 function releaseMic(){try{if(SES.kind)stopSession()}catch(e){}try{recStop()}catch(e){}try{BL.stop()}catch(e){}stopLoop();if(memCD>0){memCD=0;$('#aSing').disabled=false;focusSing('mem',false)}
   $('#chkBtn').disabled=false;$('#chkLive').textContent='';
   if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}try{micSrc&&micSrc.disconnect()}catch(e){}micSrc=null;analyser=null;hist=[];sm=null;setSession('playback')}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseMic()});window.addEventListener('pagehide',releaseMic);
+/* Beim Verlassen auch die ganze Audio-Sitzung schließen: sonst bleibt am iPhone ein Player auf dem Sperrbildschirm.
+   Beim nächsten Tippen wird alles neu gestartet. */
+function audioOff(){try{if(silentEl){silentEl.pause();silentEl.removeAttribute('src');silentEl.load()}}catch(e){}silentEl=null;unlocked=false;
+  try{if(navigator.mediaSession){navigator.mediaSession.metadata=null;navigator.mediaSession.playbackState='none'}}catch(e){}
+  if(ctx){const c=ctx;ctx=null;masterBus=null;noiseBuf=null;try{c.close().catch(()=>{})}catch(e){}}setSession('auto')}
+function leaveApp(){releaseMic();audioOff()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)leaveApp()});window.addEventListener('pagehide',leaveApp);
 let loopFn=null,lastTick=0;
 function loop(t){if(!loopFn)return;loopFn(t);requestAnimationFrame(loop)}
 function startLoop(fn){loopFn=fn;lastTick=performance.now();requestAnimationFrame(loop)}
