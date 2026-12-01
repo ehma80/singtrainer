@@ -297,7 +297,7 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
       <h1 id="heroT">Willkommen beim Musiktrainer!</h1>
       <p class="lead" id="heroL">Trainiere Melodien, Harmonien und Rhythmus. Für jeweils 10 Punkte bekommst du eine Flamme (jede geschaffte Übung bringt 1 Punkt, vom Blatt gesungen 2). Mit 3 Flammen in einer Woche gibt es einen Pokal, und wer 4 Wochen hintereinander dranbleibt, bekommt die Krone.</p>
       <div class="row"><button class="btn primary" type="button" id="fSkip">Überspringen – gleich loslegen →</button></div>
-      <p style="color:var(--mut);font-size:14px;margin:8px 0 0">Oder unten kurz ein Profil anlegen – dann passen die Übungen besser zu deiner Stimme.</p>
+      <p id="fSkipNote" style="color:var(--mut);font-size:14px;margin:8px 0 0">Oder unten kurz ein Profil anlegen – dann passen die Übungen besser zu deiner Stimme.</p>
     </div>
     <svg viewBox="0 0 300 200" aria-hidden="true">
       <rect x="10" y="40" width="280" height="130" rx="18" fill="var(--card)" stroke="var(--line)" stroke-width="3"/>
@@ -310,6 +310,10 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
       <use href="#i-trophy" x="18" y="140" width="48" height="48"/>
       <use href="#i-crown" x="250" y="146" width="40" height="40"/>
     </svg>
+  </div>
+  <div class="panel" id="devPanel">
+    <h2>Wem gehört dieses Gerät?</h2>
+    <div class="areas" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><button type="button" class="ar-allg" id="devPriv"><b>Mein eigenes Gerät</b><span>Dein Fortschritt, deine Flammen und Pokale werden auf diesem Gerät gespeichert.</span></button><button type="button" class="ar-blas" style="background:#2f3340" id="devSchool"><b>Leihgerät der Schule</b><span>Es wird nichts gespeichert. Dafür kannst du jede Übung frei auswählen.</span></button></div>
   </div>
   <div class="panel" id="areaPanel">
     <h2>Was machst du?</h2>
@@ -350,6 +354,7 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
 <section id="v-home" class="view" hidden>
   <h1 id="homeHi">Was möchtest du üben?</h1>
   <p class="lead" id="homeSub"></p>
+  <div class="panel" id="schoolBanner" hidden style="margin:0 0 12px;padding:12px 14px"><b>Leihgerät der Schule:</b> Es wird nichts gespeichert, alle Übungen sind frei wählbar. Beim nächsten Öffnen beginnt alles neu.</div>
   <div class="panel tbanner" id="testBanner" hidden><div><b>Neu hier? Mach den Einstufungstest</b><span>Je 5 kurze Aufgaben zu Melodie, Harmonie, Rhythmus und Auswendig – danach weißt du, mit welcher Stufe du startest.</span></div><div class="row"><button class="btn primary small" data-go="test">Test starten</button><button class="btn ghost small" id="testLater">Nicht jetzt</button></div></div>
   <div class="home">
     <button class="tbtn tb-ans" data-bl="a" data-areas="blas"><b>Ansatz&shy;trainer</b><span>Lange Töne, Bindungen und Tonumfang</span><small id="homeBA"></small><svg viewBox="0 0 24 24"><path fill="#fff" d="M3 12c3-6 6 6 9 0s6 6 9 0v3c-3 6-6-6-9 0s-6-6-9 0z"/></svg></button>
@@ -399,6 +404,7 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
   <div class="actions">
     <button id="exPlay" class="btn"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>Vorspielen</button>
     <button id="exGo" class="btn primary"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1a7 7 0 0 0 6-6.9z"/></svg>Ich spiele</button>
+    <button id="exRec" class="btn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg>Aufnehmen &amp; auswerten</button>
     <button id="exNext" class="btn ghost">Nächste Übung</button>
   </div>
   <div class="panel btuner">
@@ -411,6 +417,7 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
     <div class="row"><button class="btn small ghost" id="tStop" hidden>Stopp</button><button class="btn small ghost" id="tSkip" hidden>Diesen Ton überspringen</button></div>
   </div>
   <p id="exMsg" class="msg" aria-live="polite"></p>
+  <div class="panel" id="exRecRes" hidden></div>
   <p class="tipbox" id="exTip"></p>
   <div class="panel settings">
     <div>Mikrofon-Empfindlichkeit<div class="seg bSens"><button data-m="normal">Normal</button><button data-m="hoch">Hoch</button><button data-m="max">Sehr hoch</button></div></div>
@@ -460,10 +467,12 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
   <div class="actions">
     <button id="mPlay" class="btn"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>Vorspielen</button>
     <button id="mSing" class="btn primary"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1a7 7 0 0 0 6-6.9z"/></svg>Nachsingen</button>
+    <button id="mRec" class="btn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg>Aufnehmen &amp; auswerten</button>
     <button id="mNext" class="btn ghost">Nächste Übung</button>
   </div>
   <div id="mTuner"></div>
   <p id="mMsg" class="msg" aria-live="polite"></p>
+  <div class="panel" id="mRecRes" hidden></div>
   <div class="panel settings sset"></div>
 </section>
 
@@ -614,7 +623,7 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
     <div class="row"><button class="btn small ghost" id="wSwitch">Profil wechseln</button><button class="btn small ghost" id="wDel">Profil löschen</button></div>
   </div>
 </section>
-<p class="note">Läuft komplett auf diesem Gerät – es wird nichts aufgenommen oder ins Internet geschickt. Mit Kopfhörern klappt die Tonerkennung am besten.</p>
+<p class="note">Läuft komplett auf diesem Gerät – Aufnahmen werden nur sofort ausgewertet, nicht gespeichert und nicht ins Internet geschickt. Mit Kopfhörern klappt die Tonerkennung am besten.</p>
 </main>
 <div id="overlay" class="overlay" hidden><div class="celebrate" role="dialog" aria-modal="true"><svg viewBox="0 0 24 24" id="cIcon"></svg><h2 id="cTitle"></h2><p id="cText"></p><button class="btn primary" id="cOk">Weiter</button></div></div>
 <div id="toast" class="toast" hidden></div>
@@ -702,7 +711,16 @@ const RNAME=['Viertel','Halbe','Viertel und Halbe','Halbe und Viertel','Mit Vier
 let DB={profiles:[],current:null};
 try{const d=JSON.parse(localStorage.getItem('singtrainer2')||'null');if(d&&Array.isArray(d.profiles))DB=d}catch(e){}
 if(!Array.isArray(DB.custom))DB.custom=[];
-const save=()=>{try{localStorage.setItem('singtrainer2',JSON.stringify(DB))}catch(e){}};
+/* Leihgerät der Schule: nichts speichern, alle Übungen frei. Privates Gerät: Fortschritt bleibt auf dem Gerät. */
+let SCHOOL=false;
+const save=()=>{if(SCHOOL)return;try{localStorage.setItem('singtrainer2',JSON.stringify(DB))}catch(e){}};
+function setDevice(school){if(school){SCHOOL=true;try{localStorage['remove'+'Item']('singtrainer2')}catch(e){}DB={profiles:[],current:null,custom:DB.custom||[]};P=null}
+  else{SCHOOL=false;DB.device='private';save()}}
+/* Umzug von singtrainer.grammarbox.de: Profile zusammenführen (bei gleicher ID gewinnt das mit mehr Punkten) */
+function mergeDB(inc){if(!inc||!Array.isArray(inc.profiles))return 0;let n=0;
+  inc.profiles.forEach(p=>{if(!p||!p.id)return;const i=DB.profiles.findIndex(x=>x.id===p.id);if(i<0){DB.profiles.push(p);n++}else if((p.solved||0)>(DB.profiles[i].solved||0)){DB.profiles[i]=p;n++}});
+  (inc.custom||[]).forEach(c=>{if(c&&c.id&&!DB.custom.some(x=>x.id===c.id||(x.t===c.t&&x.s===c.s)))DB.custom.push(c)});
+  if(!DB.current&&inc.current)DB.current=inc.current;if(inc.device&&!DB.device)DB.device=inc.device;return n}
 /* Bereich: Sänger (sing), Bläser (blas), Musik allgemein (allg) – bestimmt Name der App und sichtbare Trainer */
 const AREAS={sing:'Singtrainer',blas:'Bläsertrainer',allg:'Musiktrainer'};
 const AREA_Q={saenger:'sing',sänger:'sing',singen:'sing',blaeser:'blas',bläser:'blas',allgemein:'allg',musik:'allg'};
@@ -711,9 +729,9 @@ const URL_AREA=fArea;
 const area=()=>P?(P.area||'sing'):(fArea||'allg');
 function brand(){const n=AREAS[area()];$('#brandT').textContent=n;document.title=n;$('#heroT').textContent='Willkommen beim '+n+'!'}
 let P=null;
-function newProfile(name,age,gender){return{id:Date.now().toString(36),name,age,gender,voice:null,bpm:80,tol:30,oct:true,names:true,metro:true,hMode:'hear',drone:false,sound:'piano',
+function newProfile(name,age,gender){return{unlockAll:SCHOOL,id:Date.now().toString(36),name,age,gender,voice:null,bpm:80,tol:30,oct:true,names:true,metro:true,hMode:'hear',drone:false,sound:'piano',
   cur:{m:0,h:0,r:0,a:0},done:{m:{},h:{},r:{},a:{},c:{}},memMode:'both',solved:0,flames:0,days:{},weeks:{},crowns:0,best:0}}
-function useProfile(id){P=DB.profiles.find(p=>p.id===id)||null;if(P){P.done.a=P.done.a||{};P.done.c=P.done.c||{};if(P.cur.a==null)P.cur.a=0;P.memMode=P.memMode||'both'}DB.current=P?P.id:null;save();}
+function useProfile(id){P=DB.profiles.find(p=>p.id===id)||null;if(P){if(SCHOOL)P.unlockAll=true;P.done.a=P.done.a||{};P.done.c=P.done.c||{};if(P.cur.a==null)P.cur.a=0;P.memMode=P.memMode||'both'}DB.current=P?P.id:null;save();}
 
 /* ================= Hilfsfunktionen Musik ================= */
 const STEP=[0,2,4,5,7,9,11],PC=['c','cis','d','dis','e','f','fis','g','gis','a','b','h'];
@@ -844,7 +862,7 @@ function readPitch(){if(ctx.state!=='running')ctx.resume().catch(()=>{});analyse
   if(!hist.length){sm=null;return null}const md=med(hist.length>=3?hist.slice(-3):hist);
   if(sm==null||Math.abs(md-sm)>0.5)sm=md;else sm+=0.5*(md-sm);return sm}
 /* Mikrofon freigeben, sobald die App verlassen wird (anderer Tab, andere App, Bildschirm aus) */
-function releaseMic(){try{if(SES.kind)stopSession()}catch(e){}try{BL.stop()}catch(e){}stopLoop();if(memCD>0){memCD=0;$('#aSing').disabled=false;focusSing('mem',false)}
+function releaseMic(){try{if(SES.kind)stopSession()}catch(e){}try{recStop()}catch(e){}try{BL.stop()}catch(e){}stopLoop();if(memCD>0){memCD=0;$('#aSing').disabled=false;focusSing('mem',false)}
   $('#chkBtn').disabled=false;$('#chkLive').textContent='';
   if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}try{micSrc&&micSrc.disconnect()}catch(e){}micSrc=null;analyser=null;hist=[];sm=null;setSession('playback')}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseMic()});window.addEventListener('pagehide',releaseMic);
@@ -855,7 +873,7 @@ function stopLoop(){loopFn=null}
 
 /* ================= Navigation ================= */
 let VIEW='start';
-function show(v){stopSession();try{BL.stop()}catch(e){}stopLoop();if(TEST&&!TEST.nav)testAbort(true);if(v!=='start'&&!P)v='start';if(v!=='start')editing=false;if((v==='mel'||v==='har'||v==='mem')&&!P.voice)v='voice';if(v==='bl'&&!P.inst)v='inst';if(v==='home'&&area()==='blas'&&!P.inst)v='inst';VIEW=v;
+function show(v){stopSession();recStop();try{BL.stop()}catch(e){}stopLoop();if(TEST&&!TEST.nav)testAbort(true);if(v!=='start'&&!P)v='start';if(v!=='start')editing=false;if((v==='mel'||v==='har'||v==='mem')&&!P.voice)v='voice';if(v==='bl'&&!P.inst)v='inst';if(v==='home'&&area()==='blas'&&!P.inst)v='inst';VIEW=v;
   $$('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
   $('#stats').hidden=!P||(v==='start'&&!editing);$('#hHome').hidden=true;
   if(v==='home')renderHome();if(v==='test'){$('#testIntro').hidden=false;$('#testRes').hidden=true}
@@ -869,7 +887,7 @@ function renderSongChips(list){const el=$('#songChips');if(!el)return;if(!list||
 let songsLoaded=false;
 function loadSongs(){try{const c=JSON.parse(localStorage.getItem('chorTitles')||'null');if(c)renderSongChips(c)}catch(e){}
   if(songsLoaded)return;songsLoaded=true;fetch(SONGS_URL+'titles.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(list=>{if(!Array.isArray(list))return;try{localStorage.setItem('chorTitles',JSON.stringify(list))}catch(e){}renderSongChips(list)}).catch(()=>{if(!$('#songChips .songchip'))renderSongChips(null)})}
-function renderHome(){const ar=area();brand();$$('#v-home [data-areas]').forEach(e=>e.hidden=!e.dataset.areas.split(' ').includes(ar));
+function renderHome(){const ar=area();brand();$('#schoolBanner').hidden=!SCHOOL;$$('#v-home [data-areas]').forEach(e=>e.hidden=!e.dataset.areas.split(' ').includes(ar));
   if(ar!=='allg')loadSongs();$('#testBanner').hidden=!!P.testDone||ar==='blas';[['a','#homeBA'],['m','#homeBM'],['h','#homeBH']].forEach(([k,id])=>$(id).textContent=BL.count(k)+' von 40 geschafft');$('#homeHi').textContent=`Hallo ${P.name}! Was möchtest du üben?`;
   const wf=P.weeks[ymd(monday())]||0;$('#homeSub').textContent=`Diese Woche ${wf} von 3 Flammen · ${streak()} ${streak()===1?'Tag':'Tage'} in Folge · ${ar==='blas'?BL.instName():'Stimmlage '+(P.voice?VOICES[P.voice].name:'noch offen')}`;
   [['m','#homeM'],['h','#homeH'],['r','#homeR'],['a','#homeA']].forEach(([k,id])=>$(id).textContent=Object.keys(P.done[k]).length+' von 50 geschafft');$('#homeN').textContent=P.nt&&P.nt.rounds?`${P.nt.rounds} ${P.nt.rounds===1?'Runde':'Runden'} · bestes Ergebnis ${P.nt.best}`:'Neu – jetzt ausprobieren';$('#homeC').textContent=DB.custom.length?DB.custom.length+(DB.custom.length===1?' Melodie':' Melodien'):'Noch keine – jetzt anlegen'}
@@ -877,17 +895,20 @@ function renderHome(){const ar=area();brand();$$('#v-home [data-areas]').forEach
 /* ================= Start / Profil ================= */
 let fGender='',editing=false;
 function setGender(g){fGender=g;$$('#fGender button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.g===g))}
-function renderStart(){const has=DB.profiles.length>0,ed=editing&&P;brand();$('#areaPanel').hidden=!!ed;$$('#fArea button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.area===fArea));
+function renderStart(){const has=DB.profiles.length>0,ed=editing&&P;brand();const asked=SCHOOL||!!DB.device;$('#devPanel').hidden=asked||!!ed;
+  $('#formPanel').hidden=!asked;$('#areaPanel').hidden=!!ed||!asked;$$('#fArea button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.area===fArea));
   const bl=(ed?area():fArea)==='blas';$('#fAgeL').hidden=bl;$('#fGenderL').hidden=bl;$('#fHelp').hidden=bl;
   $('#heroL').textContent=bl?'Für die Bläserklasse: Ansatz, Melodien und Harmonien üben – alle Noten in der Stimmung deines Instruments. Für jeweils 10 Punkte bekommst du eine Flamme, mit 3 Flammen in einer Woche einen Pokal, und wer 4 Wochen hintereinander dranbleibt, bekommt die Krone.':'Trainiere Melodien, Harmonien und Rhythmus. Für jeweils 10 Punkte bekommst du eine Flamme (jede geschaffte Übung bringt 1 Punkt, vom Blatt 2). Mit 3 Flammen in einer Woche gibt es einen Pokal, und wer 4 Wochen hintereinander dranbleibt, bekommt die Krone.';
-  $('#profList').hidden=!has||(!ed&&false);$('#profNew').hidden=!ed;$('#fCancel').hidden=!ed;
+  $('#profList').hidden=!has||!(SCHOOL||DB.device);$('#profNew').hidden=!ed;$('#fCancel').hidden=!ed;
   $('#formTitle').textContent=ed?'Dein Profil bearbeiten':has?'Oder ein neues Profil anlegen':'Erzähl uns kurz etwas über dich';
-  $('#fSubmit').textContent=ed?'Speichern':bl?'Weiter zur Instrumentwahl':'Weiter zur Stimmlage';$('#fSkip').hidden=!!ed;
+  $('#fSubmit').textContent=ed?'Speichern':bl?'Weiter zur Instrumentwahl':'Weiter zur Stimmlage';$('#fSkip').hidden=!!ed||!(SCHOOL||DB.device);$('#fSkipNote').hidden=!!ed||!(SCHOOL||DB.device);
   if(ed){$('#fName').value=P.name;$('#fAge').value=P.age?String(P.age):'';setGender(P.gender)}else{$('#fName').value='';$('#fAge').value='';setGender('')}
-  $('#dangerPanel').hidden=!ed;$('#teachPanel').hidden=!ed;if(ed)$('#pUnlock').checked=!!P.unlockAll;dangerClose();$('#v-start .hero').hidden=!!ed;$('#whoT').hidden=!!ed;const fp=$('#formPanel'),pl=$('#profList');if(ed)pl.before(fp);else fp.before(pl);fp.parentNode.insertBefore(pl,ed?fp.nextSibling:fp);
+  $('#dangerPanel').hidden=!ed||SCHOOL;$('#teachPanel').hidden=!ed||SCHOOL;if(ed)$('#pUnlock').checked=!!P.unlockAll;dangerClose();$('#v-start .hero').hidden=!!ed;$('#whoT').hidden=!!ed;const fp=$('#formPanel'),pl=$('#profList');if(ed)pl.before(fp);else fp.before(pl);fp.parentNode.insertBefore(pl,ed?fp.nextSibling:fp);
   $('#plist').innerHTML=DB.profiles.map(p=>`<div class="prof"><div><b>${esc(p.name)}</b><br><span>${p.age?(p.age>=18?'18+':esc(p.age))+' Jahre · ':''}${AREAS[p.area||'sing']} · ${(p.area||'sing')==='blas'?(p.inst?BL.INST[p.inst].name:'Instrument offen'):(p.voice?VOICES[p.voice].name:'Stimmlage offen')} · ${p.flames} Flammen</span></div><button class="btn small primary" data-pid="${esc(p.id)}">${editing&&P?(p.id===P.id?'Aktiv':'Wechseln'):"Los geht's"}</button></div>`).join('');
   $$('[data-pid]').forEach(b=>b.onclick=()=>{useProfile(b.dataset.pid);if(URL_AREA&&!editing){P.area=URL_AREA;save()}header();show(area()==='blas'?'home':P.voice?'home':'voice')})}
 $$('#fArea button').forEach(b=>b.onclick=()=>{fArea=b.dataset.area;renderStart()});
+$('#devPriv').onclick=()=>{setDevice(false);renderStart()};
+$('#devSchool').onclick=()=>{setDevice(true);toast('Leihgerät: Es wird nichts gespeichert, alle Übungen sind frei.');renderStart()};
 $$('#setArea button').forEach(b=>b.onclick=()=>{P.area=b.dataset.area;save();header();toast('Jetzt im '+AREAS[P.area]+'.');show('home')});
 $$('[data-bl]').forEach(b=>b.onclick=()=>BL.go(b.dataset.bl));
 $$('#fGender button').forEach(b=>b.onclick=()=>setGender(b.dataset.g));
@@ -973,7 +994,7 @@ function renderPicker(k){if(!P)return;const el=$('#'+k+'Pick'),{lv,start,total}=
   const lc=lv.length>5?[1,1,2,3,4,5][curL]:curL+1;$('#'+k+'Title').innerHTML=`<span><span class="lv lv${lc}">${lv[curL][0]}</span><strong>Übung ${cur+1}: ${esc(KIND[k].name(cur))}</strong>${sightPill(k)}</span>${P.done[k][cur]?`<span style="color:var(--ok);font-weight:800">✓ ${P.done[k][cur]}× geschafft</span>`:''}`;
   const nb=$('#'+k+'Next');if(nb){const last=cur>=total-1,canGo=!last&&isOpen(k,cur+1);nb.disabled=!canGo;nb.classList.toggle('go',canGo&&!!P.done[k][cur]);nb.classList.toggle('ghost',!(canGo&&P.done[k][cur]));
     nb.textContent=last?'Letzte Übung':canGo?'Nächste Übung →':'Erst diese Übung schaffen'}}
-function selectEx(k,i){if(!isOpen(k,i))return;stopSession();HEARD[k]=false;P.cur[k]=i;pickL[k]=levelOf(k,i);save();renderPicker(k);if(k==='m')renderMel();if(k==='h')renderHar();if(k==='r')loadRhythm();if(k==='a'){memListens=0;SES.lastMem=null;renderMem()}
+function selectEx(k,i){if(!isOpen(k,i))return;stopSession();recStop();if(k==='m')$('#mRecRes').hidden=true;HEARD[k]=false;P.cur[k]=i;pickL[k]=levelOf(k,i);save();renderPicker(k);if(k==='m')renderMel();if(k==='h')renderHar();if(k==='r')loadRhythm();if(k==='a'){memListens=0;SES.lastMem=null;renderMem()}
   $('#'+k+'Msg')&&($('#'+k+'Msg').textContent='');resetTuner(k)}
 $('#aNext').onclick=()=>selectEx('a',P.cur.a+1);$('#mNext').onclick=()=>selectEx('m',P.cur.m+1);$('#hNext').onclick=()=>selectEx('h',P.cur.h+1);$('#rNext').onclick=()=>selectEx('r',P.cur.r+1);
 
@@ -1047,7 +1068,10 @@ function shareUrl(list){const one=list.length===1;return location.origin+locatio
 const canShareLinks=()=>/^https?:$/.test(location.protocol);
 async function shareLink(title,url,fallbackInput){if(navigator.share){try{await navigator.share({title,text:title+' – zum Üben im '+AREAS[area()],url});return}catch(e){if(e&&e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(url);toast('Link kopiert – jetzt z. B. in eine Mail oder den Kursraum einfügen.')}catch(e){if(fallbackInput){fallbackInput.hidden=false;fallbackInput.value=url;fallbackInput.select()}toast('Link markiert – bitte kopieren.')}}
-function importHash(){const mm=location.hash.match(/^#(lied|lieder)=(.+)$/);if(!mm)return;let n=0;
+function importHash(){const um=location.hash.match(/^#umzug=(.+)$/);
+  if(um){let n=0;try{n=mergeDB(JSON.parse(b64d(um[1])));if(!DB.device)DB.device='private';save()}catch(e){}try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+    try{localStorage.setItem('umzugFertig','1')}catch(e){}if(n)setTimeout(()=>toast('Dein Fortschritt ist mit umgezogen – willkommen auf der neuen Adresse!'),500);return}
+  const mm=location.hash.match(/^#(lied|lieder)=(.+)$/);if(!mm)return;let n=0;
   try{const data=JSON.parse(b64d(mm[2])),arr=Array.isArray(data)?data:[data];
     arr.forEach((x,i)=>{if(!x||typeof x.t!=='string'||typeof x.s!=='string')return;const t=x.t.slice(0,60),src=x.s.slice(0,6000);if(parseMel(src).error)return;
       if(DB.custom.some(c=>c.t===t&&c.s===src))return;DB.custom.push({id:'c'+Date.now().toString(36)+i,t,s:src});n++});save()}catch(e){}
@@ -1455,6 +1479,60 @@ $('#wSwitch').onclick=()=>{editing=true;show('start')};
 $('#wDel').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Wirklich löschen? Nochmal tippen';return}
   DB.profiles=DB.profiles.filter(p=>p.id!==P.id);DB.current=null;P=null;save();show('start')};
 
+/* ================= Aufnahme mit Auswertung (Melodie im Tempo nachsingen/-spielen) =================
+   notes: [{m: klingende MIDI-Nummer oder null für Pause, d: Dauer in Vierteln, name}] */
+let REC=null;
+function recStop(){if(!REC)return;stopLoop();const r=REC;REC=null;r.onAbort&&r.onAbort()}
+async function recTake(o){if(!await startMic())return false;recStop();const c=ac(),beat=60/o.bpm,bpb=Math.max(2,Math.round(o.beats||4));
+  let pos=0;const notes=o.notes.map(n=>{const x={...n,s:pos*beat,dur:n.d*beat};pos+=n.d;return x});const total=pos*beat,t0=c.currentTime+0.35,start=t0+bpb*beat;
+  for(let i=0;i<bpb;i++)click(t0+i*beat,i===0);
+  if(o.metro)for(let b=0;b<Math.ceil(pos);b++)click(start+b*beat,b%bpb===0,0.25);
+  REC={samples:[],onAbort:o.onAbort};const R=REC;hist=[];let last=-1;
+  startLoop(now=>{if(REC!==R)return;if(now-lastTick<18)return;lastTick=now;const m=readPitch(),t=c.currentTime-start;
+    if(t<0){const k=Math.ceil(-t/beat);o.onCount&&o.onCount(Math.min(bpb,Math.max(1,bpb-k+1)),bpb);return}
+    R.samples.push({t,m});const cur=notes.findIndex(n=>t>=n.s&&t<n.s+n.dur);if(cur!==last){last=cur;o.onNote&&o.onNote(cur)}
+    if(t>total+0.5){stopLoop();REC=null;o.onDone(recAnalyze(R.samples,notes,beat,o.tol,o.oct))}});
+  return true}
+function recAnalyze(S,notes,beat,tol,oct){const cents=(m,tg)=>{let c=(m-tg)*100;if(oct)c=((c%1200)+1800)%1200-600;return c};
+  const win=(n,sh)=>{const a=n.dur<0.3?0.1:0.2;return[n.s+sh+n.dur*a,n.s+sh+n.dur*(1-a)]};
+  const real=notes.filter(n=>n.m!=null);
+  /* Verzögerung von Mikrofon und Auswertung ausgleichen: beste Verschiebung suchen */
+  let best=0,bs=-1;for(let sh=-0.1;sh<=0.36;sh+=0.02){let sc=0;real.forEach(n=>{const[a,b]=win(n,sh);S.forEach(x=>{if(x.t>=a&&x.t<=b&&x.m!=null&&Math.abs(cents(x.m,n.m))<=Math.max(tol,50))sc++})});if(sc>bs){bs=sc;best=sh}}
+  const res=notes.map((n,i)=>{if(n.m==null)return null;const[a,b]=win(n,best),inw=S.filter(x=>x.t>=a&&x.t<=b),v=inw.filter(x=>x.m!=null);
+    const r={i,name:n.name,st:'hit',pitch:'ok',time:'ok',c:null,dev:null,wob:null};
+    if(!inw.length||v.length<inw.length*0.4){r.st='miss';r.pitch='miss';return r}
+    const cs=v.map(x=>cents(x.m,n.m)).sort((p,q)=>p-q),md=cs[cs.length>>1];r.c=Math.round(md);
+    if(Math.abs(md)>tol){r.pitch=md<0?'low':'high';r.st='miss'}
+    if(n.dur>=0.8&&r.pitch==='ok'){const ok=cs.filter(x=>Math.abs(x-md)<150),mean=ok.reduce((p,q)=>p+q,0)/ok.length;r.wob=Math.round(Math.sqrt(ok.reduce((p,q)=>p+(q-mean)**2,0)/ok.length))}
+    const prev=notes[i-1];if(!(prev&&prev.m===n.m)){const s0=n.s+best,lo=s0-Math.min(0.35,beat*0.5),hi=s0+Math.min(0.5,beat*0.75);
+      for(let k=0;k<S.length-1;k++){const x=S[k],y=S[k+1];if(x.t<lo||x.t>hi)continue;if(x.m!=null&&y.m!=null&&Math.abs(cents(x.m,n.m))<=Math.max(tol,60)&&Math.abs(cents(y.m,n.m))<=Math.max(tol,60)){r.dev=x.t-s0;break}}
+      const lim=Math.max(0.12,beat*0.22);if(r.dev!=null&&r.pitch==='ok'){if(r.dev<-lim){r.time='early';r.st='early'}else if(r.dev>lim){r.time='late';r.st='late'}}}
+    return r});
+  const R=res.filter(Boolean),n=R.length,hit=R.filter(r=>r.pitch==='ok').length,onTime=R.filter(r=>r.pitch==='ok'&&r.time==='ok').length;
+  const L=(f)=>R.filter(f).map(r=>`${r.i+1} (${r.name})`);
+  const good=[],bad=[];
+  if(hit===n)good.push('Alle Töne richtig getroffen.');else if(hit>=n*0.7)good.push(`${hit} von ${n} Tönen richtig getroffen.`);
+  if(onTime===n)good.push('Rhythmus sehr pünktlich.');else if(onTime>=n*0.7)good.push('Rhythmus meistens pünktlich.');
+  const wob=R.filter(r=>r.wob!=null);if(wob.length&&wob.every(r=>r.wob<=12))good.push('Lange Töne schön ruhig gehalten.');
+  const lo=L(r=>r.pitch==='low'),hi=L(r=>r.pitch==='high'),mi=L(r=>r.pitch==='miss'),ea=L(r=>r.time==='early'),la=L(r=>r.time==='late'),wb=L(r=>r.wob!=null&&r.wob>20);
+  if(lo.length)bad.push('Zu tief: Ton '+lo.join(', '));if(hi.length)bad.push('Zu hoch: Ton '+hi.join(', '));if(mi.length)bad.push('Nicht gehört: Ton '+mi.join(', ')+' – lauter oder länger spielen/singen');
+  if(ea.length)bad.push('Zu früh: Ton '+ea.join(', '));if(la.length)bad.push('Zu spät: Ton '+la.join(', '));if(wb.length)bad.push('Wackelig gehalten: Ton '+wb.join(', ')+' – gleichmäßig Luft geben');
+  const ok=n>0&&hit>=Math.ceil(n*0.8)&&!R.some(r=>r.pitch==='miss')&&onTime>=Math.ceil(n*0.6);
+  return{res,good,bad,ok,hit,onTime,n,lat:best}}
+function recHTML(r){const pct=r.n?Math.round(100*(r.hit+r.onTime)/(2*r.n)):0;
+  return `<h2 style="margin:0 0 6px">Auswertung: ${pct} %${r.ok?' – geschafft!':''}</h2>`+
+    (r.good.length?`<p style="margin:4px 0;color:var(--ok);font-weight:700">👍 ${r.good.map(esc).join(' ')}</p>`:'')+
+    (r.bad.length?`<ul style="margin:6px 0 0;padding-left:20px">${r.bad.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`:'<p style="margin:4px 0">Nichts zu meckern – super!</p>')+
+    `<div class="legend" style="margin-top:8px"><span><i style="background:var(--ok)"></i>richtig</span><span><i style="background:var(--warn)"></i>zu früh/spät</span><span><i style="background:var(--acc)"></i>falscher Ton / nicht gehört</span></div>`}
+const recCls=r=>r?(r.st==='hit'?'hit':r.st==='early'||r.st==='late'?'early':'miss'):'';
+const REC_ON='<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Aufnahme stoppen',REC_OFF='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg>Aufnehmen &amp; auswerten';
+$('#mRec').onclick=async()=>{if(REC){recStop();return}stopSession();const notes=curMel().map(n=>({m:dnMidi(n.dn),d:n.d,name:midiName(dnMidi(n.dn))}));$('#mRecRes').hidden=true;
+  const b=$('#mRec'),done=()=>{b.innerHTML=REC_OFF;b.classList.remove('primary');mHL=-1;$('#mSing').disabled=false};
+  const ok=await recTake({notes,bpm:P.bpm,beats:4,tol:P.tol,oct:P.oct,metro:P.metro,onCount:(k,n)=>{$('#mMsg').textContent=`Einzählen: ${k} von ${n} – dann im Tempo singen`},onNote:i=>{mHL=i;renderMel();if(i>=0)$('#mMsg').textContent='Aufnahme läuft …'},
+    onDone:r=>{done();$('#mMsg').textContent='';renderMelDone(r.res.map(recCls));$('#mRecRes').innerHTML=recHTML(r);$('#mRecRes').hidden=false;$('#mRecRes').scrollIntoView({behavior:'smooth',block:'nearest'});if(r.ok)award('m',P.cur.m)},
+    onAbort:()=>{done();$('#mMsg').textContent='Aufnahme abgebrochen.';renderMel()}});
+  if(ok){b.innerHTML=REC_ON;b.classList.add('primary');$('#mSing').disabled=true}};
+
 /* ================= Bläser-Bereich (Instrumentwahl, Ansatz, Melodie, Harmonie) ================= */
 const BL=(()=>{
 /* ================= Instrumente =================
@@ -1477,7 +1555,7 @@ const KEYS={C:{},G:{3:1},B:{6:-1,2:-1}};          // Vorzeichen je Stammton (0=c
 const KEYSIG={C:[],G:[[38,1]],B:[[34,-1],[37,-1]]}; // Position im Violinschlüssel (Stammton-Nr.)
 const MODE={a:{name:'Ansatztrainer',short:'Ansatz',col:'#d9840b'},m:{name:'Melodietrainer',short:'Melodie',col:'#e5484d'},h:{name:'Harmonietrainer',short:'Harmonie',col:'#7a5af5'}};
 const LEADS={a:'Spiel jeden Ton so lange, bis der grüne Balken voll ist – ruhig und gleichmäßig. Reißt der Ton ab, beginnt der Balken von vorn.',
-  m:'Spiel die Melodie Ton für Ton. Die App wartet, bis du den richtigen Ton triffst. Ohne „Vorspielen“ (vom Blatt) zählt die Übung doppelt.',
+  m:'„Ich spiele“: Ton für Ton – die App wartet, bis du den richtigen Ton triffst. „Aufnehmen & auswerten“: nach dem Einzählen im Tempo spielen, danach siehst du, was gut war und was nicht. Ohne „Vorspielen“ (vom Blatt) zählt die Übung doppelt.',
   h:'Die schwarzen Noten klingen als Begleitung. Du spielst die rote Note dazu. Ohne „Vorspielen“ (vom Blatt) zählt die Übung doppelt.'};
 
 /* ================= Übungen ================= */
@@ -1617,10 +1695,10 @@ function renderPicker(){const mode=BP().mode,lv=LVS[mode],start=lvStart(mode),do
   $('#exTitle').innerHTML=`<span><span class="lv lv${curL+1}">${lv[curL][0]}</span><strong>Übung ${cur+1}: ${esc(ex.title)}</strong>${pill}</span>${done[cur]?`<span style="color:var(--ok);font-weight:800">✓ ${done[cur]}× geschafft</span>`:''}`;
   const nb=$('#exNext'),last=cur>=39,canGo=!last&&isOpen(cur+1);nb.disabled=!canGo;nb.classList.toggle('go',canGo&&!!done[cur]);nb.classList.toggle('ghost',!(canGo&&done[cur]));
   nb.textContent=last?'Letzte Übung':canGo?'Nächste Übung →':'Erst diese Übung schaffen'}
-function selectEx(i){if(!isOpen(i))return;stopSession();HEARD=false;C()[BP().mode]=i;pickL=levelOf(i);save();renderPicker();drawEx();resetTuner();$('#exMsg').textContent=''}
+function selectEx(i){if(!isOpen(i))return;stopSession();recStop();$('#exRecRes').hidden=true;HEARD=false;C()[BP().mode]=i;pickL=levelOf(i);save();renderPicker();drawEx();resetTuner();$('#exMsg').textContent=''}
 $('#exNext').onclick=()=>selectEx(C()[BP().mode]+1);
 
-function renderEx(){const mode=CUST?'m':BP().mode;pickL=null;HEARD=false;stopPlay();$('#exH').textContent=CUST?'Eigene Melodie':MODE[mode].name;
+function renderEx(){const mode=CUST?'m':BP().mode;pickL=null;HEARD=false;stopPlay();recStop();$('#exRecRes').hidden=true;$('#exRec').hidden=mode!=='m';$('#exH').textContent=CUST?'Eigene Melodie':MODE[mode].name;
   $('#bModes').hidden=!!CUST;$('#exPick').hidden=!!CUST;$('#exNext').hidden=!!CUST;$('#exInst').textContent=`${I().name} ${I().stim} · Noten in deiner Stimmung`;
   $$('#bModes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.bmode===mode));$('#exLead').textContent=LEADS[mode];
   $('#exTip').textContent=mode==='a'?'Tipp: '+I().tip:mode==='h'?'Tipp: Mit Kopfhörern kannst du unten die Begleitung weiterklingen lassen.':'Tipp: Gleiche Töne hintereinander jeweils neu mit der Zunge anstoßen („tu“).';
@@ -1685,9 +1763,9 @@ const S={on:false};
 function resetTuner(){$('#tTgt').textContent='–';$('#tCon').textContent='';$('#tNow').textContent='–';$('#tNdl').classList.add('off');$('#tHold').style.width='0';
   $('#tHint').textContent='Erst „Vorspielen“ oder gleich „Ich spiele“.';$('#tHint').className='hint';$('#tStop').hidden=true;$('#tSkip').hidden=true;$('#exGo').disabled=false;
   const T=P?P.btol:50;$('#tOk').style.left=(50-T/2)+'%';$('#tOk').style.width=T+'%'}
-async function startSession(){if(!await startMic())return;stopSession();stopPlay();const mode=CUST?'m':BP().mode,ex=curEx();
+async function startSession(){if(!await startMic())return;stopSession();stopPlay();recStop();$('#exRecRes').hidden=true;const mode=CUST?'m':BP().mode,ex=curEx();
   const tg=mode==='h'?ex.steps.map(st=>({n:st.t,g:st.g,need:700})):ex.notes.filter(n=>!n.rest&&!n.tied).map(n=>({n,need:ex.hold}));
-  Object.assign(S,{on:true,mode,ex:ex.title,tg,idx:0,st:tg.map(()=>''),hold:0,skips:0,t0:performance.now(),noteT:performance.now(),pause:0,rel:false,peak:0,quiet:0,drone:null});hist=[];
+  Object.assign(S,{on:true,mode,ex:ex.title,tg,idx:0,st:tg.map(()=>''),hold:0,skips:0,t0:performance.now(),noteT:performance.now(),pause:0,rel:false,peak:0,quiet:0,drone:null,cs:tg.map(()=>[]),breaks:0});hist=[];
   $('#exMsg').textContent='';$('#tStop').hidden=false;$('#exGo').disabled=true;startTarget(true);startLoop(tick)}
 function startTarget(first){const T=S.tg[S.idx],now=performance.now();S.hold=0;S.noteT=now;S.peak=0;S.quiet=0;$('#tHold').style.width='0';$('#tSkip').hidden=true;
   $('#tTgt').textContent=nName(T.n);$('#tCon').textContent=I().trans?`(klingt ${midiName(cMidi(T.n))})`:'';
@@ -1705,8 +1783,8 @@ function tick(now){if(now-lastTick<25)return;const dt=Math.min(100,now-lastTick)
   const target=cMidi(T.n);let c=m!=null?(m-target)*100:null;S.peak=Math.max(S.peak*0.997,micLevel);
   if(S.rel){if(m==null||micLevel<S.peak*0.45||now-S.noteT>1500)S.rel=false;else{needle(c);h.textContent='Gleicher Ton nochmal – neu anstoßen („tu“)';h.className='hint';return}}
   needle(c);
-  if(c!=null&&Math.abs(c)<=tol){S.hold+=dt;S.quiet=0;h.textContent=S.mode==='a'?'Gut so – Ton ruhig halten!':'Richtig!';h.className='hint ok'}
-  else if(c==null){if(!S.quiet)S.quiet=now;if(S.mode==='a'&&S.hold>0&&now-S.quiet>400){S.hold=0;h.textContent='Ton abgerissen – gut Luft holen und neu ansetzen.';h.className='hint lo'}
+  if(c!=null&&Math.abs(c)<=tol){S.hold+=dt;S.quiet=0;if(S.mode==='a')S.cs[S.idx].push(c);h.textContent=S.mode==='a'?'Gut so – Ton ruhig halten!':'Richtig!';h.className='hint ok'}
+  else if(c==null){if(!S.quiet)S.quiet=now;if(S.mode==='a'&&S.hold>0&&now-S.quiet>400){S.hold=0;S.breaks++;S.cs[S.idx]=[];h.textContent='Ton abgerissen – gut Luft holen und neu ansetzen.';h.className='hint lo'}
     else if(S.mode!=='a')S.hold=Math.max(0,S.hold-dt*0.6);if(!S.hold&&now-S.quiet>400&&S.mode!=='a'){h.textContent=`Spiel ${nName(T.n)}`;h.className='hint'}}
   else{S.quiet=0;if(S.mode!=='a')S.hold=Math.max(0,S.hold-dt*0.6);const r=Math.round(c/100);
     if(Math.abs(c-1200)<=tol*1.5||Math.abs(c+1200)<=tol*1.5)h.textContent=c>0?'Eine Oktave zu hoch – lockerer, langsamere Luft.':'Eine Oktave zu tief – Luft schneller, Ansatz fester.';
@@ -1716,7 +1794,7 @@ function tick(now){if(now-lastTick<25)return;const dt=Math.min(100,now-lastTick)
   $('#tHold').style.width=Math.min(100,S.hold/T.need*100)+'%';$('#tSkip').hidden=now-S.noteT<T.need+9000;
   if(S.hold>=T.need){S.st[S.idx]='hit';nextTarget(now)}}
 function nextTarget(now){S.idx++;hist=[];if(S.idx<S.tg.length){startTarget(false);return}
-  const n=S.tg.length,sk=S.skips,sec=((now-S.t0)/1000).toFixed(0),mode=S.mode;stopSession();
+  const n=S.tg.length,sk=S.skips,sec=((now-S.t0)/1000).toFixed(0),mode=S.mode,cs=S.cs,brk=S.breaks,tgs=S.tg;stopSession();if(mode==='a'&&!sk)ansatzReport(cs,brk,tgs);
   const h=$('#tHint');needle(null);$('#tHold').style.width='0';
   if(!sk){$('#exMsg').textContent=(n>1?`Super – alle ${n} Töne geschafft!`:'Super – geschafft!')+` (${sec} s)`;h.textContent='Geschafft! Weiter mit „Nächste Übung“.';h.className='hint ok';award(mode,C()[mode])}
   else{$('#exMsg').textContent=`${n-sk} von ${n} Tönen geschafft. Versuch es nochmal ohne Überspringen!`;h.textContent='Fast! Probier es gleich nochmal.';h.className='hint'}
@@ -1742,12 +1820,34 @@ function custEx(){const c=DB.custom.find(x=>x.id===CUST);if(!c)return null;const
     const shown=seen[dn]!=null?seen[dn]:keyAlt(dn);seen[dn]=alt;return{dn,alt,acc:alt===shown||n.tied?0:(alt===1?1:alt===-1?-1:'n'),d:n.d,bar:n.bar,tied:n.tied}});
   return{title:c.t,beats:mel.beats,notes,hold:280}}
 function curEx(){if(CUST){const e=custEx();if(e)return e;CUST=null}const m=BP().mode;return getEx(m,C()[m])}
+/* Ansatz: wie ruhig wurde jeder Ton gehalten? */
+function ansatzReport(cs,brk,tgs){const rows=cs.map((a,i)=>{if(a.length<5)return null;const m=a.reduce((p,q)=>p+q,0)/a.length,sd=Math.sqrt(a.reduce((p,q)=>p+(q-m)**2,0)/a.length),k=Math.max(1,Math.floor(a.length/3)),
+    first=a.slice(0,k).reduce((p,q)=>p+q,0)/k,lastv=a.slice(-k).reduce((p,q)=>p+q,0)/k,dr=lastv-first;
+    const w=sd<8?'sehr ruhig':sd<15?'ruhig':sd<25?'etwas wackelig':'wackelig';let tip='';
+    if(dr>15)tip=I().brass?' – wird höher: weniger Druck aufs Mundstück':' – wird höher: nicht beißen, Ansatz locker lassen';else if(dr<-15)tip=' – wird tiefer: die Luft lässt nach, gleichmäßig weiter blasen';
+    else if(m<-15)tip=' – insgesamt etwas tief';else if(m>15)tip=' – insgesamt etwas hoch';
+    return{name:nName(tgs[i].n),sd:Math.round(sd),w,tip,good:sd<15&&!tip}}).filter(Boolean);
+  if(!rows.length)return;const allGood=rows.every(r=>r.good);
+  $('#exRecRes').innerHTML=`<h2 style="margin:0 0 6px">Auswertung: Ton halten</h2>`+(allGood?'<p style="margin:4px 0;color:var(--ok);font-weight:700">👍 Alle Töne schön ruhig und gleichmäßig gehalten.</p>':'')+
+    `<ul style="margin:6px 0 0;padding-left:20px">${rows.map(r=>`<li><b>${esc(r.name)}</b>: ${r.w} (±${r.sd} Cent)${esc(r.tip)}</li>`).join('')}</ul>`+
+    (brk?`<p style="margin:8px 0 0">${brk}× ist der Ton abgerissen. Tipp: Vorher tief einatmen (Bauch), dann gleichmäßig ausatmen.</p>`:'');
+  $('#exRecRes').hidden=false}
+$('#exRec').onclick=async()=>{if(REC){recStop();return}stopSession();stopPlay();const ex=curEx(),list=[];
+  ex.notes.forEach(n=>{if(n.tied&&list.length){list[list.length-1].d+=n.d;return}list.push(n.rest?{m:null,d:n.d}:{m:cMidi(n),d:n.d,name:nName(n)})});
+  const tIdx=[];let k=-1;list.forEach(x=>{if(x.m!=null)k++;tIdx.push(x.m!=null?k:-1)});
+  $('#exRecRes').hidden=true;const b=$('#exRec'),done=()=>{b.innerHTML=REC_OFF;b.classList.remove('primary');HL=-1;$('#exGo').disabled=false};
+  const ok=await recTake({notes:list,bpm:P.bpm,beats:ex.beats,tol:P.btol,oct:false,metro:P.metro!==false,onCount:(c,n)=>{$('#tHint').textContent=`Einzählen: ${c} von ${n} – dann im Tempo spielen`;$('#tHint').className='hint'},
+    onNote:i=>{HL=i>=0?tIdx[i]:-1;drawEx();if(i>=0){$('#tHint').textContent='Aufnahme läuft …'}},
+    onDone:r=>{done();$('#tHint').textContent=r.ok?'Geschafft!':'Schau dir die Auswertung an und probier es nochmal.';$('#tHint').className='hint'+(r.ok?' ok':'');
+      S.ex=ex.title;S.st=r.res.filter(Boolean).map(recCls);drawEx();$('#exRecRes').innerHTML=recHTML(r);$('#exRecRes').hidden=false;$('#exRecRes').scrollIntoView({behavior:'smooth',block:'nearest'});if(r.ok)award('m',C().m)},
+    onAbort:()=>{done();$('#tHint').textContent='Aufnahme abgebrochen.';drawEx()}});
+  if(ok){b.innerHTML=REC_ON;b.classList.add('primary');$('#exGo').disabled=true}};
 $('#bModes').querySelectorAll('button').forEach(b=>b.onclick=()=>{stopSession();stopPlay();BP().mode=b.dataset.bmode;save();renderEx()});
 $('#bBack').onclick=()=>show(CUST?'cust':'home');
 function progHTML(){const b=BP();return Object.keys(INST).filter(k=>b.done[k]||k===P.inst).filter(k=>P.inst||b.done[k]).map(k=>{const d=b.done[k]||{a:{},m:{},h:{}};
   return `<div><b>${INST[k].name}</b></div>`+['a','m','h'].map(md=>{const n=Object.keys(d[md]).length;return `<div>${MODE[md].short}: ${n} von 40<div class="meter"><i style="width:${n/40*100}%"></i></div></div>`}).join('')}).join('')}
 return{INST,exList,getEx,renderEx,renderInst,progHTML,
-  stop(){stopSession();stopPlay()},
+  stop(){stopSession();stopPlay();recStop()},
   go(mode){CUST=null;BP().mode=mode;save();show('bl')},
   custom(id){CUST=id;show('bl')},
   count(mode){return P.inst?Object.keys(D()[mode]).length:0},
@@ -1755,8 +1855,19 @@ return{INST,exList,getEx,renderEx,renderInst,progHTML,
 })();
 
 /* ================= Start ================= */
+if(!DB.device&&DB.profiles.length){DB.device='private';save()}
 importHash();window.addEventListener('hashchange',()=>{importHash();if(VIEW==='cust')renderCust();if(VIEW==='home')renderHome()});
 if(DB.current)useProfile(DB.current);
+/* Alte Adresse singtrainer.grammarbox.de: Fortschritt einmalig über eine kleine Brücken-Seite abholen */
+const OLD_ORIGIN='https://singtrainer.grammarbox.de';
+if(location.origin!==OLD_ORIGIN&&/grammarbox\.de$/.test(location.hostname)&&!localStorage.getItem('umzugFertig')){
+  const fr=document.createElement('iframe');fr.style.display='none';fr.title='Umzug';fr.src=OLD_ORIGIN+'/bruecke.html';
+  window.addEventListener('message',e=>{if(e.origin!==OLD_ORIGIN||!e.data||e.data.type!=='singtrainer-umzug')return;
+    try{localStorage.setItem('umzugFertig','1')}catch(x){}if(SCHOOL||!e.data.db)return;let inc;try{inc=JSON.parse(e.data.db)}catch(x){return}
+    const had=DB.profiles.length,n=mergeDB(inc);if(!n)return;if(!DB.device)DB.device='private';save();
+    if(!had&&DB.current){useProfile(DB.current);if(P){header();show(area()==='blas'?'home':P.voice?'home':'voice')}}else if(VIEW==='start')renderStart();
+    toast('Dein Fortschritt von singtrainer.grammarbox.de ist übernommen.')});
+  document.body.appendChild(fr)}
 if(P&&URL_AREA&&P.area!==URL_AREA){P.area=URL_AREA;save()}
 if(P){header();show(area()==='blas'?'home':P.voice?'home':'voice')}else{brand();show('start')}
 }
