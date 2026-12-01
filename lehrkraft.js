@@ -105,6 +105,28 @@ function renderStudent() {
   });
 }
 
+/* ---------- Lehrkraft: eigenes Passwort pro Gerät ---------- */
+// Jede Lehrkraft legt beim ersten Öffnen ihr eigenes Passwort fest. Gespeichert wird nur ein Prüfwert (PBKDF2) auf diesem Gerät.
+const PWKEY = 'mtLehrkraftPw';
+const pwRec = () => { try { return JSON.parse(localStorage.getItem(PWKEY) || 'null'); } catch (e) { return null; } };
+let sessionOpen = false;
+try { sessionOpen = sessionStorage.getItem('mtLehrkraftOffen') === '1'; } catch (e) {}
+const unlocked = () => sessionOpen && !!pwRec();
+async function pwHash(pw, salt) {
+  const base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(salt), iterations: 150000, hash: 'SHA-256' }, base, 256));
+  return [...bits].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function openSession() { sessionOpen = true; try { sessionStorage.setItem('mtLehrkraftOffen', '1'); } catch (e) {} }
+/* kleine Bilder für die Anleitung */
+const PIC = {
+  pdf: '<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><rect x="12" y="6" width="36" height="48" rx="4" fill="#fff" stroke="#6d4bb8" stroke-width="3"/><g stroke="#6d4bb8" stroke-width="1.6"><line x1="18" y1="18" x2="42" y2="18"/><line x1="18" y1="22" x2="42" y2="22"/><line x1="18" y1="26" x2="42" y2="26"/><line x1="18" y1="30" x2="42" y2="30"/><line x1="18" y1="34" x2="42" y2="34"/></g><ellipse cx="26" cy="31" rx="3.2" ry="2.4" fill="#6d4bb8"/><line x1="29" y1="31" x2="29" y2="16" stroke="#6d4bb8" stroke-width="1.6"/><ellipse cx="36" cy="27" rx="3.2" ry="2.4" fill="#6d4bb8"/><line x1="39" y1="27" x2="39" y2="13" stroke="#6d4bb8" stroke-width="1.6"/><rect x="30" y="40" width="26" height="16" rx="4" fill="#e5484d"/><text x="43" y="52" font-size="10" font-weight="800" fill="#fff" text-anchor="middle" font-family="system-ui,sans-serif">PDF</text></svg>',
+  pick: '<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><rect x="6" y="8" width="52" height="48" rx="8" fill="#fff" stroke="#6d4bb8" stroke-width="3"/><rect x="14" y="17" width="10" height="10" rx="2.5" fill="#1f7a52"/><path d="M16.5 22l2.3 2.3 4-4.6" stroke="#fff" stroke-width="2" fill="none"/><line x1="29" y1="22" x2="50" y2="22" stroke="#6d4bb8" stroke-width="3" stroke-linecap="round"/><rect x="14" y="31" width="10" height="10" rx="2.5" fill="#1f7a52"/><path d="M16.5 36l2.3 2.3 4-4.6" stroke="#fff" stroke-width="2" fill="none"/><line x1="29" y1="36" x2="46" y2="36" stroke="#6d4bb8" stroke-width="3" stroke-linecap="round"/><rect x="14" y="45" width="10" height="10" rx="2.5" fill="none" stroke="#6d4bb8" stroke-width="2"/><line x1="29" y1="50" x2="42" y2="50" stroke="#6d4bb8" stroke-width="3" stroke-linecap="round"/></svg>',
+  share: '<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><rect x="4" y="10" width="26" height="26" rx="3" fill="#fff" stroke="#6d4bb8" stroke-width="3"/><g fill="#6d4bb8"><rect x="9" y="15" width="6" height="6"/><rect x="19" y="15" width="6" height="6"/><rect x="9" y="25" width="6" height="6"/><rect x="18" y="24" width="3" height="3"/><rect x="22" y="28" width="3" height="3"/></g><rect x="38" y="6" width="22" height="40" rx="5" fill="#fff" stroke="#6d4bb8" stroke-width="3"/><circle cx="49" cy="40" r="2" fill="#6d4bb8"/><path d="M44 18l4 4 7-8" stroke="#1f7a52" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M14 46c4 8 14 10 22 4" stroke="#e5484d" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M33 46l4 3.5-4.5 2.5" stroke="#e5484d" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'
+};
+const STEPS = [['pdf', 'Noten wählen', 'PDF oder MusicXML'], ['pick', 'Einstellen', 'Stimmen, Bereich, Übungsart'], ['share', 'Weitergeben', 'Link, QR-Code oder Datei']];
+const stepsHTML = (cur = 0) => `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 4px">${STEPS.map(([pic, t, d], i) => `<div style="border:2px solid ${cur === i + 1 ? '#6d4bb8' : 'var(--line)'};${cur && cur !== i + 1 ? 'opacity:.55;' : ''}border-radius:14px;padding:10px 6px;background:var(--card);display:grid;justify-items:center;align-content:start;text-align:center;gap:3px"><div style="position:relative;width:52px;height:52px">${PIC[pic].replace(/width="64" height="64"/, 'width="52" height="52"')}<b style="position:absolute;top:-6px;left:-8px;background:#6d4bb8;color:#fff;border-radius:999px;width:22px;height:22px;display:grid;place-items:center;font-size:13px">${i + 1}</b></div><b style="font-size:15px;line-height:1.2">${t}</b><span class="meta" style="font-size:12.5px;line-height:1.3">${d}</span></div>`).join('')}</div>`;
+
 /* ---------- Lehrkraft: Pakete erstellen ---------- */
 let T = { open: null, draft: null, busy: '', qr: null };
 const pack = id => LK().pakete.find(p => p.id === id);
@@ -133,12 +155,44 @@ function draftMelodies() {
 function renderTeacher() {
   const v = $('#v-lkt'), lk = LK();
   let h = `<button class="btn small ghost back" id="lktBack">← ${T.open ? 'Alle Pakete' : (MT.P() ? 'Menü' : 'Zurück')}</button><h1>Für Lehrkräfte</h1>`;
+  if (!unlocked()) {
+    const rec = pwRec();
+    h += `<p class="lead">In drei Schritten zum Übungspaket für deine Klasse:</p>${stepsHTML()}`;
+    if (!rec) h += `<div class="panel"><h2>Dein Lehrkräfte-Passwort festlegen</h2><div class="form">
+      <p class="lead" style="margin:0">Damit niemand sonst an deine Pakete auf diesem Gerät kommt, lege einmal ein eigenes Passwort fest.</p>
+      <label>Passwort (mind. 6 Zeichen) <input type="password" id="ltPw" autocomplete="new-password"></label><label>Noch einmal <input type="password" id="ltPw2" autocomplete="new-password"></label>
+      <p class="lead" style="margin:0;font-size:14px">⚠️ Das Passwort gilt nur auf diesem Gerät und lässt sich nicht wiederherstellen. Vergisst du es, sind die Pakete auf diesem Gerät weg – außer du hast sie mit „Datei speichern“ gesichert (z. B. in ByCS Drive).</p>
+      <p class="ferr" id="ltPwErr" hidden></p><div class="row"><button class="btn primary" id="ltPwGo">Passwort festlegen</button></div></div></div>`;
+    else h += `<div class="panel"><h2>Passwort eingeben</h2><div class="form"><label>Dein Lehrkräfte-Passwort <input type="password" id="ltPw" autocomplete="current-password"></label>
+      <p class="ferr" id="ltPwErr" hidden></p><div class="row"><button class="btn primary" id="ltPwGo">Weiter</button></div>
+      <details class="help"><summary>Passwort vergessen?</summary><p class="lead" style="margin:8px 0">Dann kannst du neu anfangen. Dabei werden alle Pakete auf diesem Gerät gelöscht. Gesicherte Paket-Dateien kannst du danach wieder öffnen.</p><button class="btn small ghost" id="ltPwReset">Neu anfangen und Pakete löschen</button></details></div></div>`;
+    v.innerHTML = h;
+    $('#lktBack').onclick = () => MT.show(MT.P() ? 'home' : 'start');
+    const err = m => { const e = $('#ltPwErr'); e.textContent = m; e.hidden = false; };
+    const go = async () => {
+      const pw = $('#ltPw').value;
+      if (!rec) {
+        if (pw.length < 6) return err('Bitte mindestens 6 Zeichen.');
+        if (pw !== $('#ltPw2').value) return err('Die beiden Passwörter sind nicht gleich.');
+        const salt = rid() + rid();
+        try { localStorage.setItem(PWKEY, JSON.stringify({ salt, hash: await pwHash(pw, salt) })); } catch (e) { return err('Auf diesem Gerät kann nichts gespeichert werden (Leihgerät oder privates Surfen?).'); }
+        openSession(); MT.toast('Passwort festgelegt.'); renderTeacher(); return;
+      }
+      if (await pwHash(pw, rec.salt) !== rec.hash) return err('Das Passwort stimmt nicht.');
+      openSession(); renderTeacher();
+    };
+    $('#ltPwGo').onclick = go; v.querySelectorAll('input[type=password]').forEach(i => i.onkeydown = e => { if (e.key === 'Enter') go(); });
+    const rs = $('#ltPwReset'); if (rs) rs.onclick = () => { if (!rs.dataset.sure) { rs.dataset.sure = 1; rs.textContent = 'Wirklich? Alle Pakete auf diesem Gerät werden gelöscht'; return; }
+      try { localStorage.removeItem(PWKEY); } catch (e) {} LK().pakete = []; MT.save(); MT.toast('Neu angefangen – lege ein neues Passwort fest.'); renderTeacher(); };
+    return;
+  }
   if (!T.open) {
-    h += `<p class="lead">Stelle Übungspakete für deine Klasse zusammen: Noten-PDF (aus Sibelius oder Finale) oder MusicXML (aus jedem Notenprogramm) einlesen, festlegen, wo und wie geübt wird – und das Paket als Link, QR-Code oder Datei weitergeben, z. B. über ByCS Drive oder mebis. Alles bleibt auf deinem Gerät, es gibt keine Anmeldung.</p>
+    h += `${stepsHTML()}
+      <div class="row" style="margin-top:14px"><input type="text" id="ltNewName" maxlength="60" placeholder="Name, z. B. 6b Bläser – Advent" style="max-width:280px"><button class="btn primary" id="ltNew">+ Neues Paket</button></div>
       <div class="panel"><h2>Meine Übungspakete</h2><div class="plist">${lk.pakete.map(p => `<div class="cust"><div><b>${esc(p.name)}</b><div class="meta">${p.stuecke.length} ${p.stuecke.length === 1 ? 'Stück' : 'Stücke'}</div></div><div class="row"><button class="btn small primary" data-ltopen="${esc(p.id)}">Bearbeiten &amp; teilen</button></div></div>`).join('') || '<p class="lead" style="margin:0">Noch kein Paket.</p>'}</div>
-        <div class="row" style="margin-top:12px"><input type="text" id="ltNewName" maxlength="60" placeholder="z. B. 6b Bläser – Weihnachten" style="max-width:260px"><button class="btn" id="ltNew">+ Neues Paket</button></div>
-        <div class="row" style="margin-top:8px"><label class="btn small ghost" for="ltImport" tabindex="0">Paket-Datei zum Bearbeiten öffnen</label><input type="file" id="ltImport" accept=".json,application/json" hidden></div>
-        <p class="lead" style="margin:8px 0 0;font-size:14px">Die Pakete sind nur auf diesem Gerät gespeichert. Sichere sie mit „Datei speichern“, z. B. in deinem ByCS Drive – dann kannst du sie auch auf einem anderen Gerät weiter bearbeiten.</p></div>`;
+        <div class="row" style="margin-top:12px"><label class="btn small ghost" for="ltImport" tabindex="0">Paket-Datei zum Bearbeiten öffnen</label><input type="file" id="ltImport" accept=".json,application/json" hidden></div>
+        <p class="lead" style="margin:8px 0 0;font-size:14px">Pakete bleiben nur auf diesem Gerät. Tipp: mit „Datei speichern“ in deinem ByCS Drive sichern.</p></div>
+      <div class="row" style="margin-top:12px"><button class="btn small ghost" id="ltLock">🔒 Sperren</button></div>`;
   } else {
     const p = pack(T.open);
     h += `<div class="panel"><div class="form"><label>Name des Pakets <input type="text" id="ltName" maxlength="60" value="${esc(p.name)}"></label></div>
@@ -146,10 +200,10 @@ function renderTeacher() {
         <div class="row">${st.melodien.map((m, j) => `<button class="btn small ghost" data-ltplay="${i}|${j}">▶ ${esc(st.melodien.length > 1 ? m.t.replace(st.titel + ' – ', '') : (m.stimme || 'Melodie'))}</button>`).join('')}</div><div class="sheet" hidden><svg role="img" aria-label="Noten"></svg></div>
         <div class="row"><button class="btn small ghost" data-ltrm="${i}">Entfernen</button></div></div>`).join('') || '<p class="lead" style="margin:0">Noch keine Stücke – füge unten das erste hinzu.</p>'}</div></div>`;
     // Stück hinzufügen
-    h += `<div class="panel"><h2>Stück hinzufügen</h2>`;
+    h += `<div class="panel"><h2>Stück hinzufügen</h2>${stepsHTML(T.draft ? 2 : 1)}`;
     if (!T.draft) {
-      h += `<div class="form"><label>Noten-Datei <input type="file" id="ltFile" accept=".pdf,.musicxml,.xml,.mxl,application/pdf"></label>
-        <p class="lead" style="margin:-6px 0 0;font-size:14px">PDFs, die direkt aus <b>Sibelius oder Finale</b> gespeichert wurden, oder <b>MusicXML</b> (z. B. aus MuseScore: Datei → Exportieren → MusicXML). Scans und Fotos gehen nicht. Beim ersten Mal lädt die App einmalig den Notenleser (ca. 4 MB).</p>
+      h += `<div class="form" style="margin-top:10px"><label class="btn primary" for="ltFile" tabindex="0" style="justify-self:start">📄 Noten-Datei wählen</label><input type="file" id="ltFile" accept=".pdf,.musicxml,.xml,.mxl,application/pdf" hidden>
+        <details class="help"><summary>Welche Dateien gehen?</summary><ul><li>PDF, direkt aus <b>Sibelius oder Finale</b> gespeichert</li><li><b>MusicXML</b> aus jedem Notenprogramm (MuseScore: Datei → Exportieren → MusicXML)</li><li>Noch nicht: Scans, Fotos, PDFs aus MuseScore</li></ul></details>
         ${T.busy ? `<p class="lead"><b>${esc(T.busy)}</b></p>` : ''}<p class="ferr" id="ltErr" hidden></p></div>`;
     } else {
       const dr = T.draft, r = draftMelodies(), vs = dr.score.voices;
@@ -166,7 +220,7 @@ function renderTeacher() {
     }
     h += '</div>';
     // Teilen
-    if (p.stuecke.length) h += `<div class="panel"><h2>Paket weitergeben</h2>
+    if (p.stuecke.length) h += `<div class="panel"><h2><span style="background:#6d4bb8;color:#fff;border-radius:999px;padding:0 9px;margin-right:6px">3</span>Paket weitergeben</h2>
       <p class="lead" style="margin-bottom:10px">Schüler öffnen den Link oder scannen den QR-Code – das Paket landet in ihrer App unter „Von meiner Lehrkraft“. Schickst du später ein geändertes Paket, wird das alte ersetzt; der Fortschritt bleibt.</p>
       <div class="row"><button class="btn primary small" id="ltShare">Link teilen</button><button class="btn small" id="ltCopy">Link kopieren</button><button class="btn small" id="ltQR">QR-Code zeigen</button><button class="btn small ghost" id="ltSave">Datei speichern</button></div>
       <input type="text" id="ltLink" readonly hidden style="margin-top:10px"><div id="ltQRBox" style="margin-top:12px" hidden></div></div>`;
@@ -179,6 +233,7 @@ function bindTeacher() {
   const on = (id, f, ev = 'onclick') => { const e = $('#' + id); if (e) e[ev] = f; };
   const lk = LK(), p = T.open && pack(T.open);
   on('lktBack', () => { if (T.open) { T.open = null; T.draft = null; renderTeacher(); } else MT.show(MT.P() ? 'home' : 'start'); });
+  on('ltLock', () => { sessionOpen = false; try { sessionStorage.removeItem('mtLehrkraftOffen'); } catch (e) {} T.open = null; MT.show(MT.P() ? 'home' : 'start'); });
   on('ltNew', () => { const name = ($('#ltNewName').value || '').trim() || 'Übungspaket ' + (lk.pakete.length + 1); const np = { id: rid(), name, stuecke: [] }; lk.pakete.push(np); MT.save(); T.open = np.id; renderTeacher(); });
   on('ltImport', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     try { const np = validPackage(await openFileAsPackage(f)); np.stuecke.forEach(st => st.melodien.forEach(m => m.id = rid())); lk.pakete = lk.pakete.filter(x => x.id !== np.id); lk.pakete.push({ id: np.id, name: np.name, stuecke: np.stuecke }); MT.save(); T.open = np.id; renderTeacher(); MT.toast('Paket geöffnet.'); }
