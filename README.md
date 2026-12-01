@@ -14,7 +14,7 @@ Die App läuft komplett im Browser. Es werden keine Daten übertragen; Profile u
 
 ## Für Lehrkräfte: Übungspakete (ohne Server)
 
-Unten im Menü „Für Lehrkräfte“ (oder `…/#lehrkraft`): Paket anlegen, Noten-PDF aus **Sibelius/Finale** oder **MusicXML** einlesen, Stimmen, Bereich (Sänger/Bläser/Musik allgemein) und Übungsart wählen. Das Paket gibt die Lehrkraft selbst weiter – als Link (`#paket=…`), QR-Code oder Datei (`.musiktrainer.json`, z. B. über ByCS Drive oder mebis). Schüler finden es unter „Von meiner Lehrkraft“; Bläser üben automatisch in der Stimmung ihres Instruments.
+Nur über `…/#lehrkraft` (nicht im Schüler-Menü, eigenes Passwort pro Gerät): Paket anlegen, **MusicXML** (z. B. aus Dorico, MuseScore, Sibelius) oder Noten-PDF aus **Sibelius** (auch alte Finale-PDFs) einlesen oder die Melodie selbst eintippen (Noten-Editor, auch mit Apple Pencil), Stimmen, Bereich (Sänger/Bläser/Musik allgemein) und Übungsart wählen. Das Paket gibt die Lehrkraft selbst weiter – als Link (`#paket=…`), QR-Code oder Datei (`.musiktrainer.json`, z. B. über ByCS Drive oder mebis). Schüler finden es unter „Von meiner Lehrkraft“; Bläser üben automatisch in der Stimmung ihres Instruments.
 
 - Alles läuft im Browser: `notenleser.js` liest die PDF mit MuPDF (WebAssembly, `lib/mupdf/`, AGPL-3.0) aus den Vektordaten – JavaScript-Fassung von `vecomr.py` aus „Singen mit anders“. Scans, Fotos und MuseScore-PDFs gehen (noch) nicht.
 - Kein Server, keine Anmeldung; Pakete liegen nur auf dem Gerät der Lehrkraft bzw. der Schüler.

@@ -17,7 +17,7 @@ const bpm = () => (MT.P() && MT.P().bpm) || 90;
 const b64u = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const unb64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
 async function pipe(u8, stream) { const r = new Response(new Blob([u8]).stream().pipeThrough(stream)); return new Uint8Array(await r.arrayBuffer()); }
-function slim(p) { return { v: 1, id: p.id, name: p.name, zeit: new Date().toISOString().slice(0, 10), stuecke: p.stuecke.map(st => ({ id: st.id, titel: st.titel, bereiche: st.bereiche, modul: st.modul, melodien: st.melodien.map(m => ({ t: m.t, s: m.s, stimme: m.stimme })) })) }; }
+function slim(p) { return { v: 1, id: p.id, name: p.name, zeit: new Date().toISOString().slice(0, 10), stuecke: p.stuecke.map(st => ({ id: st.id, titel: st.titel, bereiche: st.bereiche, modul: st.modul, melodien: st.melodien.map(m => Object.assign({ t: m.t, s: m.s, stimme: m.stimme }, Number.isInteger(m.k) ? { k: m.k } : {})) })) }; }
 async function packLink(p) {
   const raw = enc.encode(JSON.stringify(slim(p)));
   let code;
@@ -39,7 +39,7 @@ function validPackage(p) {
       id: String(st.id || rid()).replace(/[^a-z0-9]/gi, '').slice(0, 20) || rid(), titel: String(st.titel || 'Stück').slice(0, 60),
       bereiche: (Array.isArray(st.bereiche) ? st.bereiche : []).filter(b => AREA_NAME[b]), modul: MODUL_NAME[st.modul] ? st.modul : 'noten',
       melodien: (Array.isArray(st.melodien) ? st.melodien : []).slice(0, 40).filter(m => m && typeof m.s === 'string' && m.s.length < 9000 && !MT.parseMel(m.s).error)
-        .map(m => ({ t: String(m.t || st.titel || 'Melodie').slice(0, 60), s: m.s, stimme: String(m.stimme || '').slice(0, 40) }))
+        .map(m => Object.assign({ t: String(m.t || st.titel || 'Melodie').slice(0, 60), s: m.s, stimme: String(m.stimme || '').slice(0, 40) }, Number.isInteger(m.k) && Math.abs(m.k) <= 7 ? { k: m.k } : {}))
     })).filter(st => st.melodien.length)
   };
 }
@@ -124,7 +124,7 @@ const PIC = {
   pick: '<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><rect x="6" y="8" width="52" height="48" rx="8" fill="#fff" stroke="#6d4bb8" stroke-width="3"/><rect x="14" y="17" width="10" height="10" rx="2.5" fill="#1f7a52"/><path d="M16.5 22l2.3 2.3 4-4.6" stroke="#fff" stroke-width="2" fill="none"/><line x1="29" y1="22" x2="50" y2="22" stroke="#6d4bb8" stroke-width="3" stroke-linecap="round"/><rect x="14" y="31" width="10" height="10" rx="2.5" fill="#1f7a52"/><path d="M16.5 36l2.3 2.3 4-4.6" stroke="#fff" stroke-width="2" fill="none"/><line x1="29" y1="36" x2="46" y2="36" stroke="#6d4bb8" stroke-width="3" stroke-linecap="round"/><rect x="14" y="45" width="10" height="10" rx="2.5" fill="none" stroke="#6d4bb8" stroke-width="2"/><line x1="29" y1="50" x2="42" y2="50" stroke="#6d4bb8" stroke-width="3" stroke-linecap="round"/></svg>',
   share: '<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><rect x="4" y="10" width="26" height="26" rx="3" fill="#fff" stroke="#6d4bb8" stroke-width="3"/><g fill="#6d4bb8"><rect x="9" y="15" width="6" height="6"/><rect x="19" y="15" width="6" height="6"/><rect x="9" y="25" width="6" height="6"/><rect x="18" y="24" width="3" height="3"/><rect x="22" y="28" width="3" height="3"/></g><rect x="38" y="6" width="22" height="40" rx="5" fill="#fff" stroke="#6d4bb8" stroke-width="3"/><circle cx="49" cy="40" r="2" fill="#6d4bb8"/><path d="M44 18l4 4 7-8" stroke="#1f7a52" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M14 46c4 8 14 10 22 4" stroke="#e5484d" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M33 46l4 3.5-4.5 2.5" stroke="#e5484d" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'
 };
-const STEPS = [['pdf', 'Noten wählen', 'PDF oder MusicXML'], ['pick', 'Einstellen', 'Stimmen, Bereich, Übungsart'], ['share', 'Weitergeben', 'Link, QR-Code oder Datei']];
+const STEPS = [['pdf', 'Noten wählen', 'PDF, MusicXML oder selbst schreiben'], ['pick', 'Einstellen', 'Stimmen, Bereich, Übungsart'], ['share', 'Weitergeben', 'Link, QR-Code oder Datei']];
 const stepsHTML = (cur = 0) => `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 4px">${STEPS.map(([pic, t, d], i) => `<div style="border:2px solid ${cur === i + 1 ? '#6d4bb8' : 'var(--line)'};${cur && cur !== i + 1 ? 'opacity:.55;' : ''}border-radius:14px;padding:10px 6px;background:var(--card);display:grid;justify-items:center;align-content:start;text-align:center;gap:3px"><div style="position:relative;width:52px;height:52px">${PIC[pic].replace(/width="64" height="64"/, 'width="52" height="52"')}<b style="position:absolute;top:-6px;left:-8px;background:#6d4bb8;color:#fff;border-radius:999px;width:22px;height:22px;display:grid;place-items:center;font-size:13px">${i + 1}</b></div><b style="font-size:15px;line-height:1.2">${t}</b><span class="meta" style="font-size:12.5px;line-height:1.3">${d}</span></div>`).join('')}</div>`;
 
 /* ---------- Lehrkraft: Pakete erstellen ---------- */
@@ -139,7 +139,7 @@ async function recognize(file) {
     try { score = await N.read(new Uint8Array(await file.arrayBuffer()), { base: new URL('lib/mupdf/', location.href).href }); }
     catch (e) { console.warn(e); score = null; }
     if (!score || score.voices.reduce((a, v) => a + v.notes.length, 0) < 4)
-      throw new Error('In dieser PDF wurden keine Noten erkannt. Im Moment gehen nur PDFs, die direkt aus Sibelius oder Finale gespeichert wurden – keine Scans, Fotos oder PDFs aus MuseScore. Tipp: Im Notenprogramm als MusicXML exportieren und diese Datei nehmen.');
+      throw new Error('In dieser PDF wurden keine Noten erkannt. Im Moment gehen nur PDFs, die direkt aus Sibelius (oder dem älteren Finale) gespeichert wurden – keine Scans, Fotos und noch keine PDFs aus Dorico oder MuseScore. Tipp: Im Notenprogramm als MusicXML exportieren und diese Datei nehmen – oder die Melodie mit „Noten selbst schreiben“ eintippen.');
   } else if (/\.(musicxml|xml|mxl)$/.test(name)) {
     const xml = name.endsWith('.mxl') ? await MT.unzipMxl(await file.arrayBuffer()) : await file.text();
     score = N.readMusicXML(xml);
@@ -149,6 +149,7 @@ async function recognize(file) {
 }
 function draftMelodies() {
   const dr = T.draft, N = window.Notenleser;
+  if (dr.kind === 'edit') return { title: dr.titel, melodien: [{ t: dr.titel, s: dr.text, stimme: '', k: dr.ed.k }], hinweise: [] };
   const r = N.toMelodies(dr.score, { title: dr.titel || dr.score.title || dr.file, stimmen: dr.stimmen });
   return r;
 }
@@ -198,16 +199,21 @@ function renderTeacher() {
     h += `<div class="panel"><div class="form"><label>Name des Pakets <input type="text" id="ltName" maxlength="60" value="${esc(p.name)}"></label></div>
       <h2 style="margin-top:16px">Stücke</h2><div class="plist">${p.stuecke.map((st, i) => `<div class="cust"><div><b>${esc(st.titel)}</b><div class="meta">${st.melodien.length} ${st.melodien.length === 1 ? 'Melodie' : 'Melodien'} · ${esc(st.bereiche.map(b => AREA_NAME[b]).join(', '))} · ${esc(MODUL_NAME[st.modul])}</div></div>
         <div class="row">${st.melodien.map((m, j) => `<button class="btn small ghost" data-ltplay="${i}|${j}">▶ ${esc(st.melodien.length > 1 ? m.t.replace(st.titel + ' – ', '') : (m.stimme || 'Melodie'))}</button>`).join('')}</div><div class="sheet" hidden><svg role="img" aria-label="Noten"></svg></div>
-        <div class="row"><button class="btn small ghost" data-ltrm="${i}">Entfernen</button></div></div>`).join('') || '<p class="lead" style="margin:0">Noch keine Stücke – füge unten das erste hinzu.</p>'}</div></div>`;
+        <div class="row">${st.melodien.length === 1 ? `<button class="btn small ghost" data-ltedit="${i}">✏️ Noten bearbeiten</button>` : ''}<button class="btn small ghost" data-ltrm="${i}">Entfernen</button></div></div>`).join('') || '<p class="lead" style="margin:0">Noch keine Stücke – füge unten das erste hinzu.</p>'}</div></div>`;
     // Stück hinzufügen
-    h += `<div class="panel"><h2>Stück hinzufügen</h2>${stepsHTML(T.draft ? 2 : 1)}`;
-    if (!T.draft) {
-      h += `<div class="form" style="margin-top:10px"><label class="btn primary" for="ltFile" tabindex="0" style="justify-self:start">📄 Noten-Datei wählen</label><input type="file" id="ltFile" accept=".pdf,.musicxml,.xml,.mxl,application/pdf" hidden>
-        <details class="help"><summary>Welche Dateien gehen?</summary><ul><li>PDF, direkt aus <b>Sibelius oder Finale</b> gespeichert</li><li><b>MusicXML</b> aus jedem Notenprogramm (MuseScore: Datei → Exportieren → MusicXML)</li><li>Noch nicht: Scans, Fotos, PDFs aus MuseScore</li></ul></details>
+    h += `<div class="panel"><h2>Stück hinzufügen</h2>${stepsHTML(T.draft && T.draft.step !== 'write' ? 2 : 1)}`;
+    if (T.draft && T.draft.kind === 'edit' && T.draft.step === 'write') {
+      h += `<div class="form" style="margin-top:10px"><label>Titel <input type="text" id="ltEdTitle" maxlength="60" value="${esc(T.draft.titel)}" placeholder="z. B. O wie wohl ist mir am Abend"></label></div>
+        <div id="ltEditor" style="margin-top:8px"></div><p class="ferr" id="ltErr" hidden></p>
+        <div class="row" style="margin-top:10px"><button class="btn primary" id="ltEdNext" type="button">Fertig – weiter zu Schritt 2</button><button class="btn ghost" id="ltCancel" type="button">Abbrechen</button></div>`;
+    } else if (!T.draft) {
+      h += `<div class="form" style="margin-top:10px"><div class="row"><label class="btn primary" for="ltFile" tabindex="0">📄 Noten-Datei wählen</label><button class="btn" id="ltWrite" type="button">✏️ Noten selbst schreiben</button></div><input type="file" id="ltFile" accept=".pdf,.musicxml,.xml,.mxl,application/pdf" hidden>
+        <p class="lead" style="margin:0;font-size:14px">Kein passendes PDF? Mit „Noten selbst schreiben“ tippst du die Melodie mit Finger, Maus oder Apple Pencil ein – wie in einem Notenprogramm.</p>
+        <details class="help"><summary>Welche Dateien gehen?</summary><ul><li><b>MusicXML</b> aus jedem Notenprogramm, z. B. <b>Dorico</b>, MuseScore oder Sibelius (Datei → Exportieren → MusicXML)</li><li>PDF, direkt aus <b>Sibelius</b> gespeichert (auch ältere Finale-PDFs)</li><li>Noch nicht: Scans, Fotos, PDFs aus Dorico oder MuseScore – dafür gibt es „Noten selbst schreiben“</li></ul></details>
         ${T.busy ? `<p class="lead"><b>${esc(T.busy)}</b></p>` : ''}<p class="ferr" id="ltErr" hidden></p></div>`;
     } else {
-      const dr = T.draft, r = draftMelodies(), vs = dr.score.voices;
-      h += `<div class="form"><label>Titel <input type="text" id="ltTitle" maxlength="60" value="${esc(dr.titel)}"></label>
+      const dr = T.draft, r = draftMelodies(), vs = dr.score ? dr.score.voices : [];
+      h += `<div class="form">${dr.kind === 'edit' ? '<div class="row"><button class="btn small ghost" id="ltEdBack" type="button">← Noten weiter bearbeiten</button></div>' : ''}<label>Titel <input type="text" id="ltTitle" maxlength="60" value="${esc(dr.titel)}"></label>
         ${vs.length > 1 ? `<div><b>Welche Stimmen?</b><div class="row" style="margin-top:6px">${vs.map((vv, i) => `<label class="chk"><input type="checkbox" name="ltV" value="${i}"${!dr.stimmen || dr.stimmen.includes(i) ? ' checked' : ''}>${esc(vv.name)}</label>`).join('')}</div></div>` : ''}
         <div><b>Wo soll geübt werden?</b><div class="row" style="margin-top:6px">${Object.entries(AREA_NAME).map(([k, n]) => `<label class="chk"><input type="checkbox" name="ltAr" value="${k}"${dr.bereiche.includes(k) ? ' checked' : ''}>${n}</label>`).join('')}</div>
           <p class="lead" style="margin:4px 0 0;font-size:14px">Bläser bekommen die Noten automatisch in der Stimmung ihres Instruments, Sänger in ihrer Stimmlage.</p></div>
@@ -216,7 +222,7 @@ function renderTeacher() {
           <div class="row" style="margin-top:6px">${r.melodien.map((m, j) => `<button class="btn small ghost" data-ltprev="${j}" type="button">▶ ${esc(r.melodien.length > 1 ? m.t.replace(r.title + ' – ', '') : 'Anhören')}</button>`).join('')}</div>
           <div class="sheet" id="ltPrevBox" hidden><svg id="ltPrev" role="img" aria-label="Noten"></svg></div></div>
         <p class="ferr" id="ltErr" hidden></p>
-        <div class="row"><button class="btn primary" id="ltAdd" type="button">Zum Paket hinzufügen</button><button class="btn ghost" id="ltCancel" type="button">Abbrechen</button></div></div>`;
+        <div class="row"><button class="btn primary" id="ltAdd" type="button">${dr.replace != null ? 'Änderungen speichern' : 'Zum Paket hinzufügen'}</button><button class="btn ghost" id="ltCancel" type="button">Abbrechen</button></div></div>`;
     }
     h += '</div>';
     // Teilen
@@ -228,6 +234,32 @@ function renderTeacher() {
   }
   v.innerHTML = h;
   bindTeacher();
+  if (T.draft && T.draft.kind === 'edit' && T.draft.step === 'write') openEditor();
+}
+/* Noten selbst schreiben */
+let EDI = null;
+async function openEditor() {
+  const box = $('#ltEditor'); if (!box) return;
+  box.innerHTML = '<p class="lead">Noten-Eingabe wird geladen …</p>';
+  try { await loadScript('noteneditor.js'); } catch (e) { box.innerHTML = `<p class="ferr">${esc(e.message)}</p>`; return; }
+  if (!$('#ltEditor')) return;
+  const dr = T.draft;
+  if (EDI) EDI.destroy();
+  EDI = window.NotenEditor.open(box, { state: dr.ed, onChange: () => saveEntwurf() });
+  dr.ed = EDI.state;
+}
+function saveEntwurf() { const dr = T.draft; if (!dr || dr.kind !== 'edit') return; LK().entwurf = { paket: T.open, titel: dr.titel, ed: dr.ed, replace: dr.replace, bereiche: dr.bereiche, modul: dr.modul }; MT.save(); }
+function clearEntwurf() { if (LK().entwurf) { delete LK().entwurf; MT.save(); } }
+function startEdit(st, idx) {
+  const lk = LK();
+  if (!st && lk.entwurf && lk.entwurf.paket === T.open && lk.entwurf.ed && lk.entwurf.replace == null) {
+    const e = lk.entwurf; T.draft = { kind: 'edit', step: 'write', titel: e.titel || '', ed: e.ed, replace: null, bereiche: e.bereiche || ['sing', 'blas', 'allg'], modul: e.modul || 'noten' };
+    setTimeout(() => MT.toast('Dein letzter Entwurf ist wieder da.'), 200);
+  } else if (st) {
+    const m = st.melodien[0], ed = window.NotenEditor ? window.NotenEditor.fromText(m.s, m.k) : null;
+    T.draft = { kind: 'edit', step: 'write', titel: st.titel, ed, src: m.s, srcK: m.k, replace: idx, bereiche: st.bereiche.slice(), modul: st.modul };
+  } else T.draft = { kind: 'edit', step: 'write', titel: '', ed: null, replace: null, bereiche: ['sing', 'blas', 'allg'], modul: 'noten' };
+  renderTeacher();
 }
 function bindTeacher() {
   const on = (id, f, ev = 'onclick') => { const e = $('#' + id); if (e) e[ev] = f; };
@@ -248,7 +280,7 @@ function bindTeacher() {
     catch (err) { T.busy = ''; renderTeacher(); const el = $('#ltErr'); el.textContent = err.message; el.hidden = false; }
   }, 'onchange');
   const readDraft = () => {
-    const dr = T.draft; dr.titel = ($('#ltTitle').value || '').trim() || dr.titel;
+    const dr = T.draft; if (!$('#ltTitle')) return; dr.titel = ($('#ltTitle').value || '').trim() || dr.titel;
     const vs = [...document.querySelectorAll('input[name=ltV]')]; if (vs.length) { const sel = vs.filter(x => x.checked).map(x => +x.value); dr.stimmen = sel.length === vs.length ? null : sel; }
     dr.bereiche = [...document.querySelectorAll('input[name=ltAr]:checked')].map(x => x.value);
     dr.modul = (document.querySelector('input[name=ltMod]:checked') || {}).value || 'noten';
@@ -256,7 +288,19 @@ function bindTeacher() {
   document.querySelectorAll('input[name=ltV]').forEach(x => x.onchange = () => { readDraft(); renderTeacher(); });
   on('ltTitle', () => { readDraft(); renderTeacher(); }, 'onchange');
   document.querySelectorAll('[data-ltprev]').forEach(b => b.onclick = () => { readDraft(); const m = draftMelodies().melodien[+b.dataset.ltprev]; preview(m.s, $('#ltPrevBox')); });
-  on('ltCancel', () => { T.draft = null; renderTeacher(); });
+  on('ltCancel', () => { if (T.draft && T.draft.kind === 'edit') clearEntwurf(); T.draft = null; renderTeacher(); });
+  on('ltWrite', () => startEdit());
+  document.querySelectorAll('[data-ltedit]').forEach(b => b.onclick = async () => { try { await loadScript('noteneditor.js'); } catch (e) { return MT.toast(e.message); } startEdit(p.stuecke[+b.dataset.ltedit], +b.dataset.ltedit); });
+  on('ltEdTitle', e => { T.draft.titel = e.target.value.trim(); saveEntwurf(); }, 'oninput');
+  on('ltEdNext', () => {
+    const dr = T.draft, err = $('#ltErr'), show = m => { err.textContent = m; err.hidden = false; };
+    if (!EDI || !dr.ed) return;
+    if (!dr.ed.items.some(it => !it.rest)) return show('Bitte zuerst Noten eintippen.');
+    const text = EDI.text(), mel = MT.parseMel(text); if (mel.error) return show(mel.error);
+    dr.text = text; dr.titel = ($('#ltEdTitle').value || '').trim() || dr.titel || 'Meine Melodie'; dr.step = 'settings';
+    saveEntwurf(); renderTeacher();
+  });
+  on('ltEdBack', () => { readDraft(); T.draft.step = 'write'; renderTeacher(); });
   on('ltAdd', () => {
     readDraft(); const dr = T.draft, err = $('#ltErr');
     if (!dr.bereiche.length) { err.textContent = 'Bitte mindestens einen Bereich ankreuzen.'; err.hidden = false; return; }
@@ -264,8 +308,10 @@ function bindTeacher() {
     if (!r.melodien.length) { err.textContent = 'Bitte mindestens eine Stimme auswählen.'; err.hidden = false; return; }
     const bad = r.melodien.find(m => MT.parseMel(m.s).error);
     if (bad) { err.textContent = `„${bad.t}“: ${MT.parseMel(bad.s).error}`; err.hidden = false; return; }
-    p.stuecke.push({ id: rid(), titel: r.title.slice(0, 60), bereiche: dr.bereiche, modul: dr.modul, melodien: r.melodien.map(m => ({ t: m.t, s: m.s, stimme: m.stimme })) });
-    MT.save(); T.draft = null; renderTeacher(); MT.toast('Stück hinzugefügt.');
+    const neu = { id: rid(), titel: r.title.slice(0, 60), bereiche: dr.bereiche, modul: dr.modul, melodien: r.melodien.map(m => Object.assign({ t: m.t, s: m.s, stimme: m.stimme }, Number.isInteger(m.k) ? { k: m.k } : {})) };
+    if (dr.replace != null && p.stuecke[dr.replace]) { neu.id = p.stuecke[dr.replace].id; p.stuecke[dr.replace] = neu; } else p.stuecke.push(neu);
+    if (dr.kind === 'edit') clearEntwurf();
+    MT.save(); const wasRep = dr.replace != null; T.draft = null; renderTeacher(); MT.toast(wasRep ? 'Änderungen gespeichert. Teile das Paket neu, damit die Schüler sie bekommen.' : 'Stück hinzugefügt.');
   });
   document.querySelectorAll('[data-ltrm]').forEach(b => b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich entfernen?'; return; } p.stuecke.splice(+b.dataset.ltrm, 1); MT.save(); renderTeacher(); });
   document.querySelectorAll('[data-ltplay]').forEach(b => b.onclick = () => { const [i, j] = b.dataset.ltplay.split('|').map(Number); preview(p.stuecke[i].melodien[j].s, b.closest('.cust').querySelector('.sheet')); });
