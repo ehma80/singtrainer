@@ -99,6 +99,7 @@ function layoutSegs(S) {
   segs.forEach(s => { if (!s.trip || s.bar !== bar) { cnt = 0; sum = 0; } bar = s.bar; if (!s.trip) return; cnt++; sum += s.d; if (Math.abs(sum * 4 - Math.round(sum * 4)) < 0.01) { s.tg = cnt; cnt = 0; sum = 0; } });
   return { segs, end: t, barOf, barEnd };
 }
+const capOf = S => { if (!S.bars) return Infinity; const B = beatsOf(S.ts), pick = S.pick > 0 && S.pick < B ? S.pick : 0; return pick + S.bars * B; };
 function toText(S) {
   const { segs } = layoutSegs(S), toks = [];
   if (S.ts !== '4/4') toks.push(S.ts);
@@ -162,7 +163,7 @@ function open(box, opt) {
   /* Menü */
   box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => {
     const v = +b.dataset.v;
-    if (sel >= 0) { snap(); const it = S.items[sel]; it.base = v; if (v >= 4 || v <= 0.25) it.dot = false; changed(); }
+    if (sel >= 0) { snap(); const it = S.items[sel]; it.base = v; if (v >= 4 || v <= 0.25) it.dot = false; if (layoutSegs(S).end > capOf(S) + 0.01) { Object.assign(S, JSON.parse(undo.pop())); sel = -1; MT.toast('Das passt nicht mehr in deine Takte.'); render(); return; } changed(); }
     tool.base = v; if (v >= 4 || v <= 0.25) tool.dot = false; render();
   });
   q('#neDot').onclick = () => { if (sel >= 0) { snap(); const it = S.items[sel]; it.dot = !it.dot && it.base < 4 && it.base > 0.25; if (it.dot) it.trip = false; changed(); render(); return; } tool.dot = !tool.dot && tool.base < 4 && tool.base > 0.25; if (tool.dot) tool.trip = false; render(); };
@@ -231,20 +232,33 @@ function open(box, opt) {
     // Platz für die nächste Note
     let endSys = sys, endX = x + 14;
     if (endX > W - 30) { endSys = sys + 1; endX = head(endSys) + 16; }
-    const nSys = endSys + 1, H = nSys * SH + 20;
+    // leere Takte bis zur gewählten Taktzahl vorzeichnen
+    const cap = capOf(S), emptyBars = [];
+    if (cap < Infinity && end < cap - 0.01) {
+      const L = layoutSegs(S); let t = end, ex = segs.length ? x : head(0) + 8, es = sys;
+      const perLine = W >= 520 ? 4 : 2, fullW = Math.max(B * 22 + 18, (W - head(0) - 24) / perLine - 12);
+      while (t < cap - 0.01) {
+        const be = Math.min(L.barEnd(t), cap), w = Math.max(30, (be - t) / B * fullW);
+        if (ex + w > W - 10 && ex > head(es) + 40) { es++; ex = head(es) + 8; }
+        ex += w; emptyBars.push({ sys: es, x: ex, last: be >= cap - 0.01 }); ex += 12; t = be;
+      }
+    }
+    const nSys = Math.max(endSys, ...emptyBars.map(b => b.sys)) + 1, H = nSys * SH + 20;
     const yB = sy => Y0 + sy * SH, yOf = (sy, dn) => yB(sy) - (dn - bot) * 6;
     let s = '';
     for (let y = 0; y < nSys; y++) {
       const b = yB(y);
-      for (let i = 0; i < 5; i++) s += `<line class="sl" x1="6" x2="${W - 6}" y1="${b - i * 12}" y2="${b - i * 12}"/>`;
+      const ends = emptyBars.filter(e => e.sys === y).map(e => e.x), x2 = cap < Infinity && ends.length && !(y === endSys && sel < 0 && endX > Math.max(...ends)) ? Math.max(...ends) : W - 6;
+      for (let i = 0; i < 5; i++) s += `<line class="sl" x1="6" x2="${x2}" y1="${b - i * 12}" y2="${b - i * 12}"/>`;
       s += MT.clefSVG(S.clef, b);
       kp.slice(0, ks).forEach((dn, i) => { s += `<text class="accd" x="${58 + i * 10}" y="${b - (dn - bot) * 6 + (S.k > 0 ? 7 : 5)}" text-anchor="middle" style="fill:var(--ink)">${S.k > 0 ? '♯' : '♭'}</text>`; });
       if (y === 0) { const [a, c] = S.ts.split('/'), tx = 50 + ks * 10 + 16; s += `<text class="ts" x="${tx}" y="${b - 29}" text-anchor="middle" style="font-size:20px">${a}</text><text class="ts" x="${tx}" y="${b - 5}" text-anchor="middle" style="font-size:20px">${c}</text>`; }
     }
+    emptyBars.forEach(b => { s += `<line class="sl" x1="${b.x}" x2="${b.x}" y1="${yB(b.sys) - 48}" y2="${yB(b.sys)}" style="stroke-width:${b.last ? 3.4 : 1.4}"/>`; });
     barX.forEach(b => { s += `<line class="sl" x1="${b.x}" x2="${b.x}" y1="${yB(b.sys) - 48}" y2="${yB(b.sys)}" style="stroke-width:1.4"/>`; });
     // Schlussstrich, wenn der letzte Takt voll ist
     if (segs.length) { const last = segs[segs.length - 1], p = pos[pos.length - 1], full = Math.abs(layoutSegs(S).barEnd(last.t) - end) < 0.01;
-      if (full) s += `<line class="sl" x1="${p.x + 18}" x2="${p.x + 18}" y1="${yB(p.sys) - 48}" y2="${yB(p.sys)}" style="stroke-width:1.4"/>`; }
+      if (full && !emptyBars.length) s += `<line class="sl" style="stroke-width:${Math.abs(end - cap) < 0.01 ? 3.4 : 1.4}" x1="${p.x + 18}" x2="${p.x + 18}" y1="${yB(p.sys) - 48}" y2="${yB(p.sys)}" style="stroke-width:1.4"/>`; }
     const xs = [];
     segs.forEach((sg, j) => {
       const it = S.items[sg.i], p = pos[j], b = yB(p.sys), isSel = sg.i === sel, cls = (isSel ? 'sel' : '') + (hl === j ? ' cur' : '');
@@ -288,7 +302,7 @@ function open(box, opt) {
     const st = q('#neStatus');
     if (it) st.innerHTML = `<b>${it.rest ? 'Pause' : esc(spell(((it.dn % 7) + 7) % 7, it.acc, Math.floor(it.dn / 7)))}</b> ausgewählt – mit den Knöpfen ändern, nach oben/unten ziehen oder ⌫ zum Löschen. Tipp daneben, um weiterzuschreiben.`;
     else if (!S.items.length) st.textContent = 'Notenwert oben wählen, dann in die Notenzeile tippen. Tonhöhe korrigieren: Note nach oben/unten ziehen oder ▲▼.';
-    else { const bars = segs.length ? segs[segs.length - 1].bar + 1 : 0; st.textContent = `${S.items.filter(x => !x.rest).length} Noten · ${bars} ${bars === 1 ? 'Takt' : 'Takte'}. Eine Note antippen, um sie zu ändern.`; }
+    else { const bars = segs.length ? segs[segs.length - 1].bar + 1 : 0; st.textContent = `${S.items.filter(x => !x.rest).length} Noten · ${S.bars ? (Math.abs(end - cap) < 0.01 ? 'alle ' + S.bars + ' Takte voll – fertig! Mit ▶ anhören' : 'Takt ' + bars + ' von ' + S.bars) : bars + (bars === 1 ? ' Takt' : ' Takte')}. Eine Note antippen, um sie zu ändern.`; }
     void B; void barOf;
   }
 
@@ -318,7 +332,9 @@ function open(box, opt) {
     if (j >= 0) { const sg = geo.segs[j]; at = sg.first ? sg.i : sg.i + 1; }
     snap();
     const a = accFor(dn, at), it = { rest: tool.rest, dn: tool.rest ? 0 : dn, acc: tool.rest ? 0 : a.acc, auto: a.auto, base: tool.base, dot: tool.dot, trip: tool.trip, tie: false };
-    S.items.splice(at, 0, it); cur = at + 1; tool.acc = null; last = at;
+    S.items.splice(at, 0, it);
+    if (layoutSegs(S).end > capOf(S) + 0.01) { S.items.splice(at, 1); undo.pop(); MT.toast(`Das passt nicht mehr – deine Melodie hat ${S.bars} Takte. Nimm einen kürzeren Notenwert oder ändere die Taktzahl.`); return; }
+    cur = at + 1; tool.acc = null; last = at;
     if (!it.rest) MT.playTone(midiOf(it.dn, it.acc), 0, opt.piano);
     drag = withDrag ? { id: pid, i: at, sys: sy, x: p.x, y0: p.y, cy0: CY, dn0: it.dn, moved: false, snapped: true, label: it.rest ? '' : nameOf(it), fresh: true } : null;
     ghost = null; render(); changed(); if (!withDrag) keepVisible();
@@ -404,7 +420,7 @@ function open(box, opt) {
   let rw = 0; const ro = window.ResizeObserver ? new ResizeObserver(() => { const w = svg.parentNode.clientWidth; if (w && w !== rw) { rw = w; render(); } }) : null;
   if (ro) ro.observe(svg.parentNode);
   render();
-  return { state: S, text: () => toText(S), destroy() { if (ro) ro.disconnect(); document.removeEventListener('keydown', onKey); } };
+  return { state: S, text: () => toText(S), refresh: () => render(), fits: () => layoutSegs(S).end <= capOf(S) + 0.01, destroy() { if (ro) ro.disconnect(); document.removeEventListener('keydown', onKey); } };
 }
 
 window.NotenEditor = { open, toText, fromText };
