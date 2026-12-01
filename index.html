@@ -2082,18 +2082,22 @@ const STANDALONE=navigator.standalone===true||(window.matchMedia&&matchMedia('(d
 function pwaHint(){let off=false;try{off=!!localStorage.getItem('pwaHintOff')}catch(e){}$('#pwaHint').hidden=!IOS||STANDALONE||off}
 $('#pwaX').onclick=()=>{try{localStorage.setItem('pwaHintOff','1')}catch(e){}$('#pwaHint').hidden=true};
 /* Browser-Zurück: innerhalb der App eine Ansicht zurück, auf der Startseite erst nachfragen */
-let leaving=false;
-function armBack(){try{if(!history.state||!history.state.mt)history.pushState({mt:1},'',location.href)}catch(e){}}
-window.addEventListener('popstate',e=>{if(leaving)return;if(e.state&&e.state.mt)return;
+let leaving=false,lastArm=0;
+/* Safari und Chrome überspringen beim Zurück Verlaufseinträge, auf denen man nichts angetippt hat.
+   Darum: bei jedem Antippen (höchstens einmal pro Tipp) einen weiteren Eintrag anlegen, bis zu 6 Stück.
+   Die Einträge darunter wurden dann alle angetippt und werden beim Zurück nicht übersprungen.
+   Jedes Zurück (egal auf welchen Eintrag) bleibt in der App: eine Ansicht zurück bzw. Nachfrage auf der Startseite. */
+const depth=()=>(history.state&&history.state.mt)?(history.state.d||1):0;let curD=0;
+function armBack(){const now=performance.now();if(now-lastArm<150)return;lastArm=now;try{const d=depth();curD=d;if(d<6){history.pushState({mt:1,d:d+1},'',location.href);curD=d+1}}catch(e){}}
+window.addEventListener('popstate',e=>{if(leaving)return;const d=depth(),fwd=d>curD;curD=d;if(fwd)return;
   const dlg=$('#leaveDlg');
-  if(!dlg.hidden){dlg.hidden=true;armBack();return}
-  if(VIEW!=='area'&&VIEW!=='start'&&P){armBack();show(VIEW==='home'?'area':'home');return}
-  armBack();dlg.hidden=false;$('#leaveStay').focus()});
+  if(!dlg.hidden){dlg.hidden=true;return}
+  if(VIEW!=='area'&&VIEW!=='start'&&P){show(VIEW==='home'?'area':'home');return}
+  dlg.hidden=false;$('#leaveStay').focus()});
 $('#leaveStay').onclick=()=>{$('#leaveDlg').hidden=true};
-$('#leaveGo').onclick=()=>{leaving=true;$('#leaveDlg').hidden=true;history.go(-2)};
+$('#leaveGo').onclick=()=>{leaving=true;$('#leaveDlg').hidden=true;history.go(-(depth()+1))};
 window.addEventListener('beforeunload',e=>{if(leaving)return;if(SES&&SES.kind||REC){e.preventDefault();e.returnValue=''}});
-/* iOS Safari zählt nur echte Antipp-Gesten (touchend/click), nicht pointerdown – sonst wird der Eintrag beim Zurück übersprungen */
-['pointerdown','touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,armBack,{capture:true,passive:true}));
+['touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,armBack,{capture:true,passive:true}));
 window.addEventListener('pageshow',e=>{if(e.persisted){$('#leaveDlg').hidden=true;leaving=false}});
 /* Brücke für lehrkraft.js (Lehrkräfte-Upload und „Von meiner Lehrkraft“) */
 window.MT={db:()=>DB,P:()=>P,save,show,toast,esc,area,parseMel,drawSheet,playNotes,shareLink,canShareLinks,unzipMxl,view:()=>VIEW,school:()=>SCHOOL,
