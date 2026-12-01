@@ -346,7 +346,7 @@ function preview(src, box) {
 }
 
 /* ---------- Schüler: Melodie komponieren (Musik allgemein) ---------- */
-let KO = { id: null, tempo: 90 }, KED = null;
+let KO = { id: null, tempo: 90, bars: 8 }, KED = null;
 const komps = () => { const d = MT.db(); if (!Array.isArray(d.komp)) d.komp = []; return d.komp; };
 function kompHome() { const el = $('#homeKomp'); if (!el) return; const n = komps().length; el.textContent = n ? n + (n === 1 ? ' Melodie' : ' Melodien') : 'Noch keine Melodie'; }
 async function renderKomp() {
@@ -355,12 +355,18 @@ async function renderKomp() {
   v.innerHTML = `<button class="btn small ghost back" id="koBack">← Menü</button><h1>Melodie komponieren</h1>
     <p class="lead">Wähle oben einen Notenwert und tippe in die Notenzeile. Mit ▶ Anhören spielt das Klavier deine Melodie.${MT.school() ? ' <b>Leihgerät:</b> Deine Melodie wird nicht gespeichert.' : ''}</p>
     <div class="row" style="align-items:end;gap:10px"><label style="display:grid;gap:4px;font-weight:700;flex:1;min-width:180px">Titel <input type="text" id="koTitle" maxlength="60" placeholder="Meine Melodie" value="${esc(cur ? cur.t : '')}"></label>
+      <label style="display:grid;gap:4px;font-weight:700">Wie viele Takte? <select id="koBars">${Array.from({ length: 16 }, (_, i) => i + 1).map(n => `<option value="${n}"${(cur && cur.ed && cur.ed.bars ? cur.ed.bars : KO.bars) === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
       <label style="display:grid;gap:4px;font-weight:700">Tempo <select id="koTempo">${[[66, 'langsam'], [90, 'mittel'], [120, 'schnell']].map(([b, n]) => `<option value="${b}"${KO.tempo === b ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
     <div id="koEd" style="margin-top:8px"><p class="lead">Wird geladen …</p></div>
     <div class="row" style="margin-top:8px"><button class="btn primary" id="koNew" type="button">+ Neue Melodie</button></div>
     ${list.length ? `<div class="panel"><h2>Meine Melodien</h2><div class="plist">${list.map(k => `<div class="row" style="justify-content:space-between;align-items:center;gap:8px"><span><b>${esc(k.t || 'Ohne Titel')}</b>${k.id === KO.id ? ' <small class="meta">(gerade offen)</small>' : ''}</span><span class="row"><button class="btn small" data-koopen="${esc(k.id)}">Öffnen</button><button class="btn small ghost" data-kodel="${esc(k.id)}">Löschen</button></span></div>`).join('')}</div></div>` : ''}`;
   $('#koBack').onclick = () => MT.show('home');
   $('#koTempo').onchange = e => { KO.tempo = +e.target.value; };
+  $('#koBars').onchange = e => {
+    const n = +e.target.value; if (!KED) return; const S = KED.state, old = S.bars; S.bars = n;
+    if (!KED.fits()) { S.bars = old; e.target.value = old; return MT.toast('Deine Melodie ist schon länger. Lösche erst ein paar Noten.'); }
+    KO.bars = n; KED.refresh(); const k = KO.id && komps().find(x => x.id === KO.id); if (k) { k.ed = S; MT.save(); }
+  };
   $('#koTitle').oninput = e => { const k = KO.id && komps().find(x => x.id === KO.id); if (k) { k.t = e.target.value.trim(); MT.save(); } };
   $('#koNew').onclick = () => { KO.id = null; renderKomp(); setTimeout(() => { const t = $('#koTitle'); if (t) t.focus(); }, 50); };
   v.querySelectorAll('[data-koopen]').forEach(b => b.onclick = () => { KO.id = b.dataset.koopen; renderKomp(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
@@ -368,7 +374,8 @@ async function renderKomp() {
     const d = MT.db(); d.komp = komps().filter(k => k.id !== b.dataset.kodel); if (KO.id === b.dataset.kodel) KO.id = null; MT.save(); kompHome(); renderKomp(); });
   try { await loadScript('noteneditor.js'); } catch (e) { $('#koEd').innerHTML = `<p class="ferr">${esc(e.message)}</p>`; return; }
   if (MT.view() !== 'komp') return;
-  const state = cur ? cur.ed : null;
+  const state = cur ? cur.ed : { k: 0, ts: '4/4', pick: 0, clef: 'treble', items: [], bars: KO.bars };
+  if (!state.bars) state.bars = 16;
   KED = window.NotenEditor.open($('#koEd'), { state, piano: true, closed: true, bpm: () => KO.tempo, onChange: S => {
     let k = KO.id && komps().find(x => x.id === KO.id);
     if (!k) { if (!S.items.length) return; k = { id: rid(), t: ($('#koTitle').value || '').trim(), ed: S }; komps().unshift(k); KO.id = k.id; kompHome(); }
