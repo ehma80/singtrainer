@@ -285,6 +285,11 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
 .recbanner i{display:block;height:8px;border-radius:4px;background:rgba(255,255,255,.25);margin-top:10px;overflow:hidden}.recbanner i u{display:block;height:100%;width:0;background:#fff;transition:width .08s}.recbanner em{display:block;font-style:normal;font-size:15px;margin-top:8px;background:#b3261e;border-radius:10px;padding:6px 8px}.recbanner em:empty{display:none}
 .recbanner.go{background:#1f8a4c}.recbanner.listen{background:#2f6fd6}.recbanner.done{background:var(--ink)}
 .howto ol{margin:0 0 14px;padding-left:22px;line-height:1.5}.howto li{margin:4px 0}.howto label{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut);margin:0 0 12px}
+body.norec #mRec,body.norec #hRec,body.norec #exRec,body.norec #mInfo,body.norec #hInfo,body.norec #exInfo,body.norec #mRecRes,body.norec #hRecRes,body.norec #exRecRes{display:none!important}
+.recopt{display:none;align-items:center;gap:8px;font-size:15px;color:var(--mut);margin:8px 0 0;cursor:pointer}.recopt input{width:20px;height:20px}body.norec .recopt{display:flex}
+.mtlvl{height:18px;border-radius:9px;background:var(--line);overflow:hidden;position:relative;margin:10px 0 4px}.mtlvl b{display:block;height:100%;width:0;background:var(--acc);transition:width .08s}.mtlvl b.ok{background:var(--ok)}
+.mtlvl i{position:absolute;top:0;bottom:0;left:22%;border-left:2px dashed var(--mut)}.mtnote{font-size:34px;font-weight:800;text-align:center;margin:6px 0 2px}
+.mtsens{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}.mtsens button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 </style>
 </head>
 <body>
@@ -412,6 +417,12 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
   <p class="lead">Je nach Auswahl siehst du andere Trainer. Deine Flammen, Pokale und Kronen bleiben erhalten.</p>
   <div class="areas" id="setArea"><button type="button" class="ar-sing" data-area="sing"><b>Ich singe</b><span>Singtrainer</span></button><button type="button" class="ar-blas" data-area="blas"><b>Ich spiele ein Blasinstrument</b><span>Bläsertrainer</span></button><button type="button" class="ar-allg" data-area="allg"><b>Musik allgemein</b><span>Musiktrainer</span></button></div>
   <div id="areaInst"></div>
+  <div class="panel" id="recAsk" style="margin-top:16px">
+    <h2>Möchtest du die Aufnahme nutzen?</h2>
+    <p style="margin:0 0 12px;color:var(--mut)">Bei „Aufnehmen &amp; auswerten“ hört das Mikrofon zu, und danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren.</p>
+    <div class="row"><button type="button" class="btn primary" id="recYes">Ja – Mikrofon testen</button><button type="button" class="btn ghost" id="recNo">Nein, ohne Aufnahme</button></div>
+  </div>
+  <label class="recopt" id="recOptArea" style="margin-top:14px"><input type="checkbox" class="recChk">Möchtest du doch aufnehmen? Haken setzen – dann erscheint die Aufnahme wieder.</label>
   <div class="panel" id="areaDev" style="margin-top:16px">
     <h2>Wem gehört dieses Gerät?</h2>
     <div class="areas" id="adBtns" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><button type="button" class="ar-allg" id="adPriv"><b>Mein eigenes Gerät</b><span>Fortschritt, Flammen und Pokale werden gespeichert.</span></button><button type="button" class="ar-blas" style="background:#2f3340" id="adSchool"><b>Leihgerät der Schule</b><span>Es wird nichts gespeichert, alle Übungen sind frei wählbar.</span></button></div>
@@ -443,6 +454,7 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
     <button id="exNext" class="btn ghost">Nächste Übung</button>
   </div>
   <p id="exInfo" style="margin:8px 0 0;font-size:14px;color:var(--mut);line-height:1.45"><b>Ich spiele:</b> Ton für Ton in deinem Tempo – die Anzeige zeigt dir sofort, ob der Ton passt, und es geht erst weiter, wenn er stimmt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen spielst du die ganze Melodie am Stück im Tempo. Danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren. <button type="button" class="btn small ghost" data-howto style="margin-top:6px;padding:4px 10px;font-size:13px">Anleitung zur Aufnahme</button></p>
+  <label class="recopt"><input type="checkbox" class="recChk">Aufnahme einblenden (Aufnehmen &amp; auswerten)</label>
   <div class="panel btuner">
     <div class="tg"><span>Ziel: <b id="tTgt">–</b> <span id="tCon"></span></span><span>Du spielst: <b id="tNow">–</b></span></div>
     <div class="cbar"><div class="ok" id="tOk"></div><div class="mid"></div><div class="ndl off" id="tNdl"></div></div>
@@ -507,6 +519,7 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
     <button id="mNext" class="btn ghost">Nächste Übung</button>
   </div>
   <p id="mInfo" style="margin:8px 0 0;font-size:14px;color:var(--mut);line-height:1.45"><b>Nachsingen:</b> Ton für Ton in deinem Tempo – die Anzeige zeigt dir sofort, ob der Ton passt, und es geht erst weiter, wenn er stimmt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen singst du die ganze Melodie am Stück im Tempo. Danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren. <button type="button" class="btn small ghost" data-howto style="margin-top:6px;padding:4px 10px;font-size:13px">Anleitung zur Aufnahme</button></p>
+  <label class="recopt"><input type="checkbox" class="recChk">Aufnahme einblenden (Aufnehmen &amp; auswerten)</label>
   <div id="mTuner"></div>
   <p id="mMsg" class="msg" aria-live="polite"></p>
   <div class="panel" id="mRecRes" hidden></div>
@@ -529,6 +542,7 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
     <button id="hNext" class="btn ghost">Nächste Übung</button>
   </div>
   <p id="hInfo" style="margin:8px 0 0;font-size:14px;color:var(--mut);line-height:1.45"><b>Dazusingen:</b> Du singst deinen Ton in Ruhe – die Anzeige zeigt dir sofort, ob er passt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen erklingt einen Takt lang die Vorgabe, dann singst du deinen Ton einen Takt lang im Tempo. Danach siehst du, ob er richtig, zu hoch oder zu tief, pünktlich und ruhig gehalten war. <button type="button" class="btn small ghost" data-howto style="margin-top:6px;padding:4px 10px;font-size:13px">Anleitung zur Aufnahme</button></p>
+  <label class="recopt"><input type="checkbox" class="recChk">Aufnahme einblenden (Aufnehmen &amp; auswerten)</label>
   <div id="hTuner"></div>
   <p id="hMsg" class="msg" aria-live="polite"></p>
   <div class="panel" id="hRecRes" hidden></div>
@@ -675,6 +689,12 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
 
 <div class="recbanner" id="recBanner" hidden aria-live="assertive"><b id="recBigT"></b><span id="recSubT"></span><i aria-hidden="true"><u id="recLvl"></u></i><em id="recWarn"></em></div>
 <div class="leave howto" id="howtoDlg" hidden role="dialog" aria-modal="true" aria-labelledby="howtoT"><div class="box"><h2 id="howtoT">So funktioniert die Aufnahme</h2><ol id="howtoList"></ol><label><input type="checkbox" id="howtoSkip">Nicht mehr anzeigen</label><div class="row"><button class="btn primary" id="howtoGo">Los geht’s</button><button class="btn ghost" id="howtoNo">Abbrechen</button></div></div></div>
+<div class="leave" id="micDlg" hidden role="dialog" aria-modal="true" aria-labelledby="micT"><div class="box"><h2 id="micT">Mikrofon- und Lautstärketest</h2>
+<p style="margin:0 0 6px">Sing oder spiel einen langen Ton – so laut, wie du auch übst.</p>
+<div class="mtlvl" aria-hidden="true"><b id="mtLvl"></b><i></i></div><div class="mtnote" id="mtNote">–</div>
+<p id="mtMsg" class="hint" aria-live="polite" style="margin:0 0 10px;font-weight:700;color:var(--ink)">Ich warte auf deinen Ton …</p>
+<div style="font-size:14px;color:var(--mut)">Mikrofon-Empfindlichkeit</div><div class="mtsens" id="mtSens"><button type="button" class="btn small ghost" data-m="normal">Normal</button><button type="button" class="btn small ghost" data-m="hoch">Hoch</button><button type="button" class="btn small ghost" data-m="max">Sehr hoch</button></div>
+<div class="row"><button class="btn primary" id="mtOk">Fertig – Aufnahme nutzen</button><button class="btn small ghost" id="mtSpk">Lautsprecher testen</button><button class="btn small ghost" id="mtNo">Abbrechen</button></div></div></div>
 <div class="leave" id="leaveDlg" hidden role="dialog" aria-modal="true" aria-labelledby="leaveT"><div class="box"><h2 id="leaveT">Möchtest du die Seite wirklich verlassen?</h2><p>Du hast im Browser auf „Zurück“ getippt.</p><div class="row"><button class="btn primary" id="leaveStay">Hierbleiben</button><button class="btn ghost" id="leaveGo">Verlassen</button></div></div></div>
 <script>
 {
@@ -954,7 +974,7 @@ function show(v){stopSession();recStop();try{BL.stop()}catch(e){}stopLoop();if(T
   $('#stats').hidden=!P||(v==='start'&&!editing);$('#hHome').hidden=true;
   if(v==='home')renderHome();if(v==='test'){$('#testIntro').hidden=false;$('#testRes').hidden=true}
   if(v==='start')renderStart();if(v==='voice')renderVoice();if(v==='mel'){renderPicker('m');renderMel();resetTuner('m')}if(v==='har'){renderPicker('h');renderHar();resetTuner('h')}
-  if(v==='mem'){if(!MEMSRC)renderPicker('a');renderMem();resetTuner('a')}if(v==='cust')renderCust();if(window.LK)LK.show(v);if(v==='rhy'){renderPicker('r');loadRhythm()}if(v==='win')renderWin();if(v==='not')ntOpen();if(v==='inst')BL.renderInst();if(v==='bl')BL.renderEx();if(v==='area'){pwaHint();$('#areaInst').hidden=area()!=='blas';$('#areaInst').innerHTML=area()==='blas'?BL.instBox():'';BL.bindInstBox($('#areaInst'));brand();$('#adPriv').setAttribute('aria-pressed',!SCHOOL);$('#adSchool').setAttribute('aria-pressed',SCHOOL);$('#adNote').textContent='';$('#adSchool').dataset.sure='';$('#areaHi').textContent=ownName()?`Hallo ${P.name}! Was möchtest du üben?`:'Hallo! Was möchtest du üben?';header()}if(v==='area')$$('#setArea button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.area===area()));if(P)header();syncSettings();testBar();window.scrollTo(0,0)}
+  if(v==='mem'){if(!MEMSRC)renderPicker('a');renderMem();resetTuner('a')}if(v==='cust')renderCust();if(window.LK)LK.show(v);if(v==='rhy'){renderPicker('r');loadRhythm()}if(v==='win')renderWin();if(v==='not')ntOpen();if(v==='inst')BL.renderInst();if(v==='bl')BL.renderEx();if(v==='area'){pwaHint();recApply();$('#areaInst').hidden=area()!=='blas';$('#areaInst').innerHTML=area()==='blas'?BL.instBox():'';BL.bindInstBox($('#areaInst'));brand();$('#adPriv').setAttribute('aria-pressed',!SCHOOL);$('#adSchool').setAttribute('aria-pressed',SCHOOL);$('#adNote').textContent='';$('#adSchool').dataset.sure='';$('#areaHi').textContent=ownName()?`Hallo ${P.name}! Was möchtest du üben?`:'Hallo! Was möchtest du üben?';header()}if(v==='area')$$('#setArea button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.area===area()));if(P)header();syncSettings();testBar();window.scrollTo(0,0)}
 $$('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='mem'&&!b.closest('#v-mem'))MEMSRC=null;if(b.closest('#v-mem')&&MEMSRC){show(custBack(MEMSRC));return}show(b.dataset.go)});
 $('#hHome').onclick=()=>show('home');$('#hProf').onclick=$('#homeProf').onclick=()=>{editing=true;show('start')};
 const SONGS_URL='https://lieder.grammarbox.de/';
@@ -1590,6 +1610,28 @@ $('#wDel').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sur
    notes: [{m: klingende MIDI-Nummer oder null für Pause, d: Dauer in Vierteln, name}] */
 let REC=null;
 function recStop(){if(!REC)return;stopLoop();const r=REC;REC=null;r.onAbort&&r.onAbort()}
+/* Aufnahme nutzen ja/nein: eigenes Gerät merkt es sich, Leihgerät fragt bei jedem Öffnen */
+let recPrefMem=null;
+function recPref(){if(SCHOOL)return recPrefMem;try{const v=localStorage.getItem('recPref');return v==null?null:v==='1'}catch(e){return recPrefMem}}
+function setRecPref(v){recPrefMem=v;if(!SCHOOL)try{localStorage.setItem('recPref',v?'1':'0')}catch(e){}recApply()}
+function recApply(){const v=recPref();document.body.classList.toggle('norec',v===false);$('#recAsk').hidden=v!=null;$$('.recChk').forEach(c=>c.checked=false)}
+$('#recYes').onclick=()=>micTest(ok=>{if(ok)setRecPref(true)});
+$('#recNo').onclick=()=>{setRecPref(false);toast('Aufnahme ausgeblendet – du kannst sie jederzeit per Haken wieder einblenden.')};
+$$('.recChk').forEach(c=>c.onchange=()=>{if(c.checked)micTest(ok=>{if(ok)setRecPref(true);else c.checked=false})});
+recApply();
+/* Mikrofon- und Lautstärketest */
+function micTest(done){const d=$('#micDlg');let good=0,fin=false;d.hidden=false;$('#mtMsg').textContent='Ich warte auf deinen Ton …';$('#mtNote').textContent='–';$('#mtLvl').style.width='0';
+  const syncS=()=>$$('#mtSens button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===((P&&P.micSens)||'hoch')));syncS();
+  $$('#mtSens button').forEach(b=>b.onclick=()=>{if(P){P.micSens=b.dataset.m;save();try{syncSettings()}catch(e){}}noiseFloor=0.0006;syncS()});
+  const end=ok=>{if(fin)return;fin=true;d.hidden=true;stopLoop();done(ok)};
+  $('#mtOk').onclick=()=>end(true);$('#mtNo').onclick=()=>end(false);$('#mtSpk').onclick=()=>soundTest();
+  startMic().then(ok=>{if(fin)return;if(!ok){$('#mtMsg').textContent='Kein Zugriff aufs Mikrofon. Bitte den Mikrofonzugriff für diese Seite erlauben (iPhone: Einstellungen › Safari › Mikrofon) und nochmal versuchen.';return}
+    startLoop(now=>{if(now-lastTick<40)return;lastTick=now;const m=readPitch(),g=Math.max(sens().g,noiseFloor*2.2),w=Math.min(100,Math.sqrt(micLevel)*320),thr=Math.sqrt(g)*320;
+      const b=$('#mtLvl');b.style.width=w+'%';b.classList.toggle('ok',m!=null);$('#mtNote').textContent=m!=null?midiName(Math.round(m)):'–';
+      if(micDead)$('#mtMsg').textContent=MICDEAD;
+      else if(m!=null){good++;$('#mtMsg').textContent=good>15?'Super – ich höre dich gut! Tippe auf „Fertig“.':'Ich höre dich …'}
+      else if(micLevel>g)$('#mtMsg').textContent='Ich höre etwas, aber keinen klaren Ton – sing einen langen Ton auf „la“.';
+      else $('#mtMsg').textContent=good>15?'Super – ich höre dich gut! Tippe auf „Fertig“.':'Zu leise – sing lauter, geh näher ans Gerät oder stell die Empfindlichkeit höher.'})})}
 /* Nadel und Mikro-Balken laufen auch während der Aufnahme mit */
 function recLive(p){return(m,tg)=>{let c=null;if(m!=null&&tg!=null){c=(m-tg)*100;if(P.oct)c=((c%1200)+1800)%1200-600}gauge(p,m,c);
   const h=$('#'+p+'Hint');h.textContent=tg==null?'Aufnahme läuft …':c==null?'Aufnahme läuft – sing deinen Ton':Math.abs(c)<=P.tol?'Passt – halten!':c<0?'Etwas zu tief ↑':'Etwas zu hoch ↓';h.className='hint'+(c==null?'':Math.abs(c)<=P.tol?' ok':c<0?' lo':' hi')}}
