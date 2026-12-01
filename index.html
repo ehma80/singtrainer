@@ -360,8 +360,8 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
     <button class="tbtn tb-ans" data-bl="a" data-areas="blas"><b>Ansatz&shy;trainer</b><span>Lange Töne, Bindungen und Tonumfang</span><small id="homeBA"></small><svg viewBox="0 0 24 24"><path fill="#fff" d="M3 12c3-6 6 6 9 0s6 6 9 0v3c-3 6-6-6-9 0s-6-6-9 0z"/></svg></button>
     <button class="tbtn tb-mel" data-bl="m" data-areas="blas"><b>Melodie&shy;trainer</b><span>Melodien von 1 bis 16 Takten vom Blatt spielen</span><small id="homeBM"></small><svg viewBox="0 0 24 24"><path d="M9 18.5a3 3 0 1 1-2-2.8V4l12-2v13.5a3 3 0 1 1-2-2.8V6.3l-8 1.4z" fill="#fff"/></svg></button>
     <button class="tbtn tb-har" data-bl="h" data-areas="blas"><b>Harmonie&shy;trainer</b><span>Intervalle, Akkordtöne und eine zweite Stimme zur Begleitung spielen</span><small id="homeBH"></small><svg viewBox="0 0 24 24"><g fill="#fff"><ellipse cx="8" cy="18" rx="4" ry="3"/><ellipse cx="8" cy="11" rx="4" ry="3"/><ellipse cx="16" cy="6" rx="4" ry="3"/></g></svg></button>
-    <button class="tbtn tb-m" data-go="mel" data-areas="sing allg"><b>Melodie&shy;trainer</b><span>Töne und kleine Melodien nachsingen</span><small id="homeM"></small><svg viewBox="0 0 24 24"><path d="M9 18.5a3 3 0 1 1-2-2.8V4l12-2v13.5a3 3 0 1 1-2-2.8V6.3l-8 1.4z" fill="#fff"/></svg></button>
-    <button class="tbtn tb-h" data-go="har" data-areas="sing allg"><b>Harmonie&shy;trainer</b><span>Intervalle und Akkorde – einen Ton dazusingen</span><small id="homeH"></small><svg viewBox="0 0 24 24"><g fill="#fff"><ellipse cx="8" cy="18" rx="4" ry="3"/><ellipse cx="8" cy="11" rx="4" ry="3"/><ellipse cx="16" cy="6" rx="4" ry="3"/></g></svg></button>
+    <button class="tbtn tb-m" data-go="mel" data-areas="sing allg"><b>Melodie&shy;trainer</b><span id="homeMT">Töne und kleine Melodien nachsingen</span><small id="homeM"></small><svg viewBox="0 0 24 24"><path d="M9 18.5a3 3 0 1 1-2-2.8V4l12-2v13.5a3 3 0 1 1-2-2.8V6.3l-8 1.4z" fill="#fff"/></svg></button>
+    <button class="tbtn tb-h" data-go="har" data-areas="sing allg"><b>Harmonie&shy;trainer</b><span id="homeHT">Intervalle und Akkorde – einen Ton dazusingen</span><small id="homeH"></small><svg viewBox="0 0 24 24"><g fill="#fff"><ellipse cx="8" cy="18" rx="4" ry="3"/><ellipse cx="8" cy="11" rx="4" ry="3"/><ellipse cx="16" cy="6" rx="4" ry="3"/></g></svg></button>
     <button class="tbtn tb-a" data-go="mem" data-areas="sing allg"><b>Auswendig&shy;trainer</b><span>Anhören, ansehen, merken – dann ohne Noten singen</span><small id="homeA"></small><svg viewBox="0 0 24 24"><path fill="#fff" d="M12 3C7.6 3 4 6.4 4 10.6c0 2.4 1.2 4.6 3.1 6V21h5v-2.2h2.3a2.6 2.6 0 0 0 2.6-2.6V14h2.2L17.9 10C17.6 6.1 15.1 3 12 3z"/></svg></button>
     <button class="tbtn tb-r" data-go="rhy" data-areas="sing blas allg"><b>Rhythmus&shy;trainer</b><span>Rhythmen hören und nachklopfen</span><small id="homeR"></small><svg viewBox="0 0 24 24"><g fill="#fff"><rect x="3" y="14" width="4" height="7" rx="1"/><rect x="10" y="9" width="4" height="12" rx="1"/><rect x="17" y="4" width="4" height="17" rx="1"/></g></svg></button>
     <button class="tbtn tb-n" data-go="not" data-areas="sing blas allg"><b>Noten&shy;trainer</b><span>Klaviertasten und Noten im Violinschlüssel benennen oder einzeichnen</span><small id="homeN"></small><svg viewBox="0 0 24 24"><g fill="#fff"><rect x="2" y="5" width="20" height="14" rx="2" opacity=".5"/><rect x="5" y="5" width="2.6" height="8"/><rect x="9.5" y="5" width="2.6" height="8"/><rect x="15.5" y="5" width="2.6" height="8"/></g></svg></button>
@@ -372,7 +372,7 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
   <div class="sub">
     <button class="btn ghost" data-go="win"><svg viewBox="0 0 24 24"><use href="#i-trophy"/></svg>Erfolge</button>
     <button class="btn ghost" data-go="test" data-areas="sing allg">Einstufungstest</button>
-    <button class="btn ghost" data-go="voice" data-areas="sing allg">Stimmlage ändern</button><button class="btn ghost" data-go="inst" data-areas="blas">Instrument wechseln</button><button class="btn ghost" data-go="area" id="homeArea">Bereich wechseln</button>
+    <button class="btn ghost" data-go="voice" data-areas="sing allg" id="homeVoice">Stimmlage ändern</button><button class="btn ghost" data-go="inst" data-areas="blas">Instrument wechseln</button><button class="btn ghost" data-go="area" id="homeArea">Bereich wechseln</button>
     <button class="btn ghost" id="homeProf">Profil &amp; Einstellungen</button>
   </div>
 </section>
@@ -723,6 +723,10 @@ function mergeDB(inc){if(!inc||!Array.isArray(inc.profiles))return 0;let n=0;
   if(!DB.current&&inc.current)DB.current=inc.current;if(inc.device&&!DB.device)DB.device=inc.device;return n}
 /* Bereich: Sänger (sing), Bläser (blas), Musik allgemein (allg) – bestimmt Name der App und sichtbare Trainer */
 const AREAS={sing:'Singtrainer',blas:'Bläsertrainer',allg:'Musiktrainer'};
+/* Profile ohne eigenen Namen heißen je nach Bereich passend */
+const DEFNAME={sing:'Singstar',blas:'Bläser-Profi',allg:'Musiktrainer'},DEFNAMES=['','Singstar','Bläser-Profi','Musiktrainer','Musik-Profi'];
+const pName=()=>!P?'':DEFNAMES.includes((P.name||'').trim())?DEFNAME[area()]:P.name;
+const tonlage=()=>area()==='allg'?'Tonlage':'Stimmlage';
 const AREA_Q={saenger:'sing',sänger:'sing',singen:'sing',blaeser:'blas',bläser:'blas',allgemein:'allg',musik:'allg'};
 let fArea=(()=>{const q=(new URLSearchParams(location.search).get('bereich')||'').toLowerCase();return AREA_Q[q]||(AREAS[q]?q:null)})()||(location.hostname.startsWith('blaesertrainer')?'blas':null);
 const URL_AREA=fArea;
@@ -772,9 +776,9 @@ function nextCel(){const e=celQ.shift();if(!e){$('#overlay').hidden=true;return}
 $('#cOk').onclick=nextCel;
 $('#hSound').onclick=soundTest;$('#fSound').onclick=soundTest;
 let toastT=0;function toast(s){const t=$('#toast');t.textContent=s;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
-function header(){if(!P)return;$('#hFl').textContent=P.flames;$('#hSt').textContent=streak();$('#hName').textContent=P.name;
+function header(){if(!P)return;$('#hFl').textContent=P.flames;$('#hSt').textContent=streak();$('#hName').textContent=pName();
   brand();if(area()==='blas'){$('#hVoice').textContent=P.inst?BL.INST[P.inst].name:'?';document.documentElement.style.setProperty('--vc',P.inst?BL.INST[P.inst].col:'var(--mut)')}else{$('#hVoice').textContent=P.voice?VOICES[P.voice].name:'?';document.documentElement.style.setProperty('--vc',P.voice?VOICES[P.voice].col:'var(--mut)')}
-  $$('.vtag').forEach(e=>e.textContent=P.voice?'Stimmlage '+V().name+' · '+midiName(dnMidi(V().lo))+' bis '+midiName(dnMidi(V().hi)):'');}
+  $$('.vtag').forEach(e=>e.textContent=P.voice?tonlage()+' '+V().name+' · '+midiName(dnMidi(V().lo))+' bis '+midiName(dnMidi(V().hi)):'');}
 
 /* ================= Audio ================= */
 let ctx=null;
@@ -892,8 +896,10 @@ let songsLoaded=false;
 function loadSongs(){try{const c=JSON.parse(localStorage.getItem('chorTitles')||'null');if(c)renderSongChips(c)}catch(e){}
   if(songsLoaded)return;songsLoaded=true;fetch(SONGS_URL+'titles.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(list=>{if(!Array.isArray(list))return;try{localStorage.setItem('chorTitles',JSON.stringify(list))}catch(e){}renderSongChips(list)}).catch(()=>{if(!$('#songChips .songchip'))renderSongChips(null)})}
 function renderHome(){const ar=area();brand();$('#schoolBanner').hidden=!SCHOOL;$$('#v-home [data-areas]').forEach(e=>e.hidden=!e.dataset.areas.split(' ').includes(ar));
-  if(ar==='sing')loadSongs();$('#testBanner').hidden=!!P.testDone||ar==='blas';[['a','#homeBA'],['m','#homeBM'],['h','#homeBH']].forEach(([k,id])=>$(id).textContent=BL.count(k)+' von 40 geschafft');$('#homeHi').textContent=`Hallo ${P.name}! Was möchtest du üben?`;
-  const wf=P.weeks[ymd(monday())]||0;$('#homeSub').textContent=`Diese Woche ${wf} von 3 Flammen · ${streak()} ${streak()===1?'Tag':'Tage'} in Folge · ${ar==='blas'?BL.instName():'Stimmlage '+(P.voice?VOICES[P.voice].name:'noch offen')}`;
+  if(ar==='sing')loadSongs();$('#testBanner').hidden=!!P.testDone||ar==='blas';[['a','#homeBA'],['m','#homeBM'],['h','#homeBH']].forEach(([k,id])=>$(id).textContent=BL.count(k)+' von 40 geschafft');$('#homeHi').textContent=`Hallo ${pName()}! Was möchtest du üben?`;
+  const allg=ar==='allg';$('#homeMT').textContent=allg?'Töne und kleine Melodien nachsingen oder nachspielen':'Töne und kleine Melodien nachsingen';
+  $('#homeHT').textContent=allg?'Intervalle und Akkorde – einen Ton dazu singen oder spielen':'Intervalle und Akkorde – einen Ton dazusingen';$('#homeVoice').textContent=tonlage()+' ändern';
+  const wf=P.weeks[ymd(monday())]||0;$('#homeSub').textContent=`Diese Woche ${wf} von 3 Flammen · ${streak()} ${streak()===1?'Tag':'Tage'} in Folge · ${ar==='blas'?BL.instName():tonlage()+' '+(P.voice?VOICES[P.voice].name:'noch offen')}`;
   [['m','#homeM'],['h','#homeH'],['r','#homeR'],['a','#homeA']].forEach(([k,id])=>$(id).textContent=Object.keys(P.done[k]).length+' von 50 geschafft');$('#homeN').textContent=P.nt&&P.nt.rounds?`${P.nt.rounds} ${P.nt.rounds===1?'Runde':'Runden'} · bestes Ergebnis ${P.nt.best}`:'Neu – jetzt ausprobieren';$('#homeC').textContent=DB.custom.length?DB.custom.length+(DB.custom.length===1?' Melodie':' Melodien'):'Noch keine – jetzt anlegen'}
 
 /* ================= Start / Profil ================= */
@@ -906,9 +912,9 @@ function renderStart(){const has=DB.profiles.length>0,ed=editing&&P;brand();cons
   $('#profList').hidden=!has||!(SCHOOL||DB.device);$('#profNew').hidden=!ed;$('#fCancel').hidden=!ed;
   $('#formTitle').textContent=ed?'Dein Profil bearbeiten':has?'Oder ein neues Profil anlegen':'Erzähl uns kurz etwas über dich';
   $('#fSubmit').textContent=ed?'Speichern':bl?'Weiter zur Instrumentwahl':'Weiter zur Stimmlage';$('#fSkip').hidden=!!ed||!(SCHOOL||DB.device);$('#fSkipNote').hidden=!!ed||!(SCHOOL||DB.device);
-  if(ed){$('#fName').value=P.name;$('#fAge').value=P.age?String(P.age):'';setGender(P.gender)}else{$('#fName').value='';$('#fAge').value='';setGender('')}
+  if(ed){$('#fName').value=DEFNAMES.includes((P.name||'').trim())?'':P.name;$('#fAge').value=P.age?String(P.age):'';setGender(P.gender)}else{$('#fName').value='';$('#fAge').value='';setGender('')}
   $('#dangerPanel').hidden=!ed||SCHOOL;$('#teachPanel').hidden=!ed||SCHOOL;if(ed)$('#pUnlock').checked=!!P.unlockAll;dangerClose();$('#v-start .hero').hidden=!!ed;$('#whoT').hidden=!!ed;const fp=$('#formPanel'),pl=$('#profList');if(ed)pl.before(fp);else fp.before(pl);fp.parentNode.insertBefore(pl,ed?fp.nextSibling:fp);
-  $('#plist').innerHTML=DB.profiles.map(p=>`<div class="prof"><div><b>${esc(p.name)}</b><br><span>${p.age?(p.age>=18?'18+':esc(p.age))+' Jahre · ':''}${AREAS[p.area||'sing']} · ${(p.area||'sing')==='blas'?(p.inst?BL.INST[p.inst].name:'Instrument offen'):(p.voice?VOICES[p.voice].name:'Stimmlage offen')} · ${p.flames} Flammen</span></div><button class="btn small primary" data-pid="${esc(p.id)}">${editing&&P?(p.id===P.id?'Aktiv':'Wechseln'):"Los geht's"}</button></div>`).join('');
+  $('#plist').innerHTML=DB.profiles.map(p=>`<div class="prof"><div><b>${esc(DEFNAMES.includes((p.name||'').trim())?DEFNAME[p.area||'sing']:p.name)}</b><br><span>${p.age?(p.age>=18?'18+':esc(p.age))+' Jahre · ':''}${AREAS[p.area||'sing']} · ${(p.area||'sing')==='blas'?(p.inst?BL.INST[p.inst].name:'Instrument offen'):(p.voice?VOICES[p.voice].name:'Stimmlage offen')} · ${p.flames} Flammen</span></div><button class="btn small primary" data-pid="${esc(p.id)}">${editing&&P?(p.id===P.id?'Aktiv':'Wechseln'):"Los geht's"}</button></div>`).join('');
   $$('[data-pid]').forEach(b=>b.onclick=()=>{useProfile(b.dataset.pid);if(URL_AREA&&!editing){P.area=URL_AREA;save()}header();show(area()==='blas'?'home':P.voice?'home':'voice')})}
 $$('#fArea button').forEach(b=>b.onclick=()=>{fArea=b.dataset.area;renderStart()});
 $('#devPriv').onclick=()=>{setDevice(false);renderStart()};
@@ -942,7 +948,7 @@ function recommend(p){if(p.gender==='m')return p.age>=14?'tief':p.age>=12?'mitte
 function renderVoice(){const r=recommend(P);let why='';
   if(P.gender==='m'&&P.age>=12)why=' Bei Jungen beginnt mit etwa 12 bis 14 Jahren oft der Stimmbruch. Wenn hohe Töne schwerfallen, nimm „Tief“.';
   else if(P.gender==='m')why=' Vor dem Stimmbruch singen Jungen meist genauso hoch wie Mädchen.';
-  $('#recoText').textContent=`Hallo ${P.name}! Für dich empfehlen wir „${VOICES[r].name}“.${why} Tipp auf „Anhören“ und sing leise mit – wenn alle Töne bequem gehen, passt es.`;
+  $('#recoText').textContent=`Hallo ${pName()}! Für dich empfehlen wir „${VOICES[r].name}“.${why} Tipp auf „Anhören“ und sing leise mit – wenn alle Töne bequem gehen, passt es.`;
   $('#cards').innerHTML=Object.entries(VOICES).map(([id,v])=>`<div class="card" data-id="${id}" style="--vc:${v.col}" aria-pressed="${P.voice===id}">${id===r?'<span class="reco">Empfohlen</span>':''}<div class="bar"></div><h3>${v.name}</h3><p>${v.desc}</p><p>Bereich: <span class="rng">${midiName(dnMidi(v.lo))} bis ${midiName(dnMidi(v.hi))}</span></p><div class="row"><button class="btn small ghost" data-hear="${id}">Anhören</button><button class="btn small primary" data-pick="${id}">Das bin ich</button></div></div>`).join('');
   $$('[data-hear]').forEach(b=>b.onclick=()=>{const v=VOICES[b.dataset.hear],t=ac().currentTime+0.05;let i=0;for(let d=v.lo;d<=v.hi;d++,i++)tone(dnMidi(d),t+i*0.32,0.3)});
   $$('[data-pick]').forEach(b=>b.onclick=()=>{P.voice=b.dataset.pick;save();header();show('home')})}
@@ -1463,7 +1469,7 @@ function ntSummary(){const pct=Math.round(100*NT.right/NT.total),D=ntData();D.ro
   $('#ntFb').textContent='';$('#ntNext').hidden=false;$('#ntNext').textContent=`Nochmal ${NT.total} Aufgaben ▶`;$('#ntNext').onclick=()=>ntStart(NT.mode)}
 
 function renderWin(){const st=streak(),wk=ymd(monday()),wf=P.weeks[wk]||0,run=weekRun(),trophies=Object.values(P.weeks).filter(n=>n>=3).length;
-  $('#wTitle').textContent=`Deine Erfolge, ${P.name}`;
+  $('#wTitle').textContent=`Deine Erfolge, ${pName()}`;
   const K=[['i-flame',P.flames,'Flammen'],['i-streak',st,st===1?'Tag in Folge':'Tage in Folge'],['i-trophy',trophies,'Wochen-Pokale'],['i-crown',P.crowns,'Kronen']];
   $('#kpis').innerHTML=K.map(([i,n,l])=>`<div class="kpi"><svg viewBox="0 0 24 24"><use href="#${i}"/></svg><div><b>${n}</b><span>${l}</span></div></div>`).join('');
   const r=P.solved%FL;$('#wDots').innerHTML=Array.from({length:FL},(_,i)=>`<i class="${i<r?'on':''}"></i>`).join('');
@@ -1477,7 +1483,7 @@ function renderWin(){const st=streak(),wk=ymd(monday()),wf=P.weeks[wk]||0,run=we
   $('#wDays').innerHTML=names.map((n,i)=>{const d=new Date(mo);d.setDate(mo.getDate()+i);const k2=ymd(d),on=!!P.days[k2];return `<div>${n}<i class="${on?'on':''}${k2===today?' today':''}">${on?'✓':''}</i></div>`}).join('');
   $('#wDaysT').textContent=`Ein Tag zählt, sobald du mindestens eine Übung schaffst. Aktuell ${st} ${st===1?'Tag':'Tage'} in Folge, dein Rekord: ${Math.max(P.best,st)}.`;
   $('#wProg').innerHTML=[['Melodie','m'],['Harmonie','h'],['Auswendig','a'],['Rhythmus','r']].map(([l,k3])=>{const n=Object.keys(P.done[k3]).length;return `<div>${l}: ${n} von 50<div class="meter"><i style="width:${n/50*100}%"></i></div></div>`}).join('')+(()=>{const N=P.nt||{},r=N.rounds||0,q=N.pts||0;return `<div>Notentrainer: ${r} ${r===1?'Runde':'Runden'}, ${q} ${q===1?'Punkt':'Punkte'}${N.best?', bestes Ergebnis '+N.best:''}</div>`})()+(P.bl||area()==='blas'?BL.progHTML():'');
-  $('#wProf').textContent=`${P.name} · ${P.age?(P.age>=18?'18+':P.age)+' Jahre · ':''}${P.gender==='w'?'Mädchen':P.gender==='m'?'Junge':'keine Angabe'} · Stimmlage ${P.voice?VOICES[P.voice].name:'offen'}`;
+  $('#wProf').textContent=`${pName()} · ${P.age?(P.age>=18?'18+':P.age)+' Jahre · ':''}${P.gender==='w'?'Mädchen':P.gender==='m'?'Junge':'keine Angabe'} · ${tonlage()} ${P.voice?VOICES[P.voice].name:'offen'}`;
   $('#wDel').textContent='Profil löschen';$('#wDel').dataset.sure=''}
 $('#wSwitch').onclick=()=>{editing=true;show('start')};
 $('#wDel').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Wirklich löschen? Nochmal tippen';return}
