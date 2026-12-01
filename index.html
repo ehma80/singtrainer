@@ -880,12 +880,14 @@ let analyser=null,buf=null,hist=[],lastSeen=0;
 let micStream=null,micSrc=null;
 /* iOS Safari liefert beim zweiten Mikrofon-Start im selben AudioContext oft nur Stille –
    deshalb für jeden neuen Mikrofon-Start einen frischen AudioContext anlegen */
-let micUsedCtx=false;
+let micUsedCtx=false;const DIAG={trackRate:0,firstRate:0,fixed:false};
 async function startMic(){if(analyser&&micStream&&micStream.getTracks().some(t=>t.readyState==='live'))return true;analyser=null;setSession('play-and-record');
   if(ctx&&micUsedCtx){const old=ctx;ctx=null;masterBus=null;noiseBuf=null;try{old.close().catch(()=>{})}catch(e){}micUsedCtx=false}ac();
   try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});
     /* Safari verarbeitet das Mikrofon nur, wenn die Kette bis zum Ausgang reicht – daher stumm (Lautstärke 0) an den Ausgang anschließen */
     if(document.hidden){st.getTracks().forEach(t=>t.stop());return false}micStream=st;
+    {const tr=st.getAudioTracks()[0],ts=tr&&tr.getSettings?(tr.getSettings().sampleRate||0):0;DIAG.trackRate=ts;DIAG.firstRate=ctx.sampleRate;DIAG.fixed=false;
+     if(ts&&Math.abs(ctx.sampleRate-ts)>1){try{const nc=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive',sampleRate:ts});const old=ctx;ctx=nc;masterBus=null;noiseBuf=null;try{old.close().catch(()=>{})}catch(e){}DIAG.fixed=true}catch(e){}}}
     const src=ctx.createMediaStreamSource(st),hp=ctx.createBiquadFilter(),mute=ctx.createGain();micSrc=src;hp.type='highpass';hp.frequency.value=60;mute.gain.value=0;
     analyser=ctx.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=0;src.connect(hp);hp.connect(analyser);analyser.connect(mute);mute.connect(ctx.destination);
     buf=new Float32Array(analyser.fftSize);dsBuf=new Float32Array(analyser.fftSize>>1);micUsedCtx=true;zeroSince=0;micFixes=0;micDead=false;if(ctx.state!=='running'){try{await ctx.resume()}catch(e){}}$('#micErr').hidden=true;return true;
@@ -1609,11 +1611,15 @@ async function recRun(o){if(!await startMic())return false;recStop();const c=ac(
   for(let i=0;i<bpb;i++)click(t0+i*beat,i===0);
   if(o.accomp)o.accomp(start,beat,notes);
   if(o.metro)for(let b=0;b<Math.ceil(pos);b++)click(start+b*beat,b%bpb===0,0.25);
-  REC={samples:[],onAbort:o.onAbort};const R=REC;hist=[];let last=-1;
-  startLoop(now=>{if(REC!==R)return;if(now-lastTick<18)return;lastTick=now;const m=readPitch(),t=c.currentTime-start;recMeter();
+  REC={samples:[],onAbort:o.onAbort,peak:0,zero:0,frames:0};const R=REC;hist=[];let last=-1;
+  startLoop(now=>{if(REC!==R)return;if(now-lastTick<18)return;lastTick=now;const m=readPitch(),t=c.currentTime-start;recMeter();R.frames++;R.peak=Math.max(R.peak,micLevel);if(micLevel===0)R.zero++;
     if(t<0){const k=Math.ceil(-t/beat);o.onCount&&o.onCount(Math.min(bpb,Math.max(1,bpb-k+1)),bpb);return}
     R.samples.push({t,m});const cur=notes.findIndex(n=>t>=n.s&&t<n.s+n.dur);if(cur!==last){last=cur;o.onNote&&o.onNote(cur)}
-    if(t>total+0.5){stopLoop();REC=null;o.onDone(recAnalyze(R.samples,notes,beat,o.tol,o.oct))}});
+    if(t>total+0.5){stopLoop();REC=null;const an=recAnalyze(R.samples,notes,beat,o.tol,o.oct);
+      const tr=micStream&&micStream.getAudioTracks()[0],hz=R.samples.filter(x=>x.m!=null).map(x=>x.m);
+      an.diag={ctx:c.state,rate:c.sampleRate,first:DIAG.firstRate,track:DIAG.trackRate||'?',fixed:DIAG.fixed,mic:tr?`${tr.readyState}${tr.muted?', stumm':''}${tr.enabled?'':', aus'}`:'kein Mikrofon',
+        peak:R.peak,zero:R.frames?Math.round(100*R.zero/R.frames):0,pitched:R.samples.length?Math.round(100*hz.length/R.samples.length):0,heard:hz.length?midiName(Math.round(med(hz)))+' ('+(med(hz)).toFixed(1)+')':'–',lat:Math.round(an.lat*1000),ua:navigator.userAgent.replace(/^.*?\(/,'').replace(/\).*$/,'')};
+      o.onDone(an)}});
   return true}
 function recAnalyze(S,notes,beat,tol,oct){const cents=(m,tg)=>{let c=(m-tg)*100;if(oct)c=((c%1200)+1800)%1200-600;return c};
   const win=(n,sh)=>{const a=n.dur<0.3?0.1:0.2;return[n.s+sh+n.dur*a,n.s+sh+n.dur*(1-a)]};
@@ -1636,7 +1642,8 @@ function recAnalyze(S,notes,beat,tol,oct){const cents=(m,tg)=>{let c=(m-tg)*100;
   if(hit===n)good.push('Alle Töne richtig getroffen.');else if(hit>=n*0.7)good.push(`${hit} von ${n} Tönen richtig getroffen.`);
   if(onTime===n)good.push('Rhythmus sehr pünktlich.');else if(onTime>=n*0.7)good.push('Rhythmus meistens pünktlich.');
   const wob=R.filter(r=>r.wob!=null);if(wob.length&&wob.every(r=>r.wob<=12))good.push('Lange Töne schön ruhig gehalten.');
-  const lo=L(r=>r.pitch==='low'),hi=L(r=>r.pitch==='high'),mi=L(r=>r.pitch==='miss'),ea=L(r=>r.time==='early'),la=L(r=>r.time==='late'),wb=L(r=>r.wob!=null&&r.wob>20);
+  const LC=f=>R.map((r,j)=>[r,j]).filter(([r])=>f(r)).map(([r,j])=>(n===1?r.name:`${j+1} (${r.name})`)+` um ${Math.abs(r.c)} Cent`+(Math.abs(r.c)>=80?` (≈ ${Math.round(Math.abs(r.c)/100)} Halbton${Math.round(Math.abs(r.c)/100)>1?'schritte':''})`:''));
+  const lo=LC(r=>r.pitch==='low'),hi=LC(r=>r.pitch==='high'),mi=L(r=>r.pitch==='miss'),ea=L(r=>r.time==='early'),la=L(r=>r.time==='late'),wb=L(r=>r.wob!=null&&r.wob>20);
   if(lo.length)bad.push('Zu tief: Ton '+lo.join(', '));if(hi.length)bad.push('Zu hoch: Ton '+hi.join(', '));if(mi.length)bad.push('Nicht gehört: Ton '+mi.join(', ')+' – lauter oder länger spielen/singen');
   if(ea.length)bad.push('Zu früh: Ton '+ea.join(', '));if(la.length)bad.push('Zu spät: Ton '+la.join(', '));if(wb.length)bad.push('Wackelig gehalten: Ton '+wb.join(', ')+' – gleichmäßig Luft geben');
   const ok=n>0&&hit>=Math.ceil(n*0.8)&&!R.some(r=>r.pitch==='miss')&&onTime>=Math.ceil(n*0.6);
@@ -1645,7 +1652,10 @@ function recHTML(r){const pct=r.n?Math.round(100*(r.hit+r.onTime)/(2*r.n)):0;
   return `<h2 style="margin:0 0 6px">Auswertung: ${pct} %${r.ok?' – geschafft!':''}</h2>`+
     (r.good.length?`<p style="margin:4px 0;color:var(--ok);font-weight:700">👍 ${r.good.map(esc).join(' ')}</p>`:'')+
     (r.bad.length?`<ul style="margin:6px 0 0;padding-left:20px">${r.bad.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`:'<p style="margin:4px 0">Nichts zu meckern – super!</p>')+
-    `<div class="legend" style="margin-top:8px"><span><i style="background:var(--ok)"></i>richtig</span><span><i style="background:var(--warn)"></i>zu früh/spät</span><span><i style="background:var(--acc)"></i>falscher Ton / nicht gehört</span></div>`}
+    `<div class="legend" style="margin-top:8px"><span><i style="background:var(--ok)"></i>richtig</span><span><i style="background:var(--warn)"></i>zu früh/spät</span><span><i style="background:var(--acc)"></i>falscher Ton / nicht gehört</span></div>`+
+    (r.diag?`<details style="margin-top:10px;font-size:13px;color:var(--mut)"><summary>Mikrofon-Diagnose</summary><div style="font-family:ui-monospace,Menlo,monospace;line-height:1.5;margin-top:6px">`+
+      [['Audio',`${r.diag.ctx}, ${r.diag.rate} Hz (vorher ${r.diag.first} Hz${r.diag.fixed?', angepasst':''})`],['Mikrofon',`${r.diag.mic}, ${r.diag.track} Hz`],['Pegel max',r.diag.peak.toFixed(4)],['Stille (0)',r.diag.zero+' %'],['Ton erkannt',r.diag.pitched+' %'],['Gehört (Mittel)',r.diag.heard],['Verzögerung',r.diag.lat+' ms'],['Gerät',esc(r.diag.ua)]]
+      .map(([k,v])=>`${k}: <b>${v}</b>`).join('<br>')+`</div></details>`:'')}
 const recCls=r=>r?(r.st==='hit'?'hit':r.st==='early'||r.st==='late'?'early':'miss'):'';
 const REC_ON='<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Aufnahme stoppen',REC_OFF='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg>Aufnehmen &amp; auswerten';
 $('#mRec').onclick=async()=>{if(REC){recStop();return}stopSession();const notes=curMel().map(n=>({m:dnMidi(n.dn),d:n.d,name:midiName(dnMidi(n.dn))}));$('#mRecRes').hidden=true;
