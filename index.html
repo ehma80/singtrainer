@@ -238,6 +238,10 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
 .icard{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:6px;cursor:pointer;text-align:left;color:var(--ink);font:inherit}
 .icard[aria-pressed=true]{border-color:var(--ic);box-shadow:0 0 0 3px color-mix(in srgb,var(--ic) 25%,transparent)}
 .icard .bar{height:8px;border-radius:8px;background:var(--ic)}
+.ipic svg{width:100%;height:100%;display:block}.ipic.big{height:64px;width:128px;margin:6px 0 2px}
+.ibox{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:var(--card);border:2px solid var(--ic,var(--line));border-radius:18px;padding:10px 14px;margin:10px 0 14px}
+.ibox .ipic{width:84px;height:42px;flex:none;display:grid;place-items:center;font-size:28px;font-weight:800}
+.ibox .itx{flex:1;min-width:140px;display:flex;flex-direction:column;line-height:1.25}.ibox .itx span{color:var(--mut);font-size:14px}.ibox .itx b{font-size:18px}
 .icard h3{margin:2px 0 0;font-size:22px}.icard p{margin:0;color:var(--mut);font-size:14px}
 .icard .stim{font-weight:800;color:var(--ink);font-size:15px}
 .ipick{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px}
@@ -356,6 +360,7 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
 <section id="v-home" class="view" hidden>
   <h1 id="homeHi">Was möchtest du üben?</h1>
   <p class="lead" id="homeSub"></p>
+  <div id="homeInst" data-areas="blas"></div>
   <div class="panel" id="schoolBanner" hidden style="margin:0 0 12px;padding:12px 14px"><b>Leihgerät der Schule:</b> Es wird nichts gespeichert, alle Übungen sind frei wählbar. Beim nächsten Öffnen beginnt alles neu.</div>
   <div class="panel tbanner" id="testBanner" hidden><div><b>Neu hier? Mach den Einstufungstest</b><span>Je 5 kurze Aufgaben zu Melodie, Harmonie, Rhythmus und Auswendig – danach weißt du, mit welcher Stufe du startest.</span></div><div class="row"><button class="btn primary small" data-go="test">Test starten</button><button class="btn ghost small" id="testLater">Nicht jetzt</button></div></div>
   <div class="home">
@@ -384,6 +389,7 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
   <h1 id="areaHi">Was möchtest du üben?</h1>
   <p class="lead">Je nach Auswahl siehst du andere Trainer. Deine Flammen, Pokale und Kronen bleiben erhalten.</p>
   <div class="areas" id="setArea"><button type="button" class="ar-sing" data-area="sing"><b>Ich singe</b><span>Singtrainer</span></button><button type="button" class="ar-blas" data-area="blas"><b>Ich spiele ein Blasinstrument</b><span>Bläsertrainer</span></button><button type="button" class="ar-allg" data-area="allg"><b>Musik allgemein</b><span>Musiktrainer</span></button></div>
+  <div id="areaInst"></div>
   <div class="panel" id="areaDev" style="margin-top:16px">
     <h2>Wem gehört dieses Gerät?</h2>
     <div class="areas" id="adBtns" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><button type="button" class="ar-allg" id="adPriv"><b>Mein eigenes Gerät</b><span>Fortschritt, Flammen und Pokale werden gespeichert.</span></button><button type="button" class="ar-blas" style="background:#2f3340" id="adSchool"><b>Leihgerät der Schule</b><span>Es wird nichts gespeichert, alle Übungen sind frei wählbar.</span></button></div>
@@ -900,7 +906,7 @@ function show(v){stopSession();recStop();try{BL.stop()}catch(e){}stopLoop();if(T
   $('#stats').hidden=!P||(v==='start'&&!editing);$('#hHome').hidden=true;
   if(v==='home')renderHome();if(v==='test'){$('#testIntro').hidden=false;$('#testRes').hidden=true}
   if(v==='start')renderStart();if(v==='voice')renderVoice();if(v==='mel'){renderPicker('m');renderMel();resetTuner('m')}if(v==='har'){renderPicker('h');renderHar();resetTuner('h')}
-  if(v==='mem'){if(!MEMSRC)renderPicker('a');renderMem();resetTuner('a')}if(v==='cust')renderCust();if(v==='rhy'){renderPicker('r');loadRhythm()}if(v==='win')renderWin();if(v==='not')ntOpen();if(v==='inst')BL.renderInst();if(v==='bl')BL.renderEx();if(v==='area'){brand();$('#adPriv').setAttribute('aria-pressed',!SCHOOL);$('#adSchool').setAttribute('aria-pressed',SCHOOL);$('#adNote').textContent='';$('#adSchool').dataset.sure='';$('#areaHi').textContent=ownName()?`Hallo ${P.name}! Was möchtest du üben?`:'Hallo! Was möchtest du üben?';header()}if(v==='area')$$('#setArea button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.area===area()));if(P)header();syncSettings();testBar();window.scrollTo(0,0)}
+  if(v==='mem'){if(!MEMSRC)renderPicker('a');renderMem();resetTuner('a')}if(v==='cust')renderCust();if(v==='rhy'){renderPicker('r');loadRhythm()}if(v==='win')renderWin();if(v==='not')ntOpen();if(v==='inst')BL.renderInst();if(v==='bl')BL.renderEx();if(v==='area'){$('#areaInst').innerHTML=BL.instBox();BL.bindInstBox($('#areaInst'));brand();$('#adPriv').setAttribute('aria-pressed',!SCHOOL);$('#adSchool').setAttribute('aria-pressed',SCHOOL);$('#adNote').textContent='';$('#adSchool').dataset.sure='';$('#areaHi').textContent=ownName()?`Hallo ${P.name}! Was möchtest du üben?`:'Hallo! Was möchtest du üben?';header()}if(v==='area')$$('#setArea button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.area===area()));if(P)header();syncSettings();testBar();window.scrollTo(0,0)}
 $$('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='mem'&&!b.closest('#v-mem'))MEMSRC=null;if(b.closest('#v-mem')&&MEMSRC){show('cust');return}show(b.dataset.go)});
 $('#hHome').onclick=()=>show('home');$('#hProf').onclick=$('#homeProf').onclick=()=>{editing=true;show('start')};
 const SONGS_URL='https://lieder.grammarbox.de/';
@@ -909,7 +915,7 @@ function renderSongChips(list){const el=$('#songChips');if(!el)return;if(!list||
 let songsLoaded=false;
 function loadSongs(){try{const c=JSON.parse(localStorage.getItem('chorTitles')||'null');if(c)renderSongChips(c)}catch(e){}
   if(songsLoaded)return;songsLoaded=true;fetch(SONGS_URL+'titles.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(list=>{if(!Array.isArray(list))return;try{localStorage.setItem('chorTitles',JSON.stringify(list))}catch(e){}renderSongChips(list)}).catch(()=>{if(!$('#songChips .songchip'))renderSongChips(null)})}
-function renderHome(){const ar=area();brand();$('#schoolBanner').hidden=!SCHOOL;$$('#v-home [data-areas]').forEach(e=>e.hidden=!e.dataset.areas.split(' ').includes(ar));
+function renderHome(){const ar=area();brand();if(ar==='blas'){$('#homeInst').innerHTML=BL.instBox();BL.bindInstBox($('#homeInst'))}$('#schoolBanner').hidden=!SCHOOL;$$('#v-home [data-areas]').forEach(e=>e.hidden=!e.dataset.areas.split(' ').includes(ar));
   if(ar==='sing')loadSongs();$('#testBanner').hidden=!!P.testDone||ar==='blas';[['a','#homeBA'],['m','#homeBM'],['h','#homeBH']].forEach(([k,id])=>$(id).textContent=BL.count(k)+' von 40 geschafft');$('#homeHi').textContent=`Hallo ${pName()}! Was möchtest du üben?`;
   const allg=ar==='allg';$('#homeMT').textContent=allg?'Töne und kleine Melodien nachsingen oder nachspielen':'Töne und kleine Melodien nachsingen';
   $('#homeHT').textContent=allg?'Intervalle und Akkorde – einen Ton dazu singen oder spielen':'Intervalle und Akkorde – einen Ton dazusingen';$('#homeVoice').textContent=tonlage()+' ändern';
@@ -1707,8 +1713,18 @@ function wind(m,t,dur,vol=0.22,inst){const c=ac(),f=440*2**((m-69)/12),end=t+dur
   return{stop(){const n=c.currentTime;g.gain.cancelScheduledValues(n);g.gain.setValueAtTime(g.gain.value,n);g.gain.linearRampToValueAtTime(0,n+0.1);try{o.stop(n+0.15);vib.stop(n+0.15)}catch(e){}}}}
 function tone(m,t,dur,vol){return P&&P.bsound==='piano'?piano(m,t,dur,vol):wind(m,t,dur,vol===undefined?0.22:vol*0.75)}
 /* ================= Instrumentwahl ================= */
+/* Einfache Instrumenten-Bilder (selbst gezeichnet, Farbe über currentColor) */
+const ISVG={
+ trp:'<svg viewBox="0 0 120 60" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 30h62"/><path d="M30 30v-8a8 8 0 0 1 8-8h38a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8H40"/><path d="M70 30l22-8v32l-22-8"/></g><path d="M92 14q14 16 0 32z" fill="currentColor"/><g fill="currentColor"><rect x="44" y="6" width="6" height="18" rx="2"/><rect x="54" y="6" width="6" height="18" rx="2"/><rect x="64" y="6" width="6" height="18" rx="2"/><circle cx="6" cy="30" r="5"/></g></svg>',
+ kla:'<svg viewBox="0 0 120 60" aria-hidden="true"><path d="M6 27h6l4-3h78v12H16l-4-3H6z" fill="currentColor"/><path d="M94 22l18-8v32l-18-8z" fill="currentColor"/><g fill="#fff"><circle cx="34" cy="30" r="2.6"/><circle cx="44" cy="30" r="2.6"/><circle cx="54" cy="30" r="2.6"/><circle cx="68" cy="30" r="2.6"/><circle cx="78" cy="30" r="2.6"/><circle cx="88" cy="30" r="2.6"/></g></svg>',
+ thr:'<svg viewBox="0 0 120 60" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><ellipse cx="52" cy="36" rx="30" ry="16"/><path d="M82 36V18"/><path d="M22 36q-12 0-12-12V12"/></g><path d="M70 4h26l-6 16H76z" fill="currentColor"/><g fill="currentColor"><rect x="40" y="14" width="6" height="16" rx="2"/><rect x="50" y="14" width="6" height="16" rx="2"/><rect x="60" y="14" width="6" height="16" rx="2"/><circle cx="10" cy="10" r="5"/></g></svg>',
+ sax:'<svg viewBox="0 0 120 60" aria-hidden="true"><path d="M14 10q12-8 26 0" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M40 10C44 28 44 44 58 50C70 55 82 46 88 32" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round"/><path d="M80 30L96 10Q108 14 106 26L90 40z" fill="currentColor"/><g fill="#fff"><circle cx="43" cy="22" r="2.2"/><circle cx="45" cy="31" r="2.2"/><circle cx="48" cy="40" r="2.2"/></g><circle cx="12" cy="11" r="3.5" fill="currentColor"/></svg>',
+ flt:'<svg viewBox="0 0 120 60" aria-hidden="true"><rect x="4" y="25" width="112" height="10" rx="5" fill="currentColor"/><ellipse cx="20" cy="30" rx="4" ry="2.4" fill="#fff"/><g fill="#fff"><circle cx="44" cy="30" r="2.4"/><circle cx="54" cy="30" r="2.4"/><circle cx="64" cy="30" r="2.4"/><circle cx="80" cy="30" r="2.4"/><circle cx="90" cy="30" r="2.4"/><circle cx="100" cy="30" r="2.4"/></g></svg>'};
+function instBox(){if(!P.inst)return '<div class="ibox"><div class="ipic" style="color:var(--mut)">?</div><div class="itx"><b>Noch kein Instrument gewählt</b><span>Wähle aus, was du spielst.</span></div><button class="btn small primary" data-goinst>Instrument wählen</button></div>';
+  const v=INST[P.inst];return `<div class="ibox" style="--ic:${v.col}"><div class="ipic" style="color:${v.col}">${ISVG[P.inst]}</div><div class="itx"><span>Dein Instrument</span><b>${v.name} ${v.stim}</b></div><button class="btn small ghost" data-goinst>Instrument wechseln</button></div>`}
+function bindInstBox(root){root.querySelectorAll('[data-goinst]').forEach(b=>b.onclick=()=>{P.area='blas';save();header();show('inst')})}
 function renderInst(){$('#icards').innerHTML=Object.entries(INST).map(([id,v])=>{
-  return `<div class="icard" style="--ic:${v.col}" aria-pressed="${P.inst===id}"><div class="bar"></div><h3>${v.name}</h3><span class="stim">${v.stim}</span><p>${esc(v.desc)}</p><div class="row" style="margin-top:auto"><button class="btn small ghost" data-ihear="${id}">Anhören</button><button class="btn small primary" data-ipick="${id}">Das spiele ich</button></div></div>`}).join('');
+  return `<div class="icard" style="--ic:${v.col}" aria-pressed="${P.inst===id}"><div class="bar"></div><div class="ipic big" style="color:${v.col}">${ISVG[id]}</div><h3>${v.name}</h3><span class="stim">${v.stim}</span><p>${esc(v.desc)}</p><div class="row" style="margin-top:auto"><button class="btn small ghost" data-ihear="${id}">Anhören</button><button class="btn small primary" data-ipick="${id}">Das spiele ich</button></div></div>`}).join('');
   $$('[data-ihear]').forEach(b=>b.onclick=()=>{const k=b.dataset.ihear,v=INST[k],t=ac().currentTime+0.05;[0,1,2,3,4].forEach((d,i)=>{const dn=v.tonic+d,m=dnMidi(dn)+(KEYS[v.key][dn%7]||0)-v.trans;wind(m,t+i*0.4,0.36,0.22,k)})});
   $$('[data-ipick]').forEach(b=>b.onclick=()=>{P.inst=b.dataset.ipick;save();header();toast(`${I().name} ${I().stim} – alle Noten sind jetzt für dein Instrument geschrieben.`);show('home')})}
 
@@ -1885,7 +1901,7 @@ $('#bModes').querySelectorAll('button').forEach(b=>b.onclick=()=>{stopSession();
 $('#bBack').onclick=()=>show(CUST?'cust':'home');
 function progHTML(){const b=BP();return Object.keys(INST).filter(k=>b.done[k]||k===P.inst).filter(k=>P.inst||b.done[k]).map(k=>{const d=b.done[k]||{a:{},m:{},h:{}};
   return `<div><b>${INST[k].name}</b></div>`+['a','m','h'].map(md=>{const n=Object.keys(d[md]).length;return `<div>${MODE[md].short}: ${n} von 40<div class="meter"><i style="width:${n/40*100}%"></i></div></div>`}).join('')}).join('')}
-return{INST,exList,getEx,renderEx,renderInst,progHTML,
+return{INST,ISVG,instBox,bindInstBox,exList,getEx,renderEx,renderInst,progHTML,
   stop(){stopSession();stopPlay();recStop()},
   go(mode){CUST=null;BP().mode=mode;save();show('bl')},
   custom(id){CUST=id;show('bl')},
