@@ -282,6 +282,7 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
 .leave h2{margin:0 0 8px}.leave p{margin:0 0 16px;color:var(--mut)}
 .recbanner{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:15;background:var(--ink);color:var(--bg);border-radius:20px;padding:14px 20px;min-width:min(92vw,360px);max-width:92vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.25)}
 .recbanner[hidden]{display:none}.recbanner b{display:block;font-size:30px;line-height:1.15}.recbanner span{display:block;font-size:16px;opacity:.85;margin-top:4px}
+.recbanner i{display:block;height:8px;border-radius:4px;background:rgba(255,255,255,.25);margin-top:10px;overflow:hidden}.recbanner i u{display:block;height:100%;width:0;background:#fff;transition:width .08s}.recbanner em{display:block;font-style:normal;font-size:15px;margin-top:8px;background:#b3261e;border-radius:10px;padding:6px 8px}.recbanner em:empty{display:none}
 .recbanner.go{background:#1f8a4c}.recbanner.listen{background:#2f6fd6}.recbanner.done{background:var(--ink)}
 .howto ol{margin:0 0 14px;padding-left:22px;line-height:1.5}.howto li{margin:4px 0}.howto label{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut);margin:0 0 12px}
 </style>
@@ -672,7 +673,7 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
 <div id="overlay" class="overlay" hidden><div class="celebrate" role="dialog" aria-modal="true"><svg viewBox="0 0 24 24" id="cIcon"></svg><h2 id="cTitle"></h2><p id="cText"></p><button class="btn primary" id="cOk">Weiter</button></div></div>
 <div id="toast" class="toast" hidden></div>
 
-<div class="recbanner" id="recBanner" hidden aria-live="assertive"><b id="recBigT"></b><span id="recSubT"></span></div>
+<div class="recbanner" id="recBanner" hidden aria-live="assertive"><b id="recBigT"></b><span id="recSubT"></span><i aria-hidden="true"><u id="recLvl"></u></i><em id="recWarn"></em></div>
 <div class="leave howto" id="howtoDlg" hidden role="dialog" aria-modal="true" aria-labelledby="howtoT"><div class="box"><h2 id="howtoT">So funktioniert die Aufnahme</h2><ol id="howtoList"></ol><label><input type="checkbox" id="howtoSkip">Nicht mehr anzeigen</label><div class="row"><button class="btn primary" id="howtoGo">Los geht’s</button><button class="btn ghost" id="howtoNo">Abbrechen</button></div></div></div>
 <div class="leave" id="leaveDlg" hidden role="dialog" aria-modal="true" aria-labelledby="leaveT"><div class="box"><h2 id="leaveT">Möchtest du die Seite wirklich verlassen?</h2><p>Du hast im Browser auf „Zurück“ getippt.</p><div class="row"><button class="btn primary" id="leaveStay">Hierbleiben</button><button class="btn ghost" id="leaveGo">Verlassen</button></div></div></div>
 <script>
@@ -837,7 +838,7 @@ function silentWav(){const n=4000,b=new Uint8Array(44+n),v=new DataView(b.buffer
   w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);
   let s='';b.forEach(x=>s+=String.fromCharCode(x));return 'data:audio/wav;base64,'+btoa(s)}
 function setSession(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}}
-function unlock(){const c=ac();if(unlocked)return;unlocked=true;setSession('playback');
+function unlock(){const c=ac();if(unlocked)return;unlocked=true;if(!micStream)setSession('playback');
   try{const b=c.createBuffer(1,1,22050),src=c.createBufferSource();src.buffer=b;src.connect(c.destination);src.start(0)}catch(e){}
   try{silentEl=new Audio(silentWav());silentEl.loop=true;silentEl.setAttribute('playsinline','');silentEl.volume=0.01;silentEl.play().catch(()=>{})}catch(e){}}
 ['pointerdown','touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,unlock,{capture:true}));
@@ -893,7 +894,7 @@ async function startMic(){if(analyser&&micStream&&micStream.getTracks().some(t=>
     if(document.hidden){st.getTracks().forEach(t=>t.stop());return false}micStream=st;
     const src=ctx.createMediaStreamSource(st),hp=ctx.createBiquadFilter(),mute=ctx.createGain();micSrc=src;hp.type='highpass';hp.frequency.value=60;mute.gain.value=0;
     analyser=ctx.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=0;src.connect(hp);hp.connect(analyser);analyser.connect(mute);mute.connect(ctx.destination);
-    buf=new Float32Array(analyser.fftSize);dsBuf=new Float32Array(analyser.fftSize>>1);micUsedCtx=true;if(ctx.state!=='running'){try{await ctx.resume()}catch(e){}}$('#micErr').hidden=true;return true;
+    buf=new Float32Array(analyser.fftSize);dsBuf=new Float32Array(analyser.fftSize>>1);micUsedCtx=true;zeroSince=0;micFixes=0;micDead=false;if(ctx.state!=='running'){try{await ctx.resume()}catch(e){}}$('#micErr').hidden=true;return true;
   }catch(e){const el=$('#micErr');el.hidden=false;
     el.innerHTML='<b>Kein Zugriff aufs Mikrofon.</b> Erlaube den Mikrofonzugriff, wenn der Browser fragt. Auf Handy und Tablet braucht die App eine https-Adresse; am PC geht auch die lokal geöffnete Datei in Chrome oder Edge.';
     el.scrollIntoView({behavior:'smooth',block:'center'});return false}}
@@ -908,8 +909,15 @@ function yin(b,sr,gate=0.003,thr=0.15){let r=0;for(let i=0;i<b.length;i++)r+=b[i
 /* Tonhöhe: Median gegen Ausreißer (z. B. Oktavsprünge), danach sanfte Glättung für eine ruhige, genaue Nadel */
 /* Tonhöhe: auf ~24 kHz verkleinern (4× schneller), Median gegen Ausreißer, leichte Glättung für schnelle, ruhige Nadel */
 let sm=null,dsBuf=null,micLevel=0,quietSince=0;const med=a=>{const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]};
-function readPitch(){if(ctx.state!=='running')ctx.resume().catch(()=>{});analyser.getFloatTimeDomainData(buf);let sr=ctx.sampleRate,data=buf;
-  let r=0;for(let i=0;i<buf.length;i++)r+=buf[i]*buf[i];micLevel=Math.sqrt(r/buf.length);
+let zeroSince=0,micFixes=0,micFixing=false,micDead=false;
+async function micReconnect(){if(micFixing)return;micFixing=true;micFixes++;
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});
+    if(micStream)micStream.getTracks().forEach(t=>t.stop());try{micSrc&&micSrc.disconnect()}catch(e){}micStream=st;micSrc=ctx.createMediaStreamSource(st);
+    const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=60;micSrc.connect(hp);hp.connect(analyser)}catch(e){}
+  zeroSince=performance.now();micFixing=false}
+function readPitch(){if(!analyser||!ctx)return null;if(ctx.state!=='running')ctx.resume().catch(()=>{});analyser.getFloatTimeDomainData(buf);let sr=ctx.sampleRate,data=buf;
+  let r=0,mx=0;for(let i=0;i<buf.length;i++){r+=buf[i]*buf[i];const a=Math.abs(buf[i]);if(a>mx)mx=a}micLevel=Math.sqrt(r/buf.length);
+  {const t=performance.now();if(mx>0){zeroSince=0;micFixes=0;micDead=false}else{if(!zeroSince)zeroSince=t;else if(t-zeroSince>1200){if(micFixes<2)micReconnect();else{if(!micDead)toast(MICDEAD);micDead=true}}}}
   if(sr>32000){for(let i=0;i<dsBuf.length;i++)dsBuf[i]=(buf[2*i]+buf[2*i+1])*0.5;data=dsBuf;sr/=2}
   const S=sens(),gate=Math.max(S.g,noiseFloor*2.2),f=yin(data,sr,gate,S.y),now=performance.now();
   if(!f&&micLevel<0.01)noiseFloor=noiseFloor*0.97+micLevel*0.03; /* Raumgeräusch mitlernen */
@@ -935,7 +943,7 @@ function stopLoop(){loopFn=null;micOffSoon()}
 /* Mikrofon nach jeder Übung/Aufnahme wirklich ausschalten (startet beim nächsten Mal neu) */
 let micOffT=0;
 function micOff(){if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}try{micSrc&&micSrc.disconnect()}catch(e){}micSrc=null;analyser=null;hist=[];sm=null;setSession('playback')}
-function micOffSoon(){clearTimeout(micOffT);micOffT=setTimeout(()=>{if(loopFn||memCD>0||!micStream)return;micOff()},400)}
+function micOffSoon(){clearTimeout(micOffT);micOffT=setTimeout(()=>{if(loopFn||memCD>0||!micStream)return;micOff()},180000)}
 
 /* ================= Navigation ================= */
 let VIEW='start';
@@ -1594,6 +1602,8 @@ function howtoSteps(o){const v=o.verb||'singen',V=v==='spielen'?'spielst':'sings
 function recHowto(o){return new Promise(res=>{if(P&&P.recHowtoOff)return res(true);const d=$('#howtoDlg');$('#howtoList').innerHTML=howtoSteps(o).map(x=>`<li>${x}</li>`).join('');$('#howtoSkip').checked=false;d.hidden=false;
   $('#howtoGo').onclick=()=>{d.hidden=true;if($('#howtoSkip').checked&&P){P.recHowtoOff=true;save()}res(true)};$('#howtoNo').onclick=()=>{d.hidden=true;res(false)}})}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-howto]');if(!b||REC)return;if(P){P.recHowtoOff=false;save()}const r=b.closest('#v-har')?'#hRec':b.closest('#v-mel')?'#mRec':'#exRec';$(r).click()});
+const MICDEAD='Das Mikrofon liefert keinen Ton. Bitte die Seite neu laden (bzw. die App ganz schließen und neu öffnen).';
+function recMeter(){const l=$('#recLvl');if(l)l.style.width=Math.min(100,Math.sqrt(micLevel)*320)+'%';const w=$('#recWarn');if(w)w.textContent=micDead?MICDEAD:''}
 let recBanT=0;function recBanner(cls,big,sub){const b=$('#recBanner');clearTimeout(recBanT);if(!cls){b.hidden=true;return}b.className='recbanner '+cls;$('#recBigT').textContent=big;$('#recSubT').textContent=sub||'';b.hidden=false}
 async function recTake(o){if(!await recHowto(o))return false;const V=(o.verb||'singen'),nReal=o.notes.filter(n=>n.m!=null).length;
   const oc=o.onCount,on=o.onNote,od=o.onDone,oa=o.onAbort;let realIdx=-1;
@@ -1608,7 +1618,7 @@ async function recRun(o){if(!await startMic())return false;recStop();const c=ac(
   if(o.accomp)o.accomp(start,beat,notes);
   if(o.metro)for(let b=0;b<Math.ceil(pos);b++)click(start+b*beat,b%bpb===0,0.25);
   REC={samples:[],onAbort:o.onAbort};const R=REC;hist=[];let last=-1;
-  startLoop(now=>{if(REC!==R)return;if(now-lastTick<18)return;lastTick=now;const m=readPitch(),t=c.currentTime-start;
+  startLoop(now=>{if(REC!==R)return;if(now-lastTick<18)return;lastTick=now;const m=readPitch(),t=c.currentTime-start;recMeter();
     if(t<0){const k=Math.ceil(-t/beat);o.onCount&&o.onCount(Math.min(bpb,Math.max(1,bpb-k+1)),bpb);return}
     R.samples.push({t,m});const cur=notes.findIndex(n=>t>=n.s&&t<n.s+n.dur);if(cur!==last){last=cur;o.onNote&&o.onNote(cur)}
     if(t>total+0.5){stopLoop();REC=null;o.onDone(recAnalyze(R.samples,notes,beat,o.tol,o.oct))}});
