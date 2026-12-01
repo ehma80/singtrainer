@@ -931,7 +931,12 @@ function renderStart(){const has=DB.profiles.length>0,ed=editing&&P;brand();cons
   $('#plist').innerHTML=DB.profiles.map(p=>`<div class="prof"><div><b>${esc(DEFNAMES.includes((p.name||'').trim())?DEFNAME[p.area||'sing']:p.name)}</b><br><span>${p.age?(p.age>=18?'18+':esc(p.age))+' Jahre · ':''}${AREAS[p.area||'sing']} · ${(p.area||'sing')==='blas'?(p.inst?BL.INST[p.inst].name:'Instrument offen'):(p.voice?VOICES[p.voice].name:'Stimmlage offen')} · ${p.flames} Flammen</span></div><button class="btn small primary" data-pid="${esc(p.id)}">${editing&&P?(p.id===P.id?'Aktiv':'Wechseln'):"Los geht's"}</button></div>`).join('');
   $$('[data-pid]').forEach(b=>b.onclick=()=>{useProfile(b.dataset.pid);if(fPicked&&fArea){P.area=fArea;save();fPicked=false;header();show(area()==='blas'?(P.inst?'home':'inst'):P.voice?'home':'voice');return}header();show('area')})}
 let fPicked=false;
-$$('#fArea button').forEach(b=>b.onclick=()=>{fArea=b.dataset.area;fPicked=true;renderStart()});
+function goArea(){header();show(area()==='blas'?(P.inst?'home':'inst'):P.voice?'home':'voice')}
+$$('#fArea button').forEach(b=>b.onclick=()=>{fArea=b.dataset.area;fPicked=true;renderStart();if(editing&&P)return;if(!(SCHOOL||DB.device))return;
+  /* Tippen auf einen Bereich führt direkt hinein (ein Profil) bzw. zeigt, was als Nächstes kommt */
+  if(DB.profiles.length===1){useProfile(DB.profiles[0].id);P.area=fArea;save();fPicked=false;goArea();return}
+  if(DB.profiles.length>1){$('#profList').scrollIntoView({behavior:'smooth',block:'center'});toast('Jetzt unten auf dein Profil tippen.');return}
+  $('#formPanel').scrollIntoView({behavior:'smooth',block:'start'});toast('Jetzt noch kurz ein Profil anlegen.')});
 /* Geräte-Auswahl auf der Startseite (immer sichtbar) */
 function devChoose(school,btn,note){const was=!!DB.device||SCHOOL;
   if(!school){if(!SCHOOL&&was)return;setDevice(false);if(P){P.unlockAll=false;DB.current=P.id;save()}if(was)toast('Eigenes Gerät: Dein Fortschritt wird ab jetzt gespeichert.')}
