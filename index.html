@@ -285,6 +285,12 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
 .recbanner i{display:block;height:8px;border-radius:4px;background:rgba(255,255,255,.25);margin-top:10px;overflow:hidden}.recbanner i u{display:block;height:100%;width:0;background:#fff;transition:width .08s}.recbanner em{display:block;font-style:normal;font-size:15px;margin-top:8px;background:#b3261e;border-radius:10px;padding:6px 8px}.recbanner em:empty{display:none}
 .recbanner.go{background:#1f8a4c}.recbanner.listen{background:#2f6fd6}.recbanner.done{background:var(--ink)}
 .howto ol{margin:0 0 14px;padding-left:22px;line-height:1.5}.howto li{margin:4px 0}.howto label{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut);margin:0 0 12px}
+body.norec #mRec,body.norec #hRec,body.norec #exRec,body.norec #mInfo,body.norec #hInfo,body.norec #exInfo,body.norec #mRecRes,body.norec #hRecRes,body.norec #exRecRes{display:none!important}
+.recopt{display:none;align-items:center;gap:8px;font-size:15px;color:var(--mut);margin:8px 0 0;cursor:pointer}.recopt input{width:20px;height:20px}body.norec .recopt{display:flex}
+.mtlvl{height:18px;border-radius:9px;background:var(--line);overflow:hidden;position:relative;margin:10px 0 4px}.mtlvl b{display:block;height:100%;width:0;background:var(--acc);transition:width .08s}.mtlvl b.ok{background:var(--ok)}
+.mtlvl i{position:absolute;top:0;bottom:0;left:22%;border-left:2px dashed var(--mut)}.mtnote{font-size:34px;font-weight:800;text-align:center;margin:6px 0 2px}
+.mtsens{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}.mtsens button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+body.noprog #areaHi+.lead,body.noprog .pill[data-go=win],body.noprog .pall,body.noprog #homeM,body.noprog #homeH,body.noprog #homeR,body.noprog #homeA,body.noprog #homeN{display:none!important}
 </style>
 </head>
 <body>
@@ -355,7 +361,7 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
       <div style="display:grid;gap:6px;font-weight:800" id="fGenderL">Du bist …
         <div class="seg" id="fGender"><button type="button" data-g="w">ein Mädchen</button><button type="button" data-g="m">ein Junge</button><button type="button" data-g="x">keine Angabe</button></div></div>
       <p id="fErr" style="color:var(--acc);font-weight:800;margin:0" hidden></p>
-      <div class="row"><button class="btn primary" type="submit" id="fSubmit">Weiter zur Stimmlage</button><button class="btn ghost" type="button" id="fCancel" hidden>Abbrechen</button><button class="btn ghost" type="button" id="fSound">Ton testen</button></div>
+      <div class="row"><button class="btn primary" type="submit" id="fSubmit">Weiter zur Stimmlage</button><button class="btn ghost" type="button" id="fCancel" hidden>Abbrechen</button><button class="btn ghost" type="button" id="fSound">Ton testen</button><button class="btn ghost" type="button" id="fInst" hidden>Instrument wechseln</button></div>
       <p style="color:var(--mut);font-size:14px;margin:0" id="fHelp">Alter und Geschlecht helfen nur bei der Empfehlung für deine Stimmlage. Alles bleibt auf diesem Gerät.</p>
     </form>
   </div>
@@ -407,15 +413,34 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
     <div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap;gap:8px"><b>Tipp: Musiktrainer als App auf den Home-Bildschirm</b><button type="button" class="btn small ghost" id="pwaX" aria-label="Tipp schließen" style="padding:2px 10px">✕</button></div>
     <p style="margin:6px 0 0;font-size:15px;line-height:1.45">Dann öffnet sich der Musiktrainer ohne Safari-Leiste und ohne Zurück-Pfeil – man kann ihn nicht mehr aus Versehen verlassen.<br>So geht’s: unten auf <b>Teilen</b> <span aria-hidden="true">(□↑)</span> tippen → <b>„Zum Home-Bildschirm“</b> → <b>Hinzufügen</b>.</p>
   </div>
-  <h1 id="areaHi">Was möchtest du üben?</h1>
-  <p class="lead">Je nach Auswahl siehst du andere Trainer. Deine Flammen, Pokale und Kronen bleiben erhalten.</p>
-  <div class="areas" id="setArea"><button type="button" class="ar-sing" data-area="sing"><b>Ich singe</b><span>Singtrainer</span></button><button type="button" class="ar-blas" data-area="blas"><b>Ich spiele ein Blasinstrument</b><span>Bläsertrainer</span></button><button type="button" class="ar-allg" data-area="allg"><b>Musik allgemein</b><span>Musiktrainer</span></button></div>
-  <div id="areaInst"></div>
-  <div class="panel" id="areaDev" style="margin-top:16px">
+  <div class="panel" id="areaDev" style="margin:0 0 16px">
     <h2>Wem gehört dieses Gerät?</h2>
     <div class="areas" id="adBtns" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><button type="button" class="ar-allg" id="adPriv"><b>Mein eigenes Gerät</b><span>Fortschritt, Flammen und Pokale werden gespeichert.</span></button><button type="button" class="ar-blas" style="background:#2f3340" id="adSchool"><b>Leihgerät der Schule</b><span>Es wird nichts gespeichert, alle Übungen sind frei wählbar.</span></button></div>
     <p id="adNote" class="msg" aria-live="polite" style="margin:10px 0 0"></p>
   </div>
+  <div class="panel" id="progAsk" hidden style="margin:0 0 16px">
+    <div id="progQ"><h2>Möchtest du deinen Fortschritt speichern?</h2>
+    <p style="margin:0 0 12px;color:var(--mut)">Dann sammelst du Punkte, Flammen, Pokale und Kronen, und die Übungen werden nach und nach freigeschaltet.</p>
+    <div class="row"><button type="button" class="btn primary" id="progYes">Ja, Fortschritt speichern</button><button type="button" class="btn ghost" id="progNo">Nein, nur üben</button></div></div>
+    <div id="progC" hidden><h2>So funktioniert dein Fortschritt</h2><ul style="margin:0 0 12px;padding-left:20px;line-height:1.5">
+      <li>Eine Übung ist <b>geschafft ab 75 %</b>. Dann wird die nächste Übung frei.</li>
+      <li>Jede geschaffte Übung bringt <b>1 Punkt</b>, vom Blatt (ohne Vorspielen) sogar <b>2 Punkte</b>. Im Notentrainer gibt es für 10 richtige Antworten in Folge 1 Punkt.</li>
+      <li><b>10 Punkte = 1 Flamme</b>.</li>
+      <li><b>3 Flammen in einer Woche</b> (Montag bis Sonntag) = <b>Wochen-Pokal</b>.</li>
+      <li><b>4 Wochen hintereinander</b> mit Pokal = <b>Krone</b>. Wer eine Woche auslässt, fängt wieder bei 0 an.</li>
+      <li><b>Streak</b>: Tage in Folge, an denen du mindestens eine Übung schaffst.</li></ul>
+      <div class="row"><button type="button" class="btn primary" id="progOk">Alles klar</button></div></div>
+  </div>
+  <h1 id="areaHi">Was möchtest du üben?</h1>
+  <p class="lead">Je nach Auswahl siehst du andere Trainer. Deine Flammen, Pokale und Kronen bleiben erhalten.</p>
+  <div class="areas" id="setArea"><button type="button" class="ar-sing" data-area="sing"><b>Ich singe</b><span>Singtrainer</span></button><button type="button" class="ar-blas" data-area="blas"><b>Ich spiele ein Blasinstrument</b><span>Bläsertrainer</span></button><button type="button" class="ar-allg" data-area="allg"><b>Musik allgemein</b><span>Musiktrainer</span></button></div>
+  <div id="areaInst"></div>
+  <div class="panel" id="recAsk" style="margin-top:16px">
+    <h2>Möchtest du die Aufnahme nutzen?</h2>
+    <p style="margin:0 0 12px;color:var(--mut)">Bei „Aufnehmen &amp; auswerten“ hört das Mikrofon zu, und danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren.</p>
+    <div class="row"><button type="button" class="btn primary" id="recYes">Ja – Mikrofon testen</button><button type="button" class="btn ghost" id="recNo">Nein, ohne Aufnahme</button></div>
+  </div>
+  <label class="recopt" id="recOptArea" style="margin-top:14px"><input type="checkbox" class="recChk">Möchtest du doch aufnehmen? Haken setzen – dann erscheint die Aufnahme wieder.</label>
 </section>
 
 <!-- INSTRUMENT -->
@@ -441,7 +466,8 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
     <button id="exRec" class="btn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg>Aufnehmen &amp; auswerten</button>
     <button id="exNext" class="btn ghost">Nächste Übung</button>
   </div>
-  <p id="exInfo" style="margin:8px 0 0;font-size:14px;color:var(--mut);line-height:1.45"><b>Ich spiele:</b> Ton für Ton in deinem Tempo – die Anzeige zeigt dir sofort, ob der Ton passt, und es geht erst weiter, wenn er stimmt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen spielst du die ganze Melodie am Stück im Tempo. Danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren. <button type="button" class="btn small ghost" data-howto style="margin-top:6px;padding:4px 10px;font-size:13px">Anleitung zur Aufnahme</button></p>
+  <p id="exInfo" style="margin:8px 0 0;font-size:14px;color:var(--mut);line-height:1.45"><b>Ich spiele:</b> Ton für Ton in deinem Tempo – die Anzeige zeigt dir sofort, ob der Ton passt, und es geht erst weiter, wenn er stimmt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen spielst du die ganze Melodie am Stück im Tempo. Danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren. <button type="button" class="btn small ghost" data-howto style="margin-top:6px;padding:4px 10px;font-size:13px">Anleitung zur Aufnahme</button> <button type="button" class="btn small ghost" data-mictest style="margin-top:6px;padding:4px 10px;font-size:13px">Mikrofon testen</button></p>
+  <label class="recopt"><input type="checkbox" class="recChk">Aufnahme einblenden (Aufnehmen &amp; auswerten)</label>
   <div class="panel btuner">
     <div class="tg"><span>Ziel: <b id="tTgt">–</b> <span id="tCon"></span></span><span>Du spielst: <b id="tNow">–</b></span></div>
     <div class="cbar"><div class="ok" id="tOk"></div><div class="mid"></div><div class="ndl off" id="tNdl"></div></div>
@@ -505,7 +531,8 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
     <button id="mRec" class="btn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg>Aufnehmen &amp; auswerten</button>
     <button id="mNext" class="btn ghost">Nächste Übung</button>
   </div>
-  <p id="mInfo" style="margin:8px 0 0;font-size:14px;color:var(--mut);line-height:1.45"><b>Nachsingen:</b> Ton für Ton in deinem Tempo – die Anzeige zeigt dir sofort, ob der Ton passt, und es geht erst weiter, wenn er stimmt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen singst du die ganze Melodie am Stück im Tempo. Danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren. <button type="button" class="btn small ghost" data-howto style="margin-top:6px;padding:4px 10px;font-size:13px">Anleitung zur Aufnahme</button></p>
+  <p id="mInfo" style="margin:8px 0 0;font-size:14px;color:var(--mut);line-height:1.45"><b>Nachsingen:</b> Ton für Ton in deinem Tempo – die Anzeige zeigt dir sofort, ob der Ton passt, und es geht erst weiter, wenn er stimmt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen singst du die ganze Melodie am Stück im Tempo. Danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren. <button type="button" class="btn small ghost" data-howto style="margin-top:6px;padding:4px 10px;font-size:13px">Anleitung zur Aufnahme</button> <button type="button" class="btn small ghost" data-mictest style="margin-top:6px;padding:4px 10px;font-size:13px">Mikrofon testen</button></p>
+  <label class="recopt"><input type="checkbox" class="recChk">Aufnahme einblenden (Aufnehmen &amp; auswerten)</label>
   <div id="mTuner"></div>
   <p id="mMsg" class="msg" aria-live="polite"></p>
   <div class="panel" id="mRecRes" hidden></div>
@@ -527,7 +554,8 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
     <button id="hRec" class="btn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg>Aufnehmen &amp; auswerten</button>
     <button id="hNext" class="btn ghost">Nächste Übung</button>
   </div>
-  <p id="hInfo" style="margin:8px 0 0;font-size:14px;color:var(--mut);line-height:1.45"><b>Dazusingen:</b> Du singst deinen Ton in Ruhe – die Anzeige zeigt dir sofort, ob er passt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen erklingt einen Takt lang die Vorgabe, dann singst du deinen Ton einen Takt lang im Tempo. Danach siehst du, ob er richtig, zu hoch oder zu tief, pünktlich und ruhig gehalten war. <button type="button" class="btn small ghost" data-howto style="margin-top:6px;padding:4px 10px;font-size:13px">Anleitung zur Aufnahme</button></p>
+  <p id="hInfo" style="margin:8px 0 0;font-size:14px;color:var(--mut);line-height:1.45"><b>Dazusingen:</b> Du singst deinen Ton in Ruhe – die Anzeige zeigt dir sofort, ob er passt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen erklingt einen Takt lang die Vorgabe, dann singst du deinen Ton einen Takt lang im Tempo. Danach siehst du, ob er richtig, zu hoch oder zu tief, pünktlich und ruhig gehalten war. <button type="button" class="btn small ghost" data-howto style="margin-top:6px;padding:4px 10px;font-size:13px">Anleitung zur Aufnahme</button> <button type="button" class="btn small ghost" data-mictest style="margin-top:6px;padding:4px 10px;font-size:13px">Mikrofon testen</button></p>
+  <label class="recopt"><input type="checkbox" class="recChk">Aufnahme einblenden (Aufnehmen &amp; auswerten)</label>
   <div id="hTuner"></div>
   <p id="hMsg" class="msg" aria-live="polite"></p>
   <div class="panel" id="hRecRes" hidden></div>
@@ -674,6 +702,13 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
 
 <div class="recbanner" id="recBanner" hidden aria-live="assertive"><b id="recBigT"></b><span id="recSubT"></span><i aria-hidden="true"><u id="recLvl"></u></i><em id="recWarn"></em></div>
 <div class="leave howto" id="howtoDlg" hidden role="dialog" aria-modal="true" aria-labelledby="howtoT"><div class="box"><h2 id="howtoT">So funktioniert die Aufnahme</h2><ol id="howtoList"></ol><label><input type="checkbox" id="howtoSkip">Nicht mehr anzeigen</label><div class="row"><button class="btn primary" id="howtoGo">Los geht’s</button><button class="btn ghost" id="howtoNo">Abbrechen</button></div></div></div>
+<div class="leave" id="micDlg" hidden role="dialog" aria-modal="true" aria-labelledby="micT"><div class="box"><h2 id="micT">Mikrofon- und Lautstärketest</h2>
+<p style="margin:0 0 6px">Sing oder spiel einen langen Ton – so laut, wie du auch übst.</p>
+<div class="mtlvl" aria-hidden="true"><b id="mtLvl"></b><i></i></div><div class="mtnote" id="mtNote">–</div>
+<p id="mtMsg" class="hint" aria-live="polite" style="margin:0 0 10px;font-weight:700;color:var(--ink)">Ich warte auf deinen Ton …</p>
+<div style="font-size:14px;color:var(--mut)">Mikrofon-Empfindlichkeit</div><div class="mtsens" id="mtSens"><button type="button" class="btn small ghost" data-m="normal">Normal</button><button type="button" class="btn small ghost" data-m="hoch">Hoch</button><button type="button" class="btn small ghost" data-m="max">Sehr hoch</button></div>
+<div style="font-size:14px;color:var(--mut)">Tonhöhe prüfen: Das Gerät spielt einen Prüfton (a') und hört ihn selbst ab. Bitte dabei leise sein.</div><div class="row" style="margin:6px 0 4px"><button type="button" class="btn small" id="mtCal">Tonhöhe prüfen</button></div><p id="mtCalRes" style="margin:0 0 12px;font-size:14px"></p>
+<div class="row"><button class="btn primary" id="mtOk">Fertig – Aufnahme nutzen</button><button class="btn small ghost" id="mtSpk">Lautsprecher testen</button><button class="btn small ghost" id="mtNo">Abbrechen</button></div></div></div>
 <div class="leave" id="leaveDlg" hidden role="dialog" aria-modal="true" aria-labelledby="leaveT"><div class="box"><h2 id="leaveT">Möchtest du die Seite wirklich verlassen?</h2><p>Du hast im Browser auf „Zurück“ getippt.</p><div class="row"><button class="btn primary" id="leaveStay">Hierbleiben</button><button class="btn ghost" id="leaveGo">Verlassen</button></div></div></div>
 <script>
 {
@@ -781,7 +816,7 @@ const URL_AREA=fArea;
 const area=()=>P?(P.area||'sing'):(fArea||'allg');
 function brand(){const n=AREAS[area()],t=(VIEW==='area'||VIEW==='start')?'Mein Musiktrainer':n;$('#brandT').textContent=t;document.title=t;$('#heroT').textContent='Willkommen beim '+n+'!'}
 let P=null;
-function newProfile(name,age,gender){return{unlockAll:SCHOOL,id:Date.now().toString(36),name,age,gender,voice:null,bpm:80,tol:30,oct:true,names:true,metro:true,hMode:'hear',drone:false,sound:'piano',
+function newProfile(name,age,gender){return{unlockAll:SCHOOL||(typeof progPref==='function'&&progPref()===false),id:Date.now().toString(36),name,age,gender,voice:null,bpm:80,tol:30,oct:true,names:true,metro:true,hMode:'hear',drone:false,sound:'piano',
   cur:{m:0,h:0,r:0,a:0},done:{m:{},h:{},r:{},a:{},c:{}},memMode:'both',solved:0,flames:0,days:{},weeks:{},crowns:0,best:0}}
 function useProfile(id){P=DB.profiles.find(p=>p.id===id)||null;if(P){if(SCHOOL)P.unlockAll=true;P.done.a=P.done.a||{};P.done.c=P.done.c||{};if(P.cur.a==null)P.cur.a=0;P.memMode=P.memMode||'both'}DB.current=P?P.id:null;save();}
 
@@ -812,7 +847,7 @@ const ptsRest=()=>{const r=FL-P.solved%FL;return `Noch ${r} ${r===1?'Punkt':'Pun
 function award(kind,idx){const hk=kind==='c'?'a':kind,sight=!HEARD[hk],pts=sight?2:1;
   P.done[kind][idx]=(P.done[kind][idx]||0)+1;if(sight){P.sight=P.sight||{};(P.sight[kind]=P.sight[kind]||{})[idx]=1}
   const ev=addPts(pts);if(KIND[kind])renderPicker(kind);testHook(kind,idx,true,sight);
-  if(ev.length)celebrate(ev);else toast(`${sight?'Vom Blatt gesungen – 2 Punkte! ':'Richtig! +1 Punkt. '}${ptsRest()}`);}
+  if(noProg())toast('Geschafft!');else if(ev.length)celebrate(ev);else toast(`${sight?'Vom Blatt gesungen – 2 Punkte! ':'Richtig! +1 Punkt. '}${ptsRest()}`);}
 const CEL={flame:['i-flame','Du hast eine Flamme!','10 Punkte geschafft – stark!'],
   trophy:['i-trophy','Wochen-Pokal!','3 Flammen in dieser Woche. Du bist richtig fleißig!'],
   crown:['i-crown','Die Krone gehört dir!','4 Wochen hintereinander den Wochen-Pokal geholt. Wow!']};
@@ -885,7 +920,7 @@ let analyser=null,buf=null,hist=[],lastSeen=0;
 let micStream=null,micSrc=null;
 /* iOS Safari liefert beim zweiten Mikrofon-Start im selben AudioContext oft nur Stille –
    deshalb für jeden neuen Mikrofon-Start einen frischen AudioContext anlegen */
-let micUsedCtx=false;const DIAG={trackRate:0,firstRate:0,fixed:false};
+let micUsedCtx=false;let calBuf=null,micCal=0;try{micCal=parseFloat(localStorage.getItem('micCal'))||0}catch(e){}const DIAG={trackRate:0,firstRate:0,fixed:false};
 async function startMic(){if(analyser&&micStream&&micStream.getTracks().some(t=>t.readyState==='live'))return true;analyser=null;setSession('play-and-record');
   if(ctx&&micUsedCtx){const old=ctx;ctx=null;masterBus=null;noiseBuf=null;try{old.close().catch(()=>{})}catch(e){}micUsedCtx=false}ac();
   try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});
@@ -923,7 +958,7 @@ function readPitch(){if(!analyser||!ctx)return null;if(ctx.state!=='running')ctx
   const S=sens(),gate=Math.max(S.g,noiseFloor*2.2),f=yin(data,sr,gate,S.y),now=performance.now();
   if(!f&&micLevel<0.01)noiseFloor=noiseFloor*0.97+micLevel*0.03; /* Raumgeräusch mitlernen */
   if(micLevel<gate){if(!quietSince)quietSince=now}else quietSince=0;
-  if(f){hist.push(69+12*Math.log2(f/440));if(hist.length>5)hist.shift();lastSeen=now}else if(now-lastSeen>200)hist=[];
+  if(f){const raw=69+12*Math.log2(f/440);if(calBuf)calBuf.push(raw);hist.push(raw-micCal/100);if(hist.length>5)hist.shift();lastSeen=now}else if(now-lastSeen>200)hist=[];
   if(!hist.length){sm=null;return null}const md=med(hist.length>=3?hist.slice(-3):hist);
   if(sm==null||Math.abs(md-sm)>0.5)sm=md;else sm+=0.5*(md-sm);return sm}
 /* Mikrofon freigeben, sobald die App verlassen wird (anderer Tab, andere App, Bildschirm aus) */
@@ -948,12 +983,12 @@ function micOffSoon(){clearTimeout(micOffT);micOffT=setTimeout(()=>{if(loopFn||m
 
 /* ================= Navigation ================= */
 let VIEW='start';
-function show(v){stopSession();recStop();try{BL.stop()}catch(e){}stopLoop();if(TEST&&!TEST.nav)testAbort(true);if(v!=='start'&&v!=='lkt'&&!P)v='start';if(v!=='start')editing=false;if((v==='mel'||v==='har'||v==='mem')&&!P.voice)v='voice';if(v==='bl'&&!P.inst)v='inst';VIEW=v;
+function show(v){try{progApply()}catch(e){}stopSession();recStop();try{BL.stop()}catch(e){}stopLoop();if(TEST&&!TEST.nav)testAbort(true);if(v!=='start'&&v!=='lkt'&&!P)v='start';if(v!=='start')editing=false;if((v==='mel'||v==='har'||v==='mem')&&!P.voice)v='voice';if(v==='bl'&&!P.inst)v='inst';VIEW=v;
   $$('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
   $('#stats').hidden=!P||(v==='start'&&!editing);$('#hHome').hidden=true;
   if(v==='home')renderHome();if(v==='test'){$('#testIntro').hidden=false;$('#testRes').hidden=true}
   if(v==='start')renderStart();if(v==='voice')renderVoice();if(v==='mel'){renderPicker('m');renderMel();resetTuner('m')}if(v==='har'){renderPicker('h');renderHar();resetTuner('h')}
-  if(v==='mem'){if(!MEMSRC)renderPicker('a');renderMem();resetTuner('a')}if(v==='cust')renderCust();if(window.LK)LK.show(v);if(v==='rhy'){renderPicker('r');loadRhythm()}if(v==='win')renderWin();if(v==='not')ntOpen();if(v==='inst')BL.renderInst();if(v==='bl')BL.renderEx();if(v==='area'){pwaHint();$('#areaInst').hidden=area()!=='blas';$('#areaInst').innerHTML=area()==='blas'?BL.instBox():'';BL.bindInstBox($('#areaInst'));brand();$('#adPriv').setAttribute('aria-pressed',!SCHOOL);$('#adSchool').setAttribute('aria-pressed',SCHOOL);$('#adNote').textContent='';$('#adSchool').dataset.sure='';$('#areaHi').textContent=ownName()?`Hallo ${P.name}! Was möchtest du üben?`:'Hallo! Was möchtest du üben?';header()}if(v==='area')$$('#setArea button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.area===area()));if(P)header();syncSettings();testBar();window.scrollTo(0,0)}
+  if(v==='mem'){if(!MEMSRC)renderPicker('a');renderMem();resetTuner('a')}if(v==='cust')renderCust();if(window.LK)LK.show(v);if(v==='rhy'){renderPicker('r');loadRhythm()}if(v==='win')renderWin();if(v==='not')ntOpen();if(v==='inst')BL.renderInst();if(v==='bl')BL.renderEx();if(v==='area'){pwaHint();recApply();progApply();$('#areaInst').hidden=area()!=='blas';$('#areaInst').innerHTML=area()==='blas'?BL.instBox():'';BL.bindInstBox($('#areaInst'));brand();$('#adPriv').setAttribute('aria-pressed',!SCHOOL);$('#adSchool').setAttribute('aria-pressed',SCHOOL);$('#adNote').textContent='';$('#adSchool').dataset.sure='';$('#areaHi').textContent=ownName()?`Hallo ${P.name}! Was möchtest du üben?`:'Hallo! Was möchtest du üben?';header()}if(v==='area')$$('#setArea button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.area===area()));if(P)header();syncSettings();testBar();window.scrollTo(0,0)}
 $$('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='mem'&&!b.closest('#v-mem'))MEMSRC=null;if(b.closest('#v-mem')&&MEMSRC){show(custBack(MEMSRC));return}show(b.dataset.go)});
 $('#hHome').onclick=()=>show('home');$('#hProf').onclick=$('#homeProf').onclick=()=>{editing=true;show('start')};
 const SONGS_URL='https://lieder.grammarbox.de/';
@@ -976,7 +1011,7 @@ function renderStart(){const has=DB.profiles.length>0,ed=editing&&P;brand();cons
   $('#formPanel').hidden=!asked||(SCHOOL&&!ed);$('#areaPanel').hidden=!!ed||!asked;$$('#fArea button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.area===fArea));
   const bl=(ed?area():fArea)==='blas';$('#fAgeL').hidden=bl;$('#fGenderL').hidden=bl;$('#fHelp').hidden=bl||(!ed&&!fArea);
   $('#heroL').textContent=bl?'Für die Bläserklasse: Ansatz, Melodien und Harmonien üben – alle Noten in der Stimmung deines Instruments. Für jeweils 10 Punkte bekommst du eine Flamme, mit 3 Flammen in einer Woche einen Pokal, und wer 4 Wochen hintereinander dranbleibt, bekommt die Krone.':'Trainiere Melodien, Harmonien und Rhythmus. Für jeweils 10 Punkte bekommst du eine Flamme (jede geschaffte Übung bringt 1 Punkt, vom Blatt 2). Mit 3 Flammen in einer Woche gibt es einen Pokal, und wer 4 Wochen hintereinander dranbleibt, bekommt die Krone.';
-  $('#profList').hidden=!has||!DB.device||SCHOOL;$('#profNew').hidden=!ed;$('#fCancel').hidden=!ed;
+  $('#fInst').hidden=!(ed&&area()==='blas');$('#profList').hidden=!has||!DB.device||SCHOOL;$('#profNew').hidden=!ed;$('#fCancel').hidden=!ed;
   $('#formTitle').textContent=ed?'Dein Profil bearbeiten':has?'Oder ein neues Profil anlegen':'Erzähl uns kurz etwas über dich';
   $('#fSubmit').textContent=ed?'Speichern':!fArea?'Weiter':bl?'Weiter zur Instrumentwahl':'Weiter zur Stimmlage';$('#fSkip').hidden=!!ed||!(SCHOOL||DB.device);$('#fSkipNote').hidden=!!ed||!(SCHOOL||DB.device);
   if(ed){$('#fName').value=DEFNAMES.includes((P.name||'').trim())?'':P.name;$('#fAge').value=P.age?String(P.age):'';setGender(P.gender)}else{$('#fName').value='';$('#fAge').value='';setGender('')}
@@ -998,6 +1033,7 @@ function devChoose(school,btn,note){const was=!!DB.device||SCHOOL;
     if(DB.profiles.some(p=>p.solved||p.flames)&&!b.dataset.sure){b.dataset.sure='1';$(note).textContent='Achtung: Auf einem Leihgerät wird der gespeicherte Fortschritt von diesem Gerät gelöscht. Zum Bestätigen nochmal auf „Leihgerät der Schule“ tippen.';return}
     const keep=P?area():'sing';setDevice(true);const np=newProfile('',null,'x');np.voice='mittel';np.area=keep;DB.profiles.push(np);useProfile(np.id);toast('Leihgerät: Es wird nichts gespeichert, alle Übungen sind frei.')}
   if(P)show('area');else{show('start')}}
+$('#fInst').onclick=()=>{editing=false;show('inst')};
 $('#adPriv').onclick=()=>devChoose(false,'#adSchool','#adNote');
 $('#adSchool').onclick=()=>devChoose(true,'#adSchool','#adNote');
 $('#devPriv').onclick=()=>devChoose(false,'#devSchool','#devNote');
@@ -1267,7 +1303,7 @@ $('#hSing').onclick=()=>{recStop();$('#hRecRes').hidden=true;startSession('har')
 $('#hRec').onclick=async()=>{if(REC){recStop();return}stopSession();const e=curHar(),tm=dnMidi(e.t);$('#hRecRes').hidden=true;
   const notes=[{m:null,d:4},{m:tm,d:4,name:midiName(tm)}];
   const b=$('#hRec'),done=()=>{b.innerHTML=REC_OFF;b.classList.remove('primary');hHL=false;$('#hSing').disabled=false};
-  const ok=await recTake({kind:'har',verb:area()==='allg'?'singen oder spielen':'singen',notes,bpm:P.bpm,beats:4,tol:P.tol,oct:P.oct,metro:P.metro,
+  const ok=await recTake({kind:'har',live:recLive('h'),verb:area()==='allg'?'singen oder spielen':'singen',notes,bpm:P.bpm,beats:4,tol:P.tol,oct:P.oct,metro:P.metro,
     accomp:(st,beat)=>{e.g.forEach(dn=>tone(dnMidi(dn),st,beat*(P.drone?8:4)-0.05,0.26))},
     onCount:(k,n)=>{$('#hMsg').textContent=`Einzählen: ${k} von ${n} – dann erst zuhören`},
     onNote:i=>{hHL=i===1;renderHar();if(i===0)$('#hMsg').textContent='Hör zu …';if(i===1)$('#hMsg').textContent='Jetzt singen!'},
@@ -1305,9 +1341,9 @@ function nextTarget(now){const p=pre(SES.kind),kind=SES.kind;SES.hold=0;SES.idx+
   if(SES.idx>=SES.targets.length){const n=SES.targets.length,sk=SES.skips,sec=((now-SES.t0)/1000).toFixed(1),k=p;
     const st=[...SES.st];stopSession();SES.st=st;
     const h=$('#'+p+'Hint');
-    if(!sk){$('#'+p+'Msg').textContent=(n>1?`Super – alle ${n} Töne getroffen!`:'Super – getroffen!')+` (${sec} s)`;h.textContent=kind==='mem'&&MEMSRC?'Geschafft!':'Geschafft! Weiter mit „Nächste Übung“.';h.className='hint ok';
+    if((n-sk)/n>=0.75){$('#'+p+'Msg').textContent=(sk?`${n-sk} von ${n} Tönen getroffen – Übung geschafft!`:n>1?`Super – alle ${n} Töne getroffen!`:'Super – getroffen!')+` (${sec} s)`;h.textContent=kind==='mem'&&MEMSRC?'Geschafft!':'Geschafft! Weiter mit „Nächste Übung“.';h.className='hint ok';
       if(kind==='mem'&&MEMSRC)award('c',MEMSRC);else if(kind==='mem'&&SES.vis){$('#'+p+'Msg').textContent+=' Jetzt probier es auswendig – das zählt für die Flammen!'}else award(k,P.cur[k])}
-    else{$('#'+p+'Msg').textContent=`${n-sk} von ${n} Tönen getroffen. Versuch es nochmal ohne Überspringen!`;h.textContent='Fast! Probier es gleich nochmal.';h.className='hint';if(!(kind==='mem'&&(MEMSRC||SES.vis)))testHook(k,P.cur[k],false)}
+    else{$('#'+p+'Msg').textContent=`${n-sk} von ${n} Tönen getroffen. Ab 75 % ist die Übung geschafft.`;h.textContent='Fast! Probier es gleich nochmal.';h.className='hint';if(!(kind==='mem'&&(MEMSRC||SES.vis)))testHook(k,P.cur[k],false)}
     if(kind==='mem'){SES.lastMem=st;renderMem()}else kind==='mel'?renderMelDone(st):renderHarDone(st);return}
   SES.noteT=now;SES.pause=now+(kind==='mem'?150:350);SES.rel=SES.targets[SES.idx]===SES.targets[SES.idx-1];RENDER[kind]()}
 function renderMelDone(st){SES.kind='mel';SES.idx=-1;SES.st=st;renderMel();SES.kind=null}
@@ -1458,7 +1494,7 @@ function evaluate(){const beat=60/P.bpm,os=onsets(),used=new Set(),match={};let 
   const extra=R.taps.length-used.size,n=os.length,score=Math.max(0,Math.round(((ok+0.5*(ea+la))/n-extra*0.05)*100));
   renderRhythm();$('#rRes').hidden=false;
   const parts=[`${ok} genau`];if(ea)parts.push(`${ea} zu früh`);if(la)parts.push(`${la} zu spät`);if(mi)parts.push(`${mi} verpasst`);if(extra)parts.push(`${extra} zusätzlich geklopft`);
-  const pass=score>=65;$('#rMsg').textContent=`${score>=90?'Klasse!':pass?'Gut gemacht!':'Noch nicht ganz – ab 65 % zählt die Übung. Hör nochmal genau hin.'} ${score} % · ${parts.join(', ')}`;
+  const pass=score>=75;$('#rMsg').textContent=`${score>=90?'Klasse!':pass?'Gut gemacht!':'Noch nicht ganz – ab 75 % zählt die Übung. Hör nochmal genau hin.'} ${score} % · ${parts.join(', ')}`;
   const total=R.bars*4*beat,W=600,x=t=>20+(t/total)*(W-40);let s=`<line x1="20" x2="${W-20}" y1="35" y2="35" stroke="var(--line)" stroke-width="2"/>`;
   for(let k=0;k<=R.bars*4;k++)s+=`<line x1="${x(k*beat)}" x2="${x(k*beat)}" y1="${k%4?29:22}" y2="${k%4?41:48}" stroke="var(--line)" stroke-width="${k%4?1:2}"/>`;
   os.forEach(e=>{s+=`<circle cx="${x(e.abs*beat)}" cy="35" r="${gap<0.4?4:7}" fill="none" stroke="var(--mut)" stroke-width="2"/>`});
@@ -1589,6 +1625,46 @@ $('#wDel').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sur
    notes: [{m: klingende MIDI-Nummer oder null für Pause, d: Dauer in Vierteln, name}] */
 let REC=null;
 function recStop(){if(!REC)return;stopLoop();const r=REC;REC=null;r.onAbort&&r.onAbort()}
+/* Aufnahme nutzen ja/nein: eigenes Gerät merkt es sich, Leihgerät fragt bei jedem Öffnen */
+let progShowC=false;
+function progPref(){try{const v=localStorage.getItem('progPref');return v==null?null:v==='1'}catch(e){return null}}
+function noProg(){return SCHOOL||progPref()===false}
+function progApply(){document.body.classList.toggle('noprog',!!noProg());const a=$('#progAsk');if(!a)return;const ask=!SCHOOL&&!!DB.device&&progPref()==null;
+  a.hidden=!(ask||progShowC);$('#progQ').hidden=!ask;$('#progC').hidden=!progShowC}
+$('#progYes').onclick=()=>{try{localStorage.setItem('progPref','1')}catch(e){}if(P){P.unlockAll=false;save()}progShowC=true;progApply()};
+$('#progNo').onclick=()=>{try{localStorage.setItem('progPref','0')}catch(e){}if(P){P.unlockAll=true;save()}progShowC=false;progApply();toast('Ohne Fortschritt: Alle Übungen sind frei, es wird nichts gezählt.')};
+$('#progOk').onclick=()=>{progShowC=false;progApply()};
+let recPrefMem=null;
+function recPref(){if(SCHOOL)return recPrefMem;try{const v=localStorage.getItem('recPref');return v==null?null:v==='1'}catch(e){return recPrefMem}}
+function setRecPref(v){recPrefMem=v;if(!SCHOOL)try{localStorage.setItem('recPref',v?'1':'0')}catch(e){}recApply()}
+function recApply(){const v=recPref();document.body.classList.toggle('norec',v===false);$('#recAsk').hidden=v!=null;$$('.recChk').forEach(c=>c.checked=false)}
+$('#recYes').onclick=()=>micTest(ok=>{if(ok)setRecPref(true)});
+$('#recNo').onclick=()=>{setRecPref(false);toast('Aufnahme ausgeblendet – du kannst sie jederzeit per Haken wieder einblenden.')};
+$$('.recChk').forEach(c=>c.onchange=()=>{if(c.checked)micTest(ok=>{if(ok)setRecPref(true);else c.checked=false})});
+recApply();
+/* Mikrofon- und Lautstärketest */
+function micTest(done){const d=$('#micDlg');let good=0,fin=false;d.hidden=false;$('#mtMsg').textContent='Ich warte auf deinen Ton …';$('#mtNote').textContent='–';$('#mtLvl').style.width='0';
+  const syncS=()=>$$('#mtSens button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===((P&&P.micSens)||'hoch')));syncS();
+  $$('#mtSens button').forEach(b=>b.onclick=()=>{if(P){P.micSens=b.dataset.m;save();try{syncSettings()}catch(e){}}noiseFloor=0.0006;syncS()});
+  const end=ok=>{if(fin)return;fin=true;d.hidden=true;stopLoop();done(ok)};
+  $('#mtCalRes').textContent=micCal?`Ausgleich aktiv: ${micCal>0?'+':''}${Math.round(micCal)} Cent`:'';
+  $('#mtCal').onclick=()=>{if(calBuf)return;const r=$('#mtCalRes');r.textContent='Prüfton läuft – bitte leise sein …';const c=ac();setTimeout(()=>{calBuf=[]},350);piano(69,c.currentTime+0.05,1.8,0.5);
+    setTimeout(()=>{const a=calBuf||[];calBuf=null;const v=a.filter(x=>Math.abs(x-69)<6);
+      if(v.length<8){r.textContent='Ich konnte den Prüfton nicht hören. Lauter stellen (Stummschalter aus) und nochmal versuchen.';return}
+      const dev=Math.round((med(v)-69)*100);
+      if(Math.abs(dev)<=25){micCal=0;try{localStorage.removeItem('micCal')}catch(e){}r.textContent=`Tonhöhe stimmt (${dev>0?'+':''}${dev} Cent). Alles in Ordnung.`}
+      else{micCal=dev;try{localStorage.setItem('micCal',String(dev))}catch(e){}r.textContent=`Das Mikrofon hört ${dev>0?'zu hoch':'zu tief'} (${dev>0?'+':''}${dev} Cent). Ich gleiche das ab jetzt automatisch aus.`}},2200)};
+  $('#mtOk').onclick=()=>end(true);$('#mtNo').onclick=()=>end(false);$('#mtSpk').onclick=()=>soundTest();
+  startMic().then(ok=>{if(fin)return;if(!ok){$('#mtMsg').textContent='Kein Zugriff aufs Mikrofon. Bitte den Mikrofonzugriff für diese Seite erlauben (iPhone: Einstellungen › Safari › Mikrofon) und nochmal versuchen.';return}
+    startLoop(now=>{if(now-lastTick<40)return;lastTick=now;const m=readPitch(),g=Math.max(sens().g,noiseFloor*2.2),w=Math.min(100,Math.sqrt(micLevel)*320),thr=Math.sqrt(g)*320;
+      const b=$('#mtLvl');b.style.width=w+'%';b.classList.toggle('ok',m!=null);$('#mtNote').textContent=m!=null?midiName(Math.round(m)):'–';
+      if(micDead)$('#mtMsg').textContent=MICDEAD;
+      else if(m!=null){good++;$('#mtMsg').textContent=good>15?'Super – ich höre dich gut! Tippe auf „Fertig“.':'Ich höre dich …'}
+      else if(micLevel>g)$('#mtMsg').textContent='Ich höre etwas, aber keinen klaren Ton – sing einen langen Ton auf „la“.';
+      else $('#mtMsg').textContent=good>15?'Super – ich höre dich gut! Tippe auf „Fertig“.':'Zu leise – sing lauter, geh näher ans Gerät oder stell die Empfindlichkeit höher.'})})}
+/* Nadel und Mikro-Balken laufen auch während der Aufnahme mit */
+function recLive(p){return(m,tg)=>{let c=null;if(m!=null&&tg!=null){c=(m-tg)*100;if(P.oct)c=((c%1200)+1800)%1200-600}gauge(p,m,c);
+  const h=$('#'+p+'Hint');h.textContent=tg==null?'Aufnahme läuft …':c==null?'Aufnahme läuft – sing deinen Ton':Math.abs(c)<=P.tol?'Passt – halten!':c<0?'Etwas zu tief ↑':'Etwas zu hoch ↓';h.className='hint'+(c==null?'':Math.abs(c)<=P.tol?' ok':c<0?' lo':' hi')}}
 /* Anleitung vor der Aufnahme + große Anzeige während der Aufnahme */
 function howtoSteps(o){const v=o.verb||'singen',V=v==='spielen'?'spielst':'singst';
   const a=['Setz am besten <b>Kopfhörer</b> auf – dann hört das Mikrofon nur dich.'];
@@ -1602,6 +1678,7 @@ function howtoSteps(o){const v=o.verb||'singen',V=v==='spielen'?'spielst':'sings
   a.push('Am Ende bekommst du die <b>Auswertung</b>: grün = richtig, gelb = zu früh oder zu spät, rot = falscher Ton oder nicht gehört.');return a}
 function recHowto(o){return new Promise(res=>{if(P&&P.recHowtoOff)return res(true);const d=$('#howtoDlg');$('#howtoList').innerHTML=howtoSteps(o).map(x=>`<li>${x}</li>`).join('');$('#howtoSkip').checked=false;d.hidden=false;
   $('#howtoGo').onclick=()=>{d.hidden=true;if($('#howtoSkip').checked&&P){P.recHowtoOff=true;save()}res(true)};$('#howtoNo').onclick=()=>{d.hidden=true;res(false)}})}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-mictest]')&&!REC){micTest(()=>{});return}});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-howto]');if(!b||REC)return;if(P){P.recHowtoOff=false;save()}const r=b.closest('#v-har')?'#hRec':b.closest('#v-mel')?'#mRec':'#exRec';$(r).click()});
 const MICDEAD='Das Mikrofon liefert keinen Ton. Bitte die Seite neu laden (bzw. die App ganz schließen und neu öffnen).';
 function recMeter(){const l=$('#recLvl');if(l)l.style.width=Math.min(100,Math.sqrt(micLevel)*320)+'%';const w=$('#recWarn');if(w)w.textContent=micDead?MICDEAD:''}
@@ -1619,13 +1696,13 @@ async function recRun(o){if(!await startMic())return false;recStop();const c=ac(
   if(o.accomp)o.accomp(start,beat,notes);
   if(o.metro)for(let b=0;b<Math.ceil(pos);b++)click(start+b*beat,b%bpb===0,0.25);
   REC={samples:[],onAbort:o.onAbort,peak:0,zero:0,frames:0};const R=REC;hist=[];let last=-1;
-  startLoop(now=>{if(REC!==R)return;if(now-lastTick<18)return;lastTick=now;const m=readPitch(),t=c.currentTime-start;recMeter();R.frames++;R.peak=Math.max(R.peak,micLevel);if(micLevel===0)R.zero++;
+  startLoop(now=>{if(REC!==R)return;if(now-lastTick<18)return;lastTick=now;const m=readPitch(),t=c.currentTime-start;recMeter();if(o.live){const ci=t>=0?notes.findIndex(n=>t>=n.s&&t<n.s+n.dur):-1;o.live(m,ci>=0?notes[ci].m:null)}R.frames++;R.peak=Math.max(R.peak,micLevel);if(micLevel===0)R.zero++;
     if(t<0){const k=Math.ceil(-t/beat);o.onCount&&o.onCount(Math.min(bpb,Math.max(1,bpb-k+1)),bpb);return}
     R.samples.push({t,m});const cur=notes.findIndex(n=>t>=n.s&&t<n.s+n.dur);if(cur!==last){last=cur;o.onNote&&o.onNote(cur)}
     if(t>total+0.5){stopLoop();REC=null;const an=recAnalyze(R.samples,notes,beat,o.tol,o.oct);
       const tr=micStream&&micStream.getAudioTracks()[0],hz=R.samples.filter(x=>x.m!=null).map(x=>x.m);
       an.diag={ctx:c.state,rate:c.sampleRate,first:DIAG.firstRate,track:DIAG.trackRate||'?',fixed:DIAG.fixed,mic:tr?`${tr.readyState}${tr.muted?', stumm':''}${tr.enabled?'':', aus'}`:'kein Mikrofon',
-        peak:R.peak,zero:R.frames?Math.round(100*R.zero/R.frames):0,pitched:R.samples.length?Math.round(100*hz.length/R.samples.length):0,heard:hz.length?midiName(Math.round(med(hz)))+' ('+(med(hz)).toFixed(1)+')':'–',lat:Math.round(an.lat*1000),ua:navigator.userAgent.replace(/^.*?\(/,'').replace(/\).*$/,'')};
+        peak:R.peak,zero:R.frames?Math.round(100*R.zero/R.frames):0,pitched:R.samples.length?Math.round(100*hz.length/R.samples.length):0,heard:hz.length?midiName(Math.round(med(hz)))+' ('+(med(hz)).toFixed(1)+')':'–',lat:Math.round(an.lat*1000),cal:Math.round(micCal),ua:navigator.userAgent.replace(/^.*?\(/,'').replace(/\).*$/,'')};
       o.onDone(an)}});
   return true}
 function recAnalyze(S,notes,beat,tol,oct){const cents=(m,tg)=>{let c=(m-tg)*100;if(oct)c=((c%1200)+1800)%1200-600;return c};
@@ -1653,7 +1730,7 @@ function recAnalyze(S,notes,beat,tol,oct){const cents=(m,tg)=>{let c=(m-tg)*100;
   const lo=LC(r=>r.pitch==='low'),hi=LC(r=>r.pitch==='high'),mi=L(r=>r.pitch==='miss'),ea=L(r=>r.time==='early'),la=L(r=>r.time==='late'),wb=L(r=>r.wob!=null&&r.wob>20);
   if(lo.length)bad.push('Zu tief: Ton '+lo.join(', '));if(hi.length)bad.push('Zu hoch: Ton '+hi.join(', '));if(mi.length)bad.push('Nicht gehört: Ton '+mi.join(', ')+' – lauter oder länger spielen/singen');
   if(ea.length)bad.push('Zu früh: Ton '+ea.join(', '));if(la.length)bad.push('Zu spät: Ton '+la.join(', '));if(wb.length)bad.push('Wackelig gehalten: Ton '+wb.join(', ')+' – gleichmäßig Luft geben');
-  const ok=n>0&&hit>=Math.ceil(n*0.8)&&!R.some(r=>r.pitch==='miss')&&onTime>=Math.ceil(n*0.6);
+  const ok=n>0&&(hit+onTime)/(2*n)>=0.75;
   return{res,good,bad,ok,hit,onTime,n,lat:best}}
 function recHTML(r){const pct=r.n?Math.round(100*(r.hit+r.onTime)/(2*r.n)):0;
   return `<h2 style="margin:0 0 6px">Auswertung: ${pct} %${r.ok?' – geschafft!':''}</h2>`+
@@ -1661,13 +1738,13 @@ function recHTML(r){const pct=r.n?Math.round(100*(r.hit+r.onTime)/(2*r.n)):0;
     (r.bad.length?`<ul style="margin:6px 0 0;padding-left:20px">${r.bad.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`:'<p style="margin:4px 0">Nichts zu meckern – super!</p>')+
     `<div class="legend" style="margin-top:8px"><span><i style="background:var(--ok)"></i>richtig</span><span><i style="background:var(--warn)"></i>zu früh/spät</span><span><i style="background:var(--acc)"></i>falscher Ton / nicht gehört</span></div>`+
     (r.diag?`<details style="margin-top:10px;font-size:13px;color:var(--mut)"><summary>Mikrofon-Diagnose</summary><div style="font-family:ui-monospace,Menlo,monospace;line-height:1.5;margin-top:6px">`+
-      [['Audio',`${r.diag.ctx}, ${r.diag.rate} Hz (vorher ${r.diag.first} Hz${r.diag.fixed?', angepasst':''})`],['Mikrofon',`${r.diag.mic}, ${r.diag.track} Hz`],['Pegel max',r.diag.peak.toFixed(4)],['Stille (0)',r.diag.zero+' %'],['Ton erkannt',r.diag.pitched+' %'],['Gehört (Mittel)',r.diag.heard],['Verzögerung',r.diag.lat+' ms'],['Gerät',esc(r.diag.ua)]]
+      [['Audio',`${r.diag.ctx}, ${r.diag.rate} Hz (vorher ${r.diag.first} Hz${r.diag.fixed?', angepasst':''})`],['Mikrofon',`${r.diag.mic}, ${r.diag.track} Hz`],['Pegel max',r.diag.peak.toFixed(4)],['Stille (0)',r.diag.zero+' %'],['Ton erkannt',r.diag.pitched+' %'],['Gehört (Mittel)',r.diag.heard],['Verzögerung',r.diag.lat+' ms'],['Ausgleich',r.diag.cal+' Cent'],['Gerät',esc(r.diag.ua)]]
       .map(([k,v])=>`${k}: <b>${v}</b>`).join('<br>')+`</div></details>`:'')}
 const recCls=r=>r?(r.st==='hit'?'hit':r.st==='early'||r.st==='late'?'early':'miss'):'';
 const REC_ON='<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Aufnahme stoppen',REC_OFF='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg>Aufnehmen &amp; auswerten';
 $('#mRec').onclick=async()=>{if(REC){recStop();return}stopSession();const notes=curMel().map(n=>({m:dnMidi(n.dn),d:n.d,name:midiName(dnMidi(n.dn))}));$('#mRecRes').hidden=true;
   const b=$('#mRec'),done=()=>{b.innerHTML=REC_OFF;b.classList.remove('primary');mHL=-1;$('#mSing').disabled=false};
-  const ok=await recTake({kind:'mel',verb:area()==='allg'?'singen oder spielen':'singen',notes,bpm:P.bpm,beats:4,tol:P.tol,oct:P.oct,metro:P.metro,onCount:(k,n)=>{$('#mMsg').textContent=`Einzählen: ${k} von ${n} – dann im Tempo singen`},onNote:i=>{mHL=i;renderMel();if(i>=0)$('#mMsg').textContent='Aufnahme läuft …'},
+  const ok=await recTake({kind:'mel',live:recLive('m'),verb:area()==='allg'?'singen oder spielen':'singen',notes,bpm:P.bpm,beats:4,tol:P.tol,oct:P.oct,metro:P.metro,onCount:(k,n)=>{$('#mMsg').textContent=`Einzählen: ${k} von ${n} – dann im Tempo singen`},onNote:i=>{mHL=i;renderMel();if(i>=0)$('#mMsg').textContent='Aufnahme läuft …'},
     onDone:r=>{done();$('#mMsg').textContent='';renderMelDone(r.res.map(recCls));$('#mRecRes').innerHTML=recHTML(r);$('#mRecRes').hidden=false;$('#mRecRes').scrollIntoView({behavior:'smooth',block:'nearest'});if(r.ok)award('m',P.cur.m)},
     onAbort:()=>{done();$('#mMsg').textContent='Aufnahme abgebrochen.';renderMel()}});
   if(ok){b.innerHTML=REC_ON;b.classList.add('primary');$('#mSing').disabled=true}};
@@ -1766,7 +1843,7 @@ function SG(){const b=BP(),k=P.inst;b.sight[k]=b.sight[k]||{a:{},m:{},h:{}};retu
 let HEARD=false,CUST=null;
 function award(mode,idx){const sight=mode!=='a'&&!HEARD,pts=sight?2:1;
   if(CUST){P.done.c[CUST]=(P.done.c[CUST]||0)+1}else{D()[mode][idx]=(D()[mode][idx]||0)+1;if(sight)SG()[mode][idx]=1}
-  const ev=addPts(pts);if(!CUST)renderPicker();if(ev.length)celebrate(ev);else toast(`${sight?'Vom Blatt gespielt – 2 Punkte! ':'Geschafft! +1 Punkt. '}${ptsRest()}`)}
+  const ev=addPts(pts);if(!CUST)renderPicker();if(noProg())toast('Geschafft!');else if(ev.length)celebrate(ev);else toast(`${sight?'Vom Blatt gespielt – 2 Punkte! ':'Geschafft! +1 Punkt. '}${ptsRest()}`)}
 /* ================= Musik-Hilfen ================= */
 const STEP=[0,2,4,5,7,9,11],LET='cdefgah',PC=['c','cis','d','es','e','f','fis','g','as','a','b','h'];
 const dnMidi=dn=>12*(Math.floor(dn/7)+1)+STEP[((dn%7)+7)%7];
@@ -1847,7 +1924,7 @@ function renderPicker(){const mode=BP().mode,lv=LVS[mode],start=lvStart(mode),do
 function selectEx(i){if(!isOpen(i))return;stopSession();recStop();$('#exRecRes').hidden=true;HEARD=false;C()[BP().mode]=i;pickL=levelOf(i);save();renderPicker();drawEx();resetTuner();$('#exMsg').textContent=''}
 $('#exNext').onclick=()=>selectEx(C()[BP().mode]+1);
 
-function renderEx(){const mode=CUST?'m':BP().mode;pickL=null;HEARD=false;stopPlay();recStop();$('#exRecRes').hidden=true;$('#exRec').hidden=mode==='a';$('#exInfo').hidden=mode==='a';$('#exInfo').innerHTML=mode==='h'?'<b>Ich spiele:</b> Du spielst jeden Ton in Ruhe – die Anzeige zeigt dir sofort, ob er passt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen erklingt jeweils einen Takt lang die Begleitung, dann spielst du deinen Ton einen Takt lang im Tempo. Danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren. <button type="button" class="btn small ghost" data-howto style="margin-top:6px;padding:4px 10px;font-size:13px">Anleitung zur Aufnahme</button>':'<b>Ich spiele:</b> Ton für Ton in deinem Tempo – die Anzeige zeigt dir sofort, ob der Ton passt, und es geht erst weiter, wenn er stimmt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen spielst du die ganze Melodie am Stück im Tempo. Danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren. <button type="button" class="btn small ghost" data-howto style="margin-top:6px;padding:4px 10px;font-size:13px">Anleitung zur Aufnahme</button>';$('#exH').textContent=CUST?'Eigene Melodie':MODE[mode].name;
+function renderEx(){const mode=CUST?'m':BP().mode;pickL=null;HEARD=false;stopPlay();recStop();$('#exRecRes').hidden=true;$('#exRec').hidden=mode==='a';$('#exInfo').hidden=mode==='a';$('#exInfo').innerHTML=mode==='h'?'<b>Ich spiele:</b> Du spielst jeden Ton in Ruhe – die Anzeige zeigt dir sofort, ob er passt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen erklingt jeweils einen Takt lang die Begleitung, dann spielst du deinen Ton einen Takt lang im Tempo. Danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren. <button type="button" class="btn small ghost" data-howto style="margin-top:6px;padding:4px 10px;font-size:13px">Anleitung zur Aufnahme</button> <button type="button" class="btn small ghost" data-mictest style="margin-top:6px;padding:4px 10px;font-size:13px">Mikrofon testen</button>':'<b>Ich spiele:</b> Ton für Ton in deinem Tempo – die Anzeige zeigt dir sofort, ob der Ton passt, und es geht erst weiter, wenn er stimmt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen spielst du die ganze Melodie am Stück im Tempo. Danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren. <button type="button" class="btn small ghost" data-howto style="margin-top:6px;padding:4px 10px;font-size:13px">Anleitung zur Aufnahme</button> <button type="button" class="btn small ghost" data-mictest style="margin-top:6px;padding:4px 10px;font-size:13px">Mikrofon testen</button>';$('#exH').textContent=CUST?'Eigene Melodie':MODE[mode].name;
   $('#bModes').hidden=!!CUST;$('#exPick').hidden=!!CUST;$('#exNext').hidden=!!CUST;$('#exInst').textContent=`${I().name} ${I().stim} · Noten in deiner Stimmung`;
   $$('#bModes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.bmode===mode));$('#exLead').textContent=LEADS[mode];
   $('#exTip').textContent=mode==='a'?'Tipp: '+I().tip:mode==='h'?'Tipp: Mit Kopfhörern kannst du unten die Begleitung weiterklingen lassen.':'Tipp: Gleiche Töne hintereinander jeweils neu mit der Zunge anstoßen („tu“).';
@@ -1945,8 +2022,8 @@ function tick(now){if(now-lastTick<25)return;const dt=Math.min(100,now-lastTick)
 function nextTarget(now){S.idx++;hist=[];if(S.idx<S.tg.length){startTarget(false);return}
   const n=S.tg.length,sk=S.skips,sec=((now-S.t0)/1000).toFixed(0),mode=S.mode,cs=S.cs,brk=S.breaks,tgs=S.tg;stopSession();if(mode==='a'&&!sk)ansatzReport(cs,brk,tgs);
   const h=$('#tHint');needle(null);$('#tHold').style.width='0';
-  if(!sk){$('#exMsg').textContent=(n>1?`Super – alle ${n} Töne geschafft!`:'Super – geschafft!')+` (${sec} s)`;h.textContent='Geschafft! Weiter mit „Nächste Übung“.';h.className='hint ok';award(mode,C()[mode])}
-  else{$('#exMsg').textContent=`${n-sk} von ${n} Tönen geschafft. Versuch es nochmal ohne Überspringen!`;h.textContent='Fast! Probier es gleich nochmal.';h.className='hint'}
+  if((n-sk)/n>=0.75){$('#exMsg').textContent=(sk?`${n-sk} von ${n} Tönen geschafft – Übung geschafft!`:n>1?`Super – alle ${n} Töne geschafft!`:'Super – geschafft!')+` (${sec} s)`;h.textContent='Geschafft! Weiter mit „Nächste Übung“.';h.className='hint ok';award(mode,C()[mode])}
+  else{$('#exMsg').textContent=`${n-sk} von ${n} Tönen geschafft. Ab 75 % ist die Übung geschafft.`;h.textContent='Fast! Probier es gleich nochmal.';h.className='hint'}
   drawEx()}
 
 /* ================= Einstellungen ================= */
@@ -1986,7 +2063,7 @@ $('#exRec').onclick=async()=>{if(REC){recStop();return}stopSession();stopPlay();
   else ex.notes.forEach(n=>{if(n.tied&&list.length){list[list.length-1].d+=n.d;return}list.push(n.rest?{m:null,d:n.d}:{m:cMidi(n),d:n.d,name:nName(n)})});
   const tIdx=[];let k=-1;list.forEach(x=>{if(x.m!=null)k++;tIdx.push(x.m!=null?k:-1)});
   $('#exRecRes').hidden=true;const b=$('#exRec'),done=()=>{b.innerHTML=REC_OFF;b.classList.remove('primary');HL=-1;$('#exGo').disabled=false};
-  const ok=await recTake({kind:harm?'har':'mel',multi:harm&&ex.steps.length>1,verb:'spielen',notes:list,bpm:P.bpm,beats:harm?4:ex.beats,tol:P.btol,oct:false,metro:P.metro!==false,
+  const ok=await recTake({live:(m,tg)=>{$('#tLvl').style.width=Math.min(100,micLevel*400)+'%';$('#tNow').textContent=m!=null?midiName(Math.round(m)+I().trans):'–';needle(m!=null&&tg!=null?(m-tg)*100:null)},kind:harm?'har':'mel',multi:harm&&ex.steps.length>1,verb:'spielen',notes:list,bpm:P.bpm,beats:harm?4:ex.beats,tol:P.btol,oct:false,metro:P.metro!==false,
     accomp:harm?(st0,beat,ns)=>{ns.forEach(x=>{if(x.g)x.g.forEach(g=>piano(cMidi(g),st0+x.s,beat*(P.drone?8:4)-0.05,0.24))})}:null,
     onCount:(c,n)=>{$('#tHint').textContent=harm?`Einzählen: ${c} von ${n} – dann erst zuhören`:`Einzählen: ${c} von ${n} – dann im Tempo spielen`;$('#tHint').className='hint'},
     onNote:i=>{HL=i>=0?(harm?i>>1:tIdx[i]):-1;drawEx();if(i>=0){$('#tHint').textContent=harm?(i%2?'Jetzt spielen!':'Hör zu …'):'Aufnahme läuft …'}},
@@ -2027,18 +2104,22 @@ const STANDALONE=navigator.standalone===true||(window.matchMedia&&matchMedia('(d
 function pwaHint(){let off=false;try{off=!!localStorage.getItem('pwaHintOff')}catch(e){}$('#pwaHint').hidden=!IOS||STANDALONE||off}
 $('#pwaX').onclick=()=>{try{localStorage.setItem('pwaHintOff','1')}catch(e){}$('#pwaHint').hidden=true};
 /* Browser-Zurück: innerhalb der App eine Ansicht zurück, auf der Startseite erst nachfragen */
-let leaving=false;
-function armBack(){try{if(!history.state||!history.state.mt)history.pushState({mt:1},'',location.href)}catch(e){}}
-window.addEventListener('popstate',e=>{if(leaving)return;if(e.state&&e.state.mt)return;
+let leaving=false,lastArm=0;
+/* Safari und Chrome überspringen beim Zurück Verlaufseinträge, auf denen man nichts angetippt hat.
+   Darum: bei jedem Antippen (höchstens einmal pro Tipp) einen weiteren Eintrag anlegen, bis zu 6 Stück.
+   Die Einträge darunter wurden dann alle angetippt und werden beim Zurück nicht übersprungen.
+   Jedes Zurück (egal auf welchen Eintrag) bleibt in der App: eine Ansicht zurück bzw. Nachfrage auf der Startseite. */
+const depth=()=>(history.state&&history.state.mt)?(history.state.d||1):0;let curD=0;
+function armBack(){const now=performance.now();if(now-lastArm<150)return;lastArm=now;try{const d=depth();curD=d;if(d<6){history.pushState({mt:1,d:d+1},'',location.href);curD=d+1}}catch(e){}}
+window.addEventListener('popstate',e=>{if(leaving)return;const d=depth(),fwd=d>curD;curD=d;if(fwd)return;
   const dlg=$('#leaveDlg');
-  if(!dlg.hidden){dlg.hidden=true;armBack();return}
-  if(VIEW!=='area'&&VIEW!=='start'&&P){armBack();show(VIEW==='home'?'area':'home');return}
-  armBack();dlg.hidden=false;$('#leaveStay').focus()});
+  if(!dlg.hidden){dlg.hidden=true;return}
+  if(VIEW!=='area'&&VIEW!=='start'&&P){show(VIEW==='home'?'area':'home');return}
+  dlg.hidden=false;$('#leaveStay').focus()});
 $('#leaveStay').onclick=()=>{$('#leaveDlg').hidden=true};
-$('#leaveGo').onclick=()=>{leaving=true;$('#leaveDlg').hidden=true;history.go(-2)};
+$('#leaveGo').onclick=()=>{leaving=true;$('#leaveDlg').hidden=true;history.go(-(depth()+1))};
 window.addEventListener('beforeunload',e=>{if(leaving)return;if(SES&&SES.kind||REC){e.preventDefault();e.returnValue=''}});
-/* iOS Safari zählt nur echte Antipp-Gesten (touchend/click), nicht pointerdown – sonst wird der Eintrag beim Zurück übersprungen */
-['pointerdown','touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,armBack,{capture:true,passive:true}));
+['touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,armBack,{capture:true,passive:true}));
 window.addEventListener('pageshow',e=>{if(e.persisted){$('#leaveDlg').hidden=true;leaving=false}});
 /* Brücke für lehrkraft.js (Lehrkräfte-Upload und „Von meiner Lehrkraft“) */
 window.MT={db:()=>DB,P:()=>P,save,show,toast,esc,area,parseMel,drawSheet,playNotes,shareLink,canShareLinks,unzipMxl,view:()=>VIEW,school:()=>SCHOOL,
