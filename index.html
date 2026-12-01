@@ -869,11 +869,15 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseMic(
 let loopFn=null,lastTick=0;
 function loop(t){if(!loopFn)return;loopFn(t);requestAnimationFrame(loop)}
 function startLoop(fn){loopFn=fn;lastTick=performance.now();requestAnimationFrame(loop)}
-function stopLoop(){loopFn=null}
+function stopLoop(){loopFn=null;micOffSoon()}
+/* Mikrofon nach jeder Übung/Aufnahme wirklich ausschalten (startet beim nächsten Mal neu) */
+let micOffT=0;
+function micOff(){if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}try{micSrc&&micSrc.disconnect()}catch(e){}micSrc=null;analyser=null;hist=[];sm=null;setSession('playback')}
+function micOffSoon(){clearTimeout(micOffT);micOffT=setTimeout(()=>{if(loopFn||memCD>0||!micStream)return;micOff()},400)}
 
 /* ================= Navigation ================= */
 let VIEW='start';
-function show(v){stopSession();recStop();try{BL.stop()}catch(e){}stopLoop();if(TEST&&!TEST.nav)testAbort(true);if(v!=='start'&&!P)v='start';if(v!=='start')editing=false;if((v==='mel'||v==='har'||v==='mem')&&!P.voice)v='voice';if(v==='bl'&&!P.inst)v='inst';if(v==='home'&&area()==='blas'&&!P.inst)v='inst';VIEW=v;
+function show(v){stopSession();recStop();try{BL.stop()}catch(e){}stopLoop();if(TEST&&!TEST.nav)testAbort(true);if(v!=='start'&&!P)v='start';if(v!=='start')editing=false;if((v==='mel'||v==='har'||v==='mem')&&!P.voice)v='voice';if(v==='bl'&&!P.inst)v='inst';VIEW=v;
   $$('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
   $('#stats').hidden=!P||(v==='start'&&!editing);$('#hHome').hidden=true;
   if(v==='home')renderHome();if(v==='test'){$('#testIntro').hidden=false;$('#testRes').hidden=true}
@@ -1851,7 +1855,7 @@ return{INST,exList,getEx,renderEx,renderInst,progHTML,
   go(mode){CUST=null;BP().mode=mode;save();show('bl')},
   custom(id){CUST=id;show('bl')},
   count(mode){return P.inst?Object.keys(D()[mode]).length:0},
-  instName(){return P.inst?I().name+' '+I().stim:''}};
+  instName(){return P.inst?I().name+' '+I().stim:'Instrument noch nicht gewählt'}};
 })();
 
 /* ================= Start ================= */
