@@ -345,6 +345,37 @@ function preview(src, box) {
   draw(-1); MT.playNotes(mel.notes, draw, 60 / bpm());
 }
 
+/* ---------- Schüler: Melodie komponieren (Musik allgemein) ---------- */
+let KO = { id: null, tempo: 90 }, KED = null;
+const komps = () => { const d = MT.db(); if (!Array.isArray(d.komp)) d.komp = []; return d.komp; };
+function kompHome() { const el = $('#homeKomp'); if (!el) return; const n = komps().length; el.textContent = n ? n + (n === 1 ? ' Melodie' : ' Melodien') : 'Noch keine Melodie'; }
+async function renderKomp() {
+  const v = $('#v-komp'), list = komps(), cur = KO.id && list.find(k => k.id === KO.id);
+  if (KED) { KED.destroy(); KED = null; }
+  v.innerHTML = `<button class="btn small ghost back" id="koBack">← Menü</button><h1>Melodie komponieren</h1>
+    <p class="lead">Wähle oben einen Notenwert und tippe in die Notenzeile. Mit ▶ Anhören spielt das Klavier deine Melodie.${MT.school() ? ' <b>Leihgerät:</b> Deine Melodie wird nicht gespeichert.' : ''}</p>
+    <div class="row" style="align-items:end;gap:10px"><label style="display:grid;gap:4px;font-weight:700;flex:1;min-width:180px">Titel <input type="text" id="koTitle" maxlength="60" placeholder="Meine Melodie" value="${esc(cur ? cur.t : '')}"></label>
+      <label style="display:grid;gap:4px;font-weight:700">Tempo <select id="koTempo">${[[66, 'langsam'], [90, 'mittel'], [120, 'schnell']].map(([b, n]) => `<option value="${b}"${KO.tempo === b ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
+    <div id="koEd" style="margin-top:8px"><p class="lead">Wird geladen …</p></div>
+    <div class="row" style="margin-top:8px"><button class="btn primary" id="koNew" type="button">+ Neue Melodie</button></div>
+    ${list.length ? `<div class="panel"><h2>Meine Melodien</h2><div class="plist">${list.map(k => `<div class="row" style="justify-content:space-between;align-items:center;gap:8px"><span><b>${esc(k.t || 'Ohne Titel')}</b>${k.id === KO.id ? ' <small class="meta">(gerade offen)</small>' : ''}</span><span class="row"><button class="btn small" data-koopen="${esc(k.id)}">Öffnen</button><button class="btn small ghost" data-kodel="${esc(k.id)}">Löschen</button></span></div>`).join('')}</div></div>` : ''}`;
+  $('#koBack').onclick = () => MT.show('home');
+  $('#koTempo').onchange = e => { KO.tempo = +e.target.value; };
+  $('#koTitle').oninput = e => { const k = KO.id && komps().find(x => x.id === KO.id); if (k) { k.t = e.target.value.trim(); MT.save(); } };
+  $('#koNew').onclick = () => { KO.id = null; renderKomp(); setTimeout(() => { const t = $('#koTitle'); if (t) t.focus(); }, 50); };
+  v.querySelectorAll('[data-koopen]').forEach(b => b.onclick = () => { KO.id = b.dataset.koopen; renderKomp(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  v.querySelectorAll('[data-kodel]').forEach(b => b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; return; }
+    const d = MT.db(); d.komp = komps().filter(k => k.id !== b.dataset.kodel); if (KO.id === b.dataset.kodel) KO.id = null; MT.save(); kompHome(); renderKomp(); });
+  try { await loadScript('noteneditor.js'); } catch (e) { $('#koEd').innerHTML = `<p class="ferr">${esc(e.message)}</p>`; return; }
+  if (MT.view() !== 'komp') return;
+  const state = cur ? cur.ed : null;
+  KED = window.NotenEditor.open($('#koEd'), { state, piano: true, closed: true, bpm: () => KO.tempo, onChange: S => {
+    let k = KO.id && komps().find(x => x.id === KO.id);
+    if (!k) { if (!S.items.length) return; k = { id: rid(), t: ($('#koTitle').value || '').trim(), ed: S }; komps().unshift(k); KO.id = k.id; kompHome(); }
+    k.ed = S; k.zeit = Date.now(); MT.save();
+  } });
+}
+
 /* ---------- Einbindung ---------- */
 async function fromHash() {
   const m = location.hash.match(/^#paket=([A-Za-z0-9_-]+)$/);
@@ -358,12 +389,13 @@ async function fromHash() {
 }
 window.LK = {
   show(v) {
-    if (v === 'home') homeInfo();
+    if (v === 'home') { homeInfo(); kompHome(); }
+    if (v === 'komp') renderKomp();
     if (v === 'lk') renderStudent();
     if (v === 'lkt') { T.draft = null; T.busy = ''; renderTeacher(); }
   }
 };
 window.addEventListener('hashchange', fromHash);
 fromHash();
-if (MT.view() === 'home') homeInfo();
+if (MT.view() === 'home') { homeInfo(); kompHome(); }
 })();

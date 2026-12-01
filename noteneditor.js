@@ -126,7 +126,7 @@ function open(box, opt) {
   const bottom = () => S.clef === 'bass' ? 18 : 30;
 
   box.innerHTML = `<div class="ne">
-    <details class="help" ${S.items.length ? '' : 'open'} id="neSet"><summary><b id="neSetSum"></b></summary>
+    <details class="help" ${S.items.length || opt.closed ? '' : 'open'} id="neSet"><summary><b id="neSetSum"></b></summary>
       <div class="ne-setup" style="margin:10px 0">
         <label>Tonart <select id="neKey">${KEYS.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
         <label>Taktart <select id="neTs">${METERS.map(m => `<option>${m}</option>`).join('')}</select></label>
@@ -170,7 +170,7 @@ function open(box, opt) {
   q('#neRest').onclick = () => { if (sel >= 0) { snap(); const it = S.items[sel]; it.rest = !it.rest; if (!it.rest && !it.dn) { it.dn = bottom() + 4; it.acc = keyAlt(S.k, (it.dn % 7)); it.auto = true; } changed(); render(); return; } tool.rest = !tool.rest; render(); };
   box.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => {
     const a = +b.dataset.acc;
-    if (sel >= 0) { const it = S.items[sel]; if (it.rest) return; snap(); it.acc = a; it.auto = false; changed(); MT.playTone(midiOf(it.dn, it.acc)); render(); return; }
+    if (sel >= 0) { const it = S.items[sel]; if (it.rest) return; snap(); it.acc = a; it.auto = false; changed(); MT.playTone(midiOf(it.dn, it.acc), 0, opt.piano); render(); return; }
     tool.acc = tool.acc === a ? null : a; render();
   });
   q('#neTie').onclick = () => {
@@ -191,7 +191,7 @@ function open(box, opt) {
     const mel = MT.parseMel(toText(S)); if (mel.error) return MT.toast(mel.error);
     const { segs } = layoutSegs(S); playing = true; sel = -1;
     const bpm = (MT.P() && MT.P().bpm) || 90;
-    MT.playNotes(mel.notes, i => { playing = i >= 0; geo && render(mel.notes.length === segs.length ? i : -1); }, 60 / bpm);
+    MT.playNotes(mel.notes, i => { playing = i >= 0; geo && render(mel.notes.length === segs.length ? i : -1); }, 60 / (opt.bpm ? opt.bpm() : bpm), opt.piano ? MT.piano : undefined);
   };
 
   /* Zeichnen */
@@ -319,7 +319,7 @@ function open(box, opt) {
     snap();
     const a = accFor(dn, at), it = { rest: tool.rest, dn: tool.rest ? 0 : dn, acc: tool.rest ? 0 : a.acc, auto: a.auto, base: tool.base, dot: tool.dot, trip: tool.trip, tie: false };
     S.items.splice(at, 0, it); cur = at + 1; tool.acc = null; last = at;
-    if (!it.rest) MT.playTone(midiOf(it.dn, it.acc));
+    if (!it.rest) MT.playTone(midiOf(it.dn, it.acc), 0, opt.piano);
     drag = withDrag ? { id: pid, i: at, sys: sy, x: p.x, y0: p.y, cy0: CY, dn0: it.dn, moved: false, snapped: true, label: it.rest ? '' : nameOf(it), fresh: true } : null;
     ghost = null; render(); changed(); if (!withDrag) keepVisible();
   }
@@ -338,7 +338,7 @@ function open(box, opt) {
     if (hit >= 0) {
       e.preventDefault(); try { svg.setPointerCapture(e.pointerId); } catch (er) {}
       sel = hit; cur = hit + 1; last = hit; const it = S.items[hit];
-      if (!it.rest) MT.playTone(midiOf(it.dn, it.acc));
+      if (!it.rest) MT.playTone(midiOf(it.dn, it.acc), 0, opt.piano);
       drag = { id: e.pointerId, i: hit, sys: sy, x: p.x, y0: p.y, cy0: CY, dn0: it.dn, moved: false, snapped: false, label: '' };
       render(); return;
     }
@@ -359,7 +359,7 @@ function open(box, opt) {
       if (ndn !== it.dn) {
         if (!drag.snapped) { snap(); drag.snapped = true; }
         it.dn = ndn; const a = accFor(ndn, drag.i); if (it.auto !== false || drag.fresh) { it.acc = a.acc; it.auto = a.auto; } else it.acc = keyAlt(S.k, ((ndn % 7) + 7) % 7);
-        drag.label = nameOf(it); MT.playTone(midiOf(it.dn, it.acc), 0.25); render(); changed();
+        drag.label = nameOf(it); MT.playTone(midiOf(it.dn, it.acc), 0.25, opt.piano); render(); changed();
       }
       return;
     }
@@ -387,7 +387,7 @@ function open(box, opt) {
     const i = sel >= 0 ? sel : (last >= 0 && last < S.items.length ? last : cur - 1), it = S.items[i];
     if (!it || it.rest) return;
     snap(); it.dn = Math.max(bottom() - 8, Math.min(bottom() + 16, it.dn + step)); it.acc = keyAlt(S.k, ((it.dn % 7) + 7) % 7); it.auto = true;
-    MT.playTone(midiOf(it.dn, it.acc), 0.3); render(); changed();
+    MT.playTone(midiOf(it.dn, it.acc), 0.3, opt.piano); render(); changed();
   }
   q('#neUp').onclick = () => shift(1); q('#neDown').onclick = () => shift(-1);
   svg.addEventListener('pointerleave', () => { if (!drag && ghost) { ghost = null; render(); } });
@@ -398,7 +398,7 @@ function open(box, opt) {
     if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); q('#neDel').click(); }
     else if (e.key === 'ArrowLeft') q('#neLeft').click(); else if (e.key === 'ArrowRight') q('#neRight').click();
     else if ((e.metaKey || e.ctrlKey) && e.key === 'z') { e.preventDefault(); q('#neUndo').click(); }
-    else if (sel >= 0 && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); const it = S.items[sel]; if (it.rest) return; snap(); it.dn += e.key === 'ArrowUp' ? 1 : -1; it.acc = keyAlt(S.k, ((it.dn % 7) + 7) % 7); it.auto = true; MT.playTone(midiOf(it.dn, it.acc), 0.25); render(); changed(); }
+    else if (sel >= 0 && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); const it = S.items[sel]; if (it.rest) return; snap(); it.dn += e.key === 'ArrowUp' ? 1 : -1; it.acc = keyAlt(S.k, ((it.dn % 7) + 7) % 7); it.auto = true; MT.playTone(midiOf(it.dn, it.acc), 0.25, opt.piano); render(); changed(); }
   };
   document.addEventListener('keydown', onKey);
   let rw = 0; const ro = window.ResizeObserver ? new ResizeObserver(() => { const w = svg.parentNode.clientWidth; if (w && w !== rw) { rw = w; render(); } }) : null;
