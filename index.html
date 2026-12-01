@@ -866,13 +866,17 @@ function wood(t){const c=ac(),o=c.createOscillator(),g=c.createGain();o.type='tr
 /* ================= Mikrofon + Tonhöhe (YIN) ================= */
 let analyser=null,buf=null,hist=[],lastSeen=0;
 let micStream=null,micSrc=null;
-async function startMic(){ac();if(analyser)return true;setSession('play-and-record');
+/* iOS Safari liefert beim zweiten Mikrofon-Start im selben AudioContext oft nur Stille –
+   deshalb für jeden neuen Mikrofon-Start einen frischen AudioContext anlegen */
+let micUsedCtx=false;
+async function startMic(){if(analyser&&micStream&&micStream.getTracks().some(t=>t.readyState==='live'))return true;analyser=null;setSession('play-and-record');
+  if(ctx&&micUsedCtx){const old=ctx;ctx=null;masterBus=null;noiseBuf=null;try{old.close().catch(()=>{})}catch(e){}micUsedCtx=false}ac();
   try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});
     /* Safari verarbeitet das Mikrofon nur, wenn die Kette bis zum Ausgang reicht – daher stumm (Lautstärke 0) an den Ausgang anschließen */
     if(document.hidden){st.getTracks().forEach(t=>t.stop());return false}micStream=st;
     const src=ctx.createMediaStreamSource(st),hp=ctx.createBiquadFilter(),mute=ctx.createGain();micSrc=src;hp.type='highpass';hp.frequency.value=60;mute.gain.value=0;
     analyser=ctx.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=0;src.connect(hp);hp.connect(analyser);analyser.connect(mute);mute.connect(ctx.destination);
-    buf=new Float32Array(analyser.fftSize);dsBuf=new Float32Array(analyser.fftSize>>1);if(ctx.state!=='running')ctx.resume().catch(()=>{});$('#micErr').hidden=true;return true;
+    buf=new Float32Array(analyser.fftSize);dsBuf=new Float32Array(analyser.fftSize>>1);micUsedCtx=true;if(ctx.state!=='running'){try{await ctx.resume()}catch(e){}}$('#micErr').hidden=true;return true;
   }catch(e){const el=$('#micErr');el.hidden=false;
     el.innerHTML='<b>Kein Zugriff aufs Mikrofon.</b> Erlaube den Mikrofonzugriff, wenn der Browser fragt. Auf Handy und Tablet braucht die App eine https-Adresse; am PC geht auch die lokal geöffnete Datei in Chrome oder Edge.';
     el.scrollIntoView({behavior:'smooth',block:'center'});return false}}
@@ -1260,7 +1264,7 @@ async function startSession(kind,opt={}){if(!P.voice)return show('voice');if(!aw
     else{e.g.forEach(dn=>tone(dnMidi(dn),t,1.5,0.26));SES.pause=performance.now()+2000}}
   $('#'+p+'Msg').textContent='';$('#'+p+'Stop').hidden=false;$('#'+p+'Sing').disabled=true;if(kind==='mem')$('#aSingVis').disabled=true;focusSing(kind,true);RENDER[kind]();startLoop(sesTick)}
 function focusSing(kind,on){const v=$('#v-'+kind);if(!v)return;v.classList.toggle('singing',on);if(on){const sh=v.querySelector('.sheet');requestAnimationFrame(()=>sh.scrollIntoView({behavior:'smooth',block:'start'}))}}
-function stopSession(){if(!SES.kind)return;const p=pre(SES.kind);if(SES.drone){SES.drone.forEach(d=>d.stop());SES.drone=null}
+function stopSession(){if(!SES.kind)return;const p=pre(SES.kind);if(SES.drone){SES.drone.forEach(d=>{try{d.stop()}catch(e){}});SES.drone=null}
   $('#'+p+'Stop').hidden=true;$('#'+p+'Skip').hidden=true;$('#'+p+'Sing').disabled=false;const k=SES.kind;SES.kind=null;stopLoop();focusSing(k,false);RENDER[k]()}
 function sesTick(now){if(now-lastTick<25)return;const dt=Math.min(100,now-lastTick);lastTick=now;const m=readPitch(),p=pre(SES.kind);
   if(now<SES.pause){gauge(p,m,null);const h=$('#'+p+'Hint');h.textContent='Hör zu …';h.className='hint';return}
@@ -1877,10 +1881,10 @@ async function startSession(){if(!await startMic())return;stopSession();stopPlay
 function startTarget(first){const T=S.tg[S.idx],now=performance.now();S.hold=0;S.noteT=now;S.peak=0;S.quiet=0;$('#tHold').style.width='0';$('#tSkip').hidden=true;
   $('#tTgt').textContent=nName(T.n);$('#tCon').textContent=I().trans?`(klingt ${midiName(cMidi(T.n))})`:'';
   S.rel=!first&&S.mode!=='h'&&cMidi(T.n)===cMidi(S.tg[S.idx-1].n);
-  if(S.mode==='h'){if(S.drone){S.drone.forEach(d=>d.stop());S.drone=null}const t=ac().currentTime+0.05;
+  if(S.mode==='h'){if(S.drone){S.drone.forEach(d=>{try{d.stop()}catch(e){}});S.drone=null}const t=ac().currentTime+0.05;
     if(P.drone){S.drone=T.g.map(g=>organ(cMidi(g),t,120,0.09));S.pause=now+700}else{T.g.forEach(g=>piano(cMidi(g),t,1.4,0.26));S.pause=now+1500}}
   else S.pause=first?now+300:now+80;drawEx()}
-function stopSession(){if(!S.on)return;S.on=false;stopLoop();if(S.drone){S.drone.forEach(d=>d.stop());S.drone=null}$('#tStop').hidden=true;$('#tSkip').hidden=true;$('#exGo').disabled=false;drawEx()}
+function stopSession(){if(!S.on)return;S.on=false;stopLoop();if(S.drone){S.drone.forEach(d=>{try{d.stop()}catch(e){}});S.drone=null}$('#tStop').hidden=true;$('#tSkip').hidden=true;$('#exGo').disabled=false;drawEx()}
 $('#exGo').onclick=startSession;$('#tStop').onclick=()=>{stopSession();resetTuner()};
 $('#tSkip').onclick=()=>{if(!S.on)return;S.st[S.idx]='skip';S.skips++;nextTarget(performance.now())};
 function needle(c){const n=$('#tNdl');if(c==null){n.classList.add('off');return}n.classList.remove('off');n.style.left=(50+Math.max(-50,Math.min(50,c/2)))+'%'}
