@@ -273,6 +273,10 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
 .leave[hidden]{display:none}
 .leave .box{background:var(--card);color:var(--ink);border-radius:20px;padding:20px;max-width:380px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 .leave h2{margin:0 0 8px}.leave p{margin:0 0 16px;color:var(--mut)}
+.recbanner{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:15;background:var(--ink);color:var(--bg);border-radius:20px;padding:14px 20px;min-width:min(92vw,360px);max-width:92vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.recbanner[hidden]{display:none}.recbanner b{display:block;font-size:30px;line-height:1.15}.recbanner span{display:block;font-size:16px;opacity:.85;margin-top:4px}
+.recbanner.go{background:#1f8a4c}.recbanner.listen{background:#2f6fd6}.recbanner.done{background:var(--ink)}
+.howto ol{margin:0 0 14px;padding-left:22px;line-height:1.5}.howto li{margin:4px 0}.howto label{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut);margin:0 0 12px}
 </style>
 </head>
 <body>
@@ -424,7 +428,7 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
     <button id="exRec" class="btn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg>Aufnehmen &amp; auswerten</button>
     <button id="exNext" class="btn ghost">Nächste Übung</button>
   </div>
-  <p id="exInfo" style="margin:8px 0 0;font-size:14px;color:var(--mut);line-height:1.45"><b>Ich spiele:</b> Ton für Ton in deinem Tempo – die Anzeige zeigt dir sofort, ob der Ton passt, und es geht erst weiter, wenn er stimmt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen spielst du die ganze Melodie am Stück im Tempo. Danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren.</p>
+  <p id="exInfo" style="margin:8px 0 0;font-size:14px;color:var(--mut);line-height:1.45"><b>Ich spiele:</b> Ton für Ton in deinem Tempo – die Anzeige zeigt dir sofort, ob der Ton passt, und es geht erst weiter, wenn er stimmt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen spielst du die ganze Melodie am Stück im Tempo. Danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren. <button type="button" class="btn small ghost" data-howto style="margin-top:6px;padding:4px 10px;font-size:13px">Anleitung zur Aufnahme</button></p>
   <div class="panel btuner">
     <div class="tg"><span>Ziel: <b id="tTgt">–</b> <span id="tCon"></span></span><span>Du spielst: <b id="tNow">–</b></span></div>
     <div class="cbar"><div class="ok" id="tOk"></div><div class="mid"></div><div class="ndl off" id="tNdl"></div></div>
@@ -488,7 +492,7 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
     <button id="mRec" class="btn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg>Aufnehmen &amp; auswerten</button>
     <button id="mNext" class="btn ghost">Nächste Übung</button>
   </div>
-  <p id="mInfo" style="margin:8px 0 0;font-size:14px;color:var(--mut);line-height:1.45"><b>Nachsingen:</b> Ton für Ton in deinem Tempo – die Anzeige zeigt dir sofort, ob der Ton passt, und es geht erst weiter, wenn er stimmt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen singst du die ganze Melodie am Stück im Tempo. Danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren.</p>
+  <p id="mInfo" style="margin:8px 0 0;font-size:14px;color:var(--mut);line-height:1.45"><b>Nachsingen:</b> Ton für Ton in deinem Tempo – die Anzeige zeigt dir sofort, ob der Ton passt, und es geht erst weiter, wenn er stimmt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen singst du die ganze Melodie am Stück im Tempo. Danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren. <button type="button" class="btn small ghost" data-howto style="margin-top:6px;padding:4px 10px;font-size:13px">Anleitung zur Aufnahme</button></p>
   <div id="mTuner"></div>
   <p id="mMsg" class="msg" aria-live="polite"></p>
   <div class="panel" id="mRecRes" hidden></div>
@@ -510,7 +514,7 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
     <button id="hRec" class="btn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg>Aufnehmen &amp; auswerten</button>
     <button id="hNext" class="btn ghost">Nächste Übung</button>
   </div>
-  <p id="hInfo" style="margin:8px 0 0;font-size:14px;color:var(--mut);line-height:1.45"><b>Dazusingen:</b> Du singst deinen Ton in Ruhe – die Anzeige zeigt dir sofort, ob er passt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen erklingt einen Takt lang die Vorgabe, dann singst du deinen Ton einen Takt lang im Tempo. Danach siehst du, ob er richtig, zu hoch oder zu tief, pünktlich und ruhig gehalten war.</p>
+  <p id="hInfo" style="margin:8px 0 0;font-size:14px;color:var(--mut);line-height:1.45"><b>Dazusingen:</b> Du singst deinen Ton in Ruhe – die Anzeige zeigt dir sofort, ob er passt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen erklingt einen Takt lang die Vorgabe, dann singst du deinen Ton einen Takt lang im Tempo. Danach siehst du, ob er richtig, zu hoch oder zu tief, pünktlich und ruhig gehalten war. <button type="button" class="btn small ghost" data-howto style="margin-top:6px;padding:4px 10px;font-size:13px">Anleitung zur Aufnahme</button></p>
   <div id="hTuner"></div>
   <p id="hMsg" class="msg" aria-live="polite"></p>
   <div class="panel" id="hRecRes" hidden></div>
@@ -651,6 +655,8 @@ textarea{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;b
 <div id="overlay" class="overlay" hidden><div class="celebrate" role="dialog" aria-modal="true"><svg viewBox="0 0 24 24" id="cIcon"></svg><h2 id="cTitle"></h2><p id="cText"></p><button class="btn primary" id="cOk">Weiter</button></div></div>
 <div id="toast" class="toast" hidden></div>
 
+<div class="recbanner" id="recBanner" hidden aria-live="assertive"><b id="recBigT"></b><span id="recSubT"></span></div>
+<div class="leave howto" id="howtoDlg" hidden role="dialog" aria-modal="true" aria-labelledby="howtoT"><div class="box"><h2 id="howtoT">So funktioniert die Aufnahme</h2><ol id="howtoList"></ol><label><input type="checkbox" id="howtoSkip">Nicht mehr anzeigen</label><div class="row"><button class="btn primary" id="howtoGo">Los geht’s</button><button class="btn ghost" id="howtoNo">Abbrechen</button></div></div></div>
 <div class="leave" id="leaveDlg" hidden role="dialog" aria-modal="true" aria-labelledby="leaveT"><div class="box"><h2 id="leaveT">Möchtest du die Seite wirklich verlassen?</h2><p>Du hast im Browser auf „Zurück“ getippt.</p><div class="row"><button class="btn primary" id="leaveStay">Hierbleiben</button><button class="btn ghost" id="leaveGo">Verlassen</button></div></div></div>
 <script>
 {
@@ -1231,7 +1237,7 @@ $('#hSing').onclick=()=>{recStop();$('#hRecRes').hidden=true;startSession('har')
 $('#hRec').onclick=async()=>{if(REC){recStop();return}stopSession();const e=curHar(),tm=dnMidi(e.t);$('#hRecRes').hidden=true;
   const notes=[{m:null,d:4},{m:tm,d:4,name:midiName(tm)}];
   const b=$('#hRec'),done=()=>{b.innerHTML=REC_OFF;b.classList.remove('primary');hHL=false;$('#hSing').disabled=false};
-  const ok=await recTake({notes,bpm:P.bpm,beats:4,tol:P.tol,oct:P.oct,metro:P.metro,
+  const ok=await recTake({kind:'har',verb:area()==='allg'?'singen oder spielen':'singen',notes,bpm:P.bpm,beats:4,tol:P.tol,oct:P.oct,metro:P.metro,
     accomp:(st,beat)=>{e.g.forEach(dn=>tone(dnMidi(dn),st,beat*(P.drone?8:4)-0.05,0.26))},
     onCount:(k,n)=>{$('#hMsg').textContent=`Einzählen: ${k} von ${n} – dann erst zuhören`},
     onNote:i=>{hHL=i===1;renderHar();if(i===0)$('#hMsg').textContent='Hör zu …';if(i===1)$('#hMsg').textContent='Jetzt singen!'},
@@ -1551,7 +1557,29 @@ $('#wDel').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sur
    notes: [{m: klingende MIDI-Nummer oder null für Pause, d: Dauer in Vierteln, name}] */
 let REC=null;
 function recStop(){if(!REC)return;stopLoop();const r=REC;REC=null;r.onAbort&&r.onAbort()}
-async function recTake(o){if(!await startMic())return false;recStop();const c=ac(),beat=60/o.bpm,bpb=Math.max(2,Math.round(o.beats||4));
+/* Anleitung vor der Aufnahme + große Anzeige während der Aufnahme */
+function howtoSteps(o){const v=o.verb||'singen',V=v==='spielen'?'spielst':'singst';
+  const a=['Setz am besten <b>Kopfhörer</b> auf – dann hört das Mikrofon nur dich.'];
+  if(o.kind==='har'){a.push('Tippe auf „Los geht’s“. Es klickt <b>4-mal</b> – das ist das Einzählen. <b>Noch nichts tun!</b>');
+    a.push('Dann erklingt die Vorgabe einen Takt lang. Oben steht <b>„Hör zu“</b> – nur zuhören.');
+    a.push(`Wenn oben <b>„Jetzt du!“</b> erscheint, ${V} du deinen <b>roten Ton</b> und hältst ihn gleichmäßig, bis der Takt vorbei ist.`);
+    if(o.multi)a.push('Das wiederholt sich für jeden Ton der Übung: zuhören – spielen – zuhören – spielen …')}
+  else{a.push('Schau dir die Noten an. Mit „Vorspielen“ kannst du die Melodie vorher anhören.');
+    a.push('Tippe auf „Los geht’s“. Es klickt <b>4-mal</b> – das ist das Einzählen. <b>Noch nicht anfangen!</b>');
+    a.push(`Beim nächsten Schlag steht oben <b>„Jetzt du!“</b>: Jetzt ${V} du die <b>ganze Melodie im Tempo</b> durch, ohne anzuhalten. Der Rahmen um die Noten zeigt, welcher Ton gerade dran ist.`)}
+  a.push('Am Ende bekommst du die <b>Auswertung</b>: grün = richtig, gelb = zu früh oder zu spät, rot = falscher Ton oder nicht gehört.');return a}
+function recHowto(o){return new Promise(res=>{if(P&&P.recHowtoOff)return res(true);const d=$('#howtoDlg');$('#howtoList').innerHTML=howtoSteps(o).map(x=>`<li>${x}</li>`).join('');$('#howtoSkip').checked=false;d.hidden=false;
+  $('#howtoGo').onclick=()=>{d.hidden=true;if($('#howtoSkip').checked&&P){P.recHowtoOff=true;save()}res(true)};$('#howtoNo').onclick=()=>{d.hidden=true;res(false)}})}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-howto]');if(!b||REC)return;if(P){P.recHowtoOff=false;save()}const r=b.closest('#v-har')?'#hRec':b.closest('#v-mel')?'#mRec':'#exRec';$(r).click()});
+let recBanT=0;function recBanner(cls,big,sub){const b=$('#recBanner');clearTimeout(recBanT);if(!cls){b.hidden=true;return}b.className='recbanner '+cls;$('#recBigT').textContent=big;$('#recSubT').textContent=sub||'';b.hidden=false}
+async function recTake(o){if(!await recHowto(o))return false;const V=(o.verb||'singen'),nReal=o.notes.filter(n=>n.m!=null).length;
+  const oc=o.onCount,on=o.onNote,od=o.onDone,oa=o.onAbort;let realIdx=-1;
+  o.onCount=(k,n)=>{recBanner('count',`${k} …`,`Einzählen – noch nicht ${V}!`);oc&&oc(k,n)};
+  o.onNote=i=>{const x=o.notes[i];if(i>=0&&x){if(x.m==null)recBanner('listen','Hör zu …',o.kind==='har'?'Gleich bist du dran':'Pause');else{realIdx=o.notes.slice(0,i+1).filter(n=>n.m!=null).length;recBanner('go','Jetzt du!',o.kind==='har'?`${V==='spielen'?'Spiel':'Sing'} deinen roten Ton und halte ihn`+(nReal>1?` (${realIdx} von ${nReal})`:''):`Ton ${realIdx} von ${nReal}`)}}on&&on(i)};
+  o.onDone=r=>{recBanner('done','Fertig!','Schau dir unten die Auswertung an.');recBanT=setTimeout(()=>recBanner(null),2200);od&&od(r)};
+  o.onAbort=()=>{recBanner(null);oa&&oa()};
+  return recRun(o)}
+async function recRun(o){if(!await startMic())return false;recStop();const c=ac(),beat=60/o.bpm,bpb=Math.max(2,Math.round(o.beats||4));
   let pos=0;const notes=o.notes.map(n=>{const x={...n,s:pos*beat,dur:n.d*beat};pos+=n.d;return x});const total=pos*beat,t0=c.currentTime+0.35,start=t0+bpb*beat;
   for(let i=0;i<bpb;i++)click(t0+i*beat,i===0);
   if(o.accomp)o.accomp(start,beat,notes);
@@ -1597,7 +1625,7 @@ const recCls=r=>r?(r.st==='hit'?'hit':r.st==='early'||r.st==='late'?'early':'mis
 const REC_ON='<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Aufnahme stoppen',REC_OFF='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg>Aufnehmen &amp; auswerten';
 $('#mRec').onclick=async()=>{if(REC){recStop();return}stopSession();const notes=curMel().map(n=>({m:dnMidi(n.dn),d:n.d,name:midiName(dnMidi(n.dn))}));$('#mRecRes').hidden=true;
   const b=$('#mRec'),done=()=>{b.innerHTML=REC_OFF;b.classList.remove('primary');mHL=-1;$('#mSing').disabled=false};
-  const ok=await recTake({notes,bpm:P.bpm,beats:4,tol:P.tol,oct:P.oct,metro:P.metro,onCount:(k,n)=>{$('#mMsg').textContent=`Einzählen: ${k} von ${n} – dann im Tempo singen`},onNote:i=>{mHL=i;renderMel();if(i>=0)$('#mMsg').textContent='Aufnahme läuft …'},
+  const ok=await recTake({kind:'mel',verb:area()==='allg'?'singen oder spielen':'singen',notes,bpm:P.bpm,beats:4,tol:P.tol,oct:P.oct,metro:P.metro,onCount:(k,n)=>{$('#mMsg').textContent=`Einzählen: ${k} von ${n} – dann im Tempo singen`},onNote:i=>{mHL=i;renderMel();if(i>=0)$('#mMsg').textContent='Aufnahme läuft …'},
     onDone:r=>{done();$('#mMsg').textContent='';renderMelDone(r.res.map(recCls));$('#mRecRes').innerHTML=recHTML(r);$('#mRecRes').hidden=false;$('#mRecRes').scrollIntoView({behavior:'smooth',block:'nearest'});if(r.ok)award('m',P.cur.m)},
     onAbort:()=>{done();$('#mMsg').textContent='Aufnahme abgebrochen.';renderMel()}});
   if(ok){b.innerHTML=REC_ON;b.classList.add('primary');$('#mSing').disabled=true}};
@@ -1777,7 +1805,7 @@ function renderPicker(){const mode=BP().mode,lv=LVS[mode],start=lvStart(mode),do
 function selectEx(i){if(!isOpen(i))return;stopSession();recStop();$('#exRecRes').hidden=true;HEARD=false;C()[BP().mode]=i;pickL=levelOf(i);save();renderPicker();drawEx();resetTuner();$('#exMsg').textContent=''}
 $('#exNext').onclick=()=>selectEx(C()[BP().mode]+1);
 
-function renderEx(){const mode=CUST?'m':BP().mode;pickL=null;HEARD=false;stopPlay();recStop();$('#exRecRes').hidden=true;$('#exRec').hidden=mode==='a';$('#exInfo').hidden=mode==='a';$('#exInfo').innerHTML=mode==='h'?'<b>Ich spiele:</b> Du spielst jeden Ton in Ruhe – die Anzeige zeigt dir sofort, ob er passt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen erklingt jeweils einen Takt lang die Begleitung, dann spielst du deinen Ton einen Takt lang im Tempo. Danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren.':'<b>Ich spiele:</b> Ton für Ton in deinem Tempo – die Anzeige zeigt dir sofort, ob der Ton passt, und es geht erst weiter, wenn er stimmt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen spielst du die ganze Melodie am Stück im Tempo. Danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren.';$('#exH').textContent=CUST?'Eigene Melodie':MODE[mode].name;
+function renderEx(){const mode=CUST?'m':BP().mode;pickL=null;HEARD=false;stopPlay();recStop();$('#exRecRes').hidden=true;$('#exRec').hidden=mode==='a';$('#exInfo').hidden=mode==='a';$('#exInfo').innerHTML=mode==='h'?'<b>Ich spiele:</b> Du spielst jeden Ton in Ruhe – die Anzeige zeigt dir sofort, ob er passt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen erklingt jeweils einen Takt lang die Begleitung, dann spielst du deinen Ton einen Takt lang im Tempo. Danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren. <button type="button" class="btn small ghost" data-howto style="margin-top:6px;padding:4px 10px;font-size:13px">Anleitung zur Aufnahme</button>':'<b>Ich spiele:</b> Ton für Ton in deinem Tempo – die Anzeige zeigt dir sofort, ob der Ton passt, und es geht erst weiter, wenn er stimmt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen spielst du die ganze Melodie am Stück im Tempo. Danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren. <button type="button" class="btn small ghost" data-howto style="margin-top:6px;padding:4px 10px;font-size:13px">Anleitung zur Aufnahme</button>';$('#exH').textContent=CUST?'Eigene Melodie':MODE[mode].name;
   $('#bModes').hidden=!!CUST;$('#exPick').hidden=!!CUST;$('#exNext').hidden=!!CUST;$('#exInst').textContent=`${I().name} ${I().stim} · Noten in deiner Stimmung`;
   $$('#bModes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.bmode===mode));$('#exLead').textContent=LEADS[mode];
   $('#exTip').textContent=mode==='a'?'Tipp: '+I().tip:mode==='h'?'Tipp: Mit Kopfhörern kannst du unten die Begleitung weiterklingen lassen.':'Tipp: Gleiche Töne hintereinander jeweils neu mit der Zunge anstoßen („tu“).';
@@ -1916,7 +1944,7 @@ $('#exRec').onclick=async()=>{if(REC){recStop();return}stopSession();stopPlay();
   else ex.notes.forEach(n=>{if(n.tied&&list.length){list[list.length-1].d+=n.d;return}list.push(n.rest?{m:null,d:n.d}:{m:cMidi(n),d:n.d,name:nName(n)})});
   const tIdx=[];let k=-1;list.forEach(x=>{if(x.m!=null)k++;tIdx.push(x.m!=null?k:-1)});
   $('#exRecRes').hidden=true;const b=$('#exRec'),done=()=>{b.innerHTML=REC_OFF;b.classList.remove('primary');HL=-1;$('#exGo').disabled=false};
-  const ok=await recTake({notes:list,bpm:P.bpm,beats:harm?4:ex.beats,tol:P.btol,oct:false,metro:P.metro!==false,
+  const ok=await recTake({kind:harm?'har':'mel',multi:harm&&ex.steps.length>1,verb:'spielen',notes:list,bpm:P.bpm,beats:harm?4:ex.beats,tol:P.btol,oct:false,metro:P.metro!==false,
     accomp:harm?(st0,beat,ns)=>{ns.forEach(x=>{if(x.g)x.g.forEach(g=>piano(cMidi(g),st0+x.s,beat*(P.drone?8:4)-0.05,0.24))})}:null,
     onCount:(c,n)=>{$('#tHint').textContent=harm?`Einzählen: ${c} von ${n} – dann erst zuhören`:`Einzählen: ${c} von ${n} – dann im Tempo spielen`;$('#tHint').className='hint'},
     onNote:i=>{HL=i>=0?(harm?i>>1:tIdx[i]):-1;drawEx();if(i>=0){$('#tHint').textContent=harm?(i%2?'Jetzt spielen!':'Hör zu …'):'Aufnahme läuft …'}},
