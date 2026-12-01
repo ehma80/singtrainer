@@ -1,0 +1,3 @@
+Fremde Bibliotheken für den Lehrkräfte-Bereich (werden nur dort geladen):
+- mupdf/: MuPDF.js 1.28.6 (Artifex, AGPL-3.0-or-later) – liest Noten-PDFs im Browser. Quelltext: https://github.com/ArtifexSoftware/mupdf.js
+- qrcode/: qrcode-generator 2.0.4 (Kazuhiko Arase, MIT) – QR-Codes für Übungspakete
