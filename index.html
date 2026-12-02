@@ -472,9 +472,9 @@ body.noprog #areaHi+.lead,body.noprog .pill[data-go=win],body.noprog .pall,body.
   <label class="recopt" id="recOptArea" style="margin-top:14px"><input type="checkbox" class="recChk">Möchtest du doch aufnehmen? Haken setzen – dann erscheint die Aufnahme wieder.</label>
   </div>
   <div class="panel" id="recAsk" style="margin-top:0">
-    <h2>Möchtest du dich aufnehmen?</h2>
-    <p style="margin:0 0 12px;color:var(--mut)">Bei „Aufnehmen &amp; auswerten“ hört das Mikrofon zu, und danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren. Wenn ja: Lass uns gleich dein Mikrofon testen, damit du ein optimales Ergebnis bekommst.</p>
-    <div class="row"><button type="button" class="btn primary" id="recYes">Ja – Mikrofon einstellen 🎤</button><button type="button" class="btn ghost" id="recNo">Nein, ohne Aufnahme</button></div>
+    <h2>Möchtest du dich auch aufnehmen?</h2>
+    <p style="margin:0 0 12px;color:var(--mut)">Bei „Aufnehmen &amp; auswerten“ hört das Mikrofon zu, und danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren. Dein Mikrofon ist schon eingestellt.</p>
+    <div class="row"><button type="button" class="btn primary" id="recYes">Ja, Aufnahme nutzen 🎙</button><button type="button" class="btn ghost" id="recNo">Nein, ohne Aufnahme</button></div>
   </div>
 </section>
 
@@ -1037,8 +1037,8 @@ async function startMic(){if(analyser&&micStream&&micStream.getTracks().some(t=>
     el.scrollIntoView({behavior:'smooth',block:'center'});return false}}
 /* Mikrofon-Empfindlichkeit: Schwelle für die Lautstärke und wie „sauber“ ein Ton sein muss */
 const SENS={normal:{g:0.003,y:0.15},hoch:{g:0.0011,y:0.18},max:{g:0.0005,y:0.22}};const sensDef=()=>{try{return SENS[localStorage.getItem('micSens')]?localStorage.getItem('micSens'):''}catch(e){return ''}};const sens=()=>SENS[(P&&P.micSens)||sensDef()||'hoch'];
-const SENSN={normal:'Normal',hoch:'Hoch',max:'Sehr hoch'};
-function setSens(m,quiet){if(P){P.micSens=m;save()}try{localStorage.setItem('micSens',m)}catch(e){}noiseFloor=0.0006;syncSens();if(!quiet)toast('🎤 Mikrofon-Empfindlichkeit: '+SENSN[m])}
+const SENSN={normal:'Normal',hoch:'Hoch',max:'Sehr hoch'};const INST_NAME={trp:'deiner Trompete',kla:'deiner Klarinette',flt:'deiner Querflöte',thr:'deinem Tenorhorn',sax:'deinem Altsaxophon'};
+function setSens(m,quiet){if(P){P.micSens=m;(P.sensBy=P.sensBy||{})[micKey()]=m;save()}try{localStorage.setItem('micSens',m)}catch(e){}noiseFloor=0.0006;syncSens();if(!quiet)toast('🎤 Mikrofon-Empfindlichkeit: '+SENSN[m])}
 function syncSens(){const m=(P&&P.micSens)||sensDef()||'hoch';document.querySelectorAll('.qsens button,#mtSens button,.sSens button,.bSens button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.qs||b.dataset.m)===m))}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.qsens button');if(b)setSens(b.dataset.qs)});let noiseFloor=0.0006;
 function yin(b,sr,gate=0.003,thr=0.15){let r=0;for(let i=0;i<b.length;i++)r+=b[i]*b[i];if(Math.sqrt(r/b.length)<gate)return null;
@@ -1088,7 +1088,7 @@ function micOffSoon(){clearTimeout(micOffT);micOffT=setTimeout(()=>{if(loopFn||m
 
 /* ================= Navigation ================= */
 let VIEW='start';
-function show(v){try{progApply()}catch(e){}stopSession();recStop();try{BL.stop()}catch(e){}stopLoop();if(TEST&&!TEST.nav)testAbort(true);if(v!=='start'&&v!=='lkt'&&v!=='area'&&!P)v='start';if(v==='area'&&VIEW!=='area')AST=(!VIEW||VIEW==='start'||VIEW==='area'||!(SCHOOL||DB.device))?'dev':'area';if(v!=='start')editing=false;if((v==='mel'||v==='har'||v==='mem')&&!P.voice)v='voice';if(v==='bl'&&!P.inst)v='inst';VIEW=v;
+function show(v){try{progApply()}catch(e){}stopSession();recStop();try{BL.stop()}catch(e){}stopLoop();if(TEST&&!TEST.nav)testAbort(true);if(v!=='start'&&v!=='lkt'&&v!=='area'&&!P)v='start';if(v==='area'&&VIEW!=='area')AST=AST_FORCE?AST_FORCE:(!VIEW||VIEW==='start'||VIEW==='area'||!(SCHOOL||DB.device))?'dev':'area';if(v!=='start')editing=false;if((v==='mel'||v==='har'||v==='mem')&&!P.voice)v='voice';if(v==='bl'&&!P.inst)v='inst';VIEW=v;
   $$('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
   $('#stats').hidden=!P||(v==='start'&&!editing);$('#hHome').hidden=true;
   if(v==='home')renderHome();if(v==='test'){$('#testIntro').hidden=false;$('#testRes').hidden=true}
@@ -1135,7 +1135,7 @@ $$('#fArea button').forEach(b=>b.onclick=()=>{fArea=b.dataset.area;fPicked=true;
 /* Startseite in Schritten: Gerät → (Fortschritt?) → Bereich → (Aufnahme?) → Instrument bzw. Menü */
 let AST='dev',progAsked=false;
 function areaSteps(){const st=['dev'];if(!SCHOOL&&(progPref()==null||progAsked))st.push('prog');st.push('area');if(recPref()==null||AST==='rec')st.push('rec');return st}
-function areaGo(st){AST=st;if(st==='prog')progAsked=true;if(VIEW!=='area'){show('area');return}areaRender();window.scrollTo(0,0)}
+let AST_FORCE='';function areaGo(st){AST=st;if(st==='prog')progAsked=true;if(VIEW!=='area'){AST_FORCE=st;show('area');AST_FORCE='';return}areaRender();window.scrollTo(0,0)}
 function areaRender(){const st=areaSteps(),i=Math.max(0,st.indexOf(AST)),bl=(P?area():fArea)==='blas';
   $('#areaDev').hidden=AST!=='dev';$('#stArea').hidden=AST!=='area';progApply();recApply();$('#pwaHint').hidden=AST!=='dev'||$('#pwaHint').hidden;
   $('#aBack').style.visibility=AST==='dev'?'hidden':'visible';$('#aStep').textContent=`Schritt ${i+1}`;void bl}
@@ -1144,7 +1144,14 @@ $('#aBack').onclick=()=>{const st=areaSteps(),i=st.indexOf(AST);progShowC=false;
 function areaFinish(){
   if(!P){const a=fArea||'allg';if(a==='allg'||SCHOOL||!DB.device){const np=newProfile('',null,'x');np.voice='mittel';np.area=a;DB.profiles.push(np);useProfile(np.id)}else{fPicked=true;show('start');return}}
   header();if(P.area==='blas'){show('inst');return}show(P.voice?'home':'voice')}
-function areaPick(a){fArea=a;if(P){P.area=a;save();header()}if(recPref()==null){areaGo('rec');return}areaFinish()}
+function areaPick(a){fArea=a;if(P){P.area=a;save();header()}if(a==='blas'){areaFinish();return}afterSetup(areaFinish)}
+/* Mikrofontest bei jedem Start (einmal pro Bereich bzw. Instrument und Sitzung), danach ggf. die Frage nach der Aufnahme */
+const micTested=new Set();let recNext=null;
+const micKey=()=>{const a=P?area():(fArea||'allg');return a==='blas'&&P&&P.inst?'blas:'+P.inst:a};
+function afterSetup(next){const k=micKey();const go=()=>{if(recPref()==null){recNext=next;areaGo('rec');return}next()};
+  if(micTested.has(k)){go();return}
+  if(P&&P.sensBy&&P.sensBy[k])P.micSens=P.sensBy[k];
+  micTest(()=>{micTested.add(k);go()},{wizard:true})}
 /* Geräte-Auswahl auf der Startseite */
 function devChoose(school,btn,note){const was=!!DB.device||SCHOOL;
   if(!school){if(!SCHOOL&&was){areaGo(progPref()==null?'prog':'area');return}setDevice(false);if(P){P.unlockAll=false;DB.current=P.id;save()}if(was)toast('Eigenes Gerät: Dein Fortschritt wird ab jetzt gespeichert.')}
@@ -1765,15 +1772,19 @@ let recPrefMem=null;
 function recPref(){if(SCHOOL)return recPrefMem;try{const v=localStorage.getItem('recPref');return v==null?null:v==='1'}catch(e){return recPrefMem}}
 function setRecPref(v){recPrefMem=v;if(!SCHOOL)try{localStorage.setItem('recPref',v?'1':'0')}catch(e){}recApply()}
 function recApply(){const v=recPref();document.body.classList.toggle('norec',v===false);$('#recAsk').hidden=VIEW!=='area'||AST!=='rec';$$('.recChk').forEach(c=>c.checked=false)}
-$('#recYes').onclick=()=>micTest(ok=>{if(ok){setRecPref(true);if(VIEW==='area'&&AST==='rec')areaFinish()}});
-$('#recNo').onclick=()=>{setRecPref(false);toast('Aufnahme ausgeblendet – du kannst sie jederzeit per Haken wieder einblenden.');if(VIEW==='area'&&AST==='rec')areaFinish()};
+$('#recYes').onclick=()=>{setRecPref(true);toast('🎙 Aufnahme ist an – du findest sie in den Trainern unter „Aufnehmen & auswerten“.');const n=recNext||areaFinish;recNext=null;n()};
+$('#recNo').onclick=()=>{setRecPref(false);toast('Aufnahme ausgeblendet – du kannst sie jederzeit per Haken wieder einblenden.');const n=recNext||areaFinish;recNext=null;n()};
 $$('.recChk').forEach(c=>c.onchange=()=>{if(c.checked)micTest(ok=>{if(ok)setRecPref(true);else c.checked=false})});
 recApply();
 /* Mikrofon- und Lautstärketest */
-function micTest(done){const d=$('#micDlg');let good=0,fin=false,peak=0,quiet=0,noisy=0,tuned=false;d.hidden=false;$('#mtG1').className='';$('#mtG2').className='';$('#mtMsg').textContent='Ich warte auf deinen Ton …';$('#mtNote').textContent='–';$('#mtLvl').style.width='0';
+function micTest(done,o={}){const d=$('#micDlg');let good=0,fin=false,peak=0,quiet=0,noisy=0,tuned=false;d.hidden=false;$('#mtG1').className='';$('#mtG2').className='';
+  const ar=P?area():(fArea||'allg'),what=ar==='blas'?`Spiel einen langen Ton auf ${(P&&INST_NAME[P.inst])||'deinem Instrument'} – so laut, wie du auch übst.`:ar==='sing'?'Sing einen langen Ton auf „la“ – so laut, wie du auch übst.':'Sing oder spiel einen langen Ton – so laut, wie du auch übst.';
+  $('#mtG1').innerHTML='<b>Lautstärke:</b> '+what+' Ich stelle die Empfindlichkeit passend ein.';
+  $('#mtIntro').textContent=o.wizard?'Das Mikrofon hört bei vielen Übungen zu. Damit du ein optimales Ergebnis bekommst, stellen wir es kurz ein:':'Damit du ein optimales Ergebnis bekommst, stellen wir dein Mikrofon kurz ein:';
+  $('#mtOk').textContent=o.wizard?'Fertig – weiter ➡️':'Fertig – Aufnahme nutzen';$('#mtNo').textContent=o.wizard?'Ohne Mikrofon weiter':'Abbrechen';$('#mtMsg').textContent='Ich warte auf deinen Ton …';$('#mtNote').textContent='–';$('#mtLvl').style.width='0';
   const syncS=syncSens;syncS();
   $$('#mtSens button').forEach(b=>b.onclick=()=>{setSens(b.dataset.m,true);tuned=true});
-  const end=ok=>{if(fin)return;fin=true;d.hidden=true;stopLoop();done(ok)};
+  const end=ok=>{if(fin)return;fin=true;d.hidden=true;stopLoop();done(ok)};void o;
   $('#mtCalRes').textContent=micCal?`Ausgleich aktiv: ${micCal>0?'+':''}${Math.round(micCal)} Cent`:'';
   $('#mtCal').onclick=()=>{if(calBuf)return;const r=$('#mtCalRes');r.textContent='Prüfton läuft – bitte leise sein …';const c=ac();setTimeout(()=>{calBuf=[]},350);piano(69,c.currentTime+0.05,1.8,0.5);
     setTimeout(()=>{const a=calBuf||[];calBuf=null;const v=a.filter(x=>Math.abs(x-69)<6);
@@ -2046,11 +2057,11 @@ const ISVG={
 function instBox(){if(!P.inst)return '<div class="ibox"><div class="ipic" style="color:var(--mut)">?</div><div class="itx"><b>Noch kein Instrument gewählt</b><span>Wähle aus, was du spielst.</span></div><button class="btn small primary" data-goinst>Instrument wählen</button></div>';
   const v=INST[P.inst];return `<div class="ibox" style="--ic:${v.col}"><div class="ipic" style="color:${v.col}">${ISVG[P.inst]}</div><div class="itx"><span>Dein Instrument</span><b>${v.name} ${v.stim}</b></div><button class="btn small ghost" data-goinst>Instrument wechseln</button></div>`}
 function bindInstBox(root){root.querySelectorAll('[data-goinst]').forEach(b=>b.onclick=()=>{P.area='blas';save();header();show('inst')})}
-function renderInst(){const ki=$('#instKeep');ki.hidden=!P.inst;if(P.inst){ki.innerHTML=`<button class="btn primary" type="button" id="instGo">Weiter mit ${esc(INST[P.inst].name)} →</button>`;$('#instGo').onclick=()=>show('home')}
+function renderInst(){const ki=$('#instKeep');ki.hidden=!P.inst;if(P.inst){ki.innerHTML=`<button class="btn primary" type="button" id="instGo">Weiter mit ${esc(INST[P.inst].name)} →</button>`;$('#instGo').onclick=()=>afterSetup(()=>show('home'))}
   $('#instStep').textContent=VIEW==='inst'?'Letzter Schritt':'';$('#icards').innerHTML=Object.entries(INST).map(([id,v])=>{
   return `<div class="icard" style="--ic:${v.col}" aria-pressed="${P.inst===id}"><div class="bar"></div><div class="ipic big" style="color:${v.col}">${ISVG[id]}</div><h3>${v.name}</h3><span class="stim">${v.stim}</span><p>${esc(v.desc)}</p><div class="row" style="margin-top:auto"><button class="btn small ghost" data-ihear="${id}">Anhören</button><button class="btn small primary" data-ipick="${id}">Das spiele ich</button></div></div>`}).join('');
   $$('[data-ihear]').forEach(b=>b.onclick=()=>{const k=b.dataset.ihear,v=INST[k],t=ac().currentTime+0.05;[0,1,2,3,4].forEach((d,i)=>{const dn=v.tonic+d,m=dnMidi(dn)+(KEYS[v.key][dn%7]||0)-v.trans;wind(m,t+i*0.4,0.36,0.22,k)})});
-  $$('[data-ipick]').forEach(b=>b.onclick=()=>{P.inst=b.dataset.ipick;save();header();toast(`${I().name} ${I().stim} – alle Noten sind jetzt für dein Instrument geschrieben.`);show('home')})}
+  $$('[data-ipick]').forEach(b=>b.onclick=()=>{P.inst=b.dataset.ipick;save();header();toast(`${I().name} ${I().stim} – alle Noten sind jetzt für dein Instrument geschrieben.`);afterSetup(()=>show('home'))})}
 
 /* ================= Übungsauswahl ================= */
 const LOCK='<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>';
