@@ -1,0 +1,30 @@
+# Baut bei jeder Änderung auf main das Nachbau-Paket für andere Schulen neu
+# und stellt es als Download bereit (immer gleicher Link):
+#   https://github.com/<konto>/<repo>/releases/latest/download/musiktrainer-nachbau.zip
+name: Nachbau-Paket
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: nachbau
+  cancel-in-progress: true
+jobs:
+  paket:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Paket bauen
+        run: bash nachbau/bauen.sh
+      - name: Als Download veröffentlichen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          STAND="$(git log -1 --format=%cd --date=format:'%d.%m.%Y')"
+          gh release delete nachbau --cleanup-tag -y || true
+          gh release create nachbau dist/musiktrainer-nachbau.zip dist/musiktrainer-update.zip \
+            --target "$GITHUB_SHA" --latest \
+            --title "Musiktrainer – Nachbau-Paket (Stand $STAND)" \
+            --notes "Musiktrainer für die eigene Schule einrichten: **musiktrainer-nachbau.zip** herunterladen und der Anleitung im Ordner *anleitung* folgen. Zum Aktualisieren einer schon eingerichteten Seite: **musiktrainer-update.zip** (ohne einstellungen.js, eure Anpassungen bleiben erhalten). Wird bei jeder Änderung automatisch neu gebaut."
