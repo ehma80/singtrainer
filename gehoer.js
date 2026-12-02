@@ -18,14 +18,29 @@ const CHL = { 1: ['dur', 'moll'], 2: ['dur', 'moll'], 3: ['dur', 'moll', 'verm',
 const TOK = { q: 1, ee: 1, h: 2, r: 1, hr: 2, w: 4, dqe: 2, ssss: 1, ess: 1, sse: 1, tri: 1 };
 const TOKN = { q: 'Viertel', ee: 'zwei Achtel', h: 'Halbe', r: 'Viertelpause', hr: 'Halbe Pause', w: 'Ganze', dqe: 'punktierte Viertel + Achtel', ssss: 'vier Sechzehntel', ess: 'Achtel + zwei Sechzehntel', sse: 'zwei Sechzehntel + Achtel', tri: 'Triole' };
 const RDL = { 1: ['q', 'ee', 'h', 'r'], 2: ['q', 'ee', 'h', 'r', 'hr', 'w', 'dqe'], 3: ['q', 'ee', 'r', 'h', 'dqe', 'ssss', 'ess', 'sse', 'tri'] };
-const MODES = [['iv', 'Intervalle'], ['dm', 'Dur oder Moll'], ['rd', 'Rhythmus-Diktat']];
+/* Tonleitern und Kadenzen (Schlüsse) */
+const SCALE = { dur: [0, 2, 4, 5, 7, 9, 11, 12], moll: [0, 2, 3, 5, 7, 8, 10, 12], harm: [0, 2, 3, 5, 7, 8, 11, 12], mel: [0, 2, 3, 5, 7, 9, 11, 12] };
+const SCN = { dur: 'Dur', moll: 'natürliches Moll', harm: 'harmonisches Moll', mel: 'melodisches Moll' };
+const SCD = { dur: 'hell, wie „Alle meine Entchen“', moll: 'dunkel, traurig', harm: 'Moll mit großem Schritt kurz vor oben – klingt orientalisch', mel: 'beginnt wie Moll, endet oben wie Dur' };
+const SCL = { 1: ['dur', 'moll'], 2: ['dur', 'moll', 'harm'], 3: ['dur', 'moll', 'harm', 'mel'] };
+const FUN = { I: [-12, 0, 4, 7], IV: [-7, 0, 5, 9], V: [-5, -1, 2, 7], vi: [-15, 0, 4, 9] };
+const CAD = { ganz: ['I', 'IV', 'V', 'I'], halb: ['I', 'IV', 'I', 'V'], plag: ['I', 'V', 'IV', 'I'], trug: ['I', 'IV', 'V', 'vi'] };
+const CAN = { ganz: 'Ganzschluss', halb: 'Halbschluss', plag: 'Plagalschluss', trug: 'Trugschluss' };
+const CAD_D = { ganz: 'endet fest – wie ein Punkt (V → I)', halb: 'bleibt offen – wie ein Fragezeichen (endet auf V)', plag: 'endet weich – wie ein „Amen“ (IV → I)', trug: 'will enden, biegt aber überraschend ab (V → vi)' };
+const CAL = { 1: ['ganz', 'halb'], 2: ['ganz', 'halb', 'plag'], 3: ['ganz', 'halb', 'plag', 'trug'] };
+/* Auswahl-Aufgaben: Namen, Erklärungen und Stufen je Modus */
+const OPT = { dm: { n: CHN, d: CHD, l: CHL }, sc: { n: SCN, d: SCD, l: SCL }, kd: { n: CAN, d: CAD_D, l: CAL } };
+const MODES = [['iv', 'Intervalle'], ['dm', 'Akkorde'], ['sc', 'Tonleitern'], ['kd', 'Kadenzen'], ['rd', 'Rhythmus-Diktat']];
 const LVLN = { iv: { 1: 'Stufe 1: Prime, Terz, Quinte, Oktave', 2: 'Stufe 2: dazu Sekunde, kleine Terz, Quarte, Sexte', 3: 'Stufe 3: alle Intervalle, auf- und abwärts' },
   dm: { 1: 'Stufe 1: Dur- und Molldreiklang, erst gebrochen', 2: 'Stufe 2: nur zusammen und in Umkehrungen', 3: 'Stufe 3: dazu vermindert und übermäßig' },
+  sc: { 1: 'Stufe 1: Dur oder natürliches Moll', 2: 'Stufe 2: dazu harmonisches Moll', 3: 'Stufe 3: dazu melodisches Moll' },
+  kd: { 1: 'Stufe 1: Ganzschluss oder Halbschluss', 2: 'Stufe 2: dazu Plagalschluss', 3: 'Stufe 3: dazu Trugschluss' },
   rd: { 1: 'Stufe 1: Viertel, Achtel, Halbe, Viertelpause', 2: 'Stufe 2: dazu Ganze, Halbe Pause, punktierte Viertel', 3: 'Stufe 3: Sechzehntel und Triolen' } };
 
 const G = { mode: 'iv', q: null, n: 0, right: 0, wrong: [], answered: false, built: [] };
 const rnd = n => Math.floor(Math.random() * n), pick = a => a[rnd(a.length)];
-function data() { const P = MT.P(); if (!P) return { iv: {}, dm: {}, rd: {} }; P.gh = P.gh || {}; ['iv', 'dm', 'rd'].forEach(k => { P.gh[k] = P.gh[k] || { lvl: 1 }; }); return P.gh; }
+const MK = ['iv', 'dm', 'sc', 'kd', 'rd'];
+function data() { const P = MT.P(); if (!P) return { iv: {}, dm: {}, sc: {}, kd: {}, rd: {} }; P.gh = P.gh || {}; MK.forEach(k => { P.gh[k] = P.gh[k] || { lvl: 1 }; }); return P.gh; }
 const lvl = () => data()[G.mode].lvl || 1;
 
 /* ---------- Klang: Flügel, sonst einfaches Klavier ---------- */
@@ -41,7 +56,9 @@ function playQ() {
     const ms = q.ms; let x = t;
     if (q.broken) { ms.forEach((m, i) => note(m, t + i * 0.45, 0.6)); x = t + ms.length * 0.45 + 0.2; }
     ms.forEach(m => note(m, x, 1.7));
-  } else playRhythm(q.tok, t);
+  } else if (G.mode === 'sc') { q.ms.forEach((m, i) => note(m, t + i * 0.36, i === q.ms.length - 1 ? 1.2 : 0.42)); }
+  else if (G.mode === 'kd') { q.ch.forEach((c, i) => c.forEach(m => note(m, t + i * 1.0, 0.95))); }
+  else playRhythm(q.tok, t);
 }
 function playRhythm(toks, t0) {
   const beat = 60 / 80, D = MT.parseRhy(toks.join(' ')), start = t0 + 4 * beat;
@@ -63,6 +80,8 @@ function makeQ() {
     if (L >= 2) { const inv = rnd(3); for (let i = 0; i < inv; i++) ms = ms.slice(1).concat(ms[0] + 12); }
     return { k, ms, broken: L !== 2 };
   }
+  if (G.mode === 'sc') { const k = pick(SCL[L]), root = 55 + rnd(8); return { k, ms: SCALE[k].map(x => root + x) }; }
+  if (G.mode === 'kd') { const k = pick(CAL[L]), t = 60 + rnd(6) - 2; return { k, ch: CAD[k].map(f => FUN[f].map(x => t + x)) }; }
   // Rhythmus: einen 4/4-Takt füllen; Halbe nur auf 1 oder 3, Ganze nur allein
   const set = RDL[L];
   for (let tries = 0; tries < 200; tries++) {
@@ -85,7 +104,7 @@ function render() {
   v.innerHTML = `<button class="btn small ghost back" id="ghBack">← Menü</button>
   <h1>Gehörbildung</h1>
   <p class="lead">Hören, erkennen, aufschreiben. Je Runde ${RUN} Aufgaben – ab ${NEED} richtigen gibt es 1 Punkt für die Flammen.</p>
-  <div class="mtabs" role="tablist">${MODES.map(([k, n]) => `<button type="button" role="tab" data-ghm="${k}" aria-selected="${G.mode === k}">${n}</button>`).join('')}</div>
+  <div class="mtabs ghtabs" role="tablist">${MODES.map(([k, n]) => `<button type="button" role="tab" data-ghm="${k}" aria-selected="${G.mode === k}">${n}</button>`).join('')}</div>
   <div class="panel">
     <div class="seg" id="ghLvl" role="group" aria-label="Stufe">${[1, 2, 3].map(n => `<button type="button" data-l="${n}" aria-pressed="${L === n}">Stufe ${n}</button>`).join('')}</div>
     <p class="lead" style="margin:8px 0 0;font-size:15px" id="ghLvlT">${esc(LVLN[G.mode][L])}</p>
@@ -121,7 +140,7 @@ function renderQ() {
   const box = $('#ghBox'); if (!box) return;
   if (!G.q) {
     box.innerHTML = `<h2 style="margin-top:0">${MODES.find(m => m[0] === G.mode)[1]}</h2>
-      <p class="lead">${G.mode === 'iv' ? 'Du hörst zwei Töne nacheinander. Welcher Abstand (Intervall) ist das?' : G.mode === 'dm' ? 'Du hörst einen Dreiklang. Klingt er nach Dur oder nach Moll?' : 'Nach dem Einzählen „1 2 3 4“ hörst du einen Takt Rhythmus. Setze ihn aus den Bausteinen zusammen.'}</p>
+      <p class="lead">${G.mode === 'iv' ? 'Du hörst zwei Töne nacheinander. Welcher Abstand (Intervall) ist das?' : G.mode === 'dm' ? 'Du hörst einen Dreiklang. Was für ein Akkord ist das?' : G.mode === 'sc' ? 'Du hörst eine Tonleiter von unten nach oben. Welche ist es?' : G.mode === 'kd' ? 'Du hörst vier Akkorde hintereinander. Wie endet die Folge?' : 'Nach dem Einzählen „1 2 3 4“ hörst du einen Takt Rhythmus. Setze ihn aus den Bausteinen zusammen.'}</p>
       <button class="btn primary" type="button" id="ghStart">Runde starten</button>`;
     $('#ghStart').onclick = () => { MT.wake(); nextQ(); };
     return;
@@ -129,7 +148,7 @@ function renderQ() {
   const L = lvl(), q = G.q;
   let ans = '';
   if (G.mode === 'iv') ans = `<div class="ghans">${IVL[L].map(s => `<button type="button" class="btn ghost" data-a="${s}">${IVN[s]}</button>`).join('')}</div>`;
-  else if (G.mode === 'dm') ans = `<div class="ghans">${CHL[L].map(k => `<button type="button" class="btn ghost" data-a="${k}"><b>${CHN[k]}</b><small style="display:block;font-weight:600;font-size:13px;color:var(--mut)">${CHD[k]}</small></button>`).join('')}</div>`;
+  else if (OPT[G.mode]) ans = `<div class="ghans">${OPT[G.mode].l[L].map(k => `<button type="button" class="btn ghost" data-a="${k}"><b>${OPT[G.mode].n[k]}</b><small style="display:block;font-weight:600;font-size:13px;color:var(--mut)">${OPT[G.mode].d[k]}</small></button>`).join('')}</div>`;
   else ans = `<div class="sheet"><svg id="ghStaff" role="img" aria-label="Dein Rhythmus"></svg></div>
     <p class="lead" style="margin:6px 0;font-size:15px" id="ghLeft"></p>
     <div class="ghtok">${RDL[L].map(t => `<button type="button" class="btn ghost" data-t="${t}" title="${TOKN[t]}" aria-label="${TOKN[t]}">${tokSVG(t)}</button>`).join('')}</div>
@@ -168,9 +187,10 @@ function answer(a, btn) {
     ok = +a === q.s; const nm = IVN[q.s], song = IVSONG[q.s] && (q.down ? IVSONG[q.s].down : IVSONG[q.s].up);
     txt = (ok ? '🎉 Richtig! ' : `🙈 Knapp daneben – das war eine ${nm}. `) + (q.harm ? '' : (q.s ? (q.down ? 'abwärts. ' : 'aufwärts. ') : '')) + (song ? `🎵 Merk-Lied: „${song}“.` : '');
     if (!ok) G.wrong.push(nm);
-  } else if (G.mode === 'dm') {
-    ok = a === q.k; txt = ok ? `🎉 Richtig, ${CHN[q.k]}! ${q.k === 'dur' ? '☀️' : q.k === 'moll' ? '🌧️' : ''}` : `🙈 Knapp daneben – das war ${CHN[q.k]} (${CHD[q.k]}).`;
-    if (!ok) G.wrong.push(CHN[q.k]);
+  } else if (OPT[G.mode]) {
+    const O = OPT[G.mode];
+    ok = a === q.k; txt = ok ? `🎉 Richtig, ${O.n[q.k]}! ${q.k === 'dur' ? '☀️' : q.k === 'moll' ? '🌧️' : ''}` : `🙈 Knapp daneben – das war ${O.n[q.k]} (${O.d[q.k]}).`;
+    if (!ok) G.wrong.push(O.n[q.k]);
   } else {
     const same = onsets(G.built).join() === onsets(q.tok).join();
     ok = same; txt = ok ? (G.built.join() === q.tok.join() ? '🎉 Richtig – genau so!' : '🎉 Richtig! Die Töne kommen genau an diesen Stellen.') : '🙈 Nicht ganz. Grün = richtig, rot = da kam kein Ton. So hätte es ausgesehen:';
@@ -197,7 +217,10 @@ function summary() {
   if (MT.daily) MT.daily('gh');
 }
 function stop() { clearTimeout(busyT); }
-function homeText() { const el = $('#homeGh'); if (!el || !MT.P()) return; const d = data(), n = (d.iv.rounds || 0) + (d.dm.rounds || 0) + (d.rd.rounds || 0); el.textContent = n ? n + (n === 1 ? ' Runde geübt' : ' Runden geübt') : 'Neu – jetzt ausprobieren'; }
+function homeText() { const el = $('#homeGh'); if (!el || !MT.P()) return; const d = data(), n = MK.reduce((a, k) => a + (d[k].rounds || 0), 0); el.textContent = n ? n + (n === 1 ? ' Runde geübt' : ' Runden geübt') : 'Neu – jetzt ausprobieren'; }
 
-window.GEHOER = { show(v) { if (v === 'gehoer') { newRound(); render(); if (window.Klavier && window.Klavier.grandLoad) window.Klavier.grandLoad(); } else stop(); if (v === 'home') homeText(); } };
+function score() { const d = data(); let sum = 0, cnt = 0; MK.forEach(k => { const b = d[k].best || {}; let v = 0; [1, 2, 3].forEach(L => { if (b[L] != null) v = Math.max(v, (L - 1) * 10 + b[L]); }); if (d[k].rounds) { sum += v / 30 * 100; cnt++; } });
+  let top = 0; MK.forEach(k => Object.values(d[k].best || {}).forEach(v => { top = Math.max(top, v); }));
+  return { val: cnt ? Math.round(sum / MK.length) : 0, rounds: MK.reduce((a, k) => a + (d[k].rounds || 0), 0), top }; }
+window.GEHOER = { score, show(v) { if (v === 'gehoer') { newRound(); render(); if (window.Klavier && window.Klavier.grandLoad) window.Klavier.grandLoad(); } else stop(); if (v === 'home') homeText(); } };
 })();
