@@ -117,6 +117,9 @@ async function pwHash(pw, salt) {
   const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(salt), iterations: 150000, hash: 'SHA-256' }, base, 256));
   return [...bits].map(b => b.toString(16).padStart(2, '0')).join('');
 }
+const CODE_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function newCode() { const r = crypto.getRandomValues(new Uint8Array(12)); let c = ''; r.forEach((b, i) => { c += CODE_CH[b % CODE_CH.length]; if (i % 4 === 3 && i < 11) c += '-'; }); return c; }
+const normCode = c => { const x = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return x.length === 12 ? x.match(/.{4}/g).join('-') : x; };
 function openSession() { sessionOpen = true; try { sessionStorage.setItem('mtLehrkraftOffen', '1'); } catch (e) {} }
 /* kleine Bilder für die Anleitung */
 const PIC = {
@@ -159,33 +162,60 @@ function renderTeacher() {
   if (!unlocked()) {
     const rec = pwRec();
     h += `<p class="lead">In drei Schritten zum Übungspaket für deine Klasse:</p>${stepsHTML()}`;
-    if (!rec) h += `<div class="panel"><h2>Dein Lehrkräfte-Passwort festlegen</h2><div class="form">
-      <p class="lead" style="margin:0">Damit niemand sonst an deine Pakete auf diesem Gerät kommt, lege einmal ein eigenes Passwort fest.</p>
+    if (!rec || T.reset) h += `<div class="panel"><h2>${T.reset ? 'Neues Passwort festlegen' : 'Dein Lehrkräfte-Passwort festlegen'}</h2><div class="form">
+      <p class="lead" style="margin:0">${T.reset ? 'Der Code stimmt. Lege jetzt ein neues Passwort fest – deine Pakete bleiben erhalten.' : 'Damit niemand sonst an deine Pakete auf diesem Gerät kommt, lege einmal ein eigenes Passwort fest.'}</p>
       <label>Passwort (mind. 6 Zeichen) <input type="password" id="ltPw" autocomplete="new-password"></label><label>Noch einmal <input type="password" id="ltPw2" autocomplete="new-password"></label>
-      <p class="lead" style="margin:0;font-size:14px">⚠️ Das Passwort gilt nur auf diesem Gerät und lässt sich nicht wiederherstellen. Vergisst du es, sind die Pakete auf diesem Gerät weg – außer du hast sie mit „Datei speichern“ gesichert (z. B. in ByCS Drive).</p>
-      <p class="ferr" id="ltPwErr" hidden></p><div class="row"><button class="btn primary" id="ltPwGo">Passwort festlegen</button></div></div></div>`;
+      ${T.reset ? '' : '<p class="lead" style="margin:0;font-size:14px">🔑 Danach bekommst du einen <b>Wiederherstellungscode</b>. Damit kannst du das Passwort zurücksetzen, falls du es vergisst – deine Pakete bleiben dabei erhalten.</p>'}
+      <p class="ferr" id="ltPwErr" hidden></p><div class="row"><button class="btn primary" id="ltPwGo">Passwort festlegen</button>${T.reset ? '<button class="btn ghost" id="ltPwBack" type="button">Abbrechen</button>' : ''}</div></div></div>`;
     else h += `<div class="panel"><h2>Passwort eingeben</h2><div class="form"><label>Dein Lehrkräfte-Passwort <input type="password" id="ltPw" autocomplete="current-password"></label>
       <p class="ferr" id="ltPwErr" hidden></p><div class="row"><button class="btn primary" id="ltPwGo">Weiter</button></div>
-      <details class="help"><summary>Passwort vergessen?</summary><p class="lead" style="margin:8px 0">Dann kannst du neu anfangen. Dabei werden alle Pakete auf diesem Gerät gelöscht. Gesicherte Paket-Dateien kannst du danach wieder öffnen.</p><button class="btn small ghost" id="ltPwReset">Neu anfangen und Pakete löschen</button></details></div></div>`;
+      <details class="help"${T.forgot ? ' open' : ''}><summary>Passwort vergessen?</summary>
+        ${rec.rhash ? `<p class="lead" style="margin:8px 0">Gib deinen <b>Wiederherstellungscode</b> ein (den du beim Festlegen notiert hast). Danach legst du ein neues Passwort fest – deine Pakete bleiben erhalten.</p>
+        <div class="row"><input type="text" id="ltCode" placeholder="z. B. K7QM-2XRA-PZ4N" autocapitalize="characters" autocomplete="off" style="max-width:240px;text-transform:uppercase"><button class="btn small primary" id="ltCodeGo" type="button">Code prüfen</button></div><p class="ferr" id="ltCodeErr" hidden></p>
+        <p class="lead" style="margin:12px 0 6px;font-size:14px">Code auch verloren? Dann geht nur ein Neuanfang. Gesicherte Paket-Dateien kannst du danach wieder öffnen.</p>`
+        : '<p class="lead" style="margin:8px 0">Dann kannst du neu anfangen. Dabei werden alle Pakete auf diesem Gerät gelöscht. Gesicherte Paket-Dateien kannst du danach wieder öffnen.</p>'}
+        <button class="btn small ghost" id="ltPwReset">Neu anfangen und Pakete löschen</button></details></div></div>`;
     v.innerHTML = h;
-    $('#lktBack').onclick = () => MT.show(MT.P() ? 'home' : 'start');
+    $('#lktBack').onclick = () => { T.reset = false; MT.show(MT.P() ? 'home' : 'start'); };
     const err = m => { const e = $('#ltPwErr'); e.textContent = m; e.hidden = false; };
     const go = async () => {
       const pw = $('#ltPw').value;
-      if (!rec) {
+      if (!rec || T.reset) {
         if (pw.length < 6) return err('Bitte mindestens 6 Zeichen.');
         if (pw !== $('#ltPw2').value) return err('Die beiden Passwörter sind nicht gleich.');
-        const salt = rid() + rid();
-        try { localStorage.setItem(PWKEY, JSON.stringify({ salt, hash: await pwHash(pw, salt) })); } catch (e) { return err('Auf diesem Gerät kann nichts gespeichert werden (Leihgerät oder privates Surfen?).'); }
-        openSession(); MT.toast('Passwort festgelegt.'); renderTeacher(); return;
+        const salt = rid() + rid(), nrec = { salt, hash: await pwHash(pw, salt) };
+        let code = null;
+        if (T.reset && rec && rec.rhash) { nrec.rsalt = rec.rsalt; nrec.rhash = rec.rhash; }
+        else { code = newCode(); nrec.rsalt = rid() + rid(); nrec.rhash = await pwHash(code, nrec.rsalt); }
+        try { localStorage.setItem(PWKEY, JSON.stringify(nrec)); } catch (e) { return err('Auf diesem Gerät kann nichts gespeichert werden (Leihgerät oder privates Surfen?).'); }
+        const wasReset = T.reset; T.reset = false; T.forgot = false; T.showCode = code;
+        openSession(); MT.toast(wasReset ? 'Neues Passwort festgelegt – deine Pakete sind noch da.' : 'Passwort festgelegt.'); renderTeacher(); return;
       }
       if (await pwHash(pw, rec.salt) !== rec.hash) return err('Das Passwort stimmt nicht.');
+      if (!rec.rhash) { // ältere Einrichtung: Wiederherstellungscode jetzt einmal nachreichen
+        const code = newCode(); rec.rsalt = rid() + rid(); rec.rhash = await pwHash(code, rec.rsalt);
+        try { localStorage.setItem(PWKEY, JSON.stringify(rec)); T.showCode = code; } catch (e) {}
+      }
       openSession(); renderTeacher();
     };
     $('#ltPwGo').onclick = go; v.querySelectorAll('input[type=password]').forEach(i => i.onkeydown = e => { if (e.key === 'Enter') go(); });
+    const back = $('#ltPwBack'); if (back) back.onclick = () => { T.reset = false; renderTeacher(); };
+    const cg = $('#ltCodeGo'); if (cg) {
+      const check = async () => { const c = normCode($('#ltCode').value), ce = $('#ltCodeErr');
+        if (c.length < 12 || await pwHash(c, rec.rsalt) !== rec.rhash) { ce.textContent = 'Der Code stimmt nicht. Bitte genau so eingeben, wie er notiert ist.'; ce.hidden = false; return; }
+        T.reset = true; T.forgot = false; renderTeacher(); };
+      cg.onclick = check; $('#ltCode').onkeydown = e => { if (e.key === 'Enter') check(); };
+    }
+    const sum = v.querySelector('details.help summary'); if (sum) sum.parentNode.ontoggle = e => { T.forgot = e.target.open; };
     const rs = $('#ltPwReset'); if (rs) rs.onclick = () => { if (!rs.dataset.sure) { rs.dataset.sure = 1; rs.textContent = 'Wirklich? Alle Pakete auf diesem Gerät werden gelöscht'; return; }
-      try { localStorage.removeItem(PWKEY); } catch (e) {} LK().pakete = []; MT.save(); MT.toast('Neu angefangen – lege ein neues Passwort fest.'); renderTeacher(); };
+      try { localStorage.removeItem(PWKEY); } catch (e) {} LK().pakete = []; MT.save(); T.reset = false; MT.toast('Neu angefangen – lege ein neues Passwort fest.'); renderTeacher(); };
     return;
+  }
+  if (T.showCode && !T.open) {
+    h += `<div class="panel" style="border-color:#e9a514"><h2>🔑 Dein Wiederherstellungscode</h2>
+      <p class="lead" style="margin:0 0 10px">Damit kannst du dein Passwort zurücksetzen, falls du es vergisst – deine Pakete bleiben dabei erhalten. <b>Bitte jetzt notieren, abfotografieren oder kopieren.</b> Er wird nur dieses eine Mal angezeigt.</p>
+      <div style="font:800 26px/1.2 ui-monospace,Menlo,monospace;letter-spacing:2px;background:var(--bg);border:2px dashed #e9a514;border-radius:12px;padding:12px;text-align:center;user-select:all" id="ltCodeShow">${esc(T.showCode)}</div>
+      <div class="row" style="margin-top:10px"><button class="btn small" id="ltCodeCopy" type="button">Code kopieren</button><button class="btn small primary" id="ltCodeOk" type="button">Ich habe ihn notiert</button></div></div>`;
   }
   if (!T.open) {
     h += `${stepsHTML()}
@@ -201,13 +231,15 @@ function renderTeacher() {
         <div class="row">${st.melodien.map((m, j) => `<button class="btn small ghost" data-ltplay="${i}|${j}">▶ ${esc(st.melodien.length > 1 ? m.t.replace(st.titel + ' – ', '') : (m.stimme || 'Melodie'))}</button>`).join('')}</div><div class="sheet" hidden><svg role="img" aria-label="Noten"></svg></div>
         <div class="row">${st.melodien.length === 1 ? `<button class="btn small ghost" data-ltedit="${i}">✏️ Noten bearbeiten</button>` : ''}<button class="btn small ghost" data-ltrm="${i}">Entfernen</button></div></div>`).join('') || '<p class="lead" style="margin:0">Noch keine Stücke – füge unten das erste hinzu.</p>'}</div></div>`;
     // Stück hinzufügen
-    h += `<div class="panel"><h2>Stück hinzufügen</h2>${stepsHTML(T.draft && T.draft.step !== 'write' ? 2 : 1)}`;
-    if (T.draft && T.draft.kind === 'edit' && T.draft.step === 'write') {
+    h += `<div class="panel"><h2>Stück hinzufügen</h2>${T.draft && T.draft.kind === 'ki' ? '<p class="lead" style="margin:4px 0 0"><b>✨ Mit KI erstellen</b> – die KI schreibt die Noten, du prüfst sie.</p>' : stepsHTML(T.draft && T.draft.step !== 'write' ? 2 : 1)}`;
+    if (T.draft && T.draft.kind === 'ki') {
+      h += kiHTML();
+    } else if (T.draft && T.draft.kind === 'edit' && T.draft.step === 'write') {
       h += `<div class="form" style="margin-top:10px"><label>Titel <input type="text" id="ltEdTitle" maxlength="60" value="${esc(T.draft.titel)}" placeholder="z. B. O wie wohl ist mir am Abend"></label></div>
         <div id="ltEditor" style="margin-top:8px"></div><p class="ferr" id="ltErr" hidden></p>
         <div class="row" style="margin-top:10px"><button class="btn primary" id="ltEdNext" type="button">Fertig – weiter zu Schritt 2</button><button class="btn ghost" id="ltCancel" type="button">Abbrechen</button></div>`;
     } else if (!T.draft) {
-      h += `<div class="form" style="margin-top:10px"><div class="row"><label class="btn primary" for="ltFile" tabindex="0">📄 Noten-Datei wählen</label><button class="btn" id="ltWrite" type="button">✏️ Noten selbst schreiben</button></div><input type="file" id="ltFile" accept=".pdf,.musicxml,.xml,.mxl,application/pdf" hidden>
+      h += `<div class="form" style="margin-top:10px"><div class="row"><label class="btn primary" for="ltFile" tabindex="0">📄 Noten-Datei wählen</label><button class="btn" id="ltWrite" type="button">✏️ Noten selbst schreiben</button><button class="btn" id="ltKI" type="button">✨ Mit KI erstellen</button></div><input type="file" id="ltFile" accept=".pdf,.musicxml,.xml,.mxl,application/pdf" hidden>
         <p class="lead" style="margin:0;font-size:14px">Kein passendes PDF? Mit „Noten selbst schreiben“ tippst du die Melodie mit Finger, Maus oder Apple Pencil ein – wie in einem Notenprogramm.</p>
         <details class="help"><summary>Welche Dateien gehen?</summary><ul><li><b>MusicXML</b> aus jedem Notenprogramm, z. B. <b>Dorico</b>, MuseScore oder Sibelius (Datei → Exportieren → MusicXML)</li><li>PDF, direkt aus <b>Sibelius</b> gespeichert (auch ältere Finale-PDFs)</li><li>Noch nicht: Scans, Fotos, PDFs aus Dorico oder MuseScore – dafür gibt es „Noten selbst schreiben“</li></ul></details>
         ${T.busy ? `<p class="lead"><b>${esc(T.busy)}</b></p>` : ''}<p class="ferr" id="ltErr" hidden></p></div>`;
@@ -250,6 +282,93 @@ async function openEditor() {
 }
 function saveEntwurf() { const dr = T.draft; if (!dr || dr.kind !== 'edit') return; LK().entwurf = { paket: T.open, titel: dr.titel, ed: dr.ed, replace: dr.replace, bereiche: dr.bereiche, modul: dr.modul }; MT.save(); }
 function clearEntwurf() { if (LK().entwurf) { delete LK().entwurf; MT.save(); } }
+/* Mit KI erstellen: Anfrage bauen → Claude/ChatGPT → Antwort einfügen → Noten-Editor zum Prüfen */
+const KI_PIC = {
+  wish: '<svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><rect x="6" y="12" width="52" height="34" rx="8" fill="#fff" stroke="#6d4bb8" stroke-width="3"/><path d="M18 46l-4 10 12-10" fill="#fff" stroke="#6d4bb8" stroke-width="3" stroke-linejoin="round"/><g stroke="#6d4bb8" stroke-width="3" stroke-linecap="round"><line x1="16" y1="24" x2="46" y2="24"/><line x1="16" y1="33" x2="38" y2="33"/></g></svg>',
+  ai: '<svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><rect x="8" y="8" width="48" height="48" rx="12" fill="#fff" stroke="#6d4bb8" stroke-width="3"/><path d="M32 16l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#e9a514"/><circle cx="46" cy="46" r="3" fill="#6d4bb8"/></svg>',
+  paste: '<svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><rect x="12" y="10" width="40" height="46" rx="5" fill="#fff" stroke="#6d4bb8" stroke-width="3"/><rect x="22" y="5" width="20" height="10" rx="3" fill="#6d4bb8"/><g stroke="#6d4bb8" stroke-width="1.6"><line x1="18" y1="30" x2="46" y2="30"/><line x1="18" y1="34" x2="46" y2="34"/><line x1="18" y1="38" x2="46" y2="38"/><line x1="18" y1="42" x2="46" y2="42"/><line x1="18" y1="46" x2="46" y2="46"/></g><ellipse cx="26" cy="43" rx="3" ry="2.2" fill="#6d4bb8"/><line x1="29" y1="43" x2="29" y2="28" stroke="#6d4bb8" stroke-width="1.6"/><ellipse cx="38" cy="39" rx="3" ry="2.2" fill="#6d4bb8"/><line x1="41" y1="39" x2="41" y2="24" stroke="#6d4bb8" stroke-width="1.6"/></svg>'
+};
+function kiPrompt(wish) {
+  return `Du hilfst einer Musiklehrkraft in Bayern. Schreibe die folgende Melodie für die Übungs-App „Mein Musiktrainer“:
+
+${wish.trim()}
+
+Wichtig:
+- Schreibe nur EINE einstimmige Melodie in KLINGENDER Tonhöhe. Die App transponiert sie selbst für Blasinstrumente (z. B. Klarinette, Altsaxofon, Trompete) und passt sie an die Stimmlage von Sängern an.
+- Einfach und gut spielbar für Schüler der 5./6. Klasse: Tonumfang möglichst zwischen c' und d'', keine Akkorde, keine Verzierungen.
+- Höchstens 120 Noten. Bei bekannten Liedern die bekannte Melodie.
+
+Antworte genau in diesem Format in EINEM Codeblock (ohne weitere Erklärungen im Codeblock):
+
+\`\`\`
+TITEL: Name des Stücks
+VORZEICHEN: 0
+MELODIE: 4/4 c'4 d'4 e'4 f'4 | g'2 g'2 | a'4 a'4 a'4 a'4 | g'1
+\`\`\`
+
+Regeln für MELODIE (deutsche Notennamen, wie LilyPond):
+- Tonnamen: c d e f g a h. Erhöht mit -is (fis, cis, gis), erniedrigt mit -es (es, as, des) und b für das erniedrigte h.
+- Oktave: c' ist das eingestrichene c (mittleres C), c'' eine Oktave höher, c (ohne Strich) eine Oktave tiefer.
+- Notenwert direkt hinter den Ton, bei JEDER Note: 1 = Ganze, 2 = Halbe, 4 = Viertel, 8 = Achtel, 16 = Sechzehntel. Punktiert mit Punkt: 4. oder 8.  Triolen mit t: c'8t d'8t e'8t.
+- Pausen: r4, r2, r8 usw. Haltebogen zur nächsten gleichen Note: ~ (z. B. g'2 ~ g'4).
+- Taktstriche mit |. Taktart ganz am Anfang (z. B. 3/4, 6/8). Ein Auftakt ist einfach ein kürzerer erster Takt.
+- Schreibe Vorzeichen der Tonart bei jeder Note aus (in F-Dur also immer b statt h).
+- VORZEICHEN: Anzahl Kreuze als positive Zahl (G-Dur 1, D-Dur 2), Anzahl b als negative Zahl (F-Dur -1, B-Dur -2), C-Dur 0.`;
+}
+function kiParse(answer) {
+  let txt = String(answer || '');
+  const blocks = [...txt.matchAll(/```[a-z]*\s*([\s\S]*?)```/gi)].map(m => m[1]);
+  if (blocks.length) txt = blocks.find(b => /MELODIE\s*:/i.test(b)) || blocks[0];
+  if (/<score-partwise|<score-timewise/.test(answer)) return { xml: answer.slice(answer.indexOf('<')) };
+  const get = k => { const m = txt.match(new RegExp('^\\s*\\**' + k + '\\**\\s*:\\s*(.*)$', 'im')); return m ? m[1].trim() : ''; };
+  const titel = get('TITEL').replace(/[*_`]/g, '').slice(0, 60);
+  const kv = parseInt(get('VORZEICHEN'), 10), k = Number.isFinite(kv) && Math.abs(kv) <= 7 ? kv : 0;
+  let mel = '';
+  const i = txt.search(/MELODIE\s*:/i);
+  if (i >= 0) mel = txt.slice(i).replace(/^MELODIE\s*:/i, '').split(/\n\s*[A-ZÄÖÜ]{4,}\s*:/)[0];
+  else mel = txt;
+  mel = mel.replace(/[`*]/g, ' ').replace(/\s+/g, ' ').replace(/[,;]\s/g, ' ').replace(/\s*\|\s*\|\s*/g, ' | ').trim().replace(/\|\s*$/, '').trim();
+  return { titel, k, mel };
+}
+function kiHTML() {
+  const dr = T.draft;
+  const steps = [['wish', 'Wunsch eintippen', 'z. B. Lied, Instrument, Schwierigkeit'], ['ai', 'KI fragen', 'Claude oder ChatGPT öffnet sich, Antwort kopieren'], ['paste', 'Antwort einfügen', 'Noten prüfen und weiter']];
+  return `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 6px">${steps.map(([pic, t, d], i) => `<div style="border:2px solid var(--line);border-radius:14px;padding:10px 6px;background:var(--card);display:grid;justify-items:center;text-align:center;gap:3px"><div style="position:relative">${KI_PIC[pic]}<b style="position:absolute;top:-6px;left:-8px;background:#e9a514;color:#fff;border-radius:999px;width:22px;height:22px;display:grid;place-items:center;font-size:13px">${i + 1}</b></div><b style="font-size:15px;line-height:1.2">${t}</b><span class="meta" style="font-size:12.5px;line-height:1.3">${d}</span></div>`).join('')}</div>
+    <details class="help"><summary>Wie funktioniert das?</summary><p class="lead" style="margin:8px 0;font-size:14px">Die App schreibt aus deinem Wunsch eine genaue Anfrage und öffnet damit Claude oder ChatGPT in einem neuen Tab – mit deinem eigenen Zugang (die Gratisversion reicht meist). Die KI antwortet mit den Noten in einem Format, das die App versteht. Diese Antwort kopierst du und fügst sie hier ein. Danach siehst du die Noten im Editor, kannst sie anhören und korrigieren. Es wird nichts an die App oder an M.Ehrensberger geschickt. Eine Melodie reicht: Für Klarinette, Altsax usw. setzt die App sie automatisch in die richtige Stimmung, für Sänger in die passende Lage. Tipp: KI-Noten immer anhören und prüfen – sie können Fehler enthalten.</p></details>
+    <div class="form" style="margin-top:8px">
+      <label><span><b>1</b> Was soll die KI schreiben?</span><textarea id="kiWish" rows="3" maxlength="600" placeholder="z. B. Happy Birthday, einfache Melodie für Gesang, Altsax und Klarinette">${esc(dr.wish || '')}</textarea></label>
+      <div><b>2</b> KI öffnen <span class="meta">(die Anfrage wird auch in die Zwischenablage kopiert)</span><div class="row" style="margin-top:6px"><button class="btn primary" id="kiClaude" type="button">Claude öffnen</button><button class="btn" id="kiGPT" type="button">ChatGPT öffnen</button><button class="btn ghost small" id="kiCopy" type="button">Nur Anfrage kopieren</button></div>
+        <textarea id="kiPromptBox" rows="5" readonly hidden style="margin-top:8px;font-size:12px"></textarea></div>
+      <label><span><b>3</b> Antwort der KI hier einfügen</span><textarea id="kiAnswer" rows="5" placeholder="TITEL: …&#10;VORZEICHEN: …&#10;MELODIE: …">${esc(dr.answer || '')}</textarea></label>
+      <p class="ferr" id="ltErr" hidden></p>
+      <div class="row"><button class="btn primary" id="kiTake" type="button">Noten übernehmen und prüfen</button><button class="btn ghost" id="ltCancel" type="button">Abbrechen</button></div>
+    </div>`;
+}
+function kiBind() {
+  const dr = T.draft; if (!dr || dr.kind !== 'ki') return;
+  const err = m => { const e = $('#ltErr'); e.textContent = m; e.hidden = false; };
+  $('#kiWish').oninput = e => { dr.wish = e.target.value; };
+  $('#kiAnswer').oninput = e => { dr.answer = e.target.value; };
+  const prompt = () => { const w = ($('#kiWish').value || '').trim(); if (w.length < 4) { err('Bitte zuerst eintippen, was die KI schreiben soll.'); $('#kiWish').focus(); return null; } $('#ltErr').hidden = true; return kiPrompt(w); };
+  const copy = async p => { try { await navigator.clipboard.writeText(p); return true; } catch (e) { const b = $('#kiPromptBox'); b.hidden = false; b.value = p; b.select(); return false; } };
+  const go = async url => { const p = prompt(); if (!p) return; const w = window.open(url + encodeURIComponent(p), '_blank', 'noopener'); const ok = await copy(p);
+    MT.toast((w ? 'Die KI öffnet sich in einem neuen Tab. ' : '') + (ok ? 'Die Anfrage ist auch kopiert – falls sie nicht schon drinsteht, einfach einfügen.' : 'Bitte die markierte Anfrage kopieren und bei der KI einfügen.')); };
+  $('#kiClaude').onclick = () => go('https://claude.ai/new?q=');
+  $('#kiGPT').onclick = () => go('https://chatgpt.com/?q=');
+  $('#kiCopy').onclick = async () => { const p = prompt(); if (!p) return; MT.toast(await copy(p) ? 'Anfrage kopiert – jetzt bei Claude, ChatGPT oder einer anderen KI einfügen.' : 'Bitte die markierte Anfrage kopieren.'); };
+  $('#kiTake').onclick = async () => {
+    const a = ($('#kiAnswer').value || '').trim(); if (!a) return err('Bitte die Antwort der KI einfügen.');
+    const r = kiParse(a);
+    try { await loadScript('noteneditor.js'); } catch (e) { return err(e.message); }
+    let text = r.mel, titel = r.titel, k = r.k;
+    if (r.xml) { try { const x = MT.musicXmlToText ? MT.musicXmlToText(r.xml) : null; if (!x) throw new Error('MusicXML'); text = x.text; titel = x.title; } catch (e) { return err('Die MusicXML-Antwort konnte nicht gelesen werden. Bitte die KI um das Format mit TITEL/VORZEICHEN/MELODIE bitten.'); } }
+    const mel = MT.parseMel(text || '');
+    if (mel.error) return err('Die Antwort passt noch nicht: ' + mel.error + ' Tipp: Die KI bitten, sich genau an das Format zu halten, oder die Stelle hier im Feld korrigieren.');
+    const ed = window.NotenEditor.fromText(text, k);
+    T.draft = { kind: 'edit', step: 'write', titel: titel || (dr.wish || '').slice(0, 40), ed, replace: null, bereiche: ['sing', 'blas', 'allg'], modul: 'noten', ki: true };
+    renderTeacher(); MT.toast('Noten übernommen – bitte anhören und prüfen, dann weiter zu Schritt 2.');
+  };
+}
 function startEdit(st, idx) {
   const lk = LK();
   if (!st && lk.entwurf && lk.entwurf.paket === T.open && lk.entwurf.ed && lk.entwurf.replace == null) {
@@ -265,6 +384,8 @@ function bindTeacher() {
   const on = (id, f, ev = 'onclick') => { const e = $('#' + id); if (e) e[ev] = f; };
   const lk = LK(), p = T.open && pack(T.open);
   on('lktBack', () => { if (T.open) { T.open = null; T.draft = null; renderTeacher(); } else MT.show(MT.P() ? 'home' : 'start'); });
+  on('ltCodeCopy', async () => { try { await navigator.clipboard.writeText(T.showCode); MT.toast('Code kopiert – z. B. in deine Notizen oder eine Mail an dich selbst einfügen.'); } catch (e) { MT.toast('Bitte den Code abschreiben oder abfotografieren.'); } });
+  on('ltCodeOk', () => { T.showCode = null; renderTeacher(); });
   on('ltLock', () => { sessionOpen = false; try { sessionStorage.removeItem('mtLehrkraftOffen'); } catch (e) {} T.open = null; MT.show(MT.P() ? 'home' : 'start'); });
   on('ltNew', () => { const name = ($('#ltNewName').value || '').trim() || 'Übungspaket ' + (lk.pakete.length + 1); const np = { id: rid(), name, stuecke: [] }; lk.pakete.push(np); MT.save(); T.open = np.id; renderTeacher(); });
   on('ltImport', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -290,6 +411,8 @@ function bindTeacher() {
   document.querySelectorAll('[data-ltprev]').forEach(b => b.onclick = () => { readDraft(); const m = draftMelodies().melodien[+b.dataset.ltprev]; preview(m.s, $('#ltPrevBox')); });
   on('ltCancel', () => { if (T.draft && T.draft.kind === 'edit') clearEntwurf(); T.draft = null; renderTeacher(); });
   on('ltWrite', () => startEdit());
+  on('ltKI', () => { T.draft = { kind: 'ki', wish: '', answer: '' }; renderTeacher(); });
+  kiBind();
   document.querySelectorAll('[data-ltedit]').forEach(b => b.onclick = async () => { try { await loadScript('noteneditor.js'); } catch (e) { return MT.toast(e.message); } startEdit(p.stuecke[+b.dataset.ltedit], +b.dataset.ltedit); });
   on('ltEdTitle', e => { T.draft.titel = e.target.value.trim(); saveEntwurf(); }, 'oninput');
   on('ltEdNext', () => {
@@ -400,8 +523,10 @@ window.LK = {
     if (v === 'komp') renderKomp();
     if (v === 'lk') renderStudent();
     if (v === 'lkt') { T.draft = null; T.busy = ''; renderTeacher(); }
+    const fl = $('#lkLink'); if (fl) fl.parentNode.hidden = v === 'lkt';
   }
 };
+{ const fl = document.getElementById('lkLink'); if (fl) fl.addEventListener('click', e => { e.preventDefault(); MT.show('lkt'); window.scrollTo(0, 0); }); } // ohne Hash-Wechsel, sonst meldet sich die Zurück-Abfrage
 window.addEventListener('hashchange', fromHash);
 fromHash();
 if (MT.view() === 'home') { homeInfo(); kompHome(); }
