@@ -75,7 +75,7 @@ function fromText(src, k) {
     });
   });
   let pick = 0; const first = mel.notes.filter(n => n.bar === 0).reduce((a, n) => a + n.d, 0);
-  if (mel.notes.some(n => n.bar > 0) && first < mel.beats - 0.01) pick = Math.round(first * 2) / 2;
+  if (mel.notes.some(n => n.bar > 0) && first < mel.beats - 0.01) pick = Math.round(first * 4) / 4;
   const ms = mel.notes.filter(n => !n.rest).map(n => n.m), avg = ms.reduce((a, x) => a + x, 0) / ms.length;
   return { k: k || 0, ts: mel.ts || (mel.beats === 4 ? '4/4' : mel.beats + '/4'), pick, clef: avg < 57 ? 'bass' : 'treble', items };
 }
@@ -151,7 +151,7 @@ function open(box, opt) {
   </div>`;
   const q = s => box.querySelector(s), svg = q('#neSvg');
   q('#neKey').value = S.k; q('#neTs').value = S.ts; q('#neClef').value = S.clef;
-  const fillPick = () => { const B = beatsOf(S.ts); q('#nePick').innerHTML = PICKS.filter(([v]) => v < B).map(([v, n]) => `<option value="${v}">${n}</option>`).join(''); if (S.pick >= B) S.pick = 0; q('#nePick').value = S.pick; };
+  const fillPick = () => { const B = beatsOf(S.ts), list = PICKS.filter(([v]) => v < B); if (S.pick > 0 && S.pick < B && !list.some(([v]) => v === S.pick)) list.push([S.pick, 'Auftakt (' + String(S.pick).replace('.', ',') + ' Schläge)']); q('#nePick').innerHTML = list.map(([v, n]) => `<option value="${v}">${n}</option>`).join(''); if (S.pick >= B) S.pick = 0; q('#nePick').value = S.pick; };
   fillPick();
   const setSum = () => { q('#neSetSum').textContent = `${KEYS.find(x => x[0] === S.k)[1].replace(/ \/.*?(\(|$)/, ' $1').trim()} · ${S.ts}${S.pick ? ' · Auftakt' : ''} · ${S.clef === 'bass' ? 'Bassschlüssel' : 'Violinschlüssel'} ✎`; };
   q('#neKey').onchange = e => { snap(); S.k = +e.target.value; S.items.forEach(it => { if (!it.rest && it.auto) it.acc = keyAlt(S.k, ((it.dn % 7) + 7) % 7); }); setSum(); render(); changed(); };
