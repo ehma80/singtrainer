@@ -4,7 +4,7 @@
 
 - Läuft komplett im Browser, ohne Server und ohne Anmeldung. Aufnahmen werden nur auf dem Gerät ausgewertet, nichts wird übertragen.
 - Anpassen (Schulname, Impressum, Datenschutz): Datei **einstellungen.js**.
-- Anleitung zum Einrichten und Aktualisieren: Ordner **anleitung/** (Datei `anleitung/index.html` im Browser öffnen).
+- Anleitung zum Einrichten und Aktualisieren: **ANLEITUNG.html** (im Browser öffnen) bzw. **ANLEITUNG.pdf** zum Ausdrucken.
 - Direktlinks: `?bereich=saenger`, `?bereich=blaeser`, `?bereich=allgemein`
 
 Idee und Programm: M. Ehrensberger. Lizenz: siehe LIZENZ.txt.

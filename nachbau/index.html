@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Musiktrainer für die eigene Schule – Download</title>
+<style>
+body{margin:0;background:#faf8f3;color:#1d1d1f;font:18px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:40px 20px}
+h1{font-size:30px;line-height:1.2;margin:6px 0 10px}
+.k{color:#d64545;font-weight:700;margin:0}
+.dl{display:block;text-align:center;background:#d64545;color:#fff;text-decoration:none;font-weight:700;font-size:20px;padding:16px;border-radius:14px;margin:22px 0 8px}
+.sub{display:block;text-align:center;background:#fff;color:#1d1d1f;border:2px solid #e4e1d8;text-decoration:none;font-weight:600;padding:12px;border-radius:14px;margin:10px 0}
+small,.mut{color:#5b5b66}
+</style>
+</head>
+<body>
+<main>
+<p class="k">🎵 Musiktrainer</p>
+<h1>Den Musiktrainer für die eigene Schule einrichten</h1>
+<p>Kostenlos, ohne Server, in etwa 30 Minuten. Im Paket steckt alles: die App und eine bebilderte Schritt-für-Schritt-Anleitung (<b>ANLEITUNG.html</b> und <b>ANLEITUNG.pdf</b>).</p>
+<p class="mut" id="auto">Der Download startet gleich automatisch …</p>
+<a class="dl" id="zip" href="https://github.com/ehma80/singtrainer/releases/latest/download/musiktrainer-nachbau.zip">⬇ Paket herunterladen (ZIP, ca. 5 MB)</a>
+<a class="sub" href="anleitung/">Anleitung vorher online ansehen</a>
+<a class="sub" href="https://github.com/ehma80/singtrainer/releases/latest/download/musiktrainer-update.zip">Schon eingerichtet? Update-Paket herunterladen</a>
+<p><small>Das Paket wird bei jeder Verbesserung automatisch neu erstellt. Idee und Programm: M. Ehrensberger.</small></p>
+</main>
+<script>
+setTimeout(function(){location.href=document.getElementById('zip').href;document.getElementById('auto').textContent='Der Download sollte jetzt laufen. Falls nicht: auf den roten Knopf tippen.'},1200);
+</script>
+</body>
+</html>
