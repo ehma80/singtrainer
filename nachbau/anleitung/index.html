@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Musiktrainer für die eigene Schule – Anleitung</title>
+<style>
+:root{--ink:#1d1d1f;--mut:#5b5b66;--line:#e4e1d8;--bg:#faf8f3;--card:#fff;--red:#d64545;--blue:#2563c9;--green:#1f883d;--gh:#f6f8fa;--ghline:#d0d7de}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:820px;margin:0 auto;padding:24px 18px 60px}
+h1{font-size:32px;line-height:1.2;margin:8px 0 6px}
+h2{font-size:24px;margin:40px 0 8px;display:flex;align-items:center;gap:12px}
+h2 .n{flex:none;width:40px;height:40px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:20px}
+h3{font-size:19px;margin:22px 0 4px}
+.lead{color:var(--mut);font-size:19px;margin:0 0 18px}
+.box{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 18px;margin:14px 0}
+.tip{border-color:#b9d3f5;background:#f2f7ff}
+.warn{border-color:#f3cf8f;background:#fff8ea}
+.ok{border-color:#a8dcb5;background:#f0faf2}
+ol.steps{padding-left:22px}ol.steps li{margin:6px 0}
+code,kbd{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:#efece4;border-radius:6px;padding:1px 6px}
+kbd{border:1px solid #cfcabe;border-bottom-width:2px}
+.btnlbl{display:inline-block;font-weight:600;font-size:.9em;padding:1px 9px;border-radius:6px;border:1px solid var(--ghline);background:var(--gh);white-space:nowrap}
+.btnlbl.g{background:var(--green);color:#fff;border-color:#1a7f37}
+.dl{display:inline-block;background:var(--red);color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:12px;margin:6px 0}
+.toc{columns:2;column-gap:28px;padding-left:20px;margin:0}
+@media(max-width:600px){.toc{columns:1}}
+figure{margin:14px 0}
+figcaption{color:var(--mut);font-size:14px;margin-top:6px}
+img.shot{max-width:100%;width:320px;border-radius:14px;border:2px solid var(--line);display:block}
+/* vereinfachte Nachbildungen der GitHub-Seiten */
+.mock{border:1px solid var(--ghline);border-radius:10px;background:#fff;overflow:hidden;font:14px/1.45 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;max-width:640px}
+.mock .bar{background:#f6f8fa;border-bottom:1px solid var(--ghline);padding:8px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.mock .tabs{display:flex;gap:18px;padding:0 12px;border-bottom:1px solid var(--ghline);background:#fff;flex-wrap:wrap}
+.mock .tabs span{padding:9px 2px;color:#59636e}
+.mock .tabs span.on{color:#1f2328;border-bottom:2px solid #fd8c73;font-weight:600}
+.mock .body{padding:14px}
+.mock .in{border:1px solid var(--ghline);border-radius:6px;padding:5px 10px;background:#fff;display:inline-block;min-width:180px}
+.mock .gb{background:var(--green);color:#fff;border-radius:6px;padding:5px 14px;font-weight:600;display:inline-block}
+.mock .bb{border:1px solid var(--ghline);background:#f6f8fa;border-radius:6px;padding:4px 12px;font-weight:600;display:inline-block}
+.mock .side{display:grid;grid-template-columns:170px 1fr}
+.mock .side ul{list-style:none;margin:0;padding:10px 0;border-right:1px solid var(--ghline);background:#fff}
+.mock .side li{padding:4px 14px;color:#59636e}
+.mock .side li.on{border-left:3px solid #fd8c73;color:#1f2328;font-weight:600;background:#f6f8fa}
+.mock .drop{border:2px dashed #8c959f;border-radius:8px;padding:26px;text-align:center;color:#59636e}
+.mock .files div{border-top:1px solid #eaeef2;padding:5px 2px;display:flex;gap:8px}
+.mock .files div:first-child{border-top:0}
+.hl{outline:3px solid var(--red);outline-offset:2px;border-radius:6px}
+.arrow{color:var(--red);font-weight:800}
+.mock-note{font-size:13px;color:var(--mut);margin:4px 0 0}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:#f3f0e8}
+footer{margin-top:50px;color:var(--mut);font-size:14px;border-top:1px solid var(--line);padding-top:14px}
+</style>
+</head>
+<body>
+<main>
+
+<p style="margin:0;color:var(--red);font-weight:700">🎵 Musiktrainer</p>
+<h1>Den Musiktrainer für die eigene Schule einrichten</h1>
+<p class="lead">Eine Anleitung für Lehrkräfte – ganz ohne Technikwissen. Am Ende hat eure Schule ihre eigene Musiktrainer-Seite im Internet. Kostenlos, ohne Server, ohne Werbung.</p>
+
+<div class="box ok">
+<b>Das braucht ihr:</b>
+<ul style="margin:6px 0 0">
+<li>einen <b>Computer oder Laptop</b> (Windows oder Mac) – mit Handy oder Tablet geht das Hochladen schlecht</li>
+<li>eine <b>E-Mail-Adresse</b> (am besten eine dienstliche)</li>
+<li>etwa <b>30 Minuten</b> Zeit</li>
+<li>Kosten: <b>0 €</b></li>
+</ul>
+</div>
+
+<div class="box tip">
+<b>So funktioniert es, in einem Satz:</b> Ihr ladet ein Paket mit den Dateien des Musiktrainers bei <b>GitHub</b> hoch (eine kostenlose Plattform, auf der man Programme und Webseiten ablegt) und schaltet dort die kostenlose Webseiten-Funktion <b>„GitHub Pages“</b> ein. GitHub ist auf Englisch – wir schreiben die englischen Knopf-Namen immer genau so dazu, wie sie auf dem Bildschirm stehen.
+</div>
+
+<h3>Inhalt</h3>
+<ol class="toc">
+<li><a href="#s1">Paket herunterladen</a></li>
+<li><a href="#s2">GitHub-Konto anlegen</a></li>
+<li><a href="#s3">Ablage („Repository“) anlegen</a></li>
+<li><a href="#s4">Dateien hochladen</a></li>
+<li><a href="#s5">Webseite einschalten</a></li>
+<li><a href="#s6">Schulname, Impressum &amp; Datenschutz eintragen</a></li>
+<li><a href="#s7">An die Schülerinnen und Schüler weitergeben</a></li>
+<li><a href="#s8">Lehrkräfte-Bereich</a></li>
+<li><a href="#s9">Aktualisieren (neue Version)</a></li>
+<li><a href="#s10">Eigene Internet-Adresse (freiwillig)</a></li>
+<li><a href="#s11">Datenschutz &amp; Rechtliches</a></li>
+<li><a href="#s12">Wenn etwas nicht klappt</a></li>
+</ol>
+
+<!-- 1 -->
+<h2 id="s1"><span class="n">1</span>Paket herunterladen</h2>
+<p>Das Paket ist eine ZIP-Datei mit allen Dateien des Musiktrainers. Es wird bei jeder Verbesserung automatisch neu erstellt – ihr bekommt also immer die aktuelle Version.</p>
+<p><a class="dl" href="https://github.com/ehma80/singtrainer/releases/latest/download/musiktrainer-nachbau.zip">⬇ musiktrainer-nachbau.zip herunterladen</a><br>
+<small style="color:var(--mut)">Alle Downloads und das Datum der letzten Version: <a href="https://github.com/ehma80/singtrainer/releases/latest">Download-Seite</a></small></p>
+<ol class="steps">
+<li>Die Datei landet normalerweise im Ordner <b>Downloads</b>.</li>
+<li><b>Entpacken:</b>
+  <ul>
+  <li><b>Windows:</b> Rechtsklick auf die ZIP-Datei → <b>„Alle extrahieren …“</b> → <b>„Extrahieren“</b>.</li>
+  <li><b>Mac:</b> Doppelklick auf die ZIP-Datei.</li>
+  </ul>
+</li>
+<li>Jetzt gibt es einen Ordner <b>musiktrainer-nachbau</b>. Darin liegen u. a. <code>index.html</code>, <code>einstellungen.js</code>, der Ordner <code>lib</code> und dieser Ordner <code>anleitung</code>.</li>
+</ol>
+<div class="box warn"><b>Wichtig:</b> Die ZIP-Datei selbst kann man nicht hochladen – es muss der <b>entpackte</b> Inhalt sein.</div>
+
+<!-- 2 -->
+<h2 id="s2"><span class="n">2</span>GitHub-Konto anlegen</h2>
+<ol class="steps">
+<li>Öffnet <a href="https://github.com/signup">github.com/signup</a>.</li>
+<li>E-Mail-Adresse, ein Passwort und einen <b>Benutzernamen</b> („Username“) eingeben.</li>
+<li>Den Bestätigungscode aus der E-Mail eintippen. Fragen nach Team-Größe o. Ä. könnt ihr überspringen („Skip“). Der kostenlose Tarif („Free“) reicht.</li>
+</ol>
+<div class="box tip"><b>Tipp zum Benutzernamen:</b> Er wird Teil der Internet-Adresse eurer Seite. Aus dem Benutzernamen <code>ms-musterstadt-musik</code> wird später<br><code>https://ms-musterstadt-musik.github.io/musiktrainer/</code><br>Wählt also etwas Kurzes, das zur Schule passt. Am besten richtet ihr ein Konto für die <b>Fachschaft</b> ein, nicht für eine einzelne Person – dann kann es weitergegeben werden.</div>
+
+<!-- 3 -->
+<h2 id="s3"><span class="n">3</span>Ablage („Repository“) anlegen</h2>
+<p>Ein <b>Repository</b> ist einfach ein Ordner bei GitHub.</p>
+<ol class="steps">
+<li>Oben rechts auf das <span class="btnlbl">+</span> klicken → <span class="btnlbl">New repository</span>.</li>
+<li>Bei <b>Repository name</b> eintippen: <code>musiktrainer</code> (kleingeschrieben, ohne Leerzeichen).</li>
+<li>Darunter <b>Public</b> auswählen (das muss so sein, sonst ist die Webseite nicht kostenlos).</li>
+<li>Alles andere so lassen und unten auf <span class="btnlbl g">Create repository</span> klicken.</li>
+</ol>
+<figure>
+<div class="mock">
+  <div class="bar"><b>Create a new repository</b></div>
+  <div class="body">
+    <div style="margin-bottom:10px">Owner <span class="in" style="min-width:120px">ms-musterstadt-musik</span> / Repository name * <span class="in hl">musiktrainer</span></div>
+    <div style="margin-bottom:12px"><span class="hl" style="padding:2px 6px">◉ <b>Public</b></span> &nbsp; ○ Private</div>
+    <span class="gb hl">Create repository</span>
+  </div>
+</div>
+<figcaption>Vereinfachte Darstellung – das Aussehen bei GitHub kann leicht abweichen. Rot umrandet: das, was ihr ausfüllt bzw. anklickt.</figcaption>
+</figure>
+
+<!-- 4 -->
+<h2 id="s4"><span class="n">4</span>Dateien hochladen</h2>
+<ol class="steps">
+<li>Auf der neuen, noch leeren Seite steht ein Satz mit dem Link <span class="btnlbl">uploading an existing file</span> – anklicken.<br>
+<small>(Falls ihr den nicht findet: <span class="btnlbl">Add file</span> → <span class="btnlbl">Upload files</span>.)</small></li>
+<li>Den entpackten Ordner <b>musiktrainer-nachbau</b> am Computer öffnen.</li>
+<li><b>Alles darin markieren:</b> Windows <kbd>Strg</kbd>+<kbd>A</kbd>, Mac <kbd>⌘</kbd>+<kbd>A</kbd>.</li>
+<li>Die markierten Dateien und Ordner mit der Maus <b>in das Browserfenster</b> auf die gestrichelte Fläche ziehen und loslassen.</li>
+<li>Warten, bis unten alle Dateien aufgelistet sind (eine Datei ist ca. 10 MB groß – das kann kurz dauern).</li>
+<li>Ganz unten auf <span class="btnlbl g">Commit changes</span> klicken. („Commit“ heißt einfach „speichern“.)</li>
+</ol>
+<figure>
+<div class="mock">
+  <div class="bar"><b>ms-musterstadt-musik / musiktrainer</b></div>
+  <div class="body">
+    <div class="drop hl">Drag files here to add them to your repository<br><small>Or choose your files</small></div>
+    <div class="files" style="margin:10px 0">
+      <div>📁 anleitung</div><div>📁 lib</div><div>📄 einstellungen.js</div><div>📄 index.html</div><div>📄 … (insgesamt gut 20 Dateien)</div>
+    </div>
+    <span class="gb hl">Commit changes</span>
+  </div>
+</div>
+<figcaption>Vereinfachte Darstellung.</figcaption>
+</figure>
+<div class="box warn"><b>Häufigster Fehler:</b> den <i>Ordner</i> „musiktrainer-nachbau“ selbst hineinziehen. Dann liegt alles eine Ebene zu tief und die Seite bleibt leer. Richtig ist: Ordner öffnen, den <b>Inhalt</b> markieren und hineinziehen.<br>
+<b>Kontrolle:</b> Auf der Startseite eures Repositorys muss <code>index.html</code> direkt in der Liste stehen (nicht in einem Unterordner).</div>
+<div class="box tip"><b>Mac:</b> Die versteckte Datei <code>.nojekyll</code> wird beim Markieren nicht mitgenommen – das ist egal, es geht auch ohne.</div>
+
+<!-- 5 -->
+<h2 id="s5"><span class="n">5</span>Webseite einschalten</h2>
+<ol class="steps">
+<li>Im Repository oben auf <span class="btnlbl">⚙ Settings</span> klicken.</li>
+<li>Links in der Liste auf <span class="btnlbl">Pages</span> klicken.</li>
+<li>Unter <b>Build and deployment</b> → <b>Source</b>: <span class="btnlbl">Deploy from a branch</span> auswählen.</li>
+<li>Unter <b>Branch</b>: statt <i>None</i> den Eintrag <span class="btnlbl">main</span> auswählen, daneben <span class="btnlbl">/ (root)</span> lassen.</li>
+<li>Auf <span class="btnlbl">Save</span> klicken.</li>
+<li><b>1–3 Minuten warten</b>, dann die Seite neu laden (<kbd>F5</kbd>). Oben erscheint: <i>„Your site is live at https://…github.io/musiktrainer/“</i> mit einem Knopf <span class="btnlbl">Visit site</span>.</li>
+</ol>
+<figure>
+<div class="mock">
+  <div class="tabs"><span>Code</span><span>Issues</span><span>Pull requests</span><span>Actions</span><span class="on hl">⚙ Settings</span></div>
+  <div class="side">
+    <ul><li>General</li><li>Collaborators</li><li>Branches</li><li>Actions</li><li class="on hl">Pages</li></ul>
+    <div class="body">
+      <b style="font-size:16px">GitHub Pages</b>
+      <div style="margin:10px 0 4px"><b>Build and deployment</b></div>
+      <div>Source</div><div style="margin-bottom:8px"><span class="bb hl">Deploy from a branch ▾</span></div>
+      <div>Branch</div><div><span class="bb hl">⑂ main ▾</span> <span class="bb">📁 / (root) ▾</span> <span class="bb hl">Save</span></div>
+    </div>
+  </div>
+</div>
+<figcaption>Vereinfachte Darstellung.</figcaption>
+</figure>
+<p>Fertig! Diese Adresse ist ab jetzt euer Musiktrainer. So sieht er beim ersten Öffnen aus:</p>
+<figure><img class="shot" src="bilder/app-start.png" alt="Startseite des Musiktrainers: Willkommen, darunter die Frage Wem gehört dieses Gerät?"><figcaption>Startseite: Zuerst fragt die App, ob es ein eigenes Gerät oder ein Leihgerät der Schule ist.</figcaption></figure>
+<div class="box tip">Die App braucht für Mikrofon und Aufnahme eine sichere Verbindung (<code>https://</code>). Das liefert GitHub automatisch mit.</div>
+
+<!-- 6 -->
+<h2 id="s6"><span class="n">6</span>Schulname, Impressum &amp; Datenschutz eintragen</h2>
+<p>Alle Anpassungen stehen in <b>einer einzigen Datei</b>: <code>einstellungen.js</code>.</p>
+<ol class="steps">
+<li>Im Repository oben auf <span class="btnlbl">Code</span>, dann in der Dateiliste auf <code>einstellungen.js</code> klicken.</li>
+<li>Rechts oben auf das <b>Stift-Symbol</b> ✏️ („Edit this file“) klicken.</li>
+<li>Nur den Text <b>zwischen den Hochkommas</b> ändern, zum Beispiel:
+<pre style="background:#fff;border:2px solid var(--line);border-radius:10px;padding:10px 12px;overflow:auto;font-size:14px">schule: <b style="color:var(--red)">'Mittelschule Musterstadt'</b>,
+impressum: <b style="color:var(--red)">'https://www.ms-musterstadt.de/impressum'</b>,
+datenschutz: <b style="color:var(--red)">'https://www.ms-musterstadt.de/datenschutz'</b>,</pre></li>
+<li>Oben rechts auf <span class="btnlbl g">Commit changes…</span> und im Fenster nochmals auf <span class="btnlbl g">Commit changes</span>.</li>
+<li>Nach 1–2 Minuten ist die Änderung online (evtl. die Seite neu laden).</li>
+</ol>
+<figure><img class="shot" src="bilder/app-fusszeile.png" alt="Unterer Teil der App mit Musiktrainer der Mittelschule Musterstadt, von M.Ehrensberger, Impressum und Für Lehrkräfte"><figcaption>So erscheinen Schulname und Impressum unten auf der Startseite.</figcaption></figure>
+<div class="box warn">Hochkommas <code>'</code>, Doppelpunkte und Kommas bitte nicht löschen. Passiert doch etwas: Datei einfach noch einmal aus dem Paket hochladen.</div>
+<p>Der Hinweis <b>„von M.Ehrensberger“</b> bleibt bitte stehen – er nennt den Urheber der App (siehe <a href="#s11">Rechtliches</a>).</p>
+
+<!-- 7 -->
+<h2 id="s7"><span class="n">7</span>An die Schülerinnen und Schüler weitergeben</h2>
+<ul>
+<li><b>Link</b> verschicken, z. B. über mebis, Schulmanager, Elternbrief oder ByCS-Messenger.</li>
+<li><b>QR-Code</b> für Aushang oder Arbeitsblatt: In Chrome/Edge die Seite öffnen → in der Adressleiste rechts auf das Teilen-Symbol → <b>„QR-Code erstellen“</b>.</li>
+<li><b>Direkt in einen Bereich</b> springen – einfach hinten an die Adresse hängen:
+<table style="margin-top:6px">
+<tr><th>Bereich</th><th>Anhang an die Adresse</th></tr>
+<tr><td>Chor / Singen</td><td><code>?bereich=saenger</code></td></tr>
+<tr><td>Bläserklasse</td><td><code>?bereich=blaeser</code></td></tr>
+<tr><td>Musik allgemein</td><td><code>?bereich=allgemein</code></td></tr>
+</table>
+<small>Beispiel: <code>https://ms-musterstadt-musik.github.io/musiktrainer/?bereich=blaeser</code></small></li>
+<li><b>iPhone/iPad:</b> Die App zeigt selbst einen Tipp, wie man sie auf den Home-Bildschirm legt. Das ist empfehlenswert, weil man sie dann nicht aus Versehen verlässt.</li>
+</ul>
+<div class="box tip">Fortschritt, Profile und Flammen werden <b>nur auf dem jeweiligen Gerät</b> gespeichert. Auf Leihgeräten der Schule („Leihgerät der Schule“ wählen) wird gar nichts gespeichert.</div>
+
+<!-- 8 -->
+<h2 id="s8"><span class="n">8</span>Lehrkräfte-Bereich</h2>
+<p>Unten auf der Startseite gibt es den Knopf <b>🎓 Für Lehrkräfte</b> (oder Adresse mit <code>#lehrkraft</code> am Ende). Dort könnt ihr eigene <b>Übungspakete</b> anlegen: Noten als MusicXML (z. B. aus MuseScore, Dorico, Sibelius) oder als Sibelius-PDF einlesen oder mit dem Noten-Editor selbst schreiben, und dann per Link, QR-Code oder Datei an die Klasse geben.</p>
+<ul>
+<li>Jede Lehrkraft legt beim ersten Öffnen <b>ihr eigenes Passwort</b> auf ihrem Gerät fest. Es gibt nichts zentral zu verwalten.</li>
+<li>Pakete liegen nur auf dem Gerät der Lehrkraft bzw. der Schüler – nicht bei GitHub.</li>
+</ul>
+
+<!-- 9 -->
+<h2 id="s9"><span class="n">9</span>Aktualisieren (neue Version)</h2>
+<p>Der Musiktrainer wird weiterentwickelt. Auf der <a href="https://github.com/ehma80/singtrainer/releases/latest">Download-Seite</a> steht immer das Datum der neuesten Version. Eure Version steht in der Datei <code>VERSION.txt</code>.</p>
+<ol class="steps">
+<li><a href="https://github.com/ehma80/singtrainer/releases/latest/download/musiktrainer-update.zip"><b>musiktrainer-update.zip</b></a> herunterladen und entpacken (wie in Schritt 1).<br><small>Das Update-Paket enthält <b>keine</b> <code>einstellungen.js</code> – euer Schulname und eure Links bleiben also erhalten.</small></li>
+<li>In eurem Repository: <span class="btnlbl">Add file</span> → <span class="btnlbl">Upload files</span>.</li>
+<li>Den entpackten <b>Inhalt</b> hineinziehen (wie in Schritt 4) und <span class="btnlbl g">Commit changes</span>. Gleichnamige Dateien werden dabei einfach ersetzt.</li>
+<li>1–2 Minuten warten. Fertig.</li>
+</ol>
+<div class="box tip">Damit die Schülerinnen und Schüler die neue Version sehen, reicht es, die Seite neu zu laden. Die Home-Bildschirm-App am iPhone holt sie sich beim nächsten Öffnen.</div>
+
+<!-- 10 -->
+<h2 id="s10"><span class="n">10</span>Eigene Internet-Adresse (freiwillig)</h2>
+<p>Statt <code>…github.io/musiktrainer/</code> könnt ihr eine eigene Adresse wie <code>musik.meine-schule.de</code> nutzen, wenn die Schule eine Domain hat. Das braucht meist die Person, die die Schul-Homepage betreut:</p>
+<ol class="steps">
+<li>Beim Anbieter der Domain einen <b>CNAME-Eintrag</b> anlegen: Name <code>musik</code>, Ziel <code>BENUTZERNAME.github.io</code> (euer GitHub-Benutzername).</li>
+<li>Bei GitHub: <span class="btnlbl">Settings</span> → <span class="btnlbl">Pages</span> → <b>Custom domain</b>: <code>musik.meine-schule.de</code> eintragen → <span class="btnlbl">Save</span>.</li>
+<li>Wenn GitHub fertig geprüft hat (kann bis zu einem Tag dauern): Haken bei <b>Enforce HTTPS</b> setzen. Ohne HTTPS funktioniert das Mikrofon nicht.</li>
+</ol>
+<div class="box tip"><b>Alternative ohne GitHub:</b> Wenn eure Schule eigenen Webspace mit <code>https://</code> hat, könnt ihr den entpackten Inhalt auch einfach per FTP in einen Ordner dort hochladen. Die App braucht keinen Server, nur das Ablegen der Dateien.</div>
+
+<!-- 11 -->
+<h2 id="s11"><span class="n">11</span>Datenschutz &amp; Rechtliches</h2>
+<ul>
+<li><b>Die App selbst überträgt keine Daten.</b> Keine Anmeldung, keine Konten für Schüler, keine Statistik, keine Werbung. Aufnahmen werden sofort auf dem Gerät ausgewertet und nicht gespeichert oder verschickt. Fortschritt bleibt im Browser des Geräts.</li>
+<li><b>Hosting:</b> GitHub Pages wird von GitHub, Inc. (USA, gehört zu Microsoft) betrieben. Wie bei jeder Webseite verarbeitet der Betreiber beim Aufruf technisch die IP-Adresse. Sprecht den Einsatz bitte kurz mit der Schulleitung bzw. der/dem Datenschutzbeauftragten ab und tragt in <code>einstellungen.js</code> die Links zu Impressum und Datenschutzerklärung der Schule ein.</li>
+<li><b>KI-Knopf im Lehrkräfte-Bereich:</b> „Claude öffnen“ / „ChatGPT öffnen“ öffnet nur die jeweilige Seite mit dem eigenen Zugang der Lehrkraft. Die App selbst schickt nichts dorthin.</li>
+<li><b>Lizenz:</b> siehe Datei <code>LIZENZ.txt</code> im Paket. Bitte den Urheberhinweis „von M.Ehrensberger“ in der App und in der Lizenzdatei stehen lassen. Die mitgelieferten Bibliotheken im Ordner <code>lib</code> haben eigene Lizenzen (MuPDF: AGPL-3.0, qrcode-generator: MIT).</li>
+<li><b>Ohne Gewähr:</b> Die App wird kostenlos und ohne Garantie zur Verfügung gestellt.</li>
+</ul>
+
+<!-- 12 -->
+<h2 id="s12"><span class="n">12</span>Wenn etwas nicht klappt</h2>
+<table>
+<tr><th>Problem</th><th>Lösung</th></tr>
+<tr><td>„404 – There isn't a GitHub Pages site here“</td><td>Noch 2–3 Minuten warten und neu laden. Prüfen, ob <code>index.html</code> direkt in der Dateiliste des Repositorys steht (siehe <a href="#s4">Schritt 4</a>). Prüfen, ob in Settings → Pages der Branch <b>main</b> gespeichert ist.</td></tr>
+<tr><td>Seite ist weiß oder sieht kaputt aus</td><td>Wahrscheinlich fehlen Dateien. Den kompletten Inhalt des Pakets noch einmal hochladen.</td></tr>
+<tr><td>Bei „Pages“ steht, man brauche ein Upgrade</td><td>Das Repository ist auf „Private“ gestellt. Settings → General → ganz unten <b>Change visibility</b> → <b>Public</b>.</td></tr>
+<tr><td>Mikrofon geht nicht</td><td>Die Adresse muss mit <code>https://</code> beginnen. Beim ersten Mal fragt der Browser, ob das Mikrofon erlaubt ist – „Erlauben“ wählen. In der App unter „Profil &amp; Einstellungen“ gibt es einen Mikrofon-Test.</td></tr>
+<tr><td>Änderung an <code>einstellungen.js</code> erscheint nicht</td><td>1–2 Minuten warten, dann die Seite neu laden (am Computer <kbd>Strg</kbd>+<kbd>F5</kbd>). Prüfen, ob noch alle Hochkommas und Kommas da sind.</td></tr>
+<tr><td>Hochladen bricht ab</td><td>Andere Browser probieren (Chrome, Edge oder Firefox). Ihr könnt auch in mehreren Runden hochladen, z. B. zuerst den Ordner <code>lib</code>, dann den Rest.</td></tr>
+</table>
+
+<footer>
+Musiktrainer – Idee und Programm: M. Ehrensberger. Diese Anleitung gehört zum Nachbau-Paket und wird mit ihm aktualisiert.
+</footer>
+</main>
+</body>
+</html>
