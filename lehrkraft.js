@@ -1,7 +1,8 @@
 /* Musiktrainer: „Für Lehrkräfte“ (Übungspakete erstellen) und „Von meiner Lehrkraft“ (Pakete üben)
    Alles läuft auf dem Gerät: Die Lehrkraft liest eine Noten-PDF (Sibelius/Finale) oder MusicXML ein, die App macht daraus
    Übungsmelodien. Das Paket teilt die Lehrkraft selbst – als Link, QR-Code oder Datei (z. B. über ByCS Drive oder mebis).
-   Es gibt keinen Server, keine Anmeldung und es werden keine Daten übertragen. */
+   Es gibt keinen Server und keine Anmeldung. Einzige Ausnahme: Legt die Lehrkraft einen Klassen-Code an, speichert die App
+   den Paket-Link (nur Noten, keine Schülerdaten) beim kostenlosen Kurzlink-Dienst is.gd unter „mt_<code>“. */
 (function () {
 'use strict';
 if (!window.MT) return;
@@ -30,6 +31,37 @@ async function unpackCode(code) {
   if (kind === 'z') { if (!window.DecompressionStream) throw new Error('Dieser Browser ist zu alt für diesen Link. Bitte die Paket-Datei nehmen.'); return JSON.parse(dec.decode(await pipe(data, new DecompressionStream('deflate-raw')))); }
   if (kind === 'j') return JSON.parse(dec.decode(data));
   throw new Error('Unbekannter Link.');
+}
+/* ---------- Klassen-Code (Kurzlink bei is.gd, ohne eigenen Server) ---------- */
+const CODE_PRE = 'mt_', CODE_MAX_URL = 5000;
+const normKlCode = s => String(s || '').trim().toLowerCase().replace(/^(https?:\/\/)?is\.gd\//, '').replace(/^mt_/, '').replace(/[\s-]+/g, '_').replace(/[^a-z0-9_]/g, '').slice(0, 24);
+const strHash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0; return h.toString(36) + s.length.toString(36); };
+function jsonp(url) {
+  return new Promise((ok, no) => {
+    const cb = 'mtJp' + rid(), sc = document.createElement('script');
+    const done = () => { clearTimeout(t); try { delete window[cb]; } catch (e) { window[cb] = undefined; } sc.remove(); };
+    const t = setTimeout(() => { done(); no(new Error('Der Kurzlink-Dienst antwortet nicht. Bitte Internet prüfen und nochmal versuchen.')); }, 12000);
+    window[cb] = d => { done(); ok(d || {}); };
+    sc.onerror = () => { done(); no(new Error('Der Kurzlink-Dienst ist gerade nicht erreichbar. Bitte später nochmal versuchen.')); };
+    sc.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cb; document.head.appendChild(sc);
+  });
+}
+const packHash = p => strHash(JSON.stringify([p.name, slim(p).stuecke]));
+async function createKlCode(code, url) {
+  const d = await jsonp('https://is.gd/create.php?format=json&logstats=0&url=' + encodeURIComponent(url) + '&shorturl=' + encodeURIComponent(CODE_PRE + code));
+  if (d.shorturl) return d.shorturl;
+  const msg = String(d.errormessage || '');
+  if (/exist|already|taken|use/i.test(msg)) throw new Error(`Den Code „${code}“ gibt es schon. Bitte einen anderen wählen, z. B. mit Schulort oder Jahr: ${code}_${new Date().getFullYear() % 100}.`);
+  if (d.errorcode == 2 || /rate|limit/i.test(msg)) throw new Error('Zu viele Codes in kurzer Zeit. Bitte in ein paar Minuten nochmal versuchen.');
+  throw new Error('Der Code konnte nicht angelegt werden' + (msg ? ': ' + msg : '.'));
+}
+async function openKlCode(code) {
+  let d;
+  try { d = await jsonp('https://is.gd/forward.php?format=json&shorturl=' + encodeURIComponent(CODE_PRE + code)); }
+  catch (e) { location.href = 'https://is.gd/' + CODE_PRE + code; return null; } // Notlösung: direkt weiterleiten lassen
+  const m = String(d.url || '').match(/#paket=([A-Za-z0-9_-]+)$/);
+  if (!m) throw new Error(`Den Klassen-Code „${code}“ gibt es nicht. Bitte genau so eintippen, wie ihn deine Lehrkraft angibt.`);
+  return importPackage(await unpackCode(m[1]));
 }
 function validPackage(p) {
   if (!p || typeof p !== 'object' || !Array.isArray(p.stuecke)) throw new Error('Das ist kein Übungspaket des Musiktrainers.');
@@ -76,7 +108,7 @@ function renderStudent() {
   const byPack = {};
   items.forEach(c => { const P = byPack[c.lk] = byPack[c.lk] || {}; (P[c.lkInfo.stueck] = P[c.lkInfo.stueck] || []).push(c); });
   let h = (MT.P() ? '<button class="btn small ghost back" id="lkBack">← Menü</button>' : '') + (ar !== 'allg' ? '<div class="mtabs" role="tablist"><button type="button" role="tab" aria-selected="false" id="lkTabC">Eigene Melodien</button><button type="button" role="tab" aria-selected="true">Von meiner Lehrkraft</button></div>' : '') + `<h1>Von meiner Lehrkraft</h1>
-    <p class="lead">Hier übst du die Stücke aus den Übungspaketen deiner Lehrkraft – im Bereich <b>${esc(AREA_NAME[ar] || ar)}</b>${ar === 'blas' ? ', automatisch in der Stimmung deines Instruments' : ''}. Ein Paket bekommst du als Link, QR-Code oder Datei.</p>`;
+    <p class="lead">Hier übst du die Stücke aus den Übungspaketen deiner Lehrkraft – im Bereich <b>${esc(AREA_NAME[ar] || ar)}</b>${ar === 'blas' ? ', automatisch in der Stimmung deines Instruments' : ''}. Ein Paket bekommst du als Klassen-Code, Link, QR-Code oder Datei.</p>`;
   h += lk.erhalten.map(pk => {
     const P = byPack[pk.id]; if (!P) return '';
     return `<h2 style="margin:18px 0 8px">${esc(pk.name)}</h2><div class="plist">` + Object.values(P).map(list => {
@@ -90,12 +122,20 @@ function renderStudent() {
   }).join('');
   if (lk.erhalten.length && !items.length) h += '<p class="lead" style="margin-top:12px">In deinen Paketen ist nichts für diesen Bereich. Wechsle im Menü den Bereich oder frag deine Lehrkraft.</p>';
   h += `<div class="panel"><h2>${lk.erhalten.length ? 'Pakete' : 'Paket öffnen'}</h2>
-    <p class="lead" style="margin-bottom:10px">Tippe auf den Link deiner Lehrkraft oder scanne den QR-Code mit der Kamera. Hast du eine Paket-Datei (z. B. aus ByCS Drive oder mebis), öffne sie hier.</p>
+    <p class="lead" style="margin-bottom:10px">Hast du einen <b>Klassen-Code</b> bekommen, tippe ihn hier ein. Du kannst auch auf den Link deiner Lehrkraft tippen, den QR-Code mit der Kamera scannen oder eine Paket-Datei (z. B. aus ByCS Drive oder mebis) öffnen.</p>
+    <form class="row" id="lkCodeForm" style="margin-bottom:10px;align-items:center"><input type="text" id="lkCode" placeholder="z. B. 7b_blas" autocomplete="off" autocapitalize="none" spellcheck="false" style="flex:1;min-width:180px;max-width:280px"><button class="btn primary" type="submit" id="lkCodeGo">Öffnen</button></form>
     ${lk.erhalten.length ? '<div class="plist" style="margin-bottom:10px">' + lk.erhalten.map(pk => `<div class="row" style="justify-content:space-between;align-items:center"><span><b>${esc(pk.name)}</b> <small class="meta">${pk.zeit ? 'vom ' + esc(pk.zeit.split('-').reverse().join('.')) : ''}</small></span><button class="btn small ghost" data-lkdel="${esc(pk.id)}">Entfernen</button></div>`).join('') + '</div>' : ''}
     <label class="btn" for="lkFile" tabindex="0">Paket-Datei öffnen</label><input type="file" id="lkFile" accept=".json,application/json" hidden></div>`;
   v.innerHTML = h;
   if ($('#lkBack')) $('#lkBack').onclick = () => MT.show('home');
   if ($('#lkTabC')) $('#lkTabC').onclick = () => MT.show('cust');
+  $('#lkCodeForm').onsubmit = async e => {
+    e.preventDefault(); const code = normKlCode($('#lkCode').value), b = $('#lkCodeGo');
+    if (code.length < 2) return MT.toast('Bitte den Klassen-Code deiner Lehrkraft eintippen.');
+    b.disabled = true; b.textContent = 'Öffne …';
+    try { const r = await openKlCode(code); if (r) { MT.toast(r.isNew ? `Paket „${r.p.name}“ ist da – viel Spaß beim Üben!` : `Paket „${r.p.name}“ wurde aktualisiert.`); renderStudent(); } }
+    catch (err) { MT.toast(err.message || 'Das hat nicht geklappt.'); b.disabled = false; b.textContent = 'Öffnen'; }
+  };
   $('#lkFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     try { const r = importPackage(await openFileAsPackage(f)); MT.toast(r.isNew ? `Paket „${r.p.name}“ ist da – viel Spaß beim Üben!` : `Paket „${r.p.name}“ wurde aktualisiert.`); renderStudent(); } catch (err) { MT.toast(err.message); } };
   v.querySelectorAll('[data-lkdel]').forEach(b => b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich entfernen?'; return; } removePackage(b.dataset.lkdel); renderStudent(); });
@@ -260,9 +300,14 @@ function renderTeacher() {
     h += '</div>';
     // Teilen
     if (p.stuecke.length) h += `<div class="panel"><h2><span style="background:#6d4bb8;color:#fff;border-radius:999px;padding:0 9px;margin-right:6px">3</span>Paket weitergeben</h2>
-      <p class="lead" style="margin-bottom:10px">Schüler öffnen den Link oder scannen den QR-Code – das Paket landet in ihrer App unter „Von meiner Lehrkraft“. Schickst du später ein geändertes Paket, wird das alte ersetzt; der Fortschritt bleibt.</p>
+      <p class="lead" style="margin-bottom:10px">Schüler öffnen den Link, scannen den QR-Code oder tippen den Klassen-Code ein – das Paket landet in ihrer App unter „Von meiner Lehrkraft“. Schickst du später ein geändertes Paket, wird das alte ersetzt; der Fortschritt bleibt.</p>
       <div class="row"><button class="btn primary small" id="ltShare">Link teilen</button><button class="btn small" id="ltCopy">Link kopieren</button><button class="btn small" id="ltQR">QR-Code zeigen</button><button class="btn small ghost" id="ltSave">Datei speichern</button></div>
-      <input type="text" id="ltLink" readonly hidden style="margin-top:10px"><div id="ltQRBox" style="margin-top:12px" hidden></div></div>`;
+      <input type="text" id="ltLink" readonly hidden style="margin-top:10px"><div id="ltQRBox" style="margin-top:12px" hidden></div>
+      <h3 style="margin:18px 0 6px">Klassen-Code</h3>
+      <div id="ltKlBox">${p.code ? `<p class="lead" style="margin:0 0 8px">Code: <b style="font-size:1.4em;letter-spacing:.03em;background:#efe9fb;color:#4b2d91;border-radius:8px;padding:2px 10px">${esc(p.code)}</b></p>
+        <p class="lead" style="margin:0 0 10px;font-size:15px">${p.codeHash === packHash(p) ? 'Schüler tippen den Code unter „Von meiner Lehrkraft“ ein. Groß- oder Kleinschreibung ist egal.' : '<b>Achtung:</b> Du hast das Paket seit dem Anlegen geändert. Der Code liefert noch die alte Fassung. Lege für die neue Fassung einen neuen Code an (z. B. mit „_2“ am Ende).'}</p>` : `<p class="lead" style="margin:0 0 10px;font-size:15px">Statt Link oder QR-Code kannst du einen kurzen Code ausgeben, den die Schüler unter „Von meiner Lehrkraft“ eintippen, z. B. <b>7b_blas</b>.</p>`}
+        <form class="row" id="ltKlForm" style="align-items:center"><input type="text" id="ltKl" placeholder="z. B. 7b_blas" autocomplete="off" autocapitalize="none" spellcheck="false" style="flex:1;min-width:160px;max-width:240px"><button class="btn small" type="submit" id="ltKlGo">${p.code ? 'Neuen Code anlegen' : 'Code anlegen'}</button></form>
+        <details style="margin-top:8px"><summary class="meta" style="cursor:pointer">So funktioniert der Klassen-Code</summary><p class="lead" style="font-size:14px;margin:6px 0 0">Die App legt beim kostenlosen Kurzlink-Dienst is.gd einen Kurzlink an, der auf dein Paket zeigt. Dort liegen nur die Noten, keine Namen oder Schülerdaten. Erlaubt sind Buchstaben, Zahlen und Unterstrich. Jeder Code gilt weltweit nur einmal und lässt sich später nicht ändern oder löschen. Änderst du das Paket, legst du einen neuen Code an. Sehr große Pakete passen nicht in einen Code, die gibst du als Link oder Datei weiter.</p></details></div></div>`;
     h += `<div class="row" style="margin-top:16px"><button class="btn small ghost" id="ltDelPack">Paket löschen</button></div>`;
   }
   v.innerHTML = h;
@@ -441,6 +486,16 @@ function bindTeacher() {
   document.querySelectorAll('[data-ltplay]').forEach(b => b.onclick = () => { const [i, j] = b.dataset.ltplay.split('|').map(Number); preview(p.stuecke[i].melodien[j].s, b.closest('.cust').querySelector('.sheet')); });
   on('ltDelPack', e => { const b = e.target; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen? (vorher als Datei sichern)'; return; } lk.pakete = lk.pakete.filter(x => x.id !== p.id); MT.save(); T.open = null; renderTeacher(); });
   const link = async () => { const url = await packLink(p); const inp = $('#ltLink'); inp.value = url; return url; };
+  if ($('#ltKlForm')) $('#ltKlForm').onsubmit = async e => {
+    e.preventDefault(); const code = normKlCode($('#ltKl').value), b = $('#ltKlGo');
+    if (code.length < 3) return MT.toast('Der Code braucht mindestens 3 Zeichen (Buchstaben, Zahlen, Unterstrich).');
+    const url = await link();
+    if (!/^https:\/\//.test(url)) return MT.toast('Codes gehen nur, wenn die App über ihre Internetadresse geöffnet ist.');
+    if (url.length > CODE_MAX_URL) return MT.toast('Das Paket ist zu groß für einen Code. Bitte als Link oder Datei weitergeben, oder das Paket aufteilen.');
+    b.disabled = true; b.textContent = 'Lege an …';
+    try { await createKlCode(code, url); p.code = code; p.codeHash = packHash(p); MT.save(); renderTeacher(); MT.toast(`Klassen-Code „${code}“ ist angelegt.`); }
+    catch (err) { MT.toast(err.message); b.disabled = false; b.textContent = p.code ? 'Neuen Code anlegen' : 'Code anlegen'; }
+  };
   on('ltShare', async () => { const url = await link(); if (!MT.canShareLinks()) return MT.toast('Teilen geht, wenn die App über ihre Internetadresse geöffnet ist.'); MT.shareLink('Übungspaket „' + p.name + '“', url, $('#ltLink')); });
   on('ltCopy', async () => { const url = await link(); try { await navigator.clipboard.writeText(url); MT.toast('Link kopiert – z. B. in mebis, ByCS Drive, Mail oder Messenger einfügen.'); } catch (e) { const i = $('#ltLink'); i.hidden = false; i.select(); MT.toast('Link markiert – bitte kopieren.'); } });
   on('ltQR', async () => {
