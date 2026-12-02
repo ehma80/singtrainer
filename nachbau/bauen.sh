@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Baut das Nachbau-Paket für andere Schulen aus dem aktuellen Stand des Repos.
 #   dist/musiktrainer-nachbau.zip  – komplettes Paket zum ersten Einrichten
-#   dist/musiktrainer-update.zip   – dasselbe ohne einstellungen.js und Anleitung (zum Aktualisieren)
+#   dist/musiktrainer-update.zip   – dasselbe ohne einstellungen.js (zum Aktualisieren, Anpassungen bleiben)
 # Entfernt alles, was nur zu Martins Seite gehört (Domain, Weiterleitungen, Screenshots).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -15,7 +15,14 @@ git ls-files | grep -vE '^(CNAME|README\.md|einstellungen\.js|u_[^/]*\.png|\.git
 
 # 2) Neutrale Vorlagen dazu
 cp nachbau/vorlage/einstellungen.js nachbau/vorlage/README.md nachbau/vorlage/LIZENZ.txt "$PKG/"
-mkdir -p "$PKG/anleitung"; cp -r nachbau/anleitung/. "$PKG/anleitung/"
+# Anleitung ganz oben ins Paket (ANLEITUNG.html + ANLEITUNG.pdf), Bilder im Ordner anleitung/bilder
+mkdir -p "$PKG/anleitung"; cp -r nachbau/anleitung/bilder "$PKG/anleitung/"
+sed 's#src="bilder/#src="anleitung/bilder/#g' nachbau/anleitung/index.html > "$PKG/ANLEITUNG.html"
+CHROME="${CHROME:-$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)}"
+if [ -n "$CHROME" ]; then
+  "$CHROME" --headless --no-sandbox --disable-gpu --no-pdf-header-footer --print-to-pdf="$PKG/ANLEITUNG.pdf" "file://$PKG/ANLEITUNG.html" >/dev/null 2>&1 || true
+fi
+[ -s "$PKG/ANLEITUNG.pdf" ] || { echo "FEHLER: ANLEITUNG.pdf konnte nicht erstellt werden (Chrome fehlt?)" >&2; exit 1; }
 touch "$PKG/.nojekyll"
 STAND="$(git log -1 --format=%cd --date=format:'%d.%m.%Y')"
 printf 'Musiktrainer – Nachbau-Paket\nStand: %s (Version %s)\n' "$STAND" "$(git rev-parse --short HEAD)" > "$PKG/VERSION.txt"
@@ -28,6 +35,6 @@ N=$(find "$PKG" -type f | wc -l); [ "$N" -le 100 ] || { echo "FEHLER: $N Dateien
 
 # 4) ZIPs (ohne Oberordner: Entpacken legt automatisch einen Ordner an)
 (cd "$PKG" && zip -qr -X "$OUT/musiktrainer-nachbau.zip" .)
-(cd "$PKG" && zip -qr -X "$OUT/musiktrainer-update.zip" . -x 'einstellungen.js' -x 'anleitung/*')
+(cd "$PKG" && zip -qr -X "$OUT/musiktrainer-update.zip" . -x 'einstellungen.js')
 echo "Fertig: $N Dateien, Stand $STAND"; ls -lh "$OUT"
 rm -rf "$WORK"
