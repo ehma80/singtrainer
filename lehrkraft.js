@@ -512,7 +512,8 @@ async function renderKomp() {
   try { await loadScript('klavier.js'); } catch (e) { return; }
   if (MT.view() !== 'komp' || !$('#koKeys')) return;
   window.Klavier.create($('#koKeys'), { from: 43, to: 91, keyW: innerWidth < 600 ? 38 : 44, height: 170, center: 67,
-    onDown: m => { MT.piano(m, MT.now() + 0.01, 0.6); if (KED) KED.addMidi(m); } });
+    onDown: (m, vel) => { window.Klavier.grand(m, vel, 0, 0.8); if (KED) KED.addMidi(m); } });
+  window.Klavier.grandLoad();
   $('#koRest').onclick = () => { if (KED) KED.addRest(); };
 }
 

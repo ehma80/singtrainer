@@ -18,3 +18,7 @@ Nur über `…/#lehrkraft` (nicht im Schüler-Menü, eigenes Passwort pro Gerät
 
 - Alles läuft im Browser: `notenleser.js` liest die PDF mit MuPDF (WebAssembly, `lib/mupdf/`, AGPL-3.0) aus den Vektordaten – JavaScript-Fassung von `vecomr.py` aus „Singen mit anders“. Scans, Fotos und MuseScore-PDFs gehen (noch) nicht.
 - Kein Server, keine Anmeldung; Pakete liegen nur auf dem Gerät der Lehrkraft bzw. der Schüler.
+
+## Klangquellen
+
+Flügelklang in „Mein Klavier“: Salamander Grand Piano von Alexander Holm, Lizenz CC BY 3.0 (Dateien in `lib/fluegel/`, über das Tone.js-Audio-Archiv).
