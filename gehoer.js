@@ -166,14 +166,14 @@ function answer(a, btn) {
   if (G.answered) return; G.answered = true; const q = G.q; let ok, txt;
   if (G.mode === 'iv') {
     ok = +a === q.s; const nm = IVN[q.s], song = IVSONG[q.s] && (q.down ? IVSONG[q.s].down : IVSONG[q.s].up);
-    txt = (ok ? 'Richtig! ' : `Leider nicht – das war eine ${nm}. `) + (q.harm ? '' : (q.s ? (q.down ? 'abwärts. ' : 'aufwärts. ') : '')) + (song ? `Merk-Lied: „${song}“.` : '');
+    txt = (ok ? '🎉 Richtig! ' : `🙈 Knapp daneben – das war eine ${nm}. `) + (q.harm ? '' : (q.s ? (q.down ? 'abwärts. ' : 'aufwärts. ') : '')) + (song ? `🎵 Merk-Lied: „${song}“.` : '');
     if (!ok) G.wrong.push(nm);
   } else if (G.mode === 'dm') {
-    ok = a === q.k; txt = ok ? `Richtig, ${CHN[q.k]}!` : `Leider nicht – das war ${CHN[q.k]} (${CHD[q.k]}).`;
+    ok = a === q.k; txt = ok ? `🎉 Richtig, ${CHN[q.k]}! ${q.k === 'dur' ? '☀️' : q.k === 'moll' ? '🌧️' : ''}` : `🙈 Knapp daneben – das war ${CHN[q.k]} (${CHD[q.k]}).`;
     if (!ok) G.wrong.push(CHN[q.k]);
   } else {
     const same = onsets(G.built).join() === onsets(q.tok).join();
-    ok = same; txt = ok ? (G.built.join() === q.tok.join() ? 'Richtig – genau so!' : 'Richtig! Die Töne kommen genau an diesen Stellen.') : 'Nicht ganz. Grün = richtig, rot = da kam kein Ton. So war es richtig:';
+    ok = same; txt = ok ? (G.built.join() === q.tok.join() ? '🎉 Richtig – genau so!' : '🎉 Richtig! Die Töne kommen genau an diesen Stellen.') : '🙈 Nicht ganz. Grün = richtig, rot = da kam kein Ton. So hätte es ausgesehen:';
     drawBuilt(q.tok);
     if (!ok) { G.wrong.push('Takt ' + G.n); const sv = document.createElement('div'); sv.className = 'sheet'; sv.innerHTML = '<svg id="ghSol" role="img" aria-label="Richtige Lösung"></svg>'; $('#ghFb').after(sv); MT.drawRhy($('#ghSol'), MT.parseRhy(q.tok.join(' ')), -1); }
   }
@@ -187,9 +187,9 @@ function summary() {
   const D = data()[G.mode], L = lvl(), passed = G.right >= NEED;
   D.rounds = (D.rounds || 0) + 1; D.best = D.best || {}; D.best[L] = Math.max(D.best[L] || 0, G.right); MT.save();
   const box = $('#ghBox');
-  box.innerHTML = `<h2 style="margin-top:0">${G.right} von ${RUN} richtig${passed ? ' – super!' : ''}</h2>
-    <p class="lead">${passed ? (L < 3 ? `Das sitzt! Probier als Nächstes Stufe ${L + 1}.` : 'Stark – du hast die höchste Stufe geschafft!') : `Ab ${NEED} richtigen gibt es einen Punkt. Probier es gleich nochmal!`}</p>
-    ${G.wrong.length ? `<p class="lead" style="font-size:15px">Noch üben: ${esc([...new Set(G.wrong)].join(', '))}</p>` : ''}
+  box.innerHTML = `<h2 style="margin-top:0">${G.right >= 9 ? '🌟' : passed ? '🎉' : G.right >= 5 ? '💪' : '🌱'} ${G.right} von ${RUN} richtig${passed ? ' – super!' : ''}</h2>
+    <p class="lead">${passed ? (L < 3 ? `Das sitzt! Probier als Nächstes Stufe ${L + 1} 🚀` : 'Stark – du hast die höchste Stufe geschafft! 🏆') : `Ab ${NEED} richtigen gibt es einen Punkt. Probier es gleich nochmal – mit jeder Runde hörst du besser! 👂`}</p>
+    ${G.wrong.length ? `<p class="lead" style="font-size:15px">📝 Noch üben: ${esc([...new Set(G.wrong)].join(', '))}</p>` : ''}
     <div class="row"><button class="btn primary" type="button" id="ghAgain">Neue Runde</button>${passed && L < 3 ? `<button class="btn ghost" type="button" id="ghUp">Weiter mit Stufe ${L + 1}</button>` : ''}</div>`;
   $('#ghAgain').onclick = () => { newRound(); nextQ(); };
   if ($('#ghUp')) $('#ghUp').onclick = () => { D.lvl = L + 1; MT.save(); newRound(); render(); };

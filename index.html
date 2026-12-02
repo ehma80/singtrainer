@@ -935,11 +935,11 @@ function renderDaily(){const el=$('#daily');if(!el)return;if(!dailyOn()){el.hidd
   $('#dailySub').textContent=D.bonus?'Für heute geschafft – super! Morgen gibt es eine neue.':`Drei kurze Aufgaben, zusammen etwa 5 Minuten. Alle geschafft = 2 Bonuspunkte. (${n} von 3)`;
   $('#dailyList').innerHTML=set.map(([k,t,go])=>`<button type="button" class="dchip${D.got[k]?' done':''}" data-dgo="${go}"><b>${D.got[k]?'✓ ':''}${t}</b><small>${DAILY_HOW[k]}</small></button>`).join('');
   $$('#dailyList [data-dgo]').forEach(b=>b.onclick=()=>{const g=b.dataset.dgo;if(g.startsWith('bl:'))BL.go(g.slice(3));else show(g)})}
-const ptsRest=()=>{const r=FL-P.solved%FL;return `Noch ${r} ${r===1?'Punkt':'Punkte'} bis zur nächsten Flamme.`};
+const ptsRest=()=>{const r=FL-P.solved%FL;return `Noch ${r} ${r===1?'Punkt':'Punkte'} bis zur nächsten Flamme 🔥`};
 function award(kind,idx){const hk=kind==='c'?'a':kind,sight=!HEARD[hk],pts=sight?2:1;
   P.done[kind][idx]=(P.done[kind][idx]||0)+1;if(sight){P.sight=P.sight||{};(P.sight[kind]=P.sight[kind]||{})[idx]=1}
   const ev=addPts(pts);if(KIND[kind])renderPicker(kind);testHook(kind,idx,true,sight);dailyHit(kind);
-  if(noProg())toast('Geschafft!');else if(ev.length)celebrate(ev);else toast(`${sight?'Vom Blatt gesungen – 2 Punkte! ':'Richtig! +1 Punkt. '}${ptsRest()}`);}
+  if(noProg())toast('🎉 Geschafft!');else if(ev.length)celebrate(ev);else toast(`${sight?'⭐ Vom Blatt gesungen – 2 Punkte! ':'🎉 Richtig! +1 Punkt. '}${ptsRest()}`);}
 const CEL={flame:['i-flame','Du hast eine Flamme!','10 Punkte geschafft – stark!'],
   trophy:['i-trophy','Wochen-Pokal!','3 Flammen in dieser Woche. Du bist richtig fleißig!'],
   crown:['i-crown','Die Krone gehört dir!','4 Wochen hintereinander den Wochen-Pokal geholt. Wow!']};
@@ -1441,9 +1441,9 @@ function nextTarget(now){const p=pre(SES.kind),kind=SES.kind;SES.hold=0;SES.idx+
   if(SES.idx>=SES.targets.length){const n=SES.targets.length,sk=SES.skips,sec=((now-SES.t0)/1000).toFixed(1),k=p;
     const st=[...SES.st];stopSession();SES.st=st;
     const h=$('#'+p+'Hint');
-    if((n-sk)/n>=0.75){$('#'+p+'Msg').textContent=(sk?`${n-sk} von ${n} Tönen getroffen – Übung geschafft!`:n>1?`Super – alle ${n} Töne getroffen!`:'Super – getroffen!')+` (${sec} s)`;h.textContent=kind==='mem'&&MEMSRC?'Geschafft!':'Geschafft! Weiter mit „Nächste Übung“.';h.className='hint ok';
-      if(kind==='mem'&&MEMSRC)award('c',MEMSRC);else if(kind==='mem'&&SES.vis){$('#'+p+'Msg').textContent+=' Jetzt probier es auswendig – das zählt für die Flammen!'}else award(k,P.cur[k])}
-    else{$('#'+p+'Msg').textContent=`${n-sk} von ${n} Tönen getroffen. Ab 75 % ist die Übung geschafft.`;h.textContent='Fast! Probier es gleich nochmal.';h.className='hint';if(!(kind==='mem'&&(MEMSRC||SES.vis)))testHook(k,P.cur[k],false)}
+    if((n-sk)/n>=0.75){$('#'+p+'Msg').textContent=(sk?`🎉 ${n-sk} von ${n} Tönen getroffen – geschafft!`:n>1?`🌟 Super – alle ${n} Töne getroffen!`:'🌟 Super – getroffen!')+` (${sec} s)`;h.textContent=kind==='mem'&&MEMSRC?'Geschafft! 🎉':'Geschafft! Weiter geht’s mit „Nächste Übung“ ➡️';h.className='hint ok';
+      if(kind==='mem'&&MEMSRC)award('c',MEMSRC);else if(kind==='mem'&&SES.vis){$('#'+p+'Msg').textContent+=' Jetzt probier es auswendig – das zählt für die Flammen! 🔥'}else award(k,P.cur[k])}
+    else{$('#'+p+'Msg').textContent=`💪 ${n-sk} von ${n} Tönen getroffen – ab 75 % ist die Übung geschafft.`;h.textContent='Fast! Probier es gleich nochmal – du schaffst das! 🔁';h.className='hint';if(!(kind==='mem'&&(MEMSRC||SES.vis)))testHook(k,P.cur[k],false)}
     if(kind==='mem'){SES.lastMem=st;renderMem()}else kind==='mel'?renderMelDone(st):renderHarDone(st);return}
   SES.noteT=now;SES.pause=now+(kind==='mem'?150:350);SES.rel=SES.targets[SES.idx]===SES.targets[SES.idx-1];RENDER[kind]()}
 function renderMelDone(st){SES.kind='mel';SES.idx=-1;SES.st=st;renderMel();SES.kind=null}
@@ -1595,8 +1595,8 @@ function evaluate(){const beat=60/P.bpm,os=onsets(),used=new Set(),match={};let 
     if(e.res.s==='ok')ok++;else if(bd<0)ea++;else la++});
   const extra=R.taps.length-used.size,n=os.length,score=Math.max(0,Math.round(((ok+0.5*(ea+la))/n-extra*0.05)*100));
   renderRhythm();$('#rRes').hidden=false;
-  const parts=[`${ok} genau`];if(ea)parts.push(`${ea} zu früh`);if(la)parts.push(`${la} zu spät`);if(mi)parts.push(`${mi} verpasst`);if(extra)parts.push(`${extra} zusätzlich geklopft`);
-  const pass=score>=75;$('#rMsg').textContent=`${score>=90?'Klasse!':pass?'Gut gemacht!':'Noch nicht ganz – ab 75 % zählt die Übung. Hör nochmal genau hin.'} ${score} % · ${parts.join(', ')}`;
+  const parts=[`✅ ${ok} genau`];if(ea)parts.push(`🏃 ${ea} zu früh`);if(la)parts.push(`🐢 ${la} zu spät`);if(mi)parts.push(`👂 ${mi} verpasst`);if(extra)parts.push(`✋ ${extra}× zu viel geklopft`);
+  const pass=score>=75;$('#rMsg').textContent=`${score>=90?'🥁 Klasse, voll im Takt!':pass?'🎉 Gut gemacht – geschafft!':score>=50?'💪 Fast! Ab 75 % zählt die Übung – hör nochmal genau hin und klopf mit.':'🌱 Noch nicht ganz – hör dir den Rhythmus nochmal an und zähl leise mit.'} (${score} %) · ${parts.join(' · ')}`;
   const total=R.bars*4*beat,W=600,x=t=>20+(t/total)*(W-40);let s=`<line x1="20" x2="${W-20}" y1="35" y2="35" stroke="var(--line)" stroke-width="2"/>`;
   for(let k=0;k<=R.bars*4;k++)s+=`<line x1="${x(k*beat)}" x2="${x(k*beat)}" y1="${k%4?29:22}" y2="${k%4?41:48}" stroke="var(--line)" stroke-width="${k%4?1:2}"/>`;
   os.forEach(e=>{s+=`<circle cx="${x(e.abs*beat)}" cy="35" r="${gap<0.4?4:7}" fill="none" stroke="var(--mut)" stroke-width="2"/>`});
@@ -1689,14 +1689,14 @@ function ntCheck(ans,btn){if(NT.done||(ans.d==null&&ans.pc==null))return;NT.done
   if(!ok&&kind!=='keys'){if(ans.d%7===d%7&&ans.a===a)hint=' Der Buchstabe stimmt, aber die Oktave nicht.';
     else if(ans.d%7===d%7&&(!oct||ans.d===d))hint=a?` Die Stufe stimmt, aber ${a===1?'das Kreuz (♯ → -is)':'das B (♭ → -es)'} fehlt bzw. passt nicht.`:' Die Stufe stimmt, aber hier steht kein Vorzeichen.'}
   $('#ntFb').className='ntfb '+(ok?'good':'bad');
-  $('#ntFb').textContent=(ok?['Richtig!','Super!','Genau!','Stimmt!'][Math.floor(Math.random()*4)]+` Das ist ${nm}.`:kind==='draw'?`Nicht ganz – ${nm} sitzt hier (grün).`:`Leider falsch – das ist ${nm}.`)+hint+(ev?` ${NT_RUN} in Folge – +1 Punkt!`:'');
+  $('#ntFb').textContent=(ok?['🎉 Richtig!','🌟 Super!','👍 Genau!','✅ Stimmt!'][Math.floor(Math.random()*4)]+` Das ist ${nm}.`:kind==='draw'?`🙈 Knapp daneben – ${nm} sitzt hier (grün).`:`🙈 Knapp daneben – das ist ${nm}.`)+hint+(ev?` ${NT_RUN} in Folge – +1 Punkt!`:'');
   if(ev){if(ev.length)celebrate(ev);else toast(`${NT_RUN} richtige in Folge – +1 Punkt! ${ptsRest()}`)}
   ntScoreTxt();
   $('#ntNext').hidden=false;$('#ntNext').textContent=NT.task>=NT.total?'Ergebnis ansehen ▶':'Weiter ▶';$('#ntNext').focus({preventScroll:true})}
 function ntNearest(ans,d){let best=d;for(let k=d%7+21;k<=NT_HI;k+=7)if(k>=NT_LO&&Math.abs(k-ans)<Math.abs(best-ans))best=k;return best} // ohne Oktave: nächstgelegene richtige Note zeigen
 function ntSummary(){const pct=Math.round(100*NT.right/NT.total),D=ntData();D.rounds=(D.rounds||0)+1;dailyHit('n');
   if(!D.best||NT.right/NT.total>(D.bestR||0)){D.best=`${NT.right}/${NT.total}`;D.bestR=NT.right/NT.total}save();
-  $('#ntProg').textContent='Fertig!';$('#ntQ').textContent=`${NT.right} von ${NT.total} richtig – `+(pct>=90?'super, das sitzt!':pct>=70?'gut gemacht!':'weiter üben, das wird!');
+  $('#ntProg').textContent='Fertig!';$('#ntQ').textContent=`${NT.right} von ${NT.total} richtig – `+(pct>=90?'🌟 super, das sitzt!':pct>=70?'🎉 gut gemacht!':pct>=40?'💪 weiter so, das wird!':'🌱 dranbleiben – mit jeder Runde wird’s leichter!');
   $('#ntPic').innerHTML='';$('#ntPic').setAttribute('viewBox','0 0 240 1');const oct=$('#ntOct').checked;
   $('#ntAns').innerHTML=(NT.wrong.length?'<p class="lead" style="margin:0">Noch üben: '+NT.wrong.map(w=>esc(w.kind==='keys'?(w.a?ntLetter(w.d,1)+'/'+ntLetter(w.d+1,-1):ntLetter(w.d)):ntName(w.d,w.a,oct))).join(', ')+'</p>':'')+
     `<p class="lead" style="margin:6px 0 0">Je ${NT_RUN} richtige Antworten hintereinander gibt es 1 Punkt, ${FL} Punkte ergeben eine Flamme. ${ptsRest()}</p>`;
@@ -1834,10 +1834,28 @@ function recAnalyze(S,notes,beat,tol,oct,lenient){const cents=(m,tg)=>{let c=(m-
   if(ea.length)bad.push('Zu früh: Ton '+ea.join(', '));if(la.length)bad.push('Zu spät: Ton '+la.join(', '));if(wb.length)bad.push('Wackelig gehalten: Ton '+wb.join(', ')+' – gleichmäßig Luft geben');
   const ok=n>0&&(hit+onTime)/(2*n)>=0.75;
   return{res,good,bad,ok,hit,onTime,n,lat:best}}
-function recHTML(r){const pct=r.n?Math.round(100*(r.hit+r.onTime)/(2*r.n)):0;
-  return `<h2 style="margin:0 0 6px">Auswertung: ${pct} %${r.ok?' – geschafft!':''}</h2>`+
-    (r.good.length?`<p style="margin:4px 0;color:var(--ok);font-weight:700">👍 ${r.good.map(esc).join(' ')}</p>`:'')+
-    (r.bad.length?`<ul style="margin:6px 0 0;padding-left:20px">${r.bad.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`:'<p style="margin:4px 0">Nichts zu meckern – super!</p>')+
+/* Auswertung kindgerecht: Überschrift mit Emoji, Lob zuerst, dann Tipps in einfachen Worten (Cent nur klein) */
+function semiWords(c){const a=Math.abs(c);if(a<70)return 'ein kleines bisschen';if(a<150)return 'etwa einen Halbton';const h=Math.round(a/100);return h>=12?'etwa eine Oktave':'etwa '+h+' Halbtöne'}
+function recHTML(r){const pct=r.n?Math.round(100*(r.hit+r.onTime)/(2*r.n)):0,bl=area()==='blas',sing=bl?'spiel':'sing',R=r.res.filter(Boolean),n=R.length;
+  const nm=(x,j)=>n===1?`Dein ${esc(x.name)}`:`Ton ${j+1} (${esc(x.name)})`,sm=t=>`<small style="color:var(--mut);font-weight:600"> ${t}</small>`;
+  const head=pct>=90?'🌟 Super gemacht!':r.ok?'🎉 Geschafft!':pct>=50?'💪 Gut dabei – fast geschafft!':pct>0?'🎯 Ein Anfang ist gemacht!':'🌱 Auf geht’s – gleich nochmal!';
+  const sub=r.ok?`${pct} % – die Übung zählt!`:`${pct} % – ab 75 % ist die Übung geschafft.${pct===0?' 0 % heißt: Noch kein Ton hat ganz gepasst – aber das kriegst du hin!':''}`;
+  const good=[];if(n&&r.hit===n)good.push(n===1?'🎯 Ton getroffen!':'🎯 Alle Töne getroffen!');else if(r.hit>=n*0.7)good.push(`🎯 ${r.hit} von ${n} Tönen getroffen.`);
+  if(n&&r.onTime===n)good.push('⏱ Super pünktlich!');else if(r.onTime>=n*0.7)good.push('⏱ Meistens pünktlich.');
+  const wob=R.filter(x=>x.wob!=null);if(wob.length&&wob.every(x=>x.wob<=12))good.push('🧘 Lange Töne schön ruhig.');
+  const tips=[];R.forEach((x,j)=>{
+    if(x.pitch==='low')tips.push(`⬇️ ${nm(x,j)} war ${semiWords(x.c)} zu tief – ${sing} ein bisschen höher ⬆️`+sm(`(${Math.abs(x.c)} Cent)`));
+    else if(x.pitch==='high')tips.push(`⬆️ ${nm(x,j)} war ${semiWords(x.c)} zu hoch – ${sing} ein bisschen tiefer ⬇️`+sm(`(${Math.abs(x.c)} Cent)`));
+    else if(x.pitch==='miss')tips.push(`👂 ${nm(x,j)} habe ich nicht gehört – ${sing} ihn etwas lauter und länger.`);
+    if(x.time==='early')tips.push(`🏃 ${nm(x,j)} kam etwas zu früh – lass dir Zeit und hör auf den Klick.`);
+    else if(x.time==='late')tips.push(`🐢 ${nm(x,j)} kam etwas zu spät – trau dich, pünktlich einzusetzen!`);
+    if(x.wob!=null&&x.wob>20)tips.push(`〰️ ${nm(x,j)} hat gewackelt – ${bl?'gleichmäßig Luft geben':'gleichmäßig weitersingen, Bauch locker'}.`)});
+  const off=R.filter(x=>x.pitch==='low'||x.pitch==='high');
+  const dev=off.length&&off.length===R.filter(x=>x.pitch!=='miss').length&&off.every(x=>Math.abs(x.c)>=120)&&(off.every(x=>x.c<0)||off.every(x=>x.c>0));
+  return `<h2 style="margin:0 0 2px">${head}</h2><p style="margin:0 0 8px;color:var(--mut);font-weight:700">${sub}</p>`+
+    (good.length?`<p style="margin:4px 0;color:var(--ok);font-weight:700">${good.join(' ')}</p>`:'')+
+    (tips.length?`<p style="margin:8px 0 2px;font-weight:800">So wird’s noch besser:</p><ul style="margin:0;padding-left:20px;line-height:1.5">${tips.map(t=>`<li>${t}</li>`).join('')}</ul>`:'<p style="margin:4px 0;font-weight:700">🏆 Nichts zu verbessern – stark!</p>')+
+    (dev?`<p style="margin:10px 0 0;font-size:14px;color:var(--mut)">🔧 Bist du sicher, dass du richtig ${bl?'gespielt':'gesungen'} hast? Manche Handys hören die Tonhöhe verschoben. Tippe auf „Mikrofon testen“ → „Tonhöhe prüfen“ – dann gleicht die App das automatisch aus.</p>`:'')+
     `<div class="legend" style="margin-top:8px"><span><i style="background:var(--ok)"></i>richtig</span><span><i style="background:var(--warn)"></i>zu früh/spät</span><span><i style="background:var(--acc)"></i>falscher Ton / nicht gehört</span></div>`+
     (r.diag?`<details style="margin-top:10px;font-size:13px;color:var(--mut)"><summary>Mikrofon-Diagnose</summary><div style="font-family:ui-monospace,Menlo,monospace;line-height:1.5;margin-top:6px">`+
       [['Audio',`${r.diag.ctx}, ${r.diag.rate} Hz (vorher ${r.diag.first} Hz${r.diag.fixed?', angepasst':''})`],['Mikrofon',`${r.diag.mic}, ${r.diag.track} Hz`],['Pegel max',r.diag.peak.toFixed(4)],['Stille (0)',r.diag.zero+' %'],['Ton erkannt',r.diag.pitched+' %'],['Gehört (Mittel)',r.diag.heard],['Verzögerung',r.diag.lat+' ms'],['Ausgleich',r.diag.cal+' Cent'],['Gerät',esc(r.diag.ua)]]
@@ -1945,7 +1963,7 @@ function SG(){const b=BP(),k=P.inst;b.sight[k]=b.sight[k]||{a:{},m:{},h:{}};retu
 let HEARD=false,CUST=null;
 function award(mode,idx){const sight=mode!=='a'&&!HEARD,pts=sight?2:1;
   if(CUST){P.done.c[CUST]=(P.done.c[CUST]||0)+1}else{D()[mode][idx]=(D()[mode][idx]||0)+1;if(sight)SG()[mode][idx]=1}
-  const ev=addPts(pts);if(!CUST)renderPicker();dailyHit('b'+mode);if(noProg())toast('Geschafft!');else if(ev.length)celebrate(ev);else toast(`${sight?'Vom Blatt gespielt – 2 Punkte! ':'Geschafft! +1 Punkt. '}${ptsRest()}`)}
+  const ev=addPts(pts);if(!CUST)renderPicker();dailyHit('b'+mode);if(noProg())toast('🎉 Geschafft!');else if(ev.length)celebrate(ev);else toast(`${sight?'⭐ Vom Blatt gespielt – 2 Punkte! ':'🎉 Geschafft! +1 Punkt. '}${ptsRest()}`)}
 /* ================= Musik-Hilfen ================= */
 const STEP=[0,2,4,5,7,9,11],LET='cdefgah',PC=['c','cis','d','es','e','f','fis','g','as','a','b','h'];
 const dnMidi=dn=>12*(Math.floor(dn/7)+1)+STEP[((dn%7)+7)%7];
@@ -2124,8 +2142,8 @@ function tick(now){if(now-lastTick<25)return;const dt=Math.min(100,now-lastTick)
 function nextTarget(now){S.idx++;hist=[];if(S.idx<S.tg.length){startTarget(false);return}
   const n=S.tg.length,sk=S.skips,sec=((now-S.t0)/1000).toFixed(0),mode=S.mode,cs=S.cs,brk=S.breaks,tgs=S.tg;stopSession();if(mode==='a'&&!sk)ansatzReport(cs,brk,tgs);
   const h=$('#tHint');needle(null);$('#tHold').style.width='0';
-  if((n-sk)/n>=0.75){$('#exMsg').textContent=(sk?`${n-sk} von ${n} Tönen geschafft – Übung geschafft!`:n>1?`Super – alle ${n} Töne geschafft!`:'Super – geschafft!')+` (${sec} s)`;h.textContent='Geschafft! Weiter mit „Nächste Übung“.';h.className='hint ok';award(mode,C()[mode])}
-  else{$('#exMsg').textContent=`${n-sk} von ${n} Tönen geschafft. Ab 75 % ist die Übung geschafft.`;h.textContent='Fast! Probier es gleich nochmal.';h.className='hint'}
+  if((n-sk)/n>=0.75){$('#exMsg').textContent=(sk?`🎉 ${n-sk} von ${n} Tönen geschafft – Übung geschafft!`:n>1?`🌟 Super – alle ${n} Töne geschafft!`:'🌟 Super – geschafft!')+` (${sec} s)`;h.textContent='Geschafft! Weiter geht’s mit „Nächste Übung“ ➡️';h.className='hint ok';award(mode,C()[mode])}
+  else{$('#exMsg').textContent=`💪 ${n-sk} von ${n} Tönen geschafft – ab 75 % ist die Übung geschafft.`;h.textContent='Fast! Probier es gleich nochmal – du schaffst das! 🔁';h.className='hint'}
   drawEx()}
 
 /* ================= Einstellungen ================= */
@@ -2151,14 +2169,14 @@ function curEx(){if(CUST){const e=custEx();if(e)return e;CUST=null}const m=BP().
 /* Ansatz: wie ruhig wurde jeder Ton gehalten? */
 function ansatzReport(cs,brk,tgs){const rows=cs.map((a,i)=>{if(a.length<5)return null;const m=a.reduce((p,q)=>p+q,0)/a.length,sd=Math.sqrt(a.reduce((p,q)=>p+(q-m)**2,0)/a.length),k=Math.max(1,Math.floor(a.length/3)),
     first=a.slice(0,k).reduce((p,q)=>p+q,0)/k,lastv=a.slice(-k).reduce((p,q)=>p+q,0)/k,dr=lastv-first;
-    const w=sd<8?'sehr ruhig':sd<15?'ruhig':sd<25?'etwas wackelig':'wackelig';let tip='';
+    const w=sd<8?'🌟 sehr ruhig':sd<15?'👍 ruhig':sd<25?'〰️ etwas wackelig':'🌊 wackelig';let tip='';
     if(dr>15)tip=I().brass?' – wird höher: weniger Druck aufs Mundstück':' – wird höher: nicht beißen, Ansatz locker lassen';else if(dr<-15)tip=' – wird tiefer: die Luft lässt nach, gleichmäßig weiter blasen';
     else if(m<-15)tip=' – insgesamt etwas tief';else if(m>15)tip=' – insgesamt etwas hoch';
     return{name:nName(tgs[i].n),sd:Math.round(sd),w,tip,good:sd<15&&!tip}}).filter(Boolean);
   if(!rows.length)return;const allGood=rows.every(r=>r.good);
-  $('#exRecRes').innerHTML=`<h2 style="margin:0 0 6px">Auswertung: Ton halten</h2>`+(allGood?'<p style="margin:4px 0;color:var(--ok);font-weight:700">👍 Alle Töne schön ruhig und gleichmäßig gehalten.</p>':'')+
-    `<ul style="margin:6px 0 0;padding-left:20px">${rows.map(r=>`<li><b>${esc(r.name)}</b>: ${r.w} (±${r.sd} Cent)${esc(r.tip)}</li>`).join('')}</ul>`+
-    (brk?`<p style="margin:8px 0 0">${brk}× ist der Ton abgerissen. Tipp: Vorher tief einatmen (Bauch), dann gleichmäßig ausatmen.</p>`:'');
+  $('#exRecRes').innerHTML=`<h2 style="margin:0 0 6px">${allGood?'🌟 Super ruhig gehalten!':'🎺 So ruhig waren deine Töne'}</h2>`+(allGood?'<p style="margin:4px 0;color:var(--ok);font-weight:700">Alle Töne schön ruhig und gleichmäßig – stark!</p>':'')+
+    `<ul style="margin:6px 0 0;padding-left:20px;line-height:1.5">${rows.map(r=>`<li><b>${esc(r.name)}</b>: ${r.w}${esc(r.tip)} <small style="color:var(--mut)">(±${r.sd} Cent)</small></li>`).join('')}</ul>`+
+    (brk?`<p style="margin:8px 0 0">💨 ${brk}× ist der Ton abgerissen. Tipp: vorher tief in den Bauch einatmen, dann ganz gleichmäßig ausatmen.</p>`:'');
   $('#exRecRes').hidden=false}
 $('#exRec').onclick=async()=>{if(REC){recStop();return}stopSession();stopPlay();const ex=curEx(),list=[],harm=BP().mode==='h'&&!CUST;
   if(harm)ex.steps.forEach(st=>{list.push({m:null,d:4,g:st.g});list.push({m:cMidi(st.t),d:4,name:nName(st.t)})});
