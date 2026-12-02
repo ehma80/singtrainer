@@ -297,6 +297,8 @@ body.noprog #areaHi+.lead,body.noprog .pill[data-go=win],body.noprog .pall,body.
 .dchip b{display:block;font-size:15px}.dchip small{display:block;color:var(--mut);font-size:12px;font-weight:600}.dchip.done{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--card))}.dchip.done b{color:var(--ok)}
 .ghans{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.ghans .btn{justify-content:center;text-align:center;min-height:52px;display:block}.ghok{border-color:var(--ok)!important;background:color-mix(in srgb,var(--ok) 18%,var(--card))!important}.ghbad{border-color:var(--acc)!important;background:color-mix(in srgb,var(--acc) 14%,var(--card))!important}
 #ghFb.ok{color:var(--ok)}#ghFb.bad{color:var(--acc)}.ghtok{display:flex;flex-wrap:wrap;gap:8px}.ghtok .btn{min-height:62px;min-width:64px;justify-content:center;padding:4px 10px}.ghtok .btn:disabled{opacity:.35}.ghans .btn:disabled{opacity:1;color:var(--ink)}
+.qsens{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:8px;font-size:12px;font-weight:800;color:var(--mut)}.qsens span{margin-right:2px}.qsens button{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;font:800 12px Nunito,sans-serif;padding:3px 9px;cursor:pointer;min-height:28px}.qsens button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mtguide{margin:0 0 10px;padding-left:20px;line-height:1.45}.mtguide li.done{color:var(--ok)}
 </style>
 </head>
 <body>
@@ -470,9 +472,9 @@ body.noprog #areaHi+.lead,body.noprog .pill[data-go=win],body.noprog .pall,body.
   <label class="recopt" id="recOptArea" style="margin-top:14px"><input type="checkbox" class="recChk">Möchtest du doch aufnehmen? Haken setzen – dann erscheint die Aufnahme wieder.</label>
   </div>
   <div class="panel" id="recAsk" style="margin-top:0">
-    <h2>Möchtest du die Aufnahme nutzen?</h2>
-    <p style="margin:0 0 12px;color:var(--mut)">Bei „Aufnehmen &amp; auswerten“ hört das Mikrofon zu, und danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren.</p>
-    <div class="row"><button type="button" class="btn primary" id="recYes">Ja – Mikrofon testen</button><button type="button" class="btn ghost" id="recNo">Nein, ohne Aufnahme</button></div>
+    <h2>Möchtest du dich aufnehmen?</h2>
+    <p style="margin:0 0 12px;color:var(--mut)">Bei „Aufnehmen &amp; auswerten“ hört das Mikrofon zu, und danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren. Wenn ja: Lass uns gleich dein Mikrofon testen, damit du ein optimales Ergebnis bekommst.</p>
+    <div class="row"><button type="button" class="btn primary" id="recYes">Ja – Mikrofon einstellen 🎤</button><button type="button" class="btn ghost" id="recNo">Nein, ohne Aufnahme</button></div>
   </div>
 </section>
 
@@ -509,6 +511,7 @@ body.noprog #areaHi+.lead,body.noprog .pill[data-go=win],body.noprog .pall,body.
     <div class="hint" id="tHint">Erst „Vorspielen“ oder gleich „Ich spiele“.</div>
     <div class="holdbar"><i id="tHold"></i></div>
     <div class="micl">Mikro <i><b id="tLvl"></b></i></div>
+    <div class="qsens" role="group" aria-label="Mikrofon-Empfindlichkeit"><span>🎤 Empfindlichkeit</span><button type="button" data-qs="normal">Normal</button><button type="button" data-qs="hoch">Hoch</button><button type="button" data-qs="max">Sehr hoch</button></div>
     <div class="row"><button class="btn small ghost" id="tStop" hidden>Stopp</button><button class="btn small ghost" id="tSkip" hidden>Diesen Ton überspringen</button></div>
   </div>
   <p id="exMsg" class="msg" aria-live="polite"></p>
@@ -740,8 +743,9 @@ body.noprog #areaHi+.lead,body.noprog .pill[data-go=win],body.noprog .pall,body.
 
 <div class="recbanner" id="recBanner" hidden aria-live="assertive"><b id="recBigT"></b><span id="recSubT"></span><i aria-hidden="true"><u id="recLvl"></u></i><em id="recWarn"></em></div>
 <div class="leave howto" id="howtoDlg" hidden role="dialog" aria-modal="true" aria-labelledby="howtoT"><div class="box"><h2 id="howtoT">So funktioniert die Aufnahme</h2><ol id="howtoList"></ol><label><input type="checkbox" id="howtoSkip">Nicht mehr anzeigen</label><div class="row"><button class="btn primary" id="howtoGo">Los geht’s</button><button class="btn ghost" id="howtoNo">Abbrechen</button></div></div></div>
-<div class="leave" id="micDlg" hidden role="dialog" aria-modal="true" aria-labelledby="micT"><div class="box"><h2 id="micT">Mikrofon- und Lautstärketest</h2>
-<p style="margin:0 0 6px">Sing oder spiel einen langen Ton – so laut, wie du auch übst.</p>
+<div class="leave" id="micDlg" hidden role="dialog" aria-modal="true" aria-labelledby="micT"><div class="box"><h2 id="micT">Lass uns dein Mikrofon testen 🎤</h2>
+<p style="margin:0 0 6px" id="mtIntro">Damit du ein optimales Ergebnis bekommst, stellen wir dein Mikrofon kurz ein:</p>
+<ol class="mtguide"><li id="mtG1"><b>Lautstärke:</b> Sing oder spiel einen langen Ton – so laut, wie du auch übst. Ich stelle die Empfindlichkeit passend ein.</li><li id="mtG2"><b>Tonhöhe:</b> Tippe auf „Tonhöhe prüfen“ und sei kurz leise.</li></ol>
 <div class="mtlvl" aria-hidden="true"><b id="mtLvl"></b><i></i></div><div class="mtnote" id="mtNote">–</div>
 <p id="mtMsg" class="hint" aria-live="polite" style="margin:0 0 10px;font-weight:700;color:var(--ink)">Ich warte auf deinen Ton …</p>
 <div style="font-size:14px;color:var(--mut)">Mikrofon-Empfindlichkeit</div><div class="mtsens" id="mtSens"><button type="button" class="btn small ghost" data-m="normal">Normal</button><button type="button" class="btn small ghost" data-m="hoch">Hoch</button><button type="button" class="btn small ghost" data-m="max">Sehr hoch</button></div>
@@ -901,7 +905,7 @@ function brand(){const n=AREAS[area()],t=(VIEW==='area'||VIEW==='start')?'Mein M
 let P=null;
 function newProfile(name,age,gender){return{unlockAll:SCHOOL||(typeof progPref==='function'&&progPref()===false),id:Date.now().toString(36),name,age,gender,voice:null,bpm:80,tol:30,oct:true,names:true,metro:true,hMode:'hear',drone:false,sound:'piano',
   cur:{m:0,h:0,r:0,a:0},done:{m:{},h:{},r:{},a:{},c:{}},memMode:'both',solved:0,flames:0,days:{},weeks:{},crowns:0,best:0}}
-function useProfile(id){P=DB.profiles.find(p=>p.id===id)||null;if(P){if(SCHOOL)P.unlockAll=true;P.done.a=P.done.a||{};P.done.c=P.done.c||{};if(P.cur.a==null)P.cur.a=0;P.memMode=P.memMode||'both'}DB.current=P?P.id:null;save();}
+function useProfile(id){P=DB.profiles.find(p=>p.id===id)||null;if(P){if(SCHOOL)P.unlockAll=true;if(!P.micSens&&sensDef())P.micSens=sensDef();P.done.a=P.done.a||{};P.done.c=P.done.c||{};if(P.cur.a==null)P.cur.a=0;P.memMode=P.memMode||'both'}DB.current=P?P.id:null;save();}
 
 /* ================= Hilfsfunktionen Musik ================= */
 const STEP=[0,2,4,5,7,9,11],PC=['c','cis','d','dis','e','f','fis','g','gis','a','b','h'];
@@ -1032,7 +1036,11 @@ async function startMic(){if(analyser&&micStream&&micStream.getTracks().some(t=>
     el.innerHTML='<b>Kein Zugriff aufs Mikrofon.</b> Erlaube den Mikrofonzugriff, wenn der Browser fragt. Auf Handy und Tablet braucht die App eine https-Adresse; am PC geht auch die lokal geöffnete Datei in Chrome oder Edge.';
     el.scrollIntoView({behavior:'smooth',block:'center'});return false}}
 /* Mikrofon-Empfindlichkeit: Schwelle für die Lautstärke und wie „sauber“ ein Ton sein muss */
-const SENS={normal:{g:0.003,y:0.15},hoch:{g:0.0011,y:0.18},max:{g:0.0005,y:0.22}};const sens=()=>SENS[(P&&P.micSens)||'hoch'];let noiseFloor=0.0006;
+const SENS={normal:{g:0.003,y:0.15},hoch:{g:0.0011,y:0.18},max:{g:0.0005,y:0.22}};const sensDef=()=>{try{return SENS[localStorage.getItem('micSens')]?localStorage.getItem('micSens'):''}catch(e){return ''}};const sens=()=>SENS[(P&&P.micSens)||sensDef()||'hoch'];
+const SENSN={normal:'Normal',hoch:'Hoch',max:'Sehr hoch'};
+function setSens(m,quiet){if(P){P.micSens=m;save()}try{localStorage.setItem('micSens',m)}catch(e){}noiseFloor=0.0006;syncSens();if(!quiet)toast('🎤 Mikrofon-Empfindlichkeit: '+SENSN[m])}
+function syncSens(){const m=(P&&P.micSens)||sensDef()||'hoch';document.querySelectorAll('.qsens button,#mtSens button,.sSens button,.bSens button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.qs||b.dataset.m)===m))}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.qsens button');if(b)setSens(b.dataset.qs)});let noiseFloor=0.0006;
 function yin(b,sr,gate=0.003,thr=0.15){let r=0;for(let i=0;i<b.length;i++)r+=b[i]*b[i];if(Math.sqrt(r/b.length)<gate)return null;
   const W=b.length>>1,tMin=Math.floor(sr/1000),tMax=Math.min(W-1,Math.floor(sr/70)),d=new Float32Array(tMax+1);
   for(let t=1;t<=tMax;t++){let s=0;for(let i=0;i<W;i++){const x=b[i]-b[i+t];s+=x*x}d[t]=s}
@@ -1200,11 +1208,11 @@ const SSET=`<div>Mikrofon-Empfindlichkeit<div class="seg sSens"><button data-m="
 <label class="chk"><input type="checkbox" class="sOct">Oktave egal (jede Oktave zählt)</label><label class="chk"><input type="checkbox" class="sNames">Notennamen zeigen</label>`;
 $$('.sset').forEach(e=>e.innerHTML=SSET);
 const tempoWord=b=>b<66?'langsam':b<100?'mittel':'schnell';
-function syncSettings(){if(!P)return;$$('.sTol').forEach(s=>s.value=P.tol);$$('.sOct').forEach(c=>c.checked=P.oct);$$('.sNames').forEach(c=>c.checked=P.names);
+function syncSettings(){if(!P)return;syncSens();$$('.sTol').forEach(s=>s.value=P.tol);$$('.sOct').forEach(c=>c.checked=P.oct);$$('.sNames').forEach(c=>c.checked=P.names);
   $$('.bpm').forEach(i=>i.value=P.bpm);$$('.bpmOut').forEach(o=>o.textContent='♩ = '+P.bpm+' · '+tempoWord(P.bpm));$('#metro').checked=P.metro;$('#hDrone').checked=P.drone;
   $$('#hMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===P.hMode));$$('#aMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===(P.memMode||'both')));$$('.sSens button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===(P.micSens||'hoch')));$$('.sSound button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===(P.sound||'piano')))}
 $$('.sSound button').forEach(b=>b.onclick=()=>{P.sound=b.dataset.s;save();syncSettings();tone(P.voice?dnMidi(V().base+2):64,ac().currentTime+0.05,0.8)});
-$$('.sSens button').forEach(b=>b.onclick=()=>{P.micSens=b.dataset.m;noiseFloor=0.0006;save();syncSettings();toast('Mikrofon-Empfindlichkeit: '+b.textContent)});
+$$('.sSens button').forEach(b=>b.onclick=()=>{setSens(b.dataset.m);syncSettings()});
 $$('.sTol').forEach(s=>s.onchange=()=>{P.tol=+s.value;save();syncSettings()});
 $$('.sOct').forEach(c=>c.onchange=()=>{P.oct=c.checked;save();syncSettings()});
 $$('.sNames').forEach(c=>c.onchange=()=>{P.names=c.checked;save();syncSettings();renderMel();renderHar();renderMem()});
@@ -1429,7 +1437,7 @@ $('#hRec').onclick=async()=>{if(REC){recStop();return}stopSession();const e=curH
 /* ================= Sing-Sitzung (Melodie + Harmonie) ================= */
 /* Stimmgerät nach der Aufnahme ausblenden, beim nächsten Üben wieder zeigen */
 function tunerShow(el,on){if(typeof el==='string')el=document.querySelector(el);if(el)el.style.display=on?'':'none'}
-const TUNER=p=>`<div class="panel tuner"><svg class="gauge" id="${p}Gauge" viewBox="0 0 240 150" aria-hidden="true"></svg><div><div class="big" id="${p}Note">–</div><div class="cents" id="${p}Cents">&nbsp;</div><div class="hint" id="${p}Hint"></div><div class="holdbar" aria-hidden="true"><i id="${p}Hold"></i></div><div class="micl" aria-hidden="true"><span>Mikro</span><i><b id="${p}Lvl"></b></i></div></div>
+const TUNER=p=>`<div class="panel tuner"><svg class="gauge" id="${p}Gauge" viewBox="0 0 240 150" aria-hidden="true"></svg><div><div class="big" id="${p}Note">–</div><div class="cents" id="${p}Cents">&nbsp;</div><div class="hint" id="${p}Hint"></div><div class="holdbar" aria-hidden="true"><i id="${p}Hold"></i></div><div class="micl" aria-hidden="true"><span>Mikro</span><i><b id="${p}Lvl"></b></i></div><div class="qsens" role="group" aria-label="Mikrofon-Empfindlichkeit"><span>🎤 Empfindlichkeit</span><button type="button" data-qs="normal">Normal</button><button type="button" data-qs="hoch">Hoch</button><button type="button" data-qs="max">Sehr hoch</button></div></div>
 <div class="row"><button id="${p}Tone" class="btn small ghost">Ton nochmal hören</button><button id="${p}Skip" class="btn small ghost" hidden>Überspringen</button><button id="${p}Stop" class="btn small ghost" hidden>Stopp</button></div></div>`;
 $('#mTuner').innerHTML=TUNER('m');$('#hTuner').innerHTML=TUNER('h');$('#aTuner').innerHTML=TUNER('a');$('#aTone').textContent='Anfangston hören';
 const SES={kind:null,targets:[],idx:0,st:[],hold:0,noteT:0,t0:0,pause:0,skips:0,need:450,drone:null};
@@ -1762,9 +1770,9 @@ $('#recNo').onclick=()=>{setRecPref(false);toast('Aufnahme ausgeblendet – du k
 $$('.recChk').forEach(c=>c.onchange=()=>{if(c.checked)micTest(ok=>{if(ok)setRecPref(true);else c.checked=false})});
 recApply();
 /* Mikrofon- und Lautstärketest */
-function micTest(done){const d=$('#micDlg');let good=0,fin=false;d.hidden=false;$('#mtMsg').textContent='Ich warte auf deinen Ton …';$('#mtNote').textContent='–';$('#mtLvl').style.width='0';
-  const syncS=()=>$$('#mtSens button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===((P&&P.micSens)||'hoch')));syncS();
-  $$('#mtSens button').forEach(b=>b.onclick=()=>{if(P){P.micSens=b.dataset.m;save();try{syncSettings()}catch(e){}}noiseFloor=0.0006;syncS()});
+function micTest(done){const d=$('#micDlg');let good=0,fin=false,peak=0,quiet=0,noisy=0,tuned=false;d.hidden=false;$('#mtG1').className='';$('#mtG2').className='';$('#mtMsg').textContent='Ich warte auf deinen Ton …';$('#mtNote').textContent='–';$('#mtLvl').style.width='0';
+  const syncS=syncSens;syncS();
+  $$('#mtSens button').forEach(b=>b.onclick=()=>{setSens(b.dataset.m,true);tuned=true});
   const end=ok=>{if(fin)return;fin=true;d.hidden=true;stopLoop();done(ok)};
   $('#mtCalRes').textContent=micCal?`Ausgleich aktiv: ${micCal>0?'+':''}${Math.round(micCal)} Cent`:'';
   $('#mtCal').onclick=()=>{if(calBuf)return;const r=$('#mtCalRes');r.textContent='Prüfton läuft – bitte leise sein …';const c=ac();setTimeout(()=>{calBuf=[]},350);piano(69,c.currentTime+0.05,1.8,0.5);
@@ -1772,15 +1780,22 @@ function micTest(done){const d=$('#micDlg');let good=0,fin=false;d.hidden=false;
       if(v.length<8){r.textContent='Ich konnte den Prüfton nicht hören. Lauter stellen (Stummschalter aus) und nochmal versuchen.';return}
       const dev=Math.round((med(v)-69)*100);
       if(Math.abs(dev)<=25){micCal=0;try{localStorage.removeItem('micCal')}catch(e){}r.textContent=`Tonhöhe stimmt (${dev>0?'+':''}${dev} Cent). Alles in Ordnung.`}
-      else{micCal=dev;try{localStorage.setItem('micCal',String(dev))}catch(e){}r.textContent=`Das Mikrofon hört ${dev>0?'zu hoch':'zu tief'} (${dev>0?'+':''}${dev} Cent). Ich gleiche das ab jetzt automatisch aus.`}},2200)};
+      else{micCal=dev;try{localStorage.setItem('micCal',String(dev))}catch(e){}r.textContent=`Das Mikrofon hört ${dev>0?'zu hoch':'zu tief'} (${dev>0?'+':''}${dev} Cent). Ich gleiche das ab jetzt automatisch aus. 👍`}$('#mtG2').className='done'},2200)};
   $('#mtOk').onclick=()=>end(true);$('#mtNo').onclick=()=>end(false);$('#mtSpk').onclick=()=>soundTest();
   startMic().then(ok=>{if(fin)return;if(!ok){$('#mtMsg').textContent='Kein Zugriff aufs Mikrofon. Bitte den Mikrofonzugriff für diese Seite erlauben (iPhone: Einstellungen › Safari › Mikrofon) und nochmal versuchen.';return}
     startLoop(now=>{if(now-lastTick<40)return;lastTick=now;const m=readPitch(),g=Math.max(sens().g,noiseFloor*2.2),w=Math.min(100,Math.sqrt(micLevel)*320),thr=Math.sqrt(g)*320;
       const b=$('#mtLvl');b.style.width=w+'%';b.classList.toggle('ok',m!=null);$('#mtNote').textContent=m!=null?midiName(Math.round(m)):'–';
       if(micDead)$('#mtMsg').textContent=MICDEAD;
-      else if(m!=null){good++;$('#mtMsg').textContent=good>15?'Super – ich höre dich gut! Tippe auf „Fertig“.':'Ich höre dich …'}
-      else if(micLevel>g)$('#mtMsg').textContent='Ich höre etwas, aber keinen klaren Ton – sing einen langen Ton auf „la“.';
-      else $('#mtMsg').textContent=good>15?'Super – ich höre dich gut! Tippe auf „Fertig“.':'Zu leise – sing lauter, geh näher ans Gerät oder stell die Empfindlichkeit höher.'})})}
+      else if(m!=null){good++;quiet=0;noisy=0;peak=Math.max(peak,micLevel);
+        if(good===16){/* niedrigste Empfindlichkeit wählen, bei der der Ton noch sicher erkannt wird (weniger Störgeräusche) */
+          const best=peak>SENS.normal.g*3?'normal':peak>SENS.hoch.g*3?'hoch':'max';if(!tuned)setSens(best,true);$('#mtG1').className='done';
+          $('#mtMsg').textContent=`✅ Super – ich höre dich gut! Empfindlichkeit „${SENSN[(P&&P.micSens)||sensDef()||'hoch']}“ passt.`+($('#mtG2').className?' Tippe auf „Fertig“.':' Jetzt noch „Tonhöhe prüfen“ antippen.')}
+        else if(good<16)$('#mtMsg').textContent='Ich höre dich … halte den Ton noch kurz 🎵'}
+      else if(micLevel>g){noisy++;if(good<16)$('#mtMsg').textContent='Ich höre etwas, aber keinen klaren Ton – sing einen langen Ton auf „la“.';
+        const cur=(P&&P.micSens)||sensDef()||'hoch';if(noisy===60&&good<16&&cur!=='normal'&&!tuned){setSens(cur==='max'?'hoch':'normal',true);noisy=0;$('#mtMsg').textContent='Es ist recht laut um dich herum – ich habe die Empfindlichkeit etwas niedriger gestellt. Sing jetzt einen langen Ton.'}}
+      else{quiet++;const cur=(P&&P.micSens)||sensDef()||'hoch';
+        if(quiet===75&&good<16&&cur!=='max'&&!tuned){setSens(cur==='normal'?'hoch':'max',true);quiet=0;$('#mtMsg').textContent=`Ich höre dich noch nicht – ich habe die Empfindlichkeit auf „${SENSN[(P&&P.micSens)||sensDef()||'hoch']}“ gestellt. Sing nochmal einen langen Ton.`}
+        else if(good<16)$('#mtMsg').textContent='Zu leise – sing lauter oder geh näher ans Gerät.'}})})}
 /* Nadel und Mikro-Balken laufen auch während der Aufnahme mit */
 function recLive(p){return(m,tg)=>{let c=null;if(m!=null&&tg!=null){c=(m-tg)*100;if(P.oct)c=((c%1200)+1800)%1200-600}gauge(p,m,c);
   const h=$('#'+p+'Hint');h.textContent=tg==null?'Aufnahme läuft …':c==null?'Aufnahme läuft – sing deinen Ton':Math.abs(c)<=P.tol?'Passt – halten!':c<0?'Etwas zu tief ↑':'Etwas zu hoch ↓';h.className='hint'+(c==null?'':Math.abs(c)<=P.tol?' ok':c<0?' lo':' hi')}}
@@ -2165,9 +2180,9 @@ function nextTarget(now){S.idx++;hist=[];if(S.idx<S.tg.length){startTarget(false
   drawEx()}
 
 /* ================= Einstellungen ================= */
-function syncSettings(){if(!P)return;$('#bTol').value=String(P.btol);$('#bNames').checked=P.names;$('#bBpm').value=P.bpm;$('#bBpmOut').textContent='♩ = '+P.bpm;$('#bDrone').checked=P.drone;
+function syncSettings(){if(!P)return;syncSens();$('#bTol').value=String(P.btol);$('#bNames').checked=P.names;$('#bBpm').value=P.bpm;$('#bBpmOut').textContent='♩ = '+P.bpm;$('#bDrone').checked=P.drone;
   $$('.bSens button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===(P.micSens||'hoch')));$$('.bSound button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===(P.bsound||'inst')))}
-$$('.bSens button').forEach(b=>b.onclick=()=>{P.micSens=b.dataset.m;noiseFloor=0.0006;save();syncSettings()});
+$$('.bSens button').forEach(b=>b.onclick=()=>{setSens(b.dataset.m);syncSettings()});
 $$('.bSound button').forEach(b=>b.onclick=()=>{P.bsound=b.dataset.s;save();syncSettings();tone(cMidi(noteFromDeg(2)),ac().currentTime+0.05,0.8)});
 $('#bTol').onchange=e=>{P.btol=+e.target.value;save();resetTuner()};$('#bNames').onchange=e=>{P.names=e.target.checked;save();drawEx()};
 $('#bBpm').oninput=e=>{P.bpm=+e.target.value;save();syncSettings()};$('#bDrone').onchange=e=>{P.drone=e.target.checked;save()};
