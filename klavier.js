@@ -37,6 +37,7 @@ function create(el, opt) {
   h += '</div></div>';
   el.innerHTML = h;
   const kb = el.querySelector('.kl'), held = new Map();
+  kb.addEventListener('touchend', () => { if (window.MT && MT.wake) MT.wake(); }, { passive: true }); // iOS: Ton freischalten
   const keyAt = (x, y) => { const e = document.elementFromPoint(x, y); return e && e.closest && e.closest('[data-m]') && kb.contains(e) ? e.closest('[data-m]') : null; };
   const press = (id, k) => { const prev = held.get(id); if (prev === k) return; if (prev) release(id); if (!k) return; held.set(id, k); k.classList.add('on'); o.onDown && o.onDown(+k.dataset.m); };
   function release(id) { const k = held.get(id); if (!k) return; held.delete(id); if (![...held.values()].includes(k)) k.classList.remove('on'); o.onUp && o.onUp(+k.dataset.m); }
@@ -56,6 +57,7 @@ const store = () => { try { return JSON.parse(localStorage.getItem('mtKlavier') 
 function keep(ev) { if (window.MT && MT.school && MT.school()) return; try { localStorage.setItem('mtKlavier', JSON.stringify(ev)); } catch (e) {} }
 function renderKlav() {
   const v = $('#v-klav'); if (!v) return;
+  if (MT.wake) MT.wake();
   if (!REC.ev.length) { const s = store(); if (Array.isArray(s)) REC.ev = s; }
   v.innerHTML = `<button class="btn small ghost back" id="klBack">← Menü</button><h1>Mein Klavier</h1>
     <p class="lead">Spiel mit den Fingern auf der Klaviatur – auch mit mehreren Fingern gleichzeitig. Wischen über die Tasten spielt weiter. Zum Verschieben der Klaviatur unten am Rand wischen oder die Pfeile nutzen.</p>
