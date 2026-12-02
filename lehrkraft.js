@@ -482,6 +482,9 @@ async function renderKomp() {
       <label style="display:grid;gap:4px;font-weight:700">Wie viele Takte? <select id="koBars">${Array.from({ length: 16 }, (_, i) => i + 1).map(n => `<option value="${n}"${(cur && cur.ed && cur.ed.bars ? cur.ed.bars : KO.bars) === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
       <label style="display:grid;gap:4px;font-weight:700">Tempo <select id="koTempo">${[[66, 'langsam'], [90, 'mittel'], [120, 'schnell']].map(([b, n]) => `<option value="${b}"${KO.tempo === b ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
     <div id="koEd" style="margin-top:8px"><p class="lead">Wird geladen …</p></div>
+    <details id="koKl" style="margin-top:10px;position:sticky;bottom:0;z-index:5;background:var(--bg);padding:6px 0 8px;border-top:1px solid var(--line)" ${localStorage.getItem('mtKoKl') === '0' ? '' : 'open'}><summary style="font-weight:700;cursor:pointer">🎹 Mit der Klaviatur schreiben</summary>
+      <p class="lead" style="margin:6px 0">Notenwert oben wählen, dann eine Taste antippen – die Note erscheint an der Einfügemarke. Ist eine Note ausgewählt, ändert die Taste ihre Tonhöhe.</p>
+      <div class="row" style="margin:0 0 8px"><button class="btn small ghost" type="button" id="koRest">Pause einfügen</button></div><div id="koKeys"></div></details>
     <div class="row" style="margin-top:8px"><button class="btn primary" id="koNew" type="button">+ Neue Melodie</button></div>
     ${list.length ? `<div class="panel"><h2>Meine Melodien</h2><div class="plist">${list.map(k => `<div class="row" style="justify-content:space-between;align-items:center;gap:8px"><span><b>${esc(k.t || 'Ohne Titel')}</b>${k.id === KO.id ? ' <small class="meta">(gerade offen)</small>' : ''}</span><span class="row"><button class="btn small" data-koopen="${esc(k.id)}">Öffnen</button><button class="btn small ghost" data-kodel="${esc(k.id)}">Löschen</button></span></div>`).join('')}</div></div>` : ''}`;
   $('#koBack').onclick = () => MT.show('home');
@@ -505,6 +508,12 @@ async function renderKomp() {
     if (!k) { if (!S.items.length) return; k = { id: rid(), t: ($('#koTitle').value || '').trim(), ed: S }; komps().unshift(k); KO.id = k.id; kompHome(); }
     k.ed = S; k.zeit = Date.now(); MT.save();
   } });
+  $('#koKl').ontoggle = () => { try { localStorage.setItem('mtKoKl', $('#koKl').open ? '1' : '0'); } catch (e) {} };
+  try { await loadScript('klavier.js'); } catch (e) { return; }
+  if (MT.view() !== 'komp' || !$('#koKeys')) return;
+  window.Klavier.create($('#koKeys'), { from: 43, to: 91, keyW: innerWidth < 600 ? 38 : 44, height: 170, center: 67,
+    onDown: m => { MT.piano(m, MT.now() + 0.01, 0.6); if (KED) KED.addMidi(m); } });
+  $('#koRest').onclick = () => { if (KED) KED.addRest(); };
 }
 
 /* ---------- Einbindung ---------- */
