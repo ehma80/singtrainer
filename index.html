@@ -439,12 +439,13 @@ body.noprog #areaHi+.lead,body.noprog .pill[data-go=win],body.noprog .pall,body.
 
 <!-- BEREICH -->
 <section id="v-area" class="view" hidden>
+  <div class="row" id="aTop" style="justify-content:space-between;margin:0 0 10px"><button type="button" class="btn small ghost" id="aBack">← Zurück</button><span id="aStep" style="color:var(--mut);font-weight:800"></span></div>
   <div class="panel" id="pwaHint" hidden style="margin:0 0 14px;padding:12px 14px;border-color:#2f6fd6">
     <div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap;gap:8px"><b>Tipp: Musiktrainer als App auf den Home-Bildschirm</b><button type="button" class="btn small ghost" id="pwaX" aria-label="Tipp schließen" style="padding:2px 10px">✕</button></div>
     <p style="margin:6px 0 0;font-size:15px;line-height:1.45">Dann öffnet sich der Musiktrainer ohne Safari-Leiste und ohne Zurück-Pfeil – man kann ihn nicht mehr aus Versehen verlassen. Und er funktioniert auch ohne WLAN, z. B. im Musiksaal.<br>So geht’s: unten auf <b>Teilen</b> <span aria-hidden="true">(□↑)</span> tippen → <b>„Zum Home-Bildschirm“</b> → <b>Hinzufügen</b>.</p>
   </div>
   <div class="panel" id="areaDev" style="margin:0 0 16px">
-    <h2>Wem gehört dieses Gerät?</h2>
+    <h2 style="font-size:26px">Wem gehört dieses Gerät?</h2>
     <div class="areas" id="adBtns" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><button type="button" class="ar-allg" id="adPriv"><b>Mein eigenes Gerät</b><span>Fortschritt, Flammen und Pokale werden gespeichert.</span></button><button type="button" class="ar-blas" style="background:#2f3340" id="adSchool"><b>Leihgerät der Schule</b><span>Es wird nichts gespeichert, alle Übungen sind frei wählbar.</span></button></div>
     <p id="adNote" class="msg" aria-live="polite" style="margin:10px 0 0"></p>
   </div>
@@ -461,22 +462,25 @@ body.noprog #areaHi+.lead,body.noprog .pill[data-go=win],body.noprog .pall,body.
       <li><b>Streak</b>: Tage in Folge, an denen du mindestens eine Übung schaffst.</li></ul>
       <div class="row"><button type="button" class="btn primary" id="progOk">Alles klar</button></div></div>
   </div>
+  <div id="stArea">
   <h1 id="areaHi">Was möchtest du üben?</h1>
   <p class="lead">Je nach Auswahl siehst du andere Trainer. Deine Flammen, Pokale und Kronen bleiben erhalten.</p>
   <div class="areas" id="setArea"><button type="button" class="ar-sing" data-area="sing"><b>Ich singe</b><span>Singtrainer</span></button><button type="button" class="ar-blas" data-area="blas"><b>Ich spiele ein Blasinstrument</b><span>Bläsertrainer</span></button><button type="button" class="ar-allg" data-area="allg"><b>Musik allgemein</b><span>Musiktrainer</span></button></div>
-  <div id="areaInst"></div>
-  <div class="panel" id="recAsk" style="margin-top:16px">
+  <div id="areaInst" hidden></div>
+  <label class="recopt" id="recOptArea" style="margin-top:14px"><input type="checkbox" class="recChk">Möchtest du doch aufnehmen? Haken setzen – dann erscheint die Aufnahme wieder.</label>
+  </div>
+  <div class="panel" id="recAsk" style="margin-top:0">
     <h2>Möchtest du die Aufnahme nutzen?</h2>
     <p style="margin:0 0 12px;color:var(--mut)">Bei „Aufnehmen &amp; auswerten“ hört das Mikrofon zu, und danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren.</p>
     <div class="row"><button type="button" class="btn primary" id="recYes">Ja – Mikrofon testen</button><button type="button" class="btn ghost" id="recNo">Nein, ohne Aufnahme</button></div>
   </div>
-  <label class="recopt" id="recOptArea" style="margin-top:14px"><input type="checkbox" class="recChk">Möchtest du doch aufnehmen? Haken setzen – dann erscheint die Aufnahme wieder.</label>
 </section>
 
 <!-- INSTRUMENT -->
 <section id="v-inst" class="view" hidden>
-  <button class="btn small ghost back" data-go="home">← Menü</button>
+  <div class="row" style="justify-content:space-between;margin:0 0 10px"><button class="btn small ghost" data-go="area">← Zurück</button><span id="instStep" style="color:var(--mut);font-weight:800"></span></div>
   <h1>Welches Instrument spielst du?</h1>
+  <div class="row" id="instKeep" hidden style="margin:0 0 12px"></div>
   <p class="lead">Alle Noten werden für dein Instrument geschrieben (transponiert). Die App hört, welcher Ton wirklich klingt, und rechnet ihn in deine Noten um. Du kannst das Instrument jederzeit wechseln – der Fortschritt wird für jedes Instrument getrennt gespeichert.</p>
   <div class="icards" id="icards"></div>
 </section>
@@ -1076,12 +1080,12 @@ function micOffSoon(){clearTimeout(micOffT);micOffT=setTimeout(()=>{if(loopFn||m
 
 /* ================= Navigation ================= */
 let VIEW='start';
-function show(v){try{progApply()}catch(e){}stopSession();recStop();try{BL.stop()}catch(e){}stopLoop();if(TEST&&!TEST.nav)testAbort(true);if(v!=='start'&&v!=='lkt'&&!P)v='start';if(v!=='start')editing=false;if((v==='mel'||v==='har'||v==='mem')&&!P.voice)v='voice';if(v==='bl'&&!P.inst)v='inst';VIEW=v;
+function show(v){try{progApply()}catch(e){}stopSession();recStop();try{BL.stop()}catch(e){}stopLoop();if(TEST&&!TEST.nav)testAbort(true);if(v!=='start'&&v!=='lkt'&&v!=='area'&&!P)v='start';if(v==='area'&&VIEW!=='area')AST=(!VIEW||VIEW==='start'||VIEW==='area'||!(SCHOOL||DB.device))?'dev':'area';if(v!=='start')editing=false;if((v==='mel'||v==='har'||v==='mem')&&!P.voice)v='voice';if(v==='bl'&&!P.inst)v='inst';VIEW=v;
   $$('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
   $('#stats').hidden=!P||(v==='start'&&!editing);$('#hHome').hidden=true;
   if(v==='home')renderHome();if(v==='test'){$('#testIntro').hidden=false;$('#testRes').hidden=true}
   if(v==='start')renderStart();if(v==='voice')renderVoice();if(v==='mel'){renderPicker('m');renderMel();resetTuner('m')}if(v==='har'){renderPicker('h');renderHar();resetTuner('h')}
-  if(v==='mem'){if(!MEMSRC)renderPicker('a');renderMem();resetTuner('a')}if(v==='cust')renderCust();if(window.LK)LK.show(v);if(window.KLAV)KLAV.show(v);if(window.GEHOER)GEHOER.show(v);if(v==='rhy'){renderPicker('r');loadRhythm()}if(v==='win')renderWin();if(v==='not')ntOpen();if(v==='inst')BL.renderInst();if(v==='bl')BL.renderEx();if(v==='area'){pwaHint();recApply();progApply();$('#areaInst').hidden=area()!=='blas';$('#areaInst').innerHTML=area()==='blas'?BL.instBox():'';BL.bindInstBox($('#areaInst'));brand();$('#adPriv').setAttribute('aria-pressed',!SCHOOL);$('#adSchool').setAttribute('aria-pressed',SCHOOL);$('#adNote').textContent='';$('#adSchool').dataset.sure='';$('#areaHi').textContent=ownName()?`Hallo ${P.name}! Was möchtest du üben?`:'Hallo! Was möchtest du üben?';header()}if(v==='area')$$('#setArea button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.area===area()));if(P)header();syncSettings();testBar();window.scrollTo(0,0)}
+  if(v==='mem'){if(!MEMSRC)renderPicker('a');renderMem();resetTuner('a')}if(v==='cust')renderCust();if(window.LK)LK.show(v);if(window.KLAV)KLAV.show(v);if(window.GEHOER)GEHOER.show(v);if(v==='rhy'){renderPicker('r');loadRhythm()}if(v==='win')renderWin();if(v==='not')ntOpen();if(v==='inst')BL.renderInst();if(v==='bl')BL.renderEx();if(v==='area'){pwaHint();areaRender();brand();$('#adPriv').setAttribute('aria-pressed',!SCHOOL);$('#adSchool').setAttribute('aria-pressed',SCHOOL);$('#adNote').textContent='';$('#adSchool').dataset.sure='';$('#areaHi').textContent=ownName()?`Hallo ${P.name}! Was möchtest du machen?`:'Was möchtest du machen?';header()}if(v==='area')$$('#setArea button').forEach(b=>b.setAttribute('aria-pressed',!!(P||fArea)&&b.dataset.area===area()));if(P)header();syncSettings();testBar();window.scrollTo(0,0)}
 $$('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='mem'&&!b.closest('#v-mem'))MEMSRC=null;if(b.closest('#v-mem')&&MEMSRC){show(custBack(MEMSRC));return}show(b.dataset.go)});
 $('#hHome').onclick=()=>show('home');$('#hProf').onclick=$('#homeProf').onclick=()=>{editing=true;show('start')};
 const SONGS_URL=CFG.liederAdresse?String(CFG.liederAdresse).replace(/\/?$/,'/'):'';
@@ -1102,7 +1106,7 @@ function renderHome(){const ar=area();brand();try{renderDaily()}catch(e){}if(ar=
 let fGender='',editing=false;
 function setGender(g){fGender=g;$$('#fGender button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.g===g))}
 function renderStart(){const has=DB.profiles.length>0,ed=editing&&P;brand();const asked=SCHOOL||!!DB.device;$('#devPanel').hidden=!!ed;$('#devPriv').setAttribute('aria-pressed',asked&&!SCHOOL);$('#devSchool').setAttribute('aria-pressed',SCHOOL);$('#devNote').textContent='';$('#devSchool').dataset.sure='';
-  $('#formPanel').hidden=!asked||(SCHOOL&&!ed);$('#areaPanel').hidden=!!ed||!asked;$$('#fArea button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.area===fArea));
+  const wiz=!ed&&asked&&fPicked&&!!fArea;$('#devPanel').hidden=!!ed||wiz;$('#formPanel').hidden=!asked||(SCHOOL&&!ed);$('#areaPanel').hidden=!!ed||!asked||wiz;$$('#fArea button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.area===fArea));
   const bl=(ed?area():fArea)==='blas';$('#fAgeL').hidden=bl;$('#fGenderL').hidden=bl;$('#fHelp').hidden=bl||(!ed&&!fArea);
   $('#heroL').textContent=bl?'Für die Bläserklasse: Ansatz, Melodien und Harmonien üben – alle Noten in der Stimmung deines Instruments. Für jeweils 10 Punkte bekommst du eine Flamme, mit 3 Flammen in einer Woche einen Pokal, und wer 4 Wochen hintereinander dranbleibt, bekommt die Krone.':'Trainiere Melodien, Harmonien und Rhythmus. Für jeweils 10 Punkte bekommst du eine Flamme (jede geschaffte Übung bringt 1 Punkt, vom Blatt 2). Mit 3 Flammen in einer Woche gibt es einen Pokal, und wer 4 Wochen hintereinander dranbleibt, bekommt die Krone.';
   $('#fInst').hidden=!(ed&&area()==='blas');$('#profList').hidden=!has||!DB.device||SCHOOL;$('#profNew').hidden=!ed;$('#fCancel').hidden=!ed;
@@ -1120,19 +1124,32 @@ $$('#fArea button').forEach(b=>b.onclick=()=>{fArea=b.dataset.area;fPicked=true;
   if(DB.profiles.length>1){$('#profList').scrollIntoView({behavior:'smooth',block:'center'});toast('Jetzt unten auf dein Profil tippen.');return}
   if(fArea==='allg'||SCHOOL){const np=newProfile('',null,'x');np.voice='mittel';np.area=fArea;DB.profiles.push(np);useProfile(np.id);fPicked=false;goArea();if(!SCHOOL)toast('Los geht’s! Ein Profil brauchst du hier nicht – anlegen kannst du es jederzeit unter „Profil & Einstellungen“.');return}
   $('#formPanel').scrollIntoView({behavior:'smooth',block:'start'});toast('Jetzt noch kurz ein Profil anlegen.')});
-/* Geräte-Auswahl auf der Startseite (immer sichtbar) */
+/* Startseite in Schritten: Gerät → (Fortschritt?) → Bereich → (Aufnahme?) → Instrument bzw. Menü */
+let AST='dev',progAsked=false;
+function areaSteps(){const st=['dev'];if(!SCHOOL&&(progPref()==null||progAsked))st.push('prog');st.push('area');if(recPref()==null||AST==='rec')st.push('rec');return st}
+function areaGo(st){AST=st;if(st==='prog')progAsked=true;if(VIEW!=='area'){show('area');return}areaRender();window.scrollTo(0,0)}
+function areaRender(){const st=areaSteps(),i=Math.max(0,st.indexOf(AST)),bl=(P?area():fArea)==='blas';
+  $('#areaDev').hidden=AST!=='dev';$('#stArea').hidden=AST!=='area';progApply();recApply();$('#pwaHint').hidden=AST!=='dev'||$('#pwaHint').hidden;
+  $('#aBack').style.visibility=AST==='dev'?'hidden':'visible';$('#aStep').textContent=`Schritt ${i+1}`;void bl}
+$('#aBack').onclick=()=>{const st=areaSteps(),i=st.indexOf(AST);progShowC=false;areaGo(st[Math.max(0,i-1)])};
+/* Nach dem Bereich: Profil anlegen (nur eigenes Gerät, beim ersten Mal), Instrument oder direkt ins Menü */
+function areaFinish(){
+  if(!P){const a=fArea||'allg';if(a==='allg'||SCHOOL||!DB.device){const np=newProfile('',null,'x');np.voice='mittel';np.area=a;DB.profiles.push(np);useProfile(np.id)}else{fPicked=true;show('start');return}}
+  header();if(P.area==='blas'){show('inst');return}show(P.voice?'home':'voice')}
+function areaPick(a){fArea=a;if(P){P.area=a;save();header()}if(recPref()==null){areaGo('rec');return}areaFinish()}
+/* Geräte-Auswahl auf der Startseite */
 function devChoose(school,btn,note){const was=!!DB.device||SCHOOL;
-  if(!school){if(!SCHOOL&&was)return;setDevice(false);if(P){P.unlockAll=false;DB.current=P.id;save()}if(was)toast('Eigenes Gerät: Dein Fortschritt wird ab jetzt gespeichert.')}
+  if(!school){if(!SCHOOL&&was){areaGo(progPref()==null?'prog':'area');return}setDevice(false);if(P){P.unlockAll=false;DB.current=P.id;save()}if(was)toast('Eigenes Gerät: Dein Fortschritt wird ab jetzt gespeichert.')}
   else{if(SCHOOL)return;const b=$(btn);
     if(DB.profiles.some(p=>p.solved||p.flames)&&!b.dataset.sure){b.dataset.sure='1';$(note).textContent='Achtung: Auf einem Leihgerät wird der gespeicherte Fortschritt von diesem Gerät gelöscht. Zum Bestätigen nochmal auf „Leihgerät der Schule“ tippen.';return}
-    const keep=P?area():'sing';setDevice(true);const np=newProfile('',null,'x');np.voice='mittel';np.area=keep;DB.profiles.push(np);useProfile(np.id);toast('Leihgerät: Es wird nichts gespeichert, alle Übungen sind frei.')}
-  if(P)show('area');else{show('start')}}
+    const keep=P?area():(fArea||'sing');setDevice(true);const np=newProfile('',null,'x');np.voice='mittel';np.area=keep;DB.profiles.push(np);useProfile(np.id);toast('Leihgerät: Es wird nichts gespeichert, alle Übungen sind frei.');areaGo('area');return}
+  areaGo(progPref()==null?'prog':'area')}
 $('#fInst').onclick=()=>{editing=false;show('inst')};
 $('#adPriv').onclick=()=>devChoose(false,'#adSchool','#adNote');
 $('#adSchool').onclick=()=>devChoose(true,'#adSchool','#adNote');
 $('#devPriv').onclick=()=>devChoose(false,'#devSchool','#devNote');
 $('#devSchool').onclick=()=>devChoose(true,'#devSchool','#devNote');
-$$('#setArea button').forEach(b=>b.onclick=()=>{P.area=b.dataset.area;save();show(P.area!=='blas'&&!P.voice?'voice':'home');header()});
+$$('#setArea button').forEach(b=>b.onclick=()=>areaPick(b.dataset.area));
 $$('[data-bl]').forEach(b=>b.onclick=()=>BL.go(b.dataset.bl));
 $$('#fGender button').forEach(b=>b.onclick=()=>setGender(b.dataset.g));
 $('#fCancel').onclick=()=>show('home');
@@ -1731,17 +1748,17 @@ function recStop(){if(!REC)return;stopLoop();const r=REC;REC=null;r.onAbort&&r.o
 let progShowC=false;
 function progPref(){try{const v=localStorage.getItem('progPref');return v==null?null:v==='1'}catch(e){return null}}
 function noProg(){return SCHOOL||progPref()===false}
-function progApply(){document.body.classList.toggle('noprog',!!noProg());const a=$('#progAsk');if(!a)return;const ask=!SCHOOL&&!!DB.device&&progPref()==null;
+function progApply(){document.body.classList.toggle('noprog',!!noProg());const a=$('#progAsk');if(!a)return;if(VIEW==='area'){a.hidden=AST!=='prog';$('#progQ').hidden=progShowC;$('#progC').hidden=!progShowC;return}const ask=false;
   a.hidden=!(ask||progShowC);$('#progQ').hidden=!ask;$('#progC').hidden=!progShowC}
-$('#progYes').onclick=()=>{try{localStorage.setItem('progPref','1')}catch(e){}if(P){P.unlockAll=false;save()}progShowC=true;progApply()};
-$('#progNo').onclick=()=>{try{localStorage.setItem('progPref','0')}catch(e){}if(P){P.unlockAll=true;save()}progShowC=false;progApply();toast('Ohne Fortschritt: Alle Übungen sind frei, es wird nichts gezählt.')};
-$('#progOk').onclick=()=>{progShowC=false;progApply()};
+$('#progYes').onclick=()=>{try{localStorage.setItem('progPref','1')}catch(e){}if(P){P.unlockAll=false;save()}progShowC=true;progApply();window.scrollTo(0,0)};
+$('#progNo').onclick=()=>{try{localStorage.setItem('progPref','0')}catch(e){}if(P){P.unlockAll=true;save()}progShowC=false;progApply();toast('Ohne Fortschritt: Alle Übungen sind frei, es wird nichts gezählt.');areaGo('area')};
+$('#progOk').onclick=()=>{progShowC=false;areaGo('area')};
 let recPrefMem=null;
 function recPref(){if(SCHOOL)return recPrefMem;try{const v=localStorage.getItem('recPref');return v==null?null:v==='1'}catch(e){return recPrefMem}}
 function setRecPref(v){recPrefMem=v;if(!SCHOOL)try{localStorage.setItem('recPref',v?'1':'0')}catch(e){}recApply()}
-function recApply(){const v=recPref();document.body.classList.toggle('norec',v===false);$('#recAsk').hidden=v!=null;$$('.recChk').forEach(c=>c.checked=false)}
-$('#recYes').onclick=()=>micTest(ok=>{if(ok)setRecPref(true)});
-$('#recNo').onclick=()=>{setRecPref(false);toast('Aufnahme ausgeblendet – du kannst sie jederzeit per Haken wieder einblenden.')};
+function recApply(){const v=recPref();document.body.classList.toggle('norec',v===false);$('#recAsk').hidden=VIEW!=='area'||AST!=='rec';$$('.recChk').forEach(c=>c.checked=false)}
+$('#recYes').onclick=()=>micTest(ok=>{if(ok){setRecPref(true);if(VIEW==='area'&&AST==='rec')areaFinish()}});
+$('#recNo').onclick=()=>{setRecPref(false);toast('Aufnahme ausgeblendet – du kannst sie jederzeit per Haken wieder einblenden.');if(VIEW==='area'&&AST==='rec')areaFinish()};
 $$('.recChk').forEach(c=>c.onchange=()=>{if(c.checked)micTest(ok=>{if(ok)setRecPref(true);else c.checked=false})});
 recApply();
 /* Mikrofon- und Lautstärketest */
@@ -2014,7 +2031,8 @@ const ISVG={
 function instBox(){if(!P.inst)return '<div class="ibox"><div class="ipic" style="color:var(--mut)">?</div><div class="itx"><b>Noch kein Instrument gewählt</b><span>Wähle aus, was du spielst.</span></div><button class="btn small primary" data-goinst>Instrument wählen</button></div>';
   const v=INST[P.inst];return `<div class="ibox" style="--ic:${v.col}"><div class="ipic" style="color:${v.col}">${ISVG[P.inst]}</div><div class="itx"><span>Dein Instrument</span><b>${v.name} ${v.stim}</b></div><button class="btn small ghost" data-goinst>Instrument wechseln</button></div>`}
 function bindInstBox(root){root.querySelectorAll('[data-goinst]').forEach(b=>b.onclick=()=>{P.area='blas';save();header();show('inst')})}
-function renderInst(){$('#icards').innerHTML=Object.entries(INST).map(([id,v])=>{
+function renderInst(){const ki=$('#instKeep');ki.hidden=!P.inst;if(P.inst){ki.innerHTML=`<button class="btn primary" type="button" id="instGo">Weiter mit ${esc(INST[P.inst].name)} →</button>`;$('#instGo').onclick=()=>show('home')}
+  $('#instStep').textContent=VIEW==='inst'?'Letzter Schritt':'';$('#icards').innerHTML=Object.entries(INST).map(([id,v])=>{
   return `<div class="icard" style="--ic:${v.col}" aria-pressed="${P.inst===id}"><div class="bar"></div><div class="ipic big" style="color:${v.col}">${ISVG[id]}</div><h3>${v.name}</h3><span class="stim">${v.stim}</span><p>${esc(v.desc)}</p><div class="row" style="margin-top:auto"><button class="btn small ghost" data-ihear="${id}">Anhören</button><button class="btn small primary" data-ipick="${id}">Das spiele ich</button></div></div>`}).join('');
   $$('[data-ihear]').forEach(b=>b.onclick=()=>{const k=b.dataset.ihear,v=INST[k],t=ac().currentTime+0.05;[0,1,2,3,4].forEach((d,i)=>{const dn=v.tonic+d,m=dnMidi(dn)+(KEYS[v.key][dn%7]||0)-v.trans;wind(m,t+i*0.4,0.36,0.22,k)})});
   $$('[data-ipick]').forEach(b=>b.onclick=()=>{P.inst=b.dataset.ipick;save();header();toast(`${I().name} ${I().stim} – alle Noten sind jetzt für dein Instrument geschrieben.`);show('home')})}
@@ -2252,7 +2270,7 @@ window.MT={db:()=>DB,P:()=>P,save,show,toast,esc,area,parseMel,musicXmlToText,dr
   practice(id){if(area()==='blas')return BL.custom(id);if(!P.voice)return show('voice');HEARD.a=false;MEMSRC=id;memListens=0;SES.lastMem=null;show('mem')},
   done:id=>P&&P.done&&P.done.c?P.done.c[id]:0};
 /* Beim Öffnen immer zuerst die Auswahl „Mein Musiktrainer“ */
-if(P){header();show('area')}else{show('start')}
+if(P)header();show('area');
 if(MOVE_AT_START)setTimeout(moveFromHash,60);
 /* Offline nutzbar: Service Worker speichert die App auf dem Gerät (sw.js) */
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
