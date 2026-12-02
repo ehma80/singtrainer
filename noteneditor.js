@@ -420,7 +420,26 @@ function open(box, opt) {
   let rw = 0; const ro = window.ResizeObserver ? new ResizeObserver(() => { const w = svg.parentNode.clientWidth; if (w && w !== rw) { rw = w; render(); } }) : null;
   if (ro) ro.observe(svg.parentNode);
   render();
-  return { state: S, text: () => toText(S), refresh: () => render(), fits: () => layoutSegs(S).end <= capOf(S) + 0.01, destroy() { if (ro) ro.disconnect(); document.removeEventListener('keydown', onKey); } };
+  /* Klaviatur: Taste antippen setzt eine Note mit dem gewählten Notenwert an der Einfügemarke */
+  function addMidi(m) {
+    const pc = ((m % 12) + 12) % 12, oct = Math.floor(m / 12) - 1, cand = [];
+    for (let l = 0; l < 7; l++) for (const a of [-1, 0, 1]) { const x = STEP[l] + a, o2 = oct + (x < 0 ? 1 : x > 11 ? -1 : 0); if (((x % 12) + 12) % 12 === pc) cand.push({ l, a, dn: o2 * 7 + l }); }
+    const pick = cand.find(c => c.a === keyAlt(S.k, c.l)) || cand.find(c => c.a === 0) || cand.find(c => c.a === (S.k < 0 ? -1 : 1)) || cand[0];
+    if (pick.dn < bottom() - 8 || pick.dn > bottom() + 16) { MT.toast('Dieser Ton passt nicht in die Notenzeile – nimm einen höheren oder tieferen.'); return; }
+    if (sel >= 0) { // gewählte Note ändern
+      const it = S.items[sel]; snap(); it.rest = false; it.dn = pick.dn; it.acc = pick.a; it.auto = pick.a === keyAlt(S.k, pick.l); render(); changed(); return;
+    }
+    const at = Math.min(cur, S.items.length); snap();
+    const it = { rest: false, dn: pick.dn, acc: pick.a, auto: pick.a === keyAlt(S.k, pick.l), base: tool.base, dot: tool.dot, trip: tool.trip, tie: false };
+    S.items.splice(at, 0, it);
+    if (layoutSegs(S).end > capOf(S) + 0.01) { S.items.splice(at, 1); undo.pop(); MT.toast(`Das passt nicht mehr – deine Melodie hat ${S.bars} Takte. Nimm einen kürzeren Notenwert oder ändere die Taktzahl.`); return; }
+    cur = at + 1; last = at; tool.acc = null; render(); changed();
+  }
+  function addRest() { const sv = tool.rest; tool.rest = true; const at = Math.min(cur, S.items.length); snap();
+    S.items.splice(at, 0, { rest: true, dn: 0, acc: 0, auto: true, base: tool.base, dot: tool.dot, trip: tool.trip, tie: false });
+    if (layoutSegs(S).end > capOf(S) + 0.01) { S.items.splice(at, 1); undo.pop(); MT.toast('Das passt nicht mehr in deine Taktzahl.'); } else { cur = at + 1; last = at; }
+    tool.rest = sv; render(); changed(); }
+  return { addMidi, addRest, state: S, text: () => toText(S), refresh: () => render(), fits: () => layoutSegs(S).end <= capOf(S) + 0.01, destroy() { if (ro) ro.disconnect(); document.removeEventListener('keydown', onKey); } };
 }
 
 window.NotenEditor = { open, toText, fromText };

@@ -1,0 +1,28 @@
+Musiktrainer (Singtrainer · Bläsertrainer · Musiktrainer)
+Copyright (c) 2026 M. Ehrensberger
+
+MIT-Lizenz
+
+Hiermit wird jeder Person, die eine Kopie dieser Software und der zugehörigen
+Dateien erhält, kostenlos erlaubt, sie ohne Einschränkung zu nutzen, zu
+kopieren, zu verändern, zusammenzuführen, zu veröffentlichen, weiterzugeben,
+zu unterlizenzieren und/oder zu verkaufen, unter folgender Bedingung:
+
+Der obige Urheberrechtshinweis und dieser Erlaubnishinweis müssen in allen
+Kopien oder wesentlichen Teilen der Software enthalten bleiben.
+
+DIE SOFTWARE WIRD OHNE JEDE GEWÄHRLEISTUNG BEREITGESTELLT, AUSDRÜCKLICH ODER
+STILLSCHWEIGEND, EINSCHLIESSLICH DER GEWÄHRLEISTUNG DER MARKTGÄNGIGKEIT, DER
+EIGNUNG FÜR EINEN BESTIMMTEN ZWECK UND DER NICHTVERLETZUNG VON RECHTEN DRITTER.
+IN KEINEM FALL HAFTEN DIE AUTOREN ODER RECHTEINHABER FÜR ANSPRÜCHE, SCHÄDEN
+ODER SONSTIGE HAFTUNG, OB AUS VERTRAG, UNERLAUBTER HANDLUNG ODER ANDERWEITIG,
+DIE SICH AUS DER SOFTWARE ODER IHRER NUTZUNG ERGEBEN.
+
+(Maßgeblich ist der englische Originaltext der MIT-Lizenz:
+https://opensource.org/license/mit)
+
+-----------------------------------------------------------------------------
+Fremde Bestandteile (eigene Lizenzen, siehe Ordner lib/):
+- lib/mupdf/  MuPDF.js (Artifex Software), AGPL-3.0-or-later –
+  Quelltext: https://github.com/ArtifexSoftware/mupdf.js
+- lib/qrcode/ qrcode-generator (Kazuhiko Arase), MIT

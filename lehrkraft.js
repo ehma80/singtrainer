@@ -62,9 +62,9 @@ function importPackage(raw) {
 function removePackage(id) { const d = MT.db(), lk = LK(); lk.erhalten = lk.erhalten.filter(x => x.id !== id); d.custom = d.custom.filter(c => c.lk !== id); MT.save(); }
 const myItems = () => { const ar = MT.area(); return MT.db().custom.filter(c => c.lk && c.lkInfo && (!c.lkInfo.bereiche.length || c.lkInfo.bereiche.includes(ar))); };
 function homeInfo() {
-  const el = $('#homeK'); if (!el) return;
   const n = new Set(myItems().map(c => c.lk + c.lkInfo.stueck)).size;
-  el.textContent = !LK().erhalten.length ? 'Noch kein Paket' : n ? n + (n === 1 ? ' Stück' : ' Stücke') : 'Nichts für diesen Bereich';
+  const t = !LK().erhalten.length ? 'Noch kein Paket' : n ? n + (n === 1 ? ' Stück' : ' Stücke') + ' von der Lehrkraft' : 'Nichts für diesen Bereich';
+  document.querySelectorAll('.homeK').forEach(el => { el.textContent = t; });
 }
 async function openFileAsPackage(file) {
   if (file.size > 3e6) throw new Error('Diese Datei ist zu groß für ein Übungspaket.');
@@ -75,7 +75,7 @@ function renderStudent() {
   const v = $('#v-lk'), lk = LK(), items = myItems(), ar = MT.area();
   const byPack = {};
   items.forEach(c => { const P = byPack[c.lk] = byPack[c.lk] || {}; (P[c.lkInfo.stueck] = P[c.lkInfo.stueck] || []).push(c); });
-  let h = (MT.P() ? '<button class="btn small ghost back" id="lkBack">← Menü</button>' : '') + `<h1>Von meiner Lehrkraft</h1>
+  let h = (MT.P() ? '<button class="btn small ghost back" id="lkBack">← Menü</button>' : '') + (ar !== 'allg' ? '<div class="mtabs" role="tablist"><button type="button" role="tab" aria-selected="false" id="lkTabC">Eigene Melodien</button><button type="button" role="tab" aria-selected="true">Von meiner Lehrkraft</button></div>' : '') + `<h1>Von meiner Lehrkraft</h1>
     <p class="lead">Hier übst du die Stücke aus den Übungspaketen deiner Lehrkraft – im Bereich <b>${esc(AREA_NAME[ar] || ar)}</b>${ar === 'blas' ? ', automatisch in der Stimmung deines Instruments' : ''}. Ein Paket bekommst du als Link, QR-Code oder Datei.</p>`;
   h += lk.erhalten.map(pk => {
     const P = byPack[pk.id]; if (!P) return '';
@@ -95,6 +95,7 @@ function renderStudent() {
     <label class="btn" for="lkFile" tabindex="0">Paket-Datei öffnen</label><input type="file" id="lkFile" accept=".json,application/json" hidden></div>`;
   v.innerHTML = h;
   if ($('#lkBack')) $('#lkBack').onclick = () => MT.show('home');
+  if ($('#lkTabC')) $('#lkTabC').onclick = () => MT.show('cust');
   $('#lkFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     try { const r = importPackage(await openFileAsPackage(f)); MT.toast(r.isNew ? `Paket „${r.p.name}“ ist da – viel Spaß beim Üben!` : `Paket „${r.p.name}“ wurde aktualisiert.`); renderStudent(); } catch (err) { MT.toast(err.message); } };
   v.querySelectorAll('[data-lkdel]').forEach(b => b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich entfernen?'; return; } removePackage(b.dataset.lkdel); renderStudent(); });
@@ -481,6 +482,9 @@ async function renderKomp() {
       <label style="display:grid;gap:4px;font-weight:700">Wie viele Takte? <select id="koBars">${Array.from({ length: 16 }, (_, i) => i + 1).map(n => `<option value="${n}"${(cur && cur.ed && cur.ed.bars ? cur.ed.bars : KO.bars) === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
       <label style="display:grid;gap:4px;font-weight:700">Tempo <select id="koTempo">${[[66, 'langsam'], [90, 'mittel'], [120, 'schnell']].map(([b, n]) => `<option value="${b}"${KO.tempo === b ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
     <div id="koEd" style="margin-top:8px"><p class="lead">Wird geladen …</p></div>
+    <details id="koKl" style="margin-top:10px;position:sticky;bottom:0;z-index:5;background:var(--bg);padding:6px 0 8px;border-top:1px solid var(--line)" ${localStorage.getItem('mtKoKl') === '0' ? '' : 'open'}><summary style="font-weight:700;cursor:pointer">🎹 Mit der Klaviatur schreiben</summary>
+      <p class="lead" style="margin:6px 0">Notenwert oben wählen, dann eine Taste antippen – die Note erscheint an der Einfügemarke. Ist eine Note ausgewählt, ändert die Taste ihre Tonhöhe.</p>
+      <div class="row" style="margin:0 0 8px"><button class="btn small ghost" type="button" id="koRest">Pause einfügen</button></div><div id="koKeys"></div></details>
     <div class="row" style="margin-top:8px"><button class="btn primary" id="koNew" type="button">+ Neue Melodie</button></div>
     ${list.length ? `<div class="panel"><h2>Meine Melodien</h2><div class="plist">${list.map(k => `<div class="row" style="justify-content:space-between;align-items:center;gap:8px"><span><b>${esc(k.t || 'Ohne Titel')}</b>${k.id === KO.id ? ' <small class="meta">(gerade offen)</small>' : ''}</span><span class="row"><button class="btn small" data-koopen="${esc(k.id)}">Öffnen</button><button class="btn small ghost" data-kodel="${esc(k.id)}">Löschen</button></span></div>`).join('')}</div></div>` : ''}`;
   $('#koBack').onclick = () => MT.show('home');
@@ -504,6 +508,13 @@ async function renderKomp() {
     if (!k) { if (!S.items.length) return; k = { id: rid(), t: ($('#koTitle').value || '').trim(), ed: S }; komps().unshift(k); KO.id = k.id; kompHome(); }
     k.ed = S; k.zeit = Date.now(); MT.save();
   } });
+  $('#koKl').ontoggle = () => { try { localStorage.setItem('mtKoKl', $('#koKl').open ? '1' : '0'); } catch (e) {} };
+  try { await loadScript('klavier.js'); } catch (e) { return; }
+  if (MT.view() !== 'komp' || !$('#koKeys')) return;
+  window.Klavier.create($('#koKeys'), { from: 43, to: 91, keyW: innerWidth < 600 ? 38 : 44, height: 170, center: 67,
+    onDown: (m, vel) => { window.Klavier.grand(m, vel, 0, 0.8); if (KED) KED.addMidi(m); } });
+  window.Klavier.grandLoad();
+  $('#koRest').onclick = () => { if (KED) KED.addRest(); };
 }
 
 /* ---------- Einbindung ---------- */
