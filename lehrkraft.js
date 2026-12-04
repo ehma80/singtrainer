@@ -425,7 +425,7 @@ function renderTeacher() {
         const wasReset = T.reset; T.reset = false; T.forgot = false; T.showCode = code;
         openSession(); MT.toast(wasReset ? 'Neues Passwort festgelegt – deine Pakete sind noch da.' : 'Passwort festgelegt.'); renderTeacher(); return;
       }
-      if (await pwHash(pw, rec.salt) !== rec.hash) return err('Das Passwort stimmt nicht.');
+      if (await pwHash(pw, rec.salt) !== rec.hash && (pw.trim() === pw || await pwHash(pw.trim(), rec.salt) !== rec.hash)) return err('Das Passwort stimmt nicht. Tipp: Passwort von Hand eintippen statt den Vorschlag von Safari zu nehmen. Oder unten „Passwort vergessen?“ – mit deinem Wiederherstellungscode bleiben alle Pakete erhalten.');
       if (!rec.rhash) { // ältere Einrichtung: Wiederherstellungscode jetzt einmal nachreichen
         const code = newCode(); rec.rsalt = rid() + rid(); rec.rhash = await pwHash(code, rec.rsalt);
         try { localStorage.setItem(PWKEY, JSON.stringify(rec)); T.showCode = code; } catch (e) {}
