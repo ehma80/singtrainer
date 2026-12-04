@@ -56,12 +56,60 @@ async function createKlCode(code, url) {
   throw new Error('Der Code konnte nicht angelegt werden' + (msg ? ': ' + msg : '.'));
 }
 async function openKlCode(code) {
+  if (SYNC) {
+    let s = null; try { s = await syncGet(code); } catch (e) { console.warn(e); }
+    if (s && s.paket) return importPackage(s.paket, { code, szeit: s.zeit, geprueft: Date.now() });
+  }
   let d;
   try { d = await jsonp('https://is.gd/forward.php?format=json&shorturl=' + encodeURIComponent(CODE_PRE + code)); }
   catch (e) { location.href = 'https://is.gd/' + CODE_PRE + code; return null; } // Notlösung: direkt weiterleiten lassen
   const m = String(d.url || '').match(/#paket=([A-Za-z0-9_-]+)$/);
   if (!m) throw new Error(`Den Klassen-Code „${code}“ gibt es nicht. Bitte genau so eintippen, wie ihn deine Lehrkraft angibt.`);
   return importPackage(await unpackCode(m[1]));
+}
+/* ---------- Klassen-Code mit automatischer Aktualisierung (sync.php auf dem eigenen Webspace, siehe Ordner sync/) ---------- */
+const SYNC = String((window.EINSTELLUNGEN || {}).syncAdresse || '').trim();
+const syncKey = () => { const lk = LK(); if (!lk.syncKey) { lk.syncKey = [...crypto.getRandomValues(new Uint8Array(18))].map(b => b.toString(16).padStart(2, '0')).join(''); MT.save(); } return lk.syncKey; };
+async function syncGet(code, seit) {
+  const r = await fetch(SYNC + '?code=' + encodeURIComponent(code) + (seit ? '&seit=' + encodeURIComponent(seit) : ''), { cache: 'no-store' });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('Der Server für Klassen-Codes antwortet nicht (' + r.status + ').');
+  return r.json();
+}
+async function syncPost(body) {
+  // text/plain: kein Vorab-Request nötig
+  const r = await fetch(SYNC, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(Object.assign({ key: syncKey() }, body)) });
+  let d = {}; try { d = await r.json(); } catch (e) {}
+  if (r.status === 409) throw new Error(`Den Code „${body.code}“ gibt es schon (vielleicht auf einem anderen Gerät angelegt). Bitte einen anderen wählen, z. B. ${body.code}_${new Date().getFullYear() % 100}.`);
+  if (r.status === 413) throw new Error('Das Paket ist zu groß für einen Code. Bitte aufteilen oder als Datei weitergeben.');
+  if (!r.ok || !d.ok) throw new Error('Der Code konnte nicht gespeichert werden' + (d.fehler ? ' (' + d.fehler + ')' : '') + '. Bitte Internet prüfen.');
+  return d;
+}
+// Paket weg → Code auf dem Server löschen (wer das Paket hat, behält die letzte Fassung)
+function dropCode(p) { if (SYNC && p && p.sync && p.code) syncPost({ code: p.code, loeschen: true }).catch(e => console.warn(e)); }
+let pushing = false;
+// Geänderte Pakete mit Klassen-Code von selbst hochladen
+async function pushChanged() {
+  if (!SYNC || pushing || !navigator.onLine) return;
+  const todo = LK().pakete.filter(p => p.sync && p.code && p.codeHash !== packHash(p) && !(p.syncErr && Date.now() - (p.syncTry || 0) < 30000)); if (!todo.length) return;
+  pushing = true;
+  try { for (const p of todo) { const h = packHash(p); p.syncTry = Date.now(); try { await syncPost({ code: p.code, paket: slim(p) }); p.codeHash = h; p.syncErr = ''; } catch (e) { p.syncErr = e.message; } } MT.save(); }
+  finally { pushing = false; }
+  if (T.open && $('#ltKlBox')) renderTeacher();
+}
+// Schüler: Pakete mit Klassen-Code höchstens einmal pro Stunde auf neue Fassung prüfen
+async function pullUpdates(force) {
+  if (!SYNC || !navigator.onLine) return;
+  const lk = LK(), due = lk.erhalten.filter(x => x.code && (force || Date.now() - (x.geprueft || 0) > 3600e3)); if (!due.length) return;
+  let changed = [];
+  for (const x of due) {
+    try {
+      const d = await syncGet(x.code, x.szeit); x.geprueft = Date.now();
+      if (d && d.paket && !(d.neu === false)) { const r = importPackage(d.paket, { code: x.code, szeit: d.zeit, geprueft: Date.now() }); changed.push(r.p.name); }
+    } catch (e) { console.warn(e); }
+  }
+  MT.save();
+  if (changed.length) { MT.toast(changed.length === 1 ? `Paket „${changed[0]}“ wurde aktualisiert.` : changed.length + ' Pakete wurden aktualisiert.'); if (MT.view() === 'lk') renderStudent(); if (MT.view() === 'home') homeInfo(); }
 }
 function validPackage(p) {
   if (!p || typeof p !== 'object' || !Array.isArray(p.stuecke)) throw new Error('Das ist kein Übungspaket des Musiktrainers.');
@@ -77,7 +125,7 @@ function validPackage(p) {
 }
 
 /* ---------- Schüler: Paket übernehmen ---------- */
-function importPackage(raw) {
+function importPackage(raw, extra) {
   const p = validPackage(raw), d = MT.db(), lk = LK();
   if (!p.stuecke.length) throw new Error('In diesem Paket sind keine Melodien.');
   const keep = [];
@@ -87,7 +135,8 @@ function importPackage(raw) {
   const isNew = !lk.erhalten.some(x => x.id === p.id);
   d.custom = d.custom.filter(c => c.lk !== p.id || ids.has(c.id));
   keep.forEach(x => { const i = d.custom.findIndex(c => c.id === x.id); if (i >= 0) d.custom[i] = x; else d.custom.push(x); });
-  lk.erhalten = lk.erhalten.filter(x => x.id !== p.id); lk.erhalten.push({ id: p.id, name: p.name, zeit: p.zeit, geladen: Date.now() });
+  const old = lk.erhalten.find(x => x.id === p.id), keepSync = old && old.code ? { code: old.code, szeit: old.szeit, geprueft: old.geprueft } : {};
+  lk.erhalten = lk.erhalten.filter(x => x.id !== p.id); lk.erhalten.push(Object.assign({ id: p.id, name: p.name, zeit: p.zeit, geladen: Date.now() }, keepSync, extra || {}));
   MT.save();
   return { p, isNew };
 }
@@ -106,7 +155,7 @@ function removeFromModules(pid, sid) {
   d.custom = d.custom.filter(c => !(c.lk === pid && (!sid || (c.lkInfo && c.lkInfo.stueck === sid))));
   if (!sid || !d.custom.some(c => c.lk === pid)) lk.erhalten = lk.erhalten.filter(x => x.id !== pid);
   const own = lk.pakete.find(x => x.id === pid && x.auto);
-  if (own) { if (sid) own.stuecke = own.stuecke.filter(st => st.id !== sid); else own.stuecke = []; if (!own.stuecke.length) lk.pakete = lk.pakete.filter(x => x !== own); }
+  if (own) { if (sid) own.stuecke = own.stuecke.filter(st => st.id !== sid); else own.stuecke = []; if (!own.stuecke.length) { lk.pakete = lk.pakete.filter(x => x !== own); dropCode(own); } }
   MT.save();
 }
 function modulesHTML() {
@@ -225,7 +274,20 @@ function draftMelodies() {
   const r = N.toMelodies(dr.score, { title: dr.titel || dr.score.title || dr.file, stimmen: dr.stimmen });
   return r;
 }
+function syncBoxHTML(p) {
+  const badge = c => `<b style="font-size:1.4em;letter-spacing:.03em;background:#efe9fb;color:#4b2d91;border-radius:8px;padding:2px 10px">${esc(c)}</b>`;
+  if (p.sync && p.code) {
+    const st = p.syncErr ? `⚠️ ${esc(p.syncErr)} Wird beim nächsten Öffnen nochmal versucht.` : p.codeHash === packHash(p) ? '✓ Aktuell. Änderungen am Paket gehen automatisch an alle, die den Code eingegeben haben (sie bekommen sie beim nächsten Öffnen der App, höchstens einmal pro Stunde).' : '⏳ Änderungen werden übertragen …';
+    return `<p class="lead" style="margin:0 0 8px">Code: ${badge(p.code)}</p><p class="lead" style="margin:0 0 10px;font-size:15px">${st}</p>
+      <div class="row"><button class="btn small ghost" id="ltSyncDel" type="button">Code löschen</button></div>
+      <p class="meta" style="margin:8px 0 0;font-size:13px">Löschen: Neue Schüler können den Code nicht mehr eingeben, wer das Paket schon hat, behält die letzte Fassung. Den Code kannst du nur auf diesem Gerät ändern.</p>`;
+  }
+  return `<p class="lead" style="margin:0 0 10px;font-size:15px">Gib einen kurzen Code aus, den die Schüler unter „Von meiner Lehrkraft“ eintippen, z. B. <b>7b_blas</b> oder <b>chor_sopran</b>. Änderst du später das Paket (Stücke dazu, ändern, löschen), bekommen alle die neue Fassung automatisch.</p>
+    <form class="row" id="ltSyncForm" style="align-items:center"><input type="text" id="ltKlCode" placeholder="z. B. 7b_blas" autocomplete="off" autocapitalize="none" spellcheck="false" style="flex:1;min-width:160px;max-width:240px"><button class="btn small" type="submit" id="ltKlGo">Code anlegen</button></form>
+    <details style="margin-top:8px"><summary class="meta" style="cursor:pointer">So funktioniert der Klassen-Code</summary><p class="lead" style="font-size:14px;margin:6px 0 0">Das Paket wird unter dem Code auf dem Webspace der Schule gespeichert (${esc(SYNC.replace(/^https?:\/\//, '').split('/')[0])}). Dort liegen nur die Noten und Titel, keine Namen, kein Fortschritt und keine Schülerdaten. Erlaubt sind Buchstaben, Zahlen und Unterstrich.</p></details>`;
+}
 function renderTeacher() {
+  if (unlocked()) pushChanged();
   const v = $('#v-lkt'), lk = LK();
   let h = `<button class="btn small ghost back" id="lktBack">← ${T.open ? 'Alle Pakete' : (MT.P() ? 'Menü' : 'Zurück')}</button><h1>Für Lehrkräfte</h1>`;
   if (!unlocked()) {
@@ -337,10 +399,10 @@ function renderTeacher() {
       <div class="row"><button class="btn primary small" id="ltShare">Link teilen</button><button class="btn small" id="ltCopy">Link kopieren</button><button class="btn small" id="ltQR">QR-Code zeigen</button><button class="btn small ghost" id="ltSave">Datei speichern</button></div>
       <input type="text" id="ltLink" readonly hidden style="margin-top:10px"><div id="ltQRBox" style="margin-top:12px" hidden></div>
       <h3 style="margin:18px 0 6px">Klassen-Code</h3>
-      <div id="ltKlBox">${p.code ? `<p class="lead" style="margin:0 0 8px">Code: <b style="font-size:1.4em;letter-spacing:.03em;background:#efe9fb;color:#4b2d91;border-radius:8px;padding:2px 10px">${esc(p.code)}</b></p>
+      <div id="ltKlBox">${SYNC ? syncBoxHTML(p) : `${p.code ? `<p class="lead" style="margin:0 0 8px">Code: <b style="font-size:1.4em;letter-spacing:.03em;background:#efe9fb;color:#4b2d91;border-radius:8px;padding:2px 10px">${esc(p.code)}</b></p>
         <p class="lead" style="margin:0 0 10px;font-size:15px">${p.codeHash === packHash(p) ? 'Schüler tippen den Code unter „Von meiner Lehrkraft“ ein. Groß- oder Kleinschreibung ist egal.' : '<b>Achtung:</b> Du hast das Paket seit dem Anlegen geändert. Der Code liefert noch die alte Fassung. Lege für die neue Fassung einen neuen Code an (z. B. mit „_2“ am Ende).'}</p>` : `<p class="lead" style="margin:0 0 10px;font-size:15px">Statt Link oder QR-Code kannst du einen kurzen Code ausgeben, den die Schüler unter „Von meiner Lehrkraft“ eintippen, z. B. <b>7b_blas</b>.</p>`}
-        <form class="row" id="ltKlForm" style="align-items:center"><input type="text" id="ltKl" placeholder="z. B. 7b_blas" autocomplete="off" autocapitalize="none" spellcheck="false" style="flex:1;min-width:160px;max-width:240px"><button class="btn small" type="submit" id="ltKlGo">${p.code ? 'Neuen Code anlegen' : 'Code anlegen'}</button></form>
-        <details style="margin-top:8px"><summary class="meta" style="cursor:pointer">So funktioniert der Klassen-Code</summary><p class="lead" style="font-size:14px;margin:6px 0 0">Die App legt beim kostenlosen Kurzlink-Dienst is.gd einen Kurzlink an, der auf dein Paket zeigt. Dort liegen nur die Noten, keine Namen oder Schülerdaten. Erlaubt sind Buchstaben, Zahlen und Unterstrich. Jeder Code gilt weltweit nur einmal und lässt sich später nicht ändern oder löschen. Änderst du das Paket, legst du einen neuen Code an. Sehr große Pakete passen nicht in einen Code, die gibst du als Link oder Datei weiter.</p></details></div></div>`;
+        <form class="row" id="ltKlForm" style="align-items:center"><input type="text" id="ltKlCode" placeholder="z. B. 7b_blas" autocomplete="off" autocapitalize="none" spellcheck="false" style="flex:1;min-width:160px;max-width:240px"><button class="btn small" type="submit" id="ltKlGo">${p.code ? 'Neuen Code anlegen' : 'Code anlegen'}</button></form>
+        <details style="margin-top:8px"><summary class="meta" style="cursor:pointer">So funktioniert der Klassen-Code</summary><p class="lead" style="font-size:14px;margin:6px 0 0">Die App legt beim kostenlosen Kurzlink-Dienst is.gd einen Kurzlink an, der auf dein Paket zeigt. Dort liegen nur die Noten, keine Namen oder Schülerdaten. Erlaubt sind Buchstaben, Zahlen und Unterstrich. Jeder Code gilt weltweit nur einmal und lässt sich später nicht ändern oder löschen. Änderst du das Paket, legst du einen neuen Code an. Sehr große Pakete passen nicht in einen Code, die gibst du als Link oder Datei weiter.</p></details>`}</div></div>`;
     h += `<div class="row" style="margin-top:16px"><button class="btn small ghost" id="ltDelPack">Paket löschen</button></div>`;
   }
   v.innerHTML = h;
@@ -530,14 +592,14 @@ function bindTeacher() {
     if (dr.replace != null && p.stuecke[dr.replace]) { neu.id = p.stuecke[dr.replace].id; p.stuecke[dr.replace] = neu; } else p.stuecke.push(neu);
     if (dr.kind === 'edit') clearEntwurf();
     MT.save(); syncAuto(p); const wasRep = dr.replace != null; T.draft = null; renderTeacher();
-    MT.toast(p.auto ? `„${neu.titel}“ steht jetzt unter „Von meiner Lehrkraft“${neu.bereiche.length === 1 ? ' (' + AREA_NAME[neu.bereiche[0]] + ')' : ''}. Zum Weitergeben unten teilen.` : wasRep ? 'Änderungen gespeichert. Teile das Paket neu, damit die Schüler sie bekommen.' : 'Stück hinzugefügt.');
+    MT.toast(p.auto ? `„${neu.titel}“ steht jetzt unter „Von meiner Lehrkraft“${neu.bereiche.length === 1 ? ' (' + AREA_NAME[neu.bereiche[0]] + ')' : ''}. Zum Weitergeben unten teilen.` : wasRep ? (p.sync ? 'Änderungen gespeichert – Schüler mit Klassen-Code bekommen sie automatisch.' : 'Änderungen gespeichert. Teile das Paket neu, damit die Schüler sie bekommen.') : 'Stück hinzugefügt.');
   });
   document.querySelectorAll('[data-ltrm]').forEach(b => b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich entfernen?'; return; } p.stuecke.splice(+b.dataset.ltrm, 1); MT.save(); syncAuto(p); renderTeacher(); });
   document.querySelectorAll('[data-ltplay]').forEach(b => b.onclick = () => { const [i, j] = b.dataset.ltplay.split('|').map(Number); preview(p.stuecke[i].melodien[j].s, b.closest('.cust').querySelector('.sheet')); });
-  on('ltDelPack', e => { const b = e.target; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen? (vorher als Datei sichern)'; return; } lk.pakete = lk.pakete.filter(x => x.id !== p.id); if (p.auto) removePackage(p.id); MT.save(); T.open = null; renderTeacher(); });
+  on('ltDelPack', e => { const b = e.target; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen? (vorher als Datei sichern)'; return; } lk.pakete = lk.pakete.filter(x => x.id !== p.id); if (p.auto) removePackage(p.id); dropCode(p); MT.save(); T.open = null; renderTeacher(); });
   const link = async () => { const url = await packLink(p); const inp = $('#ltLink'); inp.value = url; return url; };
   if ($('#ltKlForm')) $('#ltKlForm').onsubmit = async e => {
-    e.preventDefault(); const code = normKlCode($('#ltKl').value), b = $('#ltKlGo');
+    e.preventDefault(); const code = normKlCode($('#ltKlCode').value), b = $('#ltKlGo');
     if (code.length < 3) return MT.toast('Der Code braucht mindestens 3 Zeichen (Buchstaben, Zahlen, Unterstrich).');
     const url = await link();
     if (!/^https:\/\//.test(url)) return MT.toast('Codes gehen nur, wenn die App über ihre Internetadresse geöffnet ist.');
@@ -546,6 +608,15 @@ function bindTeacher() {
     try { await createKlCode(code, url); p.code = code; p.codeHash = packHash(p); MT.save(); renderTeacher(); MT.toast(`Klassen-Code „${code}“ ist angelegt.`); }
     catch (err) { MT.toast(err.message); b.disabled = false; b.textContent = p.code ? 'Neuen Code anlegen' : 'Code anlegen'; }
   };
+  if ($('#ltSyncForm')) $('#ltSyncForm').onsubmit = async e => {
+    e.preventDefault(); const code = normKlCode($('#ltKlCode').value), b = $('#ltKlGo');
+    if (code.length < 3) return MT.toast('Der Code braucht mindestens 3 Zeichen (Buchstaben, Zahlen, Unterstrich).');
+    b.disabled = true; b.textContent = 'Lege an …';
+    try { const h = packHash(p); await syncPost({ code, paket: slim(p) }); p.code = code; p.sync = true; p.codeHash = h; p.syncErr = ''; MT.save(); renderTeacher(); MT.toast(`Klassen-Code „${code}“ ist angelegt.`); }
+    catch (err) { MT.toast(err.message); b.disabled = false; b.textContent = 'Code anlegen'; }
+  };
+  on('ltSyncDel', async e => { const b = e.target; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; return; }
+    try { await syncPost({ code: p.code, loeschen: true }); delete p.code; delete p.sync; delete p.codeHash; MT.save(); renderTeacher(); MT.toast('Code gelöscht.'); } catch (err) { MT.toast(err.message); } });
   on('ltShare', async () => { const url = await link(); if (!MT.canShareLinks()) return MT.toast('Teilen geht, wenn die App über ihre Internetadresse geöffnet ist.'); MT.shareLink('Übungspaket „' + p.name + '“', url, $('#ltLink')); });
   on('ltCopy', async () => { const url = await link(); try { await navigator.clipboard.writeText(url); MT.toast('Link kopiert – z. B. in mebis, ByCS Drive, Mail oder Messenger einfügen.'); } catch (e) { const i = $('#ltLink'); i.hidden = false; i.select(); MT.toast('Link markiert – bitte kopieren.'); } });
   on('ltQR', async () => {
@@ -652,6 +723,9 @@ window.LK = {
 };
 { const fl = document.getElementById('lkLink'); if (fl) fl.addEventListener('click', e => { e.preventDefault(); MT.show('lkt'); window.scrollTo(0, 0); }); } // ohne Hash-Wechsel, sonst meldet sich die Zurück-Abfrage
 window.addEventListener('hashchange', fromHash);
+setTimeout(() => pullUpdates(), 1500);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { pullUpdates(); if (unlocked()) pushChanged(); } });
+window.addEventListener('online', () => { pullUpdates(); if (unlocked()) pushChanged(); });
 fromHash();
 if (MT.view() === 'home') { homeInfo(); kompHome(); }
 })();

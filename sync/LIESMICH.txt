@@ -1,0 +1,32 @@
+Klassen-Codes mit automatischer Aktualisierung (freiwillig)
+============================================================
+
+Ohne diese Datei laufen Klassen-Codes über den Kurzlink-Dienst is.gd. Dann muss
+die Lehrkraft nach jeder Änderung einen neuen Code ausgeben.
+
+Mit sync.php auf einem eigenen Webspace bleibt der Code immer gleich: Ändert die
+Lehrkraft ihr Paket (Stücke dazu, ändern, löschen), holen sich die Apps der
+Schüler die neue Fassung von selbst – beim Öffnen der App, höchstens einmal pro
+Stunde. Das ist eine sehr kleine Anfrage, der Webspace merkt davon kaum etwas.
+
+Was gespeichert wird: je Code das Übungspaket (Noten und Titel) und ein
+Prüfwert des Schlüssels der Lehrkraft-App. Keine Namen, kein Fortschritt,
+keine Schülerdaten. Die PHP-Datei schreibt keine eigenen Protokolle. Der
+Webserver selbst protokolliert wie bei jeder Webseite IP-Adressen; bitte im
+Datenschutzhinweis der Seite erwähnen.
+
+So geht's
+---------
+1. Webspace mit PHP (ab Version 7.4) – das haben praktisch alle Webhosting-Pakete.
+2. Auf dem Webspace einen Ordner anlegen, z. B. „musiktrainer“.
+3. Die Datei sync.php in diesen Ordner hochladen (FTP-Programm wie FileZilla
+   oder der Datei-Manager im Kundenmenü des Anbieters).
+4. Im Browser die Adresse aufrufen, z. B.
+      https://www.meine-schule.de/musiktrainer/sync.php?code=test
+   Erscheint {"fehler":"unbekannt"}, ist alles richtig. (Die Datei legt dabei
+   selbst den geschützten Unterordner „daten“ an.)
+5. Diese Adresse (ohne ?code=test) in einstellungen.js bei syncAdresse eintragen:
+      syncAdresse: 'https://www.meine-schule.de/musiktrainer/sync.php',
+
+Erscheint in Schritt 4 eine Fehlermeldung zum Ordner „daten“: den Ordner per FTP
+selbst anlegen und Schreibrechte geben (Rechte 755 oder 775).
