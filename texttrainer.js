@@ -67,10 +67,51 @@ function hideLine(line, level, compact) {
 }
 const LEVEL_NAME = { 1: 'Lücken', 2: 'Anfangsbuchstaben', 3: 'Ohne Hilfe' };
 
+/* ---------- Unsere Chorlieder: fest eingebaute Liedtexte von der Chor-Seite, mit demselben Passwort wie „Unsere Lieder“ ----------
+   Die Chor-Seite legt texte.json.bin ab (AES-GCM, Schlüssel per PBKDF2 aus dem Chor-Passwort, wie die Seite selbst).
+   Entschlüsselt wird nur hier im Browser. Auf dem eigenen Gerät wird der Schlüssel gemerkt, auf einem Leihgerät nicht. */
+const CHOR_URL = (() => { const a = String((window.EINSTELLUNGEN || {}).liederAdresse || '').trim(); return a ? a.replace(/\/?$/, '/') : ''; })();
+const CH = { list: null, key: null, state: 'idle', err: '' }, CH_KEY = 'mtChorSchluessel', CH_BLOB = 'mtChorTexte';
+const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const b64e = u8 => btoa(String.fromCharCode.apply(null, u8));
+async function chorOpen(blob, raw) {
+  if (String.fromCharCode.apply(null, blob.slice(0, 5)) !== 'CHOR1') throw new Error('Datei unbekannt');
+  const k = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: blob.slice(21, 33) }, k, blob.slice(33)));
+}
+async function chorUnlock(pw) {
+  const c = await (await fetch(CHOR_URL + 'crypto.json', { cache: 'no-cache' })).json();
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const raw = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: b64d(c.salt), iterations: c.iter || 150000, hash: 'SHA-256' }, base, 256));
+  try { await chorOpen(b64d(c.check), raw); } catch (e) { throw new Error('Das Passwort stimmt nicht.'); }
+  CH.key = raw; if (!MT.school()) try { localStorage.setItem(CH_KEY, b64e(raw)); } catch (e) {}
+}
+const chorHidden = id => !!(window.LK && window.LK.hidden && window.LK.hidden('ctext', id));
+async function chorLoad(force) {
+  if (!CHOR_URL || CH.state === 'loading' || (CH.list && !force)) return;
+  if (!CH.key) { try { const k = localStorage.getItem(CH_KEY); if (k) CH.key = b64d(k); } catch (e) {} }
+  if (!CH.key) { CH.state = 'locked'; return; }
+  CH.state = 'loading'; CH.err = '';
+  let blob = null;
+  try { const r = await fetch(CHOR_URL + 'texte.json.bin', { cache: 'no-cache' }); if (r.status === 404) { CH.list = []; CH.state = 'ok'; return; } if (r.ok) blob = new Uint8Array(await r.arrayBuffer()); } catch (e) {}
+  if (blob && !MT.school()) try { localStorage.setItem(CH_BLOB, b64e(blob)); } catch (e) {}
+  if (!blob) try { const b = localStorage.getItem(CH_BLOB); if (b) blob = b64d(b); } catch (e) {}
+  if (!blob) { CH.state = 'error'; CH.err = 'Die Chorlieder lassen sich gerade nicht laden. Bitte Internet prüfen.'; return; }
+  try {
+    const j = JSON.parse(new TextDecoder().decode(await chorOpen(blob, CH.key)));
+    CH.list = (Array.isArray(j) ? j : []).filter(t => t && t.id && Array.isArray(t.stimmen)).map(t => ({ id: String(t.id).slice(0, 60), titel: String(t.titel || 'Lied').slice(0, 60),
+      stimmen: t.stimmen.filter(x => x && typeof x.text === 'string' && x.text.trim()).slice(0, 8).map(x => ({ name: String(x.name || 'Stimme').slice(0, 40), text: x.text.slice(0, 12000) })) })).filter(t => t.stimmen.length);
+    CH.state = 'ok';
+  } catch (e) { CH.key = null; CH.list = null; try { localStorage.removeItem(CH_KEY); } catch (e2) {} CH.state = 'locked'; CH.err = 'Das Chor-Passwort hat sich geändert. Bitte neu eingeben.'; }
+}
+const chorSongs = () => (MT.area() === 'sing' && CH.list ? CH.list.filter(t => !chorHidden(t.id)).map(t => ({ key: 'chor_' + t.id, titel: t.titel, stimmen: t.stimmen, chor: true })) : []);
+function chorRefresh() { if (MT.view() === 'text' && TT.view === 'list') render(); if (MT.view() === 'home') homeChip(); }
+
 /* ---------- Liedtexte, die auf dem Gerät sind ---------- */
 function songs() {
   const out = [], x = LKX();
   if (TT.preview) out.push(Object.assign({ key: 'vorschau', paket: 'Vorschau' }, TT.preview));
+  if (!TT.preview) chorSongs().forEach(t => out.push(t));
   if (x) x.received().forEach(t => out.push(t));
   return out;
 }
@@ -134,10 +175,23 @@ function renderList(v) {
   if (list.length) h += '<div class="plist">' + list.map(s => {
     const p = prog(s.key), u = s.stimmen[0] ? learnUnits(parseText((s.stimmen.find(x => x.name === p.v) || s.stimmen[0]).text)) : [];
     const done = u.filter(x => (p.s[x.key] || 0) >= 3).length;
-    return `<div class="cust"><div><b>${esc(s.titel)}</b><div class="meta">${s.stimmen.length} ${s.stimmen.length === 1 ? 'Stimme' : 'Stimmen'}${p.v ? ' · ' + esc(p.v) + ' · ' + done + ' von ' + u.length + ' Abschnitten gelernt' : ''}${s.paket && !TT.preview ? ' · aus „' + esc(s.paket) + '“' : ''}</div></div><div class="row"><button class="btn small primary" data-ttsong="${esc(s.key)}" type="button">Lernen</button></div></div>`;
+    return `<div class="cust"><div><b>${esc(s.titel)}</b><div class="meta">${s.stimmen.length} ${s.stimmen.length === 1 ? 'Stimme' : 'Stimmen'}${p.v ? ' · ' + esc(p.v) + ' · ' + done + ' von ' + u.length + ' Abschnitten gelernt' : ''}${s.chor ? ' · Unsere Chorlieder' : s.paket && !TT.preview ? ' · aus „' + esc(s.paket) + '“' : ''}</div></div><div class="row"><button class="btn small primary" data-ttsong="${esc(s.key)}" type="button">Lernen</button></div></div>`;
   }).join('') + '</div>';
-  else h += `<div class="panel"><h2>Noch keine Liedtexte</h2><p class="lead" style="margin:0 0 10px">Deine Lehrkraft schickt dir die Liedtexte als Übungspaket – als Klassen-Code, Link, QR-Code oder Datei.</p><button class="btn primary" id="ttPaket" type="button">Paket öffnen</button></div>`;
+  if (CHOR_URL && !TT.preview && MT.area() === 'sing') {
+    if (CH.state === 'locked' || (CH.state === 'idle' && !CH.key)) h += `<div class="panel"><h2>🎵 Unsere Chorlieder</h2><p class="lead" style="margin:0 0 10px">Die Liedtexte unserer Chorstücke sind mit dem Passwort von „Unsere Lieder“ geschützt.</p>
+      <form class="row" id="ttChorForm" style="align-items:center"><input type="password" id="ttChorPw" placeholder="Passwort" autocomplete="current-password" style="flex:1;min-width:160px;max-width:260px"><button class="btn primary" id="ttChorGo" type="submit">Freischalten</button></form>${CH.err ? `<p class="ferr">${esc(CH.err)}</p>` : ''}</div>`;
+    else if (CH.state === 'loading' || CH.state === 'idle') h += '<p class="lead">Lade Chorlieder …</p>';
+    else if (CH.state === 'error') h += `<div class="panel"><p class="lead" style="margin:0 0 8px">${esc(CH.err)}</p><button class="btn small" id="ttChorRetry" type="button">Nochmal versuchen</button></div>`;
+  }
+  if (!list.length) h += `<div class="panel"><h2>Noch keine Liedtexte</h2><p class="lead" style="margin:0 0 10px">Deine Lehrkraft schickt dir die Liedtexte als Übungspaket – als Klassen-Code, Link, QR-Code oder Datei.</p><button class="btn primary" id="ttPaket" type="button">Paket öffnen</button></div>`;
   v.innerHTML = h;
+  const cf = $('#ttChorForm'); if (cf) cf.onsubmit = async e => {
+    e.preventDefault(); const b = $('#ttChorGo'), pw = $('#ttChorPw').value; if (!pw) return;
+    b.disabled = true; b.textContent = 'Prüfe …';
+    try { await chorUnlock(pw); CH.err = ''; CH.state = 'idle'; render(); await chorLoad(true); chorRefresh(); }
+    catch (err) { CH.err = err.message || 'Das hat nicht geklappt. Bitte Internet prüfen.'; CH.state = 'locked'; render(); }
+  };
+  const cr = $('#ttChorRetry'); if (cr) cr.onclick = async () => { CH.state = 'idle'; render(); await chorLoad(true); chorRefresh(); };
   bindBack(TT.preview ? () => MT.show('ttx') : () => MT.show('home'));
   v.querySelectorAll('[data-ttsong]').forEach(b => b.onclick = () => {
     TT.key = b.dataset.ttsong; const s = song(), p = prog(TT.key);
@@ -158,7 +212,7 @@ function renderOver(v, s) {
   const done = units.filter(u => (p.s[u.key] || 0) >= 3).length;
   let h = head('list', 'Alle Lieder') + `<h1>${esc(s.titel)}</h1><p class="lead">Stimme: <b>${esc(st.name)}</b>${s.stimmen.length > 1 ? ' · <a href="#" id="ttChV">andere Stimme</a>' : ''}<br>${done} von ${units.length} Abschnitten gelernt.</p>`;
   h += units.map((u, i) => { const l = p.s[u.key] || 0;
-    return `<div class="tt-sec"><div><b>${esc(u.name)}</b>${u.n > 1 ? ` <small class="meta">kommt ${u.n}× vor</small>` : ''}<div class="tt-dots"><i>${[1, 2, 3].map(k => k <= l ? '●' : '○').join('')}</i> ${l >= 3 ? '<span style="color:var(--ok);font-weight:800">✓ sitzt</span>' : esc(u.zeilen.length + ' Zeilen')}</div></div>
+    return `<div class="tt-sec"><div><b>${esc(u.name)}</b>${u.n > 1 ? ` <small class="meta">kommt ${u.n}× vor</small>` : ''}<div class="tt-dots"><i>${[1, 2, 3].map(k => k <= l ? '●' : '○').join('')}</i> ${l >= 3 ? '<span style="color:var(--ok);font-weight:800">✓ sitzt</span>' : esc(u.zeilen.length + (u.zeilen.length === 1 ? ' Zeile' : ' Zeilen'))}</div></div>
       <button class="btn small ${l >= 3 ? 'ghost' : 'primary'}" data-ttu="${i}" type="button">${l >= 3 ? 'Wiederholen' : l ? 'Weiter' : 'Lernen'}</button></div>`; }).join('');
   h += `<div class="panel" style="border-color:#7c3aed;margin-top:16px"><h2>🎤 Ganzer Text</h2><p class="lead" style="margin:0 0 10px">Zum Schluss: den ganzen Text ohne Hilfe einsprechen (oder singen), aufnehmen und selbst kontrollieren.${done < units.length ? ' Am besten, wenn alle Abschnitte sitzen.' : ''}</p><button class="btn ${done >= units.length ? 'primary' : ''}" id="ttAll" type="button">Ganzen Text einsprechen</button></div>
     <details style="margin-top:12px"><summary style="font-weight:700;cursor:pointer">Ganzen Text lesen</summary><div class="tt-text">${secs.map(x => `<h3>${esc(x.name)}</h3>` + x.zeilen.map(z => `<p>${esc(z)}</p>`).join('')).join('')}</div></details>`;
@@ -230,7 +284,7 @@ function renderAll(v, s) {
     <div class="row" style="margin:6px 0"><label class="chk"><input type="checkbox" id="ttHint"${TT.hint ? ' checked' : ''}>Anfangsbuchstaben als Hilfe zeigen</label></div>`;
   h += `<div class="tt-card">${recHTML('Aufnahme starten')}</div>`;
   if (TT.hint && !REC.url) h += `<div class="tt-text">${secs.map(x => `<h3>${esc(x.name)}</h3>` + x.zeilen.map(z => `<p>${hideLine(z, 2, true)}</p>`).join('')).join('')}</div>`;
-  else if (!REC.url && !REC.on) h += `<div class="tt-text">${secs.map(x => `<h3>${esc(x.name)}</h3><p class="meta">${x.zeilen.length} Zeilen</p>`).join('')}</div>`;
+  else if (!REC.url && !REC.on) h += `<div class="tt-text">${secs.map(x => `<h3>${esc(x.name)}</h3><p class="meta">${x.zeilen.length} ${x.zeilen.length === 1 ? "Zeile" : "Zeilen"}</p>`).join('')}</div>`;
   if (REC.url) {
     h += `<h2 style="margin-top:14px">Jetzt vergleichen</h2><p class="lead" style="margin:0 0 6px">Hör dich an und tippe bei jedem Abschnitt an, ob alles richtig war.</p><div class="tt-text">` +
       secs.map((x, i) => `<div class="tt-card" style="padding:10px 14px"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">${esc(x.name)}</h3><div class="row">
@@ -337,11 +391,15 @@ function homeChip() {
 window.TEXTT = {
   show(v) {
     if (v !== 'text') recClear();
-    if (v === 'text') { if (!TT.preview || TT.key !== 'vorschau') { if (TT.view !== 'list' && !song()) TT.view = 'list'; } render(); }
+    if (v === 'text') { if (!TT.preview || TT.key !== 'vorschau') { if (TT.view !== 'list' && !song()) TT.view = 'list'; } render(); if (!CH.list && CH.state !== 'loading') chorLoad().then(chorRefresh); }
     else if (TT.preview && v !== 'ttx') { TT.preview = null; if (MT.P() && MT.P().tt) delete MT.P().tt.vorschau; if (TT.key === 'vorschau') { TT.key = null; TT.view = 'list'; } }
     if (v === 'ttx') renderEditor();
-    if (v === 'home') homeChip();
+    if (v === 'home') { homeChip(); if (!CH.list && MT.area() === 'sing') chorLoad().then(chorRefresh); }
   },
+  // für den Lehrkräfte-Bereich: fest eingebaute Chorlieder im Texttrainer (null = noch nicht freigeschaltet)
+  chorList: () => CH.list ? CH.list.map(t => ({ id: t.id, titel: t.titel, stimmen: t.stimmen.map(x => x.name) })) : null,
+  chorLoad: () => chorLoad(),
+  refresh() { if (MT.view() === 'text') render(); homeChip(); },
   edit(opt) { // aus dem Lehrkräfte-Bereich: neuer Text oder vorhandenen bearbeiten
     opt = opt || {}; TX.pid = opt.pid || ''; TX.err = ''; TX.busy = ''; TX.hinweise = []; TX.voice = 0;
     TX.t = opt.text ? JSON.parse(JSON.stringify(opt.text)) : null; MT.show('ttx');
@@ -352,5 +410,5 @@ window.TEXTT = {
   parseText
 };
 document.querySelectorAll('.ttChip').forEach(el => el.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); TT.preview = null; TT.view = 'list'; MT.show('text'); }));
-if (MT.view() === 'home') homeChip();
+if (MT.view() === 'home') { homeChip(); if (MT.area && MT.area() === 'sing') chorLoad().then(chorRefresh); }
 })();

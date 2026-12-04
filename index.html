@@ -1117,7 +1117,7 @@ $$('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='mem'&&!b.closest('#
 $('#hHome').onclick=()=>show('home');$('#hProf').onclick=$('#homeProf').onclick=()=>{editing=true;show('start')};
 const SONGS_URL=CFG.liederAdresse?String(CFG.liederAdresse).replace(/\/?$/,'/'):'';
 if(SONGS_URL)$('#songsMain').href=SONGS_URL;else{$('#homeSongs').dataset.areas='';$('#homeBSongs').dataset.areas='sing blas'}
-function renderSongChips(list){const el=$('#songChips');if(!el)return;if(!list||!list.length){el.innerHTML='<a class="songchip" href="'+SONGS_URL+'">Alle Lieder öffnen →</a>';return}
+function renderSongChips(list){const el=$('#songChips');if(!el)return;if(list&&window.LK&&LK.hidden)list=list.filter(x=>!LK.hidden('chor',x.id));if(!list||!list.length){el.innerHTML='<a class="songchip" href="'+SONGS_URL+'">Alle Lieder öffnen →</a>';return}
   el.innerHTML=list.map(x=>`<a class="songchip" href="${SONGS_URL}#${encodeURIComponent(x.id)}">${esc(x.title)}<small>${Array.isArray(x.voices)?x.voices.length+' Stimmen':''}</small></a>`).join('')}
 let songsLoaded=false;
 function loadSongs(){try{const c=JSON.parse(localStorage.getItem('chorTitles')||'null');if(c)renderSongChips(c)}catch(e){}
@@ -2349,7 +2349,7 @@ window.addEventListener('beforeunload',e=>{if(leaving)return;if(SES&&SES.kind||R
 ['touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,armBack,{capture:true,passive:true}));
 window.addEventListener('pageshow',e=>{if(e.persisted){$('#leaveDlg').hidden=true;leaving=false}});
 /* Brücke für lehrkraft.js (Lehrkräfte-Upload und „Von meiner Lehrkraft“) */
-window.MT={db:()=>DB,P:()=>P,mix:()=>MIX,save,show,toast,esc,area,parseMel,musicXmlToText,drawSheet,playNotes,noteSVG,restSVG,clefSVG,tripMark,now:()=>ac().currentTime,ctx:()=>ac(),out:()=>OUT(),wake:()=>unlock({type:'click'}),playTone:(m,d,pi)=>(pi?piano:tone)(m,ac().currentTime+0.03,d||0.45),piano:(m,t,d)=>piano(m,t,d),shareLink,canShareLinks,unzipMxl,view:()=>VIEW,school:()=>SCHOOL,click:(t,a,v)=>click(t,a,v),parseRhy,drawRhy,gain:gainPts,daily:dailyHit,
+window.MT={songChips:()=>{try{const c=JSON.parse(localStorage.getItem('chorTitles')||'null');if(c)renderSongChips(c)}catch(e){}},db:()=>DB,P:()=>P,mix:()=>MIX,save,show,toast,esc,area,parseMel,musicXmlToText,drawSheet,playNotes,noteSVG,restSVG,clefSVG,tripMark,now:()=>ac().currentTime,ctx:()=>ac(),out:()=>OUT(),wake:()=>unlock({type:'click'}),playTone:(m,d,pi)=>(pi?piano:tone)(m,ac().currentTime+0.03,d||0.45),piano:(m,t,d)=>piano(m,t,d),shareLink,canShareLinks,unzipMxl,view:()=>VIEW,school:()=>SCHOOL,click:(t,a,v)=>click(t,a,v),parseRhy,drawRhy,gain:gainPts,daily:dailyHit,
   practice(id){if(area()==='blas')return BL.custom(id);if(!P.voice)return show('voice');HEARD.a=false;MEMSRC=id;memListens=0;SES.lastMem=null;show('mem')},
   done:id=>P&&P.done&&P.done.c?P.done.c[id]:0};
 /* Beim Öffnen immer zuerst die Auswahl „Mein Musiktrainer“ */
