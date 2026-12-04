@@ -1,4 +1,4 @@
-/* Musiktrainer: Liedtext aus Noten holen – für den Texttrainer.
+/* Musiktrainer: Liedtext aus Noten holen (textauszug.js) – für den Texttrainer.
    Alles läuft im Browser. Zwei Wege:
    1) PDF: Der Text kommt aus der Textebene der PDF (Notenprogramm-PDF oder iPhone-Scan, bei dem das iPhone den Text
       schon mitgelesen hat). Die Notenzeilen werden im Bild gesucht, damit jede Textzeile der richtigen Stimme
@@ -419,5 +419,5 @@ function fromMusicXML(xml) {
   return { titel, stimmen, hinweise: [] };
 }
 
-root.Liedtext = { fromPdf, fromMusicXML, parseText, cleanText, splitLines };
+root.Textauszug = { fromPdf, fromMusicXML, parseText, cleanText, splitLines };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -3,7 +3,7 @@
    mit immer weniger Hilfe. Am Ende den ganzen Text einsprechen, mit Aufnahme zum Nachhören und selbst Kontrollieren.
    Die Aufnahme bleibt nur im Arbeitsspeicher des Geräts und wird nirgends hingeschickt.
    Lehrkraft (im Lehrkräfte-Bereich): Noten-PDF oder MusicXML hochladen, Text je Stimme wird herausgefiltert
-   (liedtext.js), prüfen und verbessern, in ein Übungspaket legen. Geteilt wird wie bisher (Klassen-Code, Link, QR, Datei). */
+   (textauszug.js), prüfen und verbessern, in ein Übungspaket legen. Geteilt wird wie bisher (Klassen-Code, Link, QR, Datei). */
 (function () {
 'use strict';
 if (!window.MT) return;
@@ -259,14 +259,14 @@ const teacherOpen = () => { try { return sessionStorage.getItem('mtLehrkraftOffe
 function loadScript(src) { return new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Konnte ' + src + ' nicht laden. Bitte Internet prüfen.')); document.head.appendChild(s); }); }
 let MU = null;
 async function readFile(f) {
-  await loadScript('liedtext.js');
+  await loadScript('textauszug.js');
   const name = f.name.toLowerCase();
-  if (/\.(musicxml|xml)$/.test(name)) return window.Liedtext.fromMusicXML(await f.text());
-  if (/\.mxl$/.test(name)) return window.Liedtext.fromMusicXML(await MT.unzipMxl(await f.arrayBuffer()));
+  if (/\.(musicxml|xml)$/.test(name)) return window.Textauszug.fromMusicXML(await f.text());
+  if (/\.mxl$/.test(name)) return window.Textauszug.fromMusicXML(await MT.unzipMxl(await f.arrayBuffer()));
   if (/\.pdf$/.test(name) || f.type === 'application/pdf') {
     if (f.size > 60e6) throw new Error('Diese PDF ist zu groß (über 60 MB).');
     if (!MU) MU = await import(new URL('lib/mupdf/mupdf.js', location.href).href);
-    return window.Liedtext.fromPdf(MU, new Uint8Array(await f.arrayBuffer()), { onProgress: (i, n) => { TX.busy = `Lese Seite ${i + 1} von ${n} …`; const b = $('#txBusy'); if (b) b.textContent = TX.busy; } });
+    return window.Textauszug.fromPdf(MU, new Uint8Array(await f.arrayBuffer()), { onProgress: (i, n) => { TX.busy = `Lese Seite ${i + 1} von ${n} …`; const b = $('#txBusy'); if (b) b.textContent = TX.busy; } });
   }
   throw new Error('Bitte eine PDF oder MusicXML-Datei wählen.');
 }
