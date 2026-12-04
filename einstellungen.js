@@ -4,6 +4,6 @@ window.EINSTELLUNGEN = {
   liederAdresse: 'https://lieder.grammarbox.de/',
   umzugVon: 'https://singtrainer.grammarbox.de',
   impressum: '',
-  datenschutz: '',
+  datenschutz: 'datenschutz.html',
   syncAdresse: 'https://grammarbox.de/musiktrainer/sync.php'   // Klassen-Codes mit automatischer Aktualisierung: Adresse der sync.php auf dem Webspace
 };
