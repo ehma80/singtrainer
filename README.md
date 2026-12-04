@@ -18,6 +18,8 @@ Nur über `…/#lehrkraft` (nicht im Schüler-Menü, eigenes Passwort pro Gerät
 
 - Alles läuft im Browser: `notenleser.js` liest die PDF mit MuPDF (WebAssembly, `lib/mupdf/`, AGPL-3.0) aus den Vektordaten – JavaScript-Fassung von `vecomr.py` aus „Singen mit anders“. Scans, Fotos und MuseScore-PDFs gehen (noch) nicht.
 - Kein Server, keine Anmeldung; Pakete liegen nur auf dem Gerät der Lehrkraft bzw. der Schüler.
+- **Foto-Scan im Notenspieler** (`lib/omr/`): erkennt Noten auf Fotos, Bildern und gescannten PDFs mit [homr](https://github.com/liebharc/homr) (AGPL-3.0, Lizenz in `lib/omr/LICENSE-homr.txt`). Der angepasste Python-Quelltext liegt unverändert lesbar in `lib/omr/homr-web.zip`; er läuft in [Pyodide](https://pyodide.org) (MPL-2.0, `lib/pyodide/`, mit numpy, OpenCV und Pillow), die KI-Modelle mit [onnxruntime-web](https://onnxruntime.ai) (MIT). Encoder und Segmentierung sind auf 8 Bit verkleinert. Alles läuft im Browser in einem Hintergrund-Worker, beim ersten Mal werden ca. 100 MB geladen. Nicht im Nachbau-Paket (zu große Dateien für den Upload im Browser).
+- „Noten schreiben“ und der Foto-Scan fragen zuerst „Für Singen oder für Blasinstrument?“ und legen das Stück im Paket „Meine Noten – Singen/Blasinstrument“ ab; auf diesem Gerät steht es sofort unter „Von meiner Lehrkraft“. Unter „Noten in den Modulen“ lassen sich Stücke auf diesem Gerät wieder löschen.
 
 ## Klangquellen
 
