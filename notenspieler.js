@@ -274,7 +274,7 @@ function render() {
   if (!teacherOpen()) { MT.show('lkt'); return; }
   if (!S.xml) {
     const mine = myPieces();
-    v.innerHTML = `<button class="btn small ghost back" data-go="lkt">← Für Lehrkräfte</button>
+    v.innerHTML = `<button class="btn small ghost back" id="npBack" type="button">← Für Lehrkräfte</button>
     <h1>Notenspieler</h1>
     <p class="lead">Noten öffnen, ansehen und anhören. Tippe auf einen Takt – ab dort wird gespielt und die Noten leuchten mit.</p>
     <div class="npPick">
@@ -488,6 +488,7 @@ document.addEventListener('click', e => {
   if (!b) return;
   if (b.id === 'npDemo') return open(toMusicXML(jakobScore()), 'Bruder Jakob (Kanon)', 'demo');
   if (b.dataset.npmel) { const m = myPieces().find(x => x.id === b.dataset.npmel); if (m) { try { open(toMusicXML(melodyScore(m.t, m.voices)), m.t, 'mel'); } catch (er) { S.err = er.message; render(); } } return; }
+  if (b.id === 'npBack') { stop(); MT.show('lkt'); window.scrollTo(0, 0); return; }
   if (b.id === 'npClose') { stop(); S.xml = ''; S.err = ''; render(); return; }
   if (b.id === 'npPlay') { if (S.playing) stop(true); else play(); return; }
   if (b.id === 'npStart') { const p = S.playing; stop(); S.from = 0; markMeasure(0, true); window.scrollTo({ top: 0, behavior: 'smooth' }); if (p) play(); return; }
