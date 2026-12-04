@@ -251,6 +251,10 @@ function css() {
 #v-np .npPick{display:grid;gap:10px;margin:10px 0}
 #v-np .npList{display:flex;flex-wrap:wrap;gap:8px}
 #v-np .npErr{color:#b42318;font-weight:700}
+#v-np .npScan{border:2px solid #c2410c;border-radius:16px;padding:12px 14px;background:var(--card);display:grid;gap:8px}
+#v-np .npScan h2{margin:0}#v-np .npScan p{margin:0}
+#v-np .npTake{border:2px solid #0e7c86;border-radius:14px;padding:10px 12px;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card)}
+#v-np .npProg{height:8px;border-radius:99px;background:var(--line);overflow:hidden;max-width:420px}#v-np .npProg i{display:block;height:100%;background:#c2410c;transition:width .4s}
 #v-np .npHelp{font-size:14px;color:var(--mut);margin:4px 0 8px}
 #v-np[data-mute] .npPaper g.staff{transition:opacity .2s}`;
   document.head.appendChild(st);
@@ -278,18 +282,23 @@ function render() {
     <h1>Notenspieler</h1>
     <p class="lead">Noten öffnen, ansehen und anhören. Tippe auf einen Takt – ab dort wird gespielt und die Noten leuchten mit.</p>
     <div class="npPick">
-      <div class="row"><label class="btn primary" for="npFile" tabindex="0">📄 Noten-Datei öffnen</label><button class="btn" id="npDemo" type="button">🎵 Beispiel: Bruder Jakob</button></div>
+      <div class="row"><label class="btn primary" for="npFile" tabindex="0" data-ziel="">📄 Noten-Datei öffnen</label><button class="btn" id="npDemo" type="button">🎵 Beispiel: Bruder Jakob</button></div>
       <input type="file" id="npFile" accept=".pdf,.musicxml,.xml,.mxl,application/pdf,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml" hidden>
-      <details class="help"><summary>Welche Noten gehen?</summary><ul><li><b>MusicXML</b> (.musicxml, .xml, .mxl) aus jedem Notenprogramm, z. B. MuseScore, Dorico, Sibelius, Noteflight – mit allen Stimmen</li><li><b>PDF</b>, direkt aus Sibelius (oder dem älteren Finale) gespeichert</li><li>Noch nicht: Fotos und Scans von Notenblättern</li></ul></details>
+      <details class="help"><summary>Welche Noten gehen?</summary><ul><li><b>MusicXML</b> (.musicxml, .xml, .mxl) aus jedem Notenprogramm, z. B. MuseScore, Dorico, Sibelius, Noteflight – mit allen Stimmen</li><li><b>PDF</b>, direkt aus Sibelius (oder dem älteren Finale) gespeichert</li><li><b>Fotos und Scans</b> (JPG, PNG, gescannte PDF) über „Foto oder Scan erkennen“ – das Ergebnis bitte immer prüfen</li></ul></details>
+      ${S.scanning ? scanBusyHTML() : `<div class="npScan" id="npScanBox"><h2>📷 Foto oder Scan erkennen</h2><p><b>Wofür sind die Noten?</b></p>
+        <div class="row"><label class="btn primary" for="npScanF" tabindex="0" data-ziel="sing">🎤 Für Singen</label><label class="btn primary" for="npScanF" tabindex="0" data-ziel="blas">🎺 Für Blasinstrument</label><label class="btn" for="npScanF" tabindex="0" data-ziel="">Nur ansehen und anhören</label></div>
+        <input type="file" id="npScanF" accept="image/*,.pdf,application/pdf" hidden>
+        <p class="npHelp" style="margin:0">Am besten ein gerades, helles Foto einer Seite (eine Stimme oder Klavier). Beim ersten Mal lädt die App die Erkennung (ca. 100 MB, am besten im WLAN), danach geht es auch offline. Eine Seite dauert etwa 1–3 Minuten.</p></div>`}
       ${mine.length ? `<h2 style="margin:6px 0 0">Aus meinen Übungspaketen</h2><div class="npList">${mine.map(m => `<button class="npChip" data-npmel="${esc(m.id)}" title="${esc(m.p)}">${esc(m.t)}</button>`).join('')}</div>` : ''}
-      ${S.busy ? `<p class="lead">⏳ ${esc(S.busy)}</p>` : ''}${S.err ? `<p class="npErr">${esc(S.err)}</p>` : ''}
+      ${S.busy && !S.scanning ? `<p class="lead">⏳ ${esc(S.busy)}</p>` : ''}${S.err ? `<p class="npErr">${esc(S.err)}</p>` : ''}
     </div>`;
     return;
   }
   v.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><button class="btn small ghost back" id="npClose">← Andere Noten</button>
     <div class="row" style="gap:6px"><button class="npChip" id="npZoomOut" aria-label="Kleiner">A−</button><button class="npChip" id="npZoomIn" aria-label="Größer">A+</button><button class="npChip" id="npExp" aria-haspopup="true">⤓ Export</button></div></div>
     <h1 style="margin:6px 0 2px">${esc(S.title || 'Noten')}</h1>
-    <p class="npHelp">Tippe auf einen Takt, um ab dort zu spielen.${S.src === 'pdf' ? ' Aus der PDF erkannt – bei Akkorden wird nur der oberste Ton gespielt.' : ''}</p>
+    <p class="npHelp">Tippe auf einen Takt, um ab dort zu spielen.${S.src === 'pdf' ? ' Aus der PDF erkannt – bei Akkorden wird nur der oberste Ton gespielt.' : ''}${S.src === 'scan' ? ' <b>Aus dem Foto erkannt – bitte anhören und mit dem Original vergleichen.</b> Fehler sind möglich, besonders bei schiefen oder dunklen Fotos.' : ''}</p>
+    ${takeHTML()}
     <div id="npExpBox" hidden class="row" style="margin-bottom:8px"><button class="btn small" id="npMidi">MIDI-Datei</button><button class="btn small" id="npXml">MusicXML-Datei</button></div>
     <div class="npPaper" id="npPaper"></div>
     <div class="npBar">
@@ -322,6 +331,111 @@ function draw() {
   S.curM = -1; markMeasure(S.playing ? curMeasure(nowScore()) : measureAt(S.from), !S.playing);
 }
 
+/* ---------- In ein Modul übernehmen (Singen / Blasinstrument) ---------- */
+const ZIELN = { sing: 'Singen', blas: 'Blasinstrument' };
+function takeHTML() {
+  if (S.src === 'demo' || S.src === 'mel' || !window.LK || !window.LK.addToModule) return '';
+  if (S.taken) return `<div class="npTake"><span>✓ Steht jetzt auf diesem Gerät unter „Von meiner Lehrkraft“ (${esc(ZIELN[S.taken])}), im Paket „Meine Noten – ${esc(ZIELN[S.taken])}“. Weitergeben an Schüler: Für Lehrkräfte → Meine Übungspakete.</span></div>`;
+  if (S.ziel) return `<div class="npTake"><button class="btn primary" data-nptake="${S.ziel}" type="button">✓ Stimmt – in „${esc(ZIELN[S.ziel])}“ übernehmen</button><button class="btn small ghost" data-nptake="${S.ziel === 'sing' ? 'blas' : 'sing'}" type="button">Lieber für ${esc(ZIELN[S.ziel === 'sing' ? 'blas' : 'sing'])}</button></div>`;
+  return `<div class="npTake"><span>In ein Modul übernehmen:</span><button class="btn small" data-nptake="sing" type="button">🎤 Singen</button><button class="btn small" data-nptake="blas" type="button">🎺 Blasinstrument</button></div>`;
+}
+async function take(ziel) {
+  try {
+    await loadScript('notenleser.js');
+    const score = window.Notenleser.readMusicXML(S.xml);
+    if (!score.voices.length) throw new Error('In diesen Noten wurde keine Stimme gefunden.');
+    const r = window.LK.addToModule(score, S.title || 'Noten', ziel);
+    S.taken = ziel; render(); MT.toast(`„${r.titel}“ steht jetzt unter „Von meiner Lehrkraft“ (${ZIELN[ziel]}).`);
+  } catch (e) { console.warn(e); MT.toast(e.message || String(e)); }
+}
+
+/* ---------- Foto-Scan: Erkennung mit homr im Hintergrund (lib/omr/omr-worker.js) ---------- */
+let W = null, wId = 0, wDone = null;
+function scanBusyHTML() {
+  const p = S.scanning;
+  return `<div class="npScan"><h2>📷 ${esc(p.head)}</h2><p>${esc(p.text)}</p>${p.pct != null ? `<div class="npProg"><i style="width:${p.pct}%"></i></div>` : ''}
+    <p class="npHelp" style="margin:0">${p.first ? 'Nur beim ersten Mal: Die Erkennung wird auf dieses Gerät geladen.' : 'Bitte die App geöffnet lassen.'}</p><div class="row"><button class="btn small ghost" id="npScanStop" type="button">Abbrechen</button></div></div>`;
+}
+function scanSay(upd) { Object.assign(S.scanning, upd); const box = document.querySelector('#v-np .npScan'); if (box && !S.xml) box.outerHTML = scanBusyHTML(); }
+function omrRun(bytes, onProg) {
+  return new Promise((ok, no) => {
+    if (!W) { W = new Worker('lib/omr/omr-worker.js', { type: 'module' }); W.onerror = e => { e.preventDefault && e.preventDefault(); W = null; if (wDone) wDone.no(new Error('Die Erkennung läuft auf diesem Gerät leider nicht (Browser zu alt?).')); }; }
+    const id = ++wId; wDone = { no };
+    W.onmessage = e => { const m = e.data; if (m.id !== id) return;
+      if (m.type === 'progress') return onProg(m.text);
+      wDone = null; if (m.type === 'done') ok(m.xml); else no(new Error(m.msg === 'nostaff' ? 'nostaff' : 'Bei der Erkennung ist ein Fehler aufgetreten: ' + m.msg)); };
+    W.postMessage({ type: 'run', id, bytes }, [bytes.buffer]);
+  });
+}
+function scanStop() { if (W) { W.terminate(); W = null; } if (wDone) { wDone.no(new Error('stop')); wDone = null; } }
+// Foto: richtig gedreht (EXIF), höchstens 3000 Pixel, als JPEG
+function photoBytes(f) {
+  return new Promise((ok, no) => {
+    const url = URL.createObjectURL(f), img = new Image();
+    img.onload = () => {
+      const sc = Math.min(1, 3000 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      c.toBlob(b => b ? b.arrayBuffer().then(a => ok(new Uint8Array(a))) : no(new Error('Das Bild konnte nicht gelesen werden.')), 'image/jpeg', 0.92);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); no(new Error('Dieses Bild kann der Browser nicht öffnen. Bitte als JPG oder PNG speichern (am iPhone: Kamera-Einstellungen → Formate → „Maximale Kompatibilität“).')); };
+    img.src = url;
+  });
+}
+// Mehrere Seiten: Takte der folgenden Seiten an die erste anhängen
+function mergeXml(xmls) {
+  if (xmls.length === 1) return xmls[0];
+  const P = new DOMParser(), base = P.parseFromString(xmls[0], 'application/xml'), parts = [...base.getElementsByTagName('part')];
+  const meas = el => [...el.children].filter(x => x.localName === 'measure');
+  xmls.slice(1).forEach(x => { const d = P.parseFromString(x, 'application/xml'); [...d.getElementsByTagName('part')].forEach((pt, i) => { if (parts[i]) meas(pt).forEach(m => parts[i].appendChild(base.importNode(m, true))); }); });
+  parts.forEach(pt => meas(pt).forEach((m, k) => m.setAttribute('number', k + 1)));
+  return new XMLSerializer().serializeToString(base);
+}
+async function scanFiles(pages, title) {
+  const first = !localStorage.getItem('mtOmrOk');
+  S.err = ''; S.taken = null; S.scanning = { head: 'Noten werden erkannt', text: 'Einen Moment …', pct: null, first }; render();
+  MT.wake && MT.wake();
+  const xmls = []; let skipped = 0;
+  try {
+    for (let i = 0; i < pages.length; i++) {
+      const pre = pages.length > 1 ? 'Seite ' + (i + 1) + ' von ' + pages.length + ': ' : '';
+      try {
+        xmls.push(await omrRun(pages[i], t => {
+          const m = t.match(/^load:(.+):(\d+)$/), sg = t.match(/^seg:(\d+)/), sf = t.match(/^staff:(\d+)/);
+          if (m) scanSay({ head: 'Erkennung wird vorbereitet', text: m[1] + ' wird geladen … ' + m[2] + ' %', pct: +m[2] });
+          else if (t === 'start') scanSay({ head: 'Noten werden erkannt', text: pre + 'Das Bild wird untersucht …', pct: null });
+          else if (sg) scanSay({ text: pre + 'Das Bild wird untersucht … (' + sg[1] + ')' });
+          else if (sf) scanSay({ text: pre + 'Notenzeile ' + sf[1] + ' wird gelesen …' });
+        }));
+      } catch (e) { if (e.message === 'nostaff' && pages.length > 1) { skipped++; continue; } throw e; }
+    }
+    if (!xmls.length) throw new Error('nostaff');
+    try { localStorage.setItem('mtOmrOk', '1'); } catch (e) {}
+    S.scanning = null;
+    await open(mergeXml(xmls), title, 'scan');
+    if (skipped) MT.toast(skipped + (skipped === 1 ? ' Seite enthielt' : ' Seiten enthielten') + ' keine erkennbaren Noten.');
+  } catch (e) {
+    console.warn(e); S.scanning = null; S.busy = '';
+    S.err = e.message === 'stop' ? '' : e.message === 'nostaff' ? 'Auf dem Bild wurden keine Notenzeilen erkannt. Tipp: die Seite gerade und formatfüllend fotografieren, bei gutem Licht und ohne Schatten.' : (e.message || String(e));
+    render();
+  }
+}
+async function scanFile(f) {
+  const name = f.name.toLowerCase(), raw = f.name.replace(/\.[^.]+$/, '');
+  const title = /^(img|image|scan|photo|foto|dsc|pxl)[\W_]*\d|^\d+$/i.test(raw) ? 'Gescannte Noten' : raw;
+  try {
+    let pages;
+    if (name.endsWith('.pdf') || f.type === 'application/pdf') {
+      S.scanning = { head: 'PDF wird vorbereitet', text: 'Seiten werden gelesen …', pct: null }; render();
+      await loadScript('notenleser.js');
+      const r = await window.Notenleser.renderPages(new Uint8Array(await f.arrayBuffer()), { base: new URL('lib/mupdf/', location.href).href, max: 6 });
+      pages = r.pages; if (r.total > pages.length) MT.toast('Es werden nur die ersten ' + pages.length + ' Seiten erkannt.');
+      if (!pages.length) throw new Error('Diese PDF ist leer.');
+    } else pages = [await photoBytes(f)];
+    return scanFiles(pages, title);
+  } catch (e) { console.warn(e); S.scanning = null; S.err = e.message || String(e); render(); }
+}
+
 /* ---------- Noten laden ---------- */
 async function open(xml, title, src) {
   S.busy = 'Notenansicht wird vorbereitet … (beim ersten Mal etwas Geduld)'; S.err = ''; render();
@@ -331,7 +445,7 @@ async function open(xml, title, src) {
     if (!tk.loadData(xml)) throw new Error('Diese Noten konnten nicht gelesen werden.');
     buildTimeline(tk);
     if (!S.notes.length) throw new Error('In diesen Noten wurden keine Töne gefunden.');
-    S.xml = xml; S.title = title; S.src = src; S.from = 0; S.busy = '';
+    S.xml = xml; S.title = title; S.src = src; S.from = 0; S.busy = ''; if (src !== 'scan') S.taken = null;
     if (window.Klavier && window.Klavier.grandLoad) window.Klavier.grandLoad();
     render(); window.scrollTo(0, 0);
   } catch (e) { console.warn(e); S.busy = ''; S.err = e.message || String(e); render(); }
@@ -380,8 +494,7 @@ async function openFile(f) {
       await loadScript('notenleser.js');
       let score = null;
       try { score = await window.Notenleser.read(new Uint8Array(await f.arrayBuffer()), { base: new URL('lib/mupdf/', location.href).href }); } catch (e) { console.warn(e); }
-      if (!score || score.voices.reduce((a, v) => a + v.notes.length, 0) < 4)
-        throw new Error('In dieser PDF wurden keine Noten erkannt. Im Moment gehen nur PDFs, die direkt aus Sibelius (oder dem älteren Finale) gespeichert wurden – keine Scans oder Fotos. Tipp: Im Notenprogramm als MusicXML exportieren und diese Datei öffnen.');
+      if (!score || score.voices.reduce((a, v) => a + v.notes.length, 0) < 4) { S.busy = ''; MT.toast('Das ist wohl eine gescannte PDF – die Noten werden jetzt per Foto-Erkennung gelesen.'); return scanFile(f); }
       xml = toMusicXML({ ...score, title: score.title || title });
       return open(xml, score.title || title, 'pdf');
     }
@@ -390,6 +503,7 @@ async function openFile(f) {
       const m = xml.match(/<work-title>([^<]*)<\/work-title>/) || xml.match(/<movement-title>([^<]*)<\/movement-title>/);
       return open(xml, (m && m[1].trim()) || title, 'xml');
     }
+    if (/^image\//.test(f.type) || /\.(jpe?g|png|heic|webp)$/.test(name)) { S.busy = ''; return scanFile(f); }
     throw new Error('Bitte eine PDF- oder MusicXML-Datei wählen.');
   } catch (e) { console.warn(e); S.busy = ''; S.err = e.message || String(e); render(); }
 }
@@ -477,6 +591,7 @@ function measureAtPoint(x, y) {
 document.addEventListener('change', e => {
   if (!e.target.closest || !e.target.closest('#v-np')) return;
   if (e.target.id === 'npFile') { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) openFile(f); }
+  if (e.target.id === 'npScanF') { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) scanFile(f); }
   if (e.target.id === 'npInst') { S.inst = e.target.value; keepCfg(); if (S.inst === 'klavier' && window.Klavier) window.Klavier.grandLoad(); restart(); }
   if (e.target.id === 'npBpm') { S.bpm = +e.target.value; restart(); }
 });
@@ -486,10 +601,13 @@ document.addEventListener('click', e => {
   let b = e.target.closest('button,g.measure,label');
   if (!b && e.target.closest('#npPaper')) b = measureAtPoint(e.clientX, e.clientY);
   if (!b) return;
+  if (b.dataset.ziel != null) { S.ziel = b.dataset.ziel || null; return; }
+  if (b.dataset.nptake) return take(b.dataset.nptake);
+  if (b.id === 'npScanStop') { scanStop(); return; }
   if (b.id === 'npDemo') return open(toMusicXML(jakobScore()), 'Bruder Jakob (Kanon)', 'demo');
   if (b.dataset.npmel) { const m = myPieces().find(x => x.id === b.dataset.npmel); if (m) { try { open(toMusicXML(melodyScore(m.t, m.voices)), m.t, 'mel'); } catch (er) { S.err = er.message; render(); } } return; }
   if (b.id === 'npBack') { stop(); MT.show('lkt'); window.scrollTo(0, 0); return; }
-  if (b.id === 'npClose') { stop(); S.xml = ''; S.err = ''; render(); return; }
+  if (b.id === 'npClose') { stop(); S.xml = ''; S.err = ''; S.taken = null; render(); return; }
   if (b.id === 'npPlay') { if (S.playing) stop(true); else play(); return; }
   if (b.id === 'npStart') { const p = S.playing; stop(); S.from = 0; markMeasure(0, true); window.scrollTo({ top: 0, behavior: 'smooth' }); if (p) play(); return; }
   if (b.id === 'npCount') { S.count = !S.count; keepCfg(); b.setAttribute('aria-pressed', S.count); b.textContent = (S.count ? '✓ ' : '') + 'Einzähler'; return; }
@@ -507,5 +625,5 @@ window.addEventListener('scroll', () => { /* Wer selbst scrollt, will nicht zur�
 ['touchmove', 'wheel'].forEach(ev => window.addEventListener(ev, () => { if (S.playing && $('#v-np') && !$('#v-np').hidden) S.follow = false; }, { passive: true }));
 let rz = 0; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S.xml && $('#v-np') && !$('#v-np').hidden) draw(); }, 250); });
 
-window.NOTENSPIELER = { toMusicXML, melodyScore, toMidi, S, show(v) { if (v === 'np') { render(); } else { stop(); } } };
+window.NOTENSPIELER = { toMusicXML, melodyScore, toMidi, S, show(v) { if (v === 'np') { if (this.scanStart && S.xml && !S.playing) { S.xml = ''; } render(); if (this.scanStart) { this.scanStart = false; setTimeout(() => { const b = $('#npScanBox'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 200); } } else { stop(); } } };
 })();

@@ -396,5 +396,16 @@ function toMelodies(score, opt = {}) {
   return { title, melodien: out, hinweise: approxV.length ? ['Triolen oder sehr kurze Noten wurden angenähert (' + approxV.join(', ') + ').'] : [] };
 }
 
-window.Notenleser = { read, readMusicXML, toMelodies, voiceToText };
+/* Seiten einer (gescannten) PDF als Bilder für den Foto-Scan: JPEG-Bytes je Seite, ca. 300 dpi */
+async function renderPages(bytes, opt = {}) {
+  const mupdf = await loadMupdf(opt.base || 'lib/mupdf/'), doc = mupdf.Document.openDocument(bytes, 'application/pdf'), out = [];
+  const n = Math.min(doc.countPages(), opt.max || 6);
+  for (let i = 0; i < n; i++) {
+    const page = doc.loadPage(i), b = page.getBounds(), z = Math.min(300 / 72, 3300 / Math.max(b[2] - b[0], b[3] - b[1]));
+    const pix = page.toPixmap(mupdf.Matrix.scale(z, z), mupdf.ColorSpace.DeviceGray, false);
+    out.push(pix.asJPEG(90).slice()); pix.destroy && pix.destroy();
+  }
+  return { pages: out, total: doc.countPages() };
+}
+window.Notenleser = { read, readMusicXML, toMelodies, voiceToText, renderPages };
 })();

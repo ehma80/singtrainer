@@ -92,6 +92,34 @@ function importPackage(raw) {
   return { p, isNew };
 }
 function removePackage(id) { const d = MT.db(), lk = LK(); lk.erhalten = lk.erhalten.filter(x => x.id !== id); d.custom = d.custom.filter(c => c.lk !== id); MT.save(); }
+/* Eigene Noten direkt in ein Modul dieses Geräts („Von meiner Lehrkraft“): je Modul ein Paket „Meine Noten – Singen/Blasinstrument“ */
+const ZIEL = { sing: 'Singen', blas: 'Blasinstrument' };
+function autoPack(ziel) {
+  const lk = LK(); let p = lk.pakete.find(x => x.auto === ziel);
+  if (!p) { p = { id: rid(), name: 'Meine Noten – ' + ZIEL[ziel], auto: ziel, stuecke: [] }; lk.pakete.push(p); MT.save(); }
+  return p;
+}
+function syncAuto(p) { if (!p || !p.auto) return; if (p.stuecke.length) importPackage(slim(p)); else removePackage(p.id); }
+// Ein Stück (oder ein ganzes Paket) aus den Modulen dieses Geräts löschen; bei eigenen Noten auch aus „Meine Noten“
+function removeFromModules(pid, sid) {
+  const d = MT.db(), lk = LK();
+  d.custom = d.custom.filter(c => !(c.lk === pid && (!sid || (c.lkInfo && c.lkInfo.stueck === sid))));
+  if (!sid || !d.custom.some(c => c.lk === pid)) lk.erhalten = lk.erhalten.filter(x => x.id !== pid);
+  const own = lk.pakete.find(x => x.id === pid && x.auto);
+  if (own) { if (sid) own.stuecke = own.stuecke.filter(st => st.id !== sid); else own.stuecke = []; if (!own.stuecke.length) lk.pakete = lk.pakete.filter(x => x !== own); }
+  MT.save();
+}
+function modulesHTML() {
+  const d = MT.db(), lk = LK();
+  const rows = lk.erhalten.map(pk => {
+    const by = {}; d.custom.filter(c => c.lk === pk.id && c.lkInfo).forEach(c => { (by[c.lkInfo.stueck] = by[c.lkInfo.stueck] || []).push(c); });
+    const list = Object.entries(by); if (!list.length) return '';
+    return `<div style="margin-top:10px"><div class="row" style="justify-content:space-between;align-items:center"><b>${esc(pk.name)}</b><button class="btn small ghost" data-ltmdel="${esc(pk.id)}|" type="button">Ganzes Paket löschen</button></div><div class="plist" style="margin-top:6px">` +
+      list.map(([sid, cs]) => { const i = cs[0].lkInfo, ar = (i.bereiche && i.bereiche.length ? i.bereiche : Object.keys(AREA_NAME)).map(b => AREA_NAME[b]).join(', ');
+        return `<div class="row" style="justify-content:space-between;align-items:center;gap:8px"><span>${esc(i.titel)} <small class="meta">${esc(ar)}${cs.length > 1 ? ' · ' + cs.length + ' Stimmen' : ''}</small></span><button class="btn small ghost" data-ltmdel="${esc(pk.id)}|${esc(sid)}" type="button">🗑️ Löschen</button></div>`; }).join('') + '</div></div>';
+  }).join('');
+  return `<div class="panel" style="border-color:#7c3aed"><h2>🗂️ Noten in den Modulen</h2><p class="lead" style="margin:0">Das steht auf diesem Gerät unter „Von meiner Lehrkraft“ (Singen, Blasinstrument …). Löschen gilt nur für dieses Gerät – auf den Geräten der Schüler bleibt es, bis du ein geändertes Paket schickst.</p>${rows || '<p class="lead" style="margin:10px 0 0;font-size:15px">Hier ist noch nichts. Noten kommen hinein über „Noten schreiben“, den Foto-Scan im Notenspieler oder ein Paket.</p>'}</div>`;
+}
 const myItems = () => { const ar = MT.area(); return MT.db().custom.filter(c => c.lk && c.lkInfo && (!c.lkInfo.bereiche.length || c.lkInfo.bereiche.includes(ar))); };
 function homeInfo() {
   const n = new Set(myItems().map(c => c.lk + c.lkInfo.stueck)).size;
@@ -260,8 +288,9 @@ function renderTeacher() {
   }
   if (!T.open) {
     h += `${stepsHTML()}
-      <div class="panel" style="border-color:#c2410c"><h2>🎵 Notenspieler</h2><p class="lead" style="margin:0 0 10px">Noten öffnen und anhören: Takt antippen und ab dort spielen, Stimmen einzeln oder zusammen, Tempo und Klang wählen, als MIDI oder MusicXML speichern.</p><button class="btn primary" id="ltPlayer" type="button">Notenspieler öffnen</button></div>
-      <div class="panel" style="border-color:#0e7c86"><h2>✏️ Noten schreiben</h2><p class="lead" style="margin:0 0 10px">Noten selbst setzen wie in einem Notensatzprogramm – mit Finger, Apple Pencil oder auf der Klaviatur. Das Stück landet in einem neuen Übungspaket und lässt sich dort weitergeben.</p><button class="btn primary" id="ltWriteNew" type="button" style="background:#0e7c86;border-color:#0e7c86">🎹 Noten schreiben</button></div>
+      <div class="panel" style="border-color:#c2410c"><h2>🎵 Notenspieler</h2><p class="lead" style="margin:0 0 10px">Noten öffnen und anhören: Takt antippen und ab dort spielen, Stimmen einzeln oder zusammen, Tempo und Klang wählen, als MIDI oder MusicXML speichern.</p><div class="row"><button class="btn primary" id="ltPlayer" type="button">Notenspieler öffnen</button><button class="btn" id="ltScan" type="button">📷 Foto oder Scan erkennen</button></div></div>
+      <div class="panel" style="border-color:#0e7c86"><h2>✏️ Noten schreiben</h2><p class="lead" style="margin:0 0 10px">Noten selbst setzen wie in einem Notensatzprogramm – mit Finger, Apple Pencil oder auf der Klaviatur. Das Stück steht danach auf diesem Gerät unter „Von meiner Lehrkraft“ und lässt sich als Paket weitergeben.</p><p style="margin:0 0 8px"><b>Für welches Modul sind die Noten?</b></p><div class="row"><button class="btn primary" data-ltwrite="sing" type="button" style="background:#0e7c86;border-color:#0e7c86">🎤 Für Singen</button><button class="btn primary" data-ltwrite="blas" type="button" style="background:#0e7c86;border-color:#0e7c86">🎺 Für Blasinstrument</button></div></div>
+      ${modulesHTML()}
       <div class="row" style="margin-top:14px"><input type="text" id="ltNewName" maxlength="60" placeholder="Name, z. B. 6b Bläser – Advent" style="max-width:280px"><button class="btn primary" id="ltNew">+ Neues Paket</button></div>
       <div class="panel"><h2>Meine Übungspakete</h2><div class="plist">${lk.pakete.map(p => `<div class="cust"><div><b>${esc(p.name)}</b><div class="meta">${p.stuecke.length} ${p.stuecke.length === 1 ? 'Stück' : 'Stücke'}</div></div><div class="row"><button class="btn small primary" data-ltopen="${esc(p.id)}">Bearbeiten &amp; teilen</button></div></div>`).join('') || '<p class="lead" style="margin:0">Noch kein Paket.</p>'}</div>
         <div class="row" style="margin-top:12px"><label class="btn small ghost" for="ltImport" tabindex="0">Paket-Datei zum Bearbeiten öffnen</label><input type="file" id="ltImport" accept=".json,application/json" hidden></div>
@@ -437,6 +466,7 @@ function startEdit(st, idx) {
     const m = st.melodien[0], ed = window.NotenEditor ? window.NotenEditor.fromText(m.s, m.k) : null;
     T.draft = { kind: 'edit', step: 'write', titel: st.titel, ed, src: m.s, srcK: m.k, replace: idx, bereiche: st.bereiche.slice(), modul: st.modul };
   } else T.draft = { kind: 'edit', step: 'write', titel: '', ed: null, replace: null, bereiche: ['sing', 'blas', 'allg'], modul: 'noten' };
+  if (T.ziel) { if (!st) T.draft.bereiche = [T.ziel]; T.ziel = null; }
   renderTeacher();
 }
 function bindTeacher() {
@@ -447,8 +477,11 @@ function bindTeacher() {
   on('ltCodeOk', () => { T.showCode = null; renderTeacher(); });
   on('ltLock', () => { sessionOpen = false; try { sessionStorage.removeItem('mtLehrkraftOffen'); } catch (e) {} T.open = null; MT.show(MT.P() ? 'home' : 'start'); });
   on('ltPlayer', () => { MT.show('np'); window.scrollTo(0, 0); });
-  on('ltWriteNew', () => { const d = new Date(), name = 'Neue Noten ' + d.getDate() + '.' + (d.getMonth() + 1) + '.'; const np = { id: rid(), name, stuecke: [] }; lk.pakete.push(np); MT.save(); T.open = np.id; startEdit();
+  on('ltScan', () => { if (window.NOTENSPIELER) window.NOTENSPIELER.scanStart = true; MT.show('np'); window.scrollTo(0, 0); });
+  document.querySelectorAll('[data-ltwrite]').forEach(b => b.onclick = () => { const ziel = b.dataset.ltwrite, np = autoPack(ziel); T.open = np.id; T.ziel = ziel; startEdit();
     setTimeout(() => { const e = $('#ltEditor'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 300); });
+  document.querySelectorAll('[data-ltmdel]').forEach(b => b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; return; }
+    const [pid, sid] = b.dataset.ltmdel.split('|'); removeFromModules(pid, sid || null); renderTeacher(); MT.toast('Gelöscht.'); });
   on('ltNew', () => { const name = ($('#ltNewName').value || '').trim() || 'Übungspaket ' + (lk.pakete.length + 1); const np = { id: rid(), name, stuecke: [] }; lk.pakete.push(np); MT.save(); T.open = np.id; renderTeacher(); });
   on('ltImport', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     try { const np = validPackage(await openFileAsPackage(f)); np.stuecke.forEach(st => st.melodien.forEach(m => m.id = rid())); lk.pakete = lk.pakete.filter(x => x.id !== np.id); lk.pakete.push({ id: np.id, name: np.name, stuecke: np.stuecke }); MT.save(); T.open = np.id; renderTeacher(); MT.toast('Paket geöffnet.'); }
@@ -496,11 +529,12 @@ function bindTeacher() {
     const neu = { id: rid(), titel: r.title.slice(0, 60), bereiche: dr.bereiche, modul: dr.modul, melodien: r.melodien.map(m => Object.assign({ t: m.t, s: m.s, stimme: m.stimme }, Number.isInteger(m.k) ? { k: m.k } : {})) };
     if (dr.replace != null && p.stuecke[dr.replace]) { neu.id = p.stuecke[dr.replace].id; p.stuecke[dr.replace] = neu; } else p.stuecke.push(neu);
     if (dr.kind === 'edit') clearEntwurf();
-    MT.save(); const wasRep = dr.replace != null; T.draft = null; renderTeacher(); MT.toast(wasRep ? 'Änderungen gespeichert. Teile das Paket neu, damit die Schüler sie bekommen.' : 'Stück hinzugefügt.');
+    MT.save(); syncAuto(p); const wasRep = dr.replace != null; T.draft = null; renderTeacher();
+    MT.toast(p.auto ? `„${neu.titel}“ steht jetzt unter „Von meiner Lehrkraft“${neu.bereiche.length === 1 ? ' (' + AREA_NAME[neu.bereiche[0]] + ')' : ''}. Zum Weitergeben unten teilen.` : wasRep ? 'Änderungen gespeichert. Teile das Paket neu, damit die Schüler sie bekommen.' : 'Stück hinzugefügt.');
   });
-  document.querySelectorAll('[data-ltrm]').forEach(b => b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich entfernen?'; return; } p.stuecke.splice(+b.dataset.ltrm, 1); MT.save(); renderTeacher(); });
+  document.querySelectorAll('[data-ltrm]').forEach(b => b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich entfernen?'; return; } p.stuecke.splice(+b.dataset.ltrm, 1); MT.save(); syncAuto(p); renderTeacher(); });
   document.querySelectorAll('[data-ltplay]').forEach(b => b.onclick = () => { const [i, j] = b.dataset.ltplay.split('|').map(Number); preview(p.stuecke[i].melodien[j].s, b.closest('.cust').querySelector('.sheet')); });
-  on('ltDelPack', e => { const b = e.target; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen? (vorher als Datei sichern)'; return; } lk.pakete = lk.pakete.filter(x => x.id !== p.id); MT.save(); T.open = null; renderTeacher(); });
+  on('ltDelPack', e => { const b = e.target; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen? (vorher als Datei sichern)'; return; } lk.pakete = lk.pakete.filter(x => x.id !== p.id); if (p.auto) removePackage(p.id); MT.save(); T.open = null; renderTeacher(); });
   const link = async () => { const url = await packLink(p); const inp = $('#ltLink'); inp.value = url; return url; };
   if ($('#ltKlForm')) $('#ltKlForm').onsubmit = async e => {
     e.preventDefault(); const code = normKlCode($('#ltKl').value), b = $('#ltKlGo');
@@ -600,6 +634,14 @@ async function fromHash() {
   if (/^#lehrkraft$/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} MT.show('lkt'); }
 }
 window.LK = {
+  // Noten (z. B. aus dem Foto-Scan) in „Meine Noten – Singen/Blasinstrument“ übernehmen
+  addToModule(score, title, ziel) {
+    const r = window.Notenleser.toMelodies(score, { title }), mel = r.melodien.filter(m => !MT.parseMel(m.s).error);
+    if (!mel.length) throw new Error('In diesen Noten wurde keine Melodie gefunden, die sich übernehmen lässt.');
+    const p = autoPack(ziel), st = { id: rid(), titel: String(r.title || title).slice(0, 60), bereiche: [ziel], modul: 'noten', melodien: mel.map(m => Object.assign({ t: m.t, s: m.s, stimme: m.stimme }, Number.isInteger(m.k) ? { k: m.k } : {})) };
+    p.stuecke.push(st); MT.save(); syncAuto(p);
+    return { paket: p.name, titel: st.titel, n: mel.length };
+  },
   show(v) {
     if (v === 'home') { homeInfo(); kompHome(); }
     if (v === 'komp') renderKomp();
