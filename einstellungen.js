@@ -5,5 +5,5 @@ window.EINSTELLUNGEN = {
   umzugVon: 'https://singtrainer.grammarbox.de',
   impressum: '',
   datenschutz: '',
-  syncAdresse: ''   // Klassen-Codes mit automatischer Aktualisierung: Adresse der sync.php auf dem Webspace
+  syncAdresse: 'https://grammarbox.de/musiktrainer/sync.php'   // Klassen-Codes mit automatischer Aktualisierung: Adresse der sync.php auf dem Webspace
 };
