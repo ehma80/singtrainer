@@ -735,7 +735,7 @@ body.noprog #areaHi+.lead,body.noprog .pill[data-go=win],body.noprog .pall,body.
 
 <!-- VON MEINER LEHRKRAFT / FÜR LEHRKRÄFTE (Inhalt aus lehrkraft.js) -->
 <section id="v-lk" class="view" hidden></section><section id="v-klav" class="view" hidden></section><section id="v-komp" class="view" hidden></section>
-<section id="v-lkt" class="view" hidden></section><section id="v-gehoer" class="view" hidden></section>
+<section id="v-lkt" class="view" hidden></section><section id="v-gehoer" class="view" hidden></section><section id="v-np" class="view" hidden></section>
 
 <section id="v-win" class="view" hidden>
   <button class="btn small ghost back" data-go="home">← Menü</button>
@@ -1108,12 +1108,12 @@ function micOffSoon(){clearTimeout(micOffT);micOffT=setTimeout(()=>{if(loopFn||m
 
 /* ================= Navigation ================= */
 let VIEW='start';
-function show(v){setTimeout(()=>{try{mixBar()}catch(e){}},0);try{progApply()}catch(e){}stopSession();recStop();try{BL.stop()}catch(e){}stopLoop();if(TEST&&!TEST.nav)testAbort(true);if(v!=='start'&&v!=='lkt'&&v!=='area'&&!P)v='start';if(v==='area'&&VIEW!=='area')AST=AST_FORCE?AST_FORCE:(!VIEW||VIEW==='start'||VIEW==='area'||!(SCHOOL||DB.device))?'dev':'area';if(v!=='start')editing=false;if((v==='mel'||v==='har'||v==='mem')&&!P.voice)v='voice';if(v==='bl'&&!P.inst)v='inst';VIEW=v;
+function show(v){setTimeout(()=>{try{mixBar()}catch(e){}},0);try{progApply()}catch(e){}stopSession();recStop();try{BL.stop()}catch(e){}stopLoop();if(TEST&&!TEST.nav)testAbort(true);if(v!=='start'&&v!=='lkt'&&v!=='np'&&v!=='area'&&!P)v='start';if(v==='area'&&VIEW!=='area')AST=AST_FORCE?AST_FORCE:(!VIEW||VIEW==='start'||VIEW==='area'||!(SCHOOL||DB.device))?'dev':'area';if(v!=='start')editing=false;if((v==='mel'||v==='har'||v==='mem')&&!P.voice)v='voice';if(v==='bl'&&!P.inst)v='inst';VIEW=v;
   $$('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
   $('#stats').hidden=!P||(v==='start'&&!editing);$('#hHome').hidden=true;
   if(v==='home')renderHome();if(v==='test'){$('#testIntro').hidden=false;$('#testRes').hidden=true}
   if(v==='start')renderStart();if(v==='voice')renderVoice();if(v==='mel'){renderPicker('m');renderMel();resetTuner('m')}if(v==='har'){renderPicker('h');renderHar();resetTuner('h')}
-  if(v==='mem'){if(!MEMSRC)renderPicker('a');renderMem();resetTuner('a')}if(v==='cust')renderCust();if(window.LK)LK.show(v);if(window.KLAV)KLAV.show(v);if(window.GEHOER)GEHOER.show(v);if(v==='rhy'){renderPicker('r');loadRhythm()}if(v==='win')renderWin();if(v==='not')ntOpen();if(v==='inst')BL.renderInst();if(v==='bl')BL.renderEx();if(v==='area'){pwaHint();areaRender();brand();$('#adPriv').setAttribute('aria-pressed',!SCHOOL);$('#adSchool').setAttribute('aria-pressed',SCHOOL);$('#adNote').textContent='';$('#adSchool').dataset.sure='';$('#areaHi').textContent=ownName()?`Hallo ${P.name}! Was möchtest du machen?`:'Was möchtest du machen?';header()}if(v==='area')$$('#setArea button').forEach(b=>b.setAttribute('aria-pressed',!!(P||fArea)&&b.dataset.area===area()));if(P)header();syncSettings();testBar();window.scrollTo(0,0)}
+  if(v==='mem'){if(!MEMSRC)renderPicker('a');renderMem();resetTuner('a')}if(v==='cust')renderCust();if(window.LK)LK.show(v);if(window.KLAV)KLAV.show(v);if(window.GEHOER)GEHOER.show(v);if(window.NOTENSPIELER)NOTENSPIELER.show(v);if(v==='rhy'){renderPicker('r');loadRhythm()}if(v==='win')renderWin();if(v==='not')ntOpen();if(v==='inst')BL.renderInst();if(v==='bl')BL.renderEx();if(v==='area'){pwaHint();areaRender();brand();$('#adPriv').setAttribute('aria-pressed',!SCHOOL);$('#adSchool').setAttribute('aria-pressed',SCHOOL);$('#adNote').textContent='';$('#adSchool').dataset.sure='';$('#areaHi').textContent=ownName()?`Hallo ${P.name}! Was möchtest du machen?`:'Was möchtest du machen?';header()}if(v==='area')$$('#setArea button').forEach(b=>b.setAttribute('aria-pressed',!!(P||fArea)&&b.dataset.area===area()));if(P)header();syncSettings();testBar();window.scrollTo(0,0)}
 $$('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='mem'&&!b.closest('#v-mem'))MEMSRC=null;if(b.closest('#v-mem')&&MEMSRC){show(custBack(MEMSRC));return}show(b.dataset.go)});
 $('#hHome').onclick=()=>show('home');$('#hProf').onclick=$('#homeProf').onclick=()=>{editing=true;show('start')};
 const SONGS_URL=CFG.liederAdresse?String(CFG.liederAdresse).replace(/\/?$/,'/'):'';
@@ -1800,7 +1800,7 @@ function mixStart(){const s=[...(MIXSET[area()]||MIXSET.allg)];for(let i=s.lengt
 function mixGoTo(){const k=MIX.q[MIX.i];MIX.ok=false;if(MIXV[k]==='bl')BL.go(k[1]);else{if(k==='a')MEMSRC=null;show(MIXV[k])}}
 function mixHit(k){if(!MIX||MIX.q[MIX.i]!==k||MIX.ok)return;MIX.ok=true;mixBar()}
 function mixNext(){MIX.i++;if(MIX.i>=MIX.q.length){MIX=null;show('home');gainPts(1,'🎲 Mix geschafft – alle 4 Module! +1 Bonuspunkt.');return}mixGoTo()}
-function mixBar(){const b=$('#mixBar');if(!b)return;const on=!!MIX&&!['area','start','lkt','inst','voice'].includes(VIEW);b.hidden=!on;document.body.classList.toggle('mixon',on);if(!on)return;
+function mixBar(){const b=$('#mixBar');if(!b)return;const on=!!MIX&&!['area','start','lkt','np','inst','voice'].includes(VIEW);b.hidden=!on;document.body.classList.toggle('mixon',on);if(!on)return;
   const k=MIX.q[MIX.i],last=MIX.i===MIX.q.length-1,here=VIEW===MIXV[k],nx=last?'':MIXN[MIX.q[MIX.i+1]];
   b.innerHTML=`<span class="mdots">${MIX.q.map((_,i)=>`<i class="${i<MIX.i||(i===MIX.i&&MIX.ok)?'on':''}${i===MIX.i?' cur':''}"></i>`).join('')}</span><span class="mt">${MIX.ok?'✓ '+MIXN[k]+' geschafft!':`Mix ${MIX.i+1}/4: ${MIXN[k]}`}</span>`+
     (MIX.ok?`<button type="button" class="btn primary" id="mixN">${last?'Fertig 🎉':'Weiter: '+nx+' ➡️'}</button>`:here?`<button type="button" class="btn ghost" id="mixS">${last?'Überspringen':'Überspringen ⏭'}</button>`:`<button type="button" class="btn primary" id="mixG">▶ Zu ${MIXN[k]}</button>`)+
@@ -2363,5 +2363,6 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
 <script src="lehrkraft.js"></script>
 <script src="klavier.js"></script>
 <script src="gehoer.js"></script>
+<script src="notenspieler.js"></script>
 </body>
 </html>
