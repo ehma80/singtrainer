@@ -278,7 +278,9 @@ function renderTeacher() {
       h += kiHTML();
     } else if (T.draft && T.draft.kind === 'edit' && T.draft.step === 'write') {
       h += `<div class="form" style="margin-top:10px"><label>Titel <input type="text" id="ltEdTitle" maxlength="60" value="${esc(T.draft.titel)}" placeholder="z. B. O wie wohl ist mir am Abend"></label></div>
-        <div id="ltEditor" style="margin-top:8px"></div><p class="ferr" id="ltErr" hidden></p>
+        <div id="ltEditor" style="margin-top:8px"></div><details id="ltKl" style="margin-top:10px;position:sticky;bottom:0;z-index:5;background:var(--bg);padding:6px 0 8px;border-top:1px solid var(--line)" ${localStorage.getItem('mtLtKl') === '0' ? '' : 'open'}><summary style="font-weight:700;cursor:pointer">🎹 Mit der Klaviatur schreiben</summary>
+          <p class="meta" style="margin:4px 0 6px">Notenwert oben wählen, dann Taste antippen – die Note wird an der Einfügemarke gesetzt.</p>
+          <div class="row" style="margin:0 0 8px"><button class="btn small ghost" type="button" id="ltRest">Pause einfügen</button></div><div id="ltKeys"></div></details><p class="ferr" id="ltErr" hidden></p>
         <div class="row" style="margin-top:10px"><button class="btn primary" id="ltEdNext" type="button">Fertig – weiter zu Schritt 2</button><button class="btn ghost" id="ltCancel" type="button">Abbrechen</button></div>`;
     } else if (!T.draft) {
       h += `<div class="form" style="margin-top:10px"><div class="row"><label class="btn primary" for="ltFile" tabindex="0">📄 Noten-Datei wählen</label><button class="btn" id="ltWrite" type="button">✏️ Noten selbst schreiben</button><button class="btn" id="ltKI" type="button">✨ Mit KI erstellen</button></div><input type="file" id="ltFile" accept=".pdf,.musicxml,.xml,.mxl,application/pdf" hidden>
@@ -324,8 +326,17 @@ async function openEditor() {
   if (!$('#ltEditor')) return;
   const dr = T.draft;
   if (EDI) EDI.destroy();
-  EDI = window.NotenEditor.open(box, { state: dr.ed, onChange: () => saveEntwurf() });
+  EDI = window.NotenEditor.open(box, { state: dr.ed, piano: true, onChange: () => saveEntwurf() });
   dr.ed = EDI.state;
+  // Klaviatur zum Notenschreiben (wie bei „Melodie komponieren“)
+  const kl = $('#ltKl'); if (kl) kl.ontoggle = () => { try { localStorage.setItem('mtLtKl', kl.open ? '1' : '0'); } catch (e) {} };
+  try { await loadScript('klavier.js'); } catch (e) { return; }
+  if (!$('#ltKeys')) return;
+  const bass = EDI.state && EDI.state.clef === 'bass';
+  window.Klavier.create($('#ltKeys'), { from: 36, to: 91, keyW: innerWidth < 600 ? 38 : 44, height: 170, center: bass ? 50 : 67,
+    onDown: (m, vel) => { window.Klavier.grand(m, vel, 0, 0.8); if (EDI) EDI.addMidi(m); } });
+  window.Klavier.grandLoad();
+  const r = $('#ltRest'); if (r) r.onclick = () => { if (EDI) EDI.addRest(); };
 }
 function saveEntwurf() { const dr = T.draft; if (!dr || dr.kind !== 'edit') return; LK().entwurf = { paket: T.open, titel: dr.titel, ed: dr.ed, replace: dr.replace, bereiche: dr.bereiche, modul: dr.modul }; MT.save(); }
 function clearEntwurf() { if (LK().entwurf) { delete LK().entwurf; MT.save(); } }
