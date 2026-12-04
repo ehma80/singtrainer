@@ -23,5 +23,11 @@ window.EINSTELLUNGEN = {
   liederAdresse: '',
 
   // Bitte leer lassen (nur für einen Umzug von einer alten Adresse nötig).
-  umzugVon: ''
+  umzugVon: '',
+
+  // Klassen-Codes, die sich automatisch aktualisieren (freiwillig): Legt die Datei
+  // sync/sync.php auf einen Webspace mit PHP (z. B. den der Schule) und tragt hier
+  // ihre Adresse ein.  Beispiel:  syncAdresse: 'https://www.meine-schule.de/musiktrainer/sync.php',
+  // Leer lassen: Klassen-Codes laufen dann über den Kurzlink-Dienst is.gd (ohne automatische Aktualisierung).
+  syncAdresse: ''
 };

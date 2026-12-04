@@ -1,0 +1,63 @@
+<?php
+/* Musiktrainer – Klassen-Codes mit automatischer Aktualisierung.
+   Eine Datei, keine Datenbank: Je Klassen-Code liegt das aktuelle Übungspaket (nur Noten und Titel) als Datei im Ordner „daten“.
+   Gespeichert werden keine Namen, keine IP-Adressen und kein Fortschritt.
+
+   Abrufen (Schüler-App):   GET  sync.php?code=7b_blas[&seit=ZEIT]   → {"zeit":…, "paket":{…}}  oder {"neu":false}  oder 404
+   Speichern (Lehrkraft):   POST {"code":"7b_blas","key":"…","paket":{…}}         → {"ok":true,"zeit":…}
+   Löschen (Lehrkraft):     POST {"code":"7b_blas","key":"…","loeschen":true}      → {"ok":true}
+   Der „key“ ist ein Zufallsschlüssel der App der Lehrkraft. Nur wer den Code angelegt hat, kann ihn ändern. */
+
+header('Access-Control-Allow-Origin: *');
+header('Access-Control-Allow-Methods: GET, POST');
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store');
+header('X-Content-Type-Options: nosniff');
+
+const MAX_BYTES = 300000;          // ein Paket darf höchstens 300 KB groß sein
+const MAX_CODES = 5000;            // Schutz gegen Vollmüllen des Webspace
+
+function antwort($status, $daten) { http_response_code($status); echo json_encode($daten, JSON_UNESCAPED_UNICODE); exit; }
+function code_ok($c) { return is_string($c) && preg_match('/^[a-z0-9_]{2,24}$/', $c); }
+
+$dir = __DIR__ . '/daten';
+if (!is_dir($dir)) { @mkdir($dir, 0700); }
+if (!file_exists($dir . '/.htaccess')) { @file_put_contents($dir . '/.htaccess', "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n"); }
+if (!is_dir($dir) || !is_writable($dir)) antwort(500, ['fehler' => 'Der Ordner „daten“ fehlt oder ist nicht beschreibbar.']);
+$datei = function ($code) use ($dir) { return $dir . '/' . hash('sha256', 'mt|' . $code) . '.json'; };
+
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') antwort(204, null);
+
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+  $code = isset($_GET['code']) ? strtolower(trim($_GET['code'])) : '';
+  if (!code_ok($code)) antwort(400, ['fehler' => 'code']);
+  $f = $datei($code);
+  if (!is_file($f)) antwort(404, ['fehler' => 'unbekannt']);
+  $d = json_decode(file_get_contents($f), true);
+  if (isset($_GET['seit']) && (string)$_GET['seit'] === (string)$d['zeit']) antwort(200, ['neu' => false, 'zeit' => $d['zeit']]);
+  antwort(200, ['zeit' => $d['zeit'], 'paket' => $d['paket']]);
+}
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') antwort(405, ['fehler' => 'methode']);
+$roh = file_get_contents('php://input', false, null, 0, MAX_BYTES + 1);
+if (strlen($roh) > MAX_BYTES) antwort(413, ['fehler' => 'zu_gross']);
+$in = json_decode($roh, true);
+if (!is_array($in)) antwort(400, ['fehler' => 'json']);
+$code = isset($in['code']) ? strtolower(trim($in['code'])) : '';
+$key = isset($in['key']) ? (string)$in['key'] : '';
+if (!code_ok($code)) antwort(400, ['fehler' => 'code']);
+if (strlen($key) < 16 || strlen($key) > 100) antwort(400, ['fehler' => 'key']);
+$f = $datei($code);
+$alt = is_file($f) ? json_decode(file_get_contents($f), true) : null;
+if ($alt && !password_verify($key, $alt['key'])) antwort(409, ['fehler' => 'vergeben']);
+
+if (!empty($in['loeschen'])) { if ($alt) @unlink($f); antwort(200, ['ok' => true]); }
+
+$paket = isset($in['paket']) ? $in['paket'] : null;
+if (!is_array($paket) || !isset($paket['stuecke']) || !is_array($paket['stuecke'])) antwort(400, ['fehler' => 'paket']);
+if (!$alt && count(glob($dir . '/*.json')) >= MAX_CODES) antwort(507, ['fehler' => 'voll']);
+$zeit = (string)round(microtime(true) * 1000);
+$neu = ['key' => $alt ? $alt['key'] : password_hash($key, PASSWORD_DEFAULT), 'zeit' => $zeit, 'paket' => $paket];
+$tmp = $f . '.' . bin2hex(random_bytes(4)) . '.tmp';
+if (file_put_contents($tmp, json_encode($neu, JSON_UNESCAPED_UNICODE)) === false || !rename($tmp, $f)) { @unlink($tmp); antwort(500, ['fehler' => 'speichern']); }
+antwort(200, ['ok' => true, 'zeit' => $zeit]);
