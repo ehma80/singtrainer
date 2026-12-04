@@ -114,22 +114,38 @@ function chorRefresh() { if (MT.view() === 'text' && TT.view === 'list') render(
 const keyU = () => CH.key ? b64e(CH.key).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : '';
 const fromU = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return b64d(s); };
 function loadKey() { if (!CH.key) try { const k = localStorage.getItem(CH_KEY); if (k) CH.key = b64d(k); } catch (e) {} return !!CH.key; }
-const LV = { err: '' };
-function chorTitlesList() { try { const l = JSON.parse(localStorage.getItem('chorTitles') || 'null'); return Array.isArray(l) ? l.filter(x => !(window.LK && window.LK.hidden && window.LK.hidden('chor', x.id))) : null; } catch (e) { return null; } }
-let titlesTried = false;
+const LV = { err: '', song: '' };
+const lieder = () => (MT.songList ? MT.songList() : []);
+// Texttrainer direkt bei einem Chorlied öffnen
+async function openChorText(id) {
+  if (!CH.list) await chorLoad(true);
+  const s = chorSongs().find(x => x.key === 'chor_' + id);
+  TT.preview = null;
+  if (!s) { TT.view = 'list'; MT.show('text'); return; }
+  TT.key = s.key; const p = prog(TT.key);
+  TT.voice = s.stimmen.length === 1 ? 0 : s.stimmen.findIndex(x => x.name === p.v);
+  TT.view = TT.voice >= 0 ? 'over' : 'voice'; MT.show('text'); window.scrollTo(0, 0);
+}
 function renderLieder() {
   const v = $('#v-lieder'); if (!v) return;
-  let h = '<button class="btn small ghost back" id="tlBack" type="button">← Menü</button><h1>🎵 Unsere Lieder</h1>';
+  const L = LV.song ? lieder().find(x => x.id === LV.song) : null;
+  let h = '<button class="btn small ghost back" id="tlBack" type="button">← Menü</button><h1>🎵 ' + (L ? esc(L.title) : 'Unsere Lieder') + '</h1>';
   if (!loadKey()) {
-    h += `<p class="lead">Unsere Chorstücke sind mit einem Passwort geschützt. Gib es einmal ein – danach kannst du mit Noten üben und im Texttrainer den Liedtext lernen.</p>
+    h += `<p class="lead">Unsere Chorstücke sind mit einem Passwort geschützt. Gib es einmal ein – danach wählst du, ob du mit Noten übst oder im Texttrainer den Liedtext lernst.</p>
       <div class="panel"><form class="row" id="tlForm" style="align-items:center"><input type="password" id="tlPw" name="chorpasswort" placeholder="Passwort von „Unsere Lieder“" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" style="flex:1;min-width:160px;max-width:280px"><button class="btn primary" id="tlGo" type="submit">Öffnen</button></form>${LV.err ? `<p class="ferr">${esc(LV.err)}</p>` : ''}${MT.school() ? '' : '<p class="meta" style="margin:8px 0 0">Das Passwort wird auf diesem Gerät gemerkt.</p>'}</div>`;
   } else {
-    const k = keyU(), tl = chorTitlesList(), n = chorSongs().length;
-    if (!tl && !titlesTried && CHOR_URL) { titlesTried = true; fetch(CHOR_URL + 'titles.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(l => { if (Array.isArray(l)) { try { localStorage.setItem('chorTitles', JSON.stringify(l)); } catch (e) {} if (MT.view() === 'lieder') renderLieder(); } }).catch(() => {}); }
-    h += `<p class="lead">Wähle, wie du üben möchtest.</p><div class="plist">
-      <a class="tt-sec" style="text-decoration:none;color:inherit;border-color:#0e9f6e" href="${esc(CHOR_URL + '#k=' + k)}"><div><b>🎵 Üben mit Noten</b><div class="tt-dots">Jede Stimme mit Text vorgesungen, „Ich singe“ zum Mitsingen, Tempo langsamer stellen.</div></div><span class="btn small primary" style="flex-shrink:0">Öffnen</span></a>
-      ${tl && tl.length ? '<div class="row" style="flex-wrap:wrap;gap:6px;margin:-2px 0 6px 6px">' + tl.map(x => `<a class="btn small ghost" href="${esc(CHOR_URL + '#' + encodeURIComponent(x.id) + '&k=' + k)}">${esc(x.title)}</a>`).join('') + '</div>' : ''}
-      <button class="tt-sec" id="tlText" type="button" style="text-align:left;background:transparent;color:inherit;font:inherit;border-color:#7c3aed;width:100%"><div><b>📝 Texttrainer</b><div class="tt-dots">Den Liedtext deiner Stimme auswendig lernen: Zeile für Zeile, Strophe für Strophe${n ? ' · ' + n + (n === 1 ? ' Lied' : ' Lieder') : ''}.</div></div><span class="btn small primary" style="flex-shrink:0">Öffnen</span></button></div>`;
+    const k = keyU(), tile = (id, color, title, text, href) => (href ? `<a class="tt-sec" style="text-decoration:none;color:inherit;border-color:${color}" href="${esc(href)}">` : `<button class="tt-sec" id="${id}" type="button" style="text-align:left;background:transparent;color:inherit;font:inherit;border-color:${color};width:100%">`) + `<div><b>${title}</b><div class="tt-dots">${text}</div></div><span class="btn small primary" style="flex-shrink:0">Öffnen</span>` + (href ? '</a>' : '</button>');
+    const noten = '🎵 Üben mit Noten', ntxt = 'Jede Stimme mit Text vorgesungen, „Ich singe“ zum Mitsingen, Tempo langsamer stellen.', ttxt = 'Den Liedtext deiner Stimme auswendig lernen: Zeile für Zeile, Strophe für Strophe.';
+    h += '<p class="lead">Wähle, wie du üben möchtest.</p><div class="plist">';
+    if (L) {
+      if (L.noten) h += tile('', '#0e9f6e', noten, ntxt, CHOR_URL + '#' + encodeURIComponent(L.id) + '&k=' + k);
+      if (L.text) h += tile('tlText', '#7c3aed', '📝 Texttrainer', ttxt);
+      h += '</div><p style="margin-top:14px"><a href="#" id="tlAll">Alle Lieder</a></p>';
+    } else {
+      const ls = lieder();
+      h += tile('', '#0e9f6e', noten, ntxt, CHOR_URL + '#k=' + k) + tile('tlText', '#7c3aed', '📝 Texttrainer', ttxt) + '</div>';
+      if (ls.length) h += '<h2 style="margin-top:16px">Lieder</h2><div class="row" style="flex-wrap:wrap;gap:6px">' + ls.map(x => `<button class="btn small" data-tllied="${esc(x.id)}" type="button">${esc(x.title)}</button>`).join('') + '</div>';
+    }
   }
   v.innerHTML = h;
   $('#tlBack').onclick = () => { MT.show('home'); window.scrollTo(0, 0); };
@@ -139,7 +155,9 @@ function renderLieder() {
     try { await chorUnlock(pw); LV.err = ''; CH.err = ''; CH.state = 'idle'; CH.list = null; renderLieder(); chorLoad(true).then(() => { chorRefresh(); if (MT.view() === 'lieder') renderLieder(); }); }
     catch (err) { LV.err = err.message || 'Das hat nicht geklappt. Bitte Internet prüfen.'; renderLieder(); }
   };
-  const t = $('#tlText'); if (t) t.onclick = () => { TT.preview = null; TT.view = 'list'; MT.show('text'); window.scrollTo(0, 0); };
+  const t = $('#tlText'); if (t) t.onclick = () => { if (L && L.text) openChorText(L.text); else { TT.preview = null; TT.view = 'list'; MT.show('text'); window.scrollTo(0, 0); } };
+  const a = $('#tlAll'); if (a) a.onclick = e => { e.preventDefault(); LV.song = ''; renderLieder(); };
+  v.querySelectorAll('[data-tllied]').forEach(b => b.onclick = () => { LV.song = b.dataset.tllied; renderLieder(); window.scrollTo(0, 0); });
 }
 // Von der Chor-Seite: musik.grammarbox.de/#chorkey=… (Schlüssel nur im Fragment) → kein zweites Passwort im Texttrainer
 async function takeHashKey() {
@@ -446,6 +464,7 @@ window.TEXTT = {
     if (v === 'home') { homeChip(); if (!CH.list && MT.area() === 'sing') chorLoad().then(chorRefresh); }
   },
   // für den Lehrkräfte-Bereich: fest eingebaute Chorlieder im Texttrainer (null = noch nicht freigeschaltet)
+  openLied(id) { LV.song = id || ''; MT.show('lieder'); window.scrollTo(0, 0); },
   chorFull: () => CH.list ? JSON.parse(JSON.stringify(CH.list)) : null,
   chorList: () => CH.list ? CH.list.map(t => ({ id: t.id, titel: t.titel, stimmen: t.stimmen.map(x => x.name) })) : null,
   chorLoad: () => chorLoad(),
@@ -459,7 +478,7 @@ window.TEXTT = {
   },
   parseText
 };
-['#songsMain', '#liederChip'].forEach(sel => { const el = $(sel); if (el) el.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); MT.show('lieder'); window.scrollTo(0, 0); }); });
+{ const el = $('#songsMain'); if (el) el.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); LV.song = ''; MT.show('lieder'); window.scrollTo(0, 0); }); }
 takeHashKey(); window.addEventListener('hashchange', takeHashKey);
 document.querySelectorAll('.ttChip').forEach(el => el.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); TT.preview = null; TT.view = 'list'; MT.show('text'); }));
 if (MT.view() === 'home') { homeChip(); if (MT.area && MT.area() === 'sing') chorLoad().then(chorRefresh); }
