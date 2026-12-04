@@ -286,7 +286,8 @@ function render() {
       <input type="file" id="npFile" accept=".pdf,.musicxml,.xml,.mxl,application/pdf,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml" hidden>
       <details class="help"><summary>Welche Noten gehen?</summary><ul><li><b>MusicXML</b> (.musicxml, .xml, .mxl) aus jedem Notenprogramm, z. B. MuseScore, Dorico, Sibelius, Noteflight – mit allen Stimmen</li><li><b>PDF</b>, direkt aus Sibelius (oder dem älteren Finale) gespeichert</li><li><b>Fotos und Scans</b> (JPG, PNG, gescannte PDF) über „Foto oder Scan erkennen“ – das Ergebnis bitte immer prüfen</li></ul></details>
       ${S.scanning ? scanBusyHTML() : `<div class="npScan" id="npScanBox"><h2>📷 Foto oder Scan erkennen</h2><p><b>Wofür sind die Noten?</b></p>
-        <div class="row"><label class="btn primary" for="npScanF" tabindex="0" data-ziel="sing">🎤 Für Singen</label><label class="btn primary" for="npScanF" tabindex="0" data-ziel="blas">🎺 Für Blasinstrument</label><label class="btn" for="npScanF" tabindex="0" data-ziel="">Nur ansehen und anhören</label></div>
+        <div class="row"><label class="btn primary" for="npScanF" tabindex="0" data-ziel="sing">🎤 Für Singen</label><button class="btn primary" id="npAskInst" type="button" aria-expanded="${!!S.askInst}">🎺 Für Blasinstrument</button><label class="btn" for="npScanF" tabindex="0" data-ziel="">Nur ansehen und anhören</label></div>
+        ${S.askInst ? `<p><b>Für welches Instrument?</b></p><div class="row">${Object.entries(BLAS).map(([k, b]) => `<label class="btn" for="npScanF" tabindex="0" data-ziel="blas" data-inst="${k}">${esc(b[0])} <small class="meta">in ${esc(b[1])}</small></label>`).join('')}</div>` : ''}
         <input type="file" id="npScanF" accept="image/*,.pdf,application/pdf" hidden>
         <p class="npHelp" style="margin:0">Am besten ein gerades, helles Foto einer Seite (eine Stimme oder Klavier). Beim ersten Mal lädt die App die Erkennung (ca. 100 MB, am besten im WLAN), danach geht es auch offline. Eine Seite dauert etwa 1–3 Minuten.</p></div>`}
       ${mine.length ? `<h2 style="margin:6px 0 0">Aus meinen Übungspaketen</h2><div class="npList">${mine.map(m => `<button class="npChip" data-npmel="${esc(m.id)}" title="${esc(m.p)}">${esc(m.t)}</button>`).join('')}</div>` : ''}
@@ -333,10 +334,36 @@ function draw() {
 
 /* ---------- In ein Modul übernehmen (Singen / Blasinstrument) ---------- */
 const ZIELN = { sing: 'Singen', blas: 'Blasinstrument' };
+// Blasinstrumente der Bläserklasse: um wie viele Halbtöne sie tiefer klingen als notiert
+const BLAS = { trp: ['Trompete', 'B', 2], kla: ['Klarinette', 'B', 2], thr: ['Tenorhorn', 'B', 14], sax: ['Altsaxophon', 'Es', 9], flt: ['Querflöte', 'C', 0] };
+const IV = { 0: 'P1', 2: 'M2', 9: 'M6', 14: 'M9' };
+const blasTr = () => S.inst2 && BLAS[S.inst2] ? BLAS[S.inst2][2] : 0;
+const blasName = () => S.inst2 && BLAS[S.inst2] ? BLAS[S.inst2][0] + ' in ' + BLAS[S.inst2][1] : '';
+// Anzeige gegenüber dem Foto verschieben (Halbtöne) und Klang wieder auf klingende Höhe bringen
+const dispShift = () => S.src === 'scan' && S.inst2 ? (S.view === 'inst' ? blasTr() : 0) - (S.srcWritten ? blasTr() : 0) : 0;
+const soundOff = () => S.src === 'scan' && S.inst2 && S.view === 'inst' ? -blasTr() : 0;
+const ivOf = n => n ? (n < 0 ? '-' : '') + IV[Math.abs(n)] : '';
+// Notenleser-Partitur um n Halbtöne verschieben (für die klingende Fassung im Übungspaket)
+function shiftScore(score, n) {
+  if (!n) return score;
+  const df = { 0: 0, 2: 2, 9: 3, 10: -2, 3: -3 }[((n % 12) + 12) % 12] || 0;
+  score.voices.forEach(v => { v.notes.forEach(x => { if (x.midi > 0) x.midi += n; }); if (typeof v.fifths === 'number') v.fifths = Math.max(-7, Math.min(7, v.fifths + df)); });
+  return score;
+}
+async function retranspose() {
+  const tk = S.tk; if (!tk || !S.xml) return; stop();
+  const bpm = S.bpm, vols = S.staves.map(x => x.vol);
+  tk.setOptions({ breaks: 'none', transpose: ivOf(dispShift()), svgAdditionalAttribute: ['staff@n'] }); tk.loadData(S.xml); buildTimeline(tk);
+  S.bpm = bpm; S.staves.forEach((x, i) => { if (vols[i]) x.vol = vols[i]; }); S.from = 0; render();
+}
 function takeHTML() {
   if (S.src === 'demo' || S.src === 'mel' || !window.LK || !window.LK.addToModule) return '';
-  if (S.taken) return `<div class="npTake"><span>✓ Steht jetzt auf diesem Gerät unter „Von meiner Lehrkraft“ (${esc(ZIELN[S.taken])}), im Paket „Meine Noten – ${esc(ZIELN[S.taken])}“. Weitergeben an Schüler: Für Lehrkräfte → Meine Übungspakete.</span></div>`;
-  if (S.ziel) return `<div class="npTake"><button class="btn primary" data-nptake="${S.ziel}" type="button">✓ Stimmt – in „${esc(ZIELN[S.ziel])}“ übernehmen</button><button class="btn small ghost" data-nptake="${S.ziel === 'sing' ? 'blas' : 'sing'}" type="button">Lieber für ${esc(ZIELN[S.ziel === 'sing' ? 'blas' : 'sing'])}</button></div>`;
+  const instRow = S.src === 'scan' && S.inst2 ? `<div class="npTake"><div style="display:grid;gap:8px;width:100%">
+      <div class="row" style="align-items:center;gap:6px"><b>Noten zeigen:</b><button class="npChip" data-npview="inst" aria-pressed="${S.view === 'inst'}">${S.view === 'inst' ? '✓ ' : ''}${esc(blasName())}</button><button class="npChip" data-npview="c" aria-pressed="${S.view !== 'inst'}">${S.view !== 'inst' ? '✓ ' : ''}Klingend (C)</button></div>
+      ${blasTr() ? `<div class="row" style="align-items:center;gap:6px"><b>Das Foto ist:</b><button class="npChip" data-npsrcw="0" aria-pressed="${!S.srcWritten}">${!S.srcWritten ? '✓ ' : ''}klingend notiert (C)</button><button class="npChip" data-npsrcw="1" aria-pressed="${!!S.srcWritten}">${S.srcWritten ? '✓ ' : ''}schon eine ${esc(BLAS[S.inst2][1])}-Stimme</button></div>` : ''}
+      <span class="meta" style="font-size:13px">Im Übungspaket werden die Noten klingend gespeichert. Jeder Schüler bekommt sie automatisch in der Stimmung seines Instruments.</span></div></div>` : '';
+  if (S.taken) return instRow + `<div class="npTake"><span style="flex:1;min-width:220px">✓ Steht jetzt auf diesem Gerät unter „Von meiner Lehrkraft“ (${esc(ZIELN[S.taken])}), im Paket „Meine Noten – ${esc(ZIELN[S.taken])}“. Weitergeben an Schüler: Für Lehrkräfte → Meine Übungspakete.</span>${S.takenRef ? '<button class="btn small ghost" data-npuntake="1" type="button">🗑️ Wieder löschen</button>' : ''}</div>`;
+  if (S.ziel) return instRow + `<div class="npTake"><button class="btn primary" data-nptake="${S.ziel}" type="button">✓ Stimmt – in „${esc(ZIELN[S.ziel])}“ übernehmen</button><button class="btn small ghost" data-nptake="${S.ziel === 'sing' ? 'blas' : 'sing'}" type="button">Lieber für ${esc(ZIELN[S.ziel === 'sing' ? 'blas' : 'sing'])}</button></div>`;
   return `<div class="npTake"><span>In ein Modul übernehmen:</span><button class="btn small" data-nptake="sing" type="button">🎤 Singen</button><button class="btn small" data-nptake="blas" type="button">🎺 Blasinstrument</button></div>`;
 }
 async function take(ziel) {
@@ -344,8 +371,9 @@ async function take(ziel) {
     await loadScript('notenleser.js');
     const score = window.Notenleser.readMusicXML(S.xml);
     if (!score.voices.length) throw new Error('In diesen Noten wurde keine Stimme gefunden.');
+    if (S.src === 'scan' && S.inst2 && S.srcWritten) shiftScore(score, -blasTr());
     const r = window.LK.addToModule(score, S.title || 'Noten', ziel);
-    S.taken = ziel; render(); MT.toast(`„${r.titel}“ steht jetzt unter „Von meiner Lehrkraft“ (${ZIELN[ziel]}).`);
+    S.taken = ziel; S.takenRef = r.ref; render(); MT.toast(`„${r.titel}“ steht jetzt unter „Von meiner Lehrkraft“ (${ZIELN[ziel]}).`);
   } catch (e) { console.warn(e); MT.toast(e.message || String(e)); }
 }
 
@@ -441,11 +469,12 @@ async function open(xml, title, src) {
   S.busy = 'Notenansicht wird vorbereitet … (beim ersten Mal etwas Geduld)'; S.err = ''; render();
   try {
     const tk = S.tk || (S.tk = await verovio());
-    tk.setOptions({ breaks: 'none', svgAdditionalAttribute: ['staff@n'] });
+    if (src !== 'scan') { S.inst2 = null; S.srcWritten = false; }
+    S.src = src; tk.setOptions({ breaks: 'none', transpose: ivOf(dispShift()), svgAdditionalAttribute: ['staff@n'] });
     if (!tk.loadData(xml)) throw new Error('Diese Noten konnten nicht gelesen werden.');
     buildTimeline(tk);
     if (!S.notes.length) throw new Error('In diesen Noten wurden keine Töne gefunden.');
-    S.xml = xml; S.title = title; S.src = src; S.from = 0; S.busy = ''; if (src !== 'scan') S.taken = null;
+    S.xml = xml; S.title = title; S.src = src; S.from = 0; S.busy = ''; if (src !== 'scan') S.taken = null; S.takenRef = null; S.askInst = false;
     if (window.Klavier && window.Klavier.grandLoad) window.Klavier.grandLoad();
     render(); window.scrollTo(0, 0);
   } catch (e) { console.warn(e); S.busy = ''; S.err = e.message || String(e); render(); }
@@ -535,7 +564,7 @@ function tick() {
   while (S.idx < S.notes.length) {
     const n = S.notes[S.idx], when = S.t0 + (n.t - S.s0) / r; if (when > ahead) break;
     S.idx++; if (n.cont) continue; const v = volOf(n.staff); if (!v || when < MT.now() - 0.05) continue;
-    sound(S.inst, n.pitch, when, Math.max(0.06, n.d / r - 0.02), v * norm);
+    sound(S.inst, n.pitch + soundOff(), when, Math.max(0.06, n.d / r - 0.02), v * norm);
   }
 }
 function frame() {
@@ -601,7 +630,12 @@ document.addEventListener('click', e => {
   let b = e.target.closest('button,g.measure,label');
   if (!b && e.target.closest('#npPaper')) b = measureAtPoint(e.clientX, e.clientY);
   if (!b) return;
-  if (b.dataset.ziel != null) { S.ziel = b.dataset.ziel || null; return; }
+  if (b.dataset.ziel != null) { S.ziel = b.dataset.ziel || null; S.inst2 = b.dataset.inst || null; S.view = 'inst'; S.srcWritten = false; return; }
+  if (b.id === 'npAskInst') { S.askInst = !S.askInst; render(); const bx = $('#npScanBox'); if (bx) bx.scrollIntoView({ block: 'nearest' }); return; }
+  if (b.dataset.npview) { S.view = b.dataset.npview; retranspose(); return; }
+  if (b.dataset.npsrcw) { S.srcWritten = b.dataset.npsrcw === '1'; retranspose(); return; }
+  if (b.dataset.npuntake) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; return; }
+    try { window.LK.removeFromModule(S.takenRef.pid, S.takenRef.sid); S.taken = null; S.takenRef = null; render(); MT.toast('Gelöscht – das Stück ist nicht mehr unter „Von meiner Lehrkraft“.'); } catch (e) { MT.toast(e.message); } return; }
   if (b.dataset.nptake) return take(b.dataset.nptake);
   if (b.id === 'npScanStop') { scanStop(); return; }
   if (b.id === 'npDemo') return open(toMusicXML(jakobScore()), 'Bruder Jakob (Kanon)', 'demo');
@@ -613,7 +647,7 @@ document.addEventListener('click', e => {
   if (b.id === 'npCount') { S.count = !S.count; keepCfg(); b.setAttribute('aria-pressed', S.count); b.textContent = (S.count ? '✓ ' : '') + 'Einzähler'; return; }
   if (b.id === 'npZoomIn' || b.id === 'npZoomOut') { S.zoom = Math.max(0.6, Math.min(2, S.zoom * (b.id === 'npZoomIn' ? 1.2 : 1 / 1.2))); keepCfg(); draw(); return; }
   if (b.id === 'npExp') { const x = $('#npExpBox'); x.hidden = !x.hidden; return; }
-  if (b.id === 'npMidi') { const ins = INST.find(i => i[0] === S.inst); download(toMidi(S.notes, S.staves, S.bpm, ins ? ins[2] : 0), (S.title || 'Noten') + '.mid', 'audio/midi'); return; }
+  if (b.id === 'npMidi') { const ins = INST.find(i => i[0] === S.inst); download(toMidi(soundOff() ? S.notes.map(n => Object.assign({}, n, { pitch: n.pitch + soundOff() })) : S.notes, S.staves, S.bpm, ins ? ins[2] : 0), (S.title || 'Noten') + '.mid', 'audio/midi'); return; }
   if (b.id === 'npXml') { download(S.xml, (S.title || 'Noten') + '.musicxml', 'application/vnd.recordare.musicxml+xml'); return; }
   if (b.dataset.npst) { const st = S.staves.find(s => s.n === b.dataset.npst); if (!st) return; st.vol = NEXTV[st.vol]; b.dataset.v = st.vol; b.textContent = VOLN[st.vol] + ' ' + st.label; staffCss(); return; }
   if (b.matches('g.measure')) {

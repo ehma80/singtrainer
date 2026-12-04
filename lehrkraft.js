@@ -190,11 +190,12 @@ function renderStudent() {
     const P = byPack[pk.id]; if (!P) return '';
     return `<h2 style="margin:18px 0 8px">${esc(pk.name)}</h2><div class="plist">` + Object.values(P).map(list => {
       const info = list[0].lkInfo;
+      const own = lk.pakete.some(x => x.id === pk.id);
       return `<div class="cust"><div><b>${esc(info.titel)}</b><div class="meta">${esc(MODUL_NAME[info.modul] || '')}</div></div><div class="plist">` + list.map(c => {
         const d = MT.done(c.id), mel = MT.parseMel(c.s), n = mel.error ? 0 : mel.notes.filter(x => !x.rest && !x.tied).length;
         const label = list.length > 1 ? c.t.replace(info.titel + ' – ', '') : (info.stimme || 'Melodie');
         return `<div class="row" style="justify-content:space-between;align-items:center;gap:8px"><span>${esc(label)} <small class="meta">${n} Töne</small>${d ? ` <span style="color:var(--ok);font-weight:800">✓ ${d}×</span>` : ''}</span><button class="btn small primary" data-lkplay="${esc(c.id)}">Üben</button></div>`;
-      }).join('') + '</div></div>';
+      }).join('') + '</div>' + (own ? `<div class="row"><button class="btn small ghost" data-lkrmst="${esc(pk.id)}|${esc(info.stueck)}" type="button">🗑️ Stück löschen</button></div>` : '') + '</div>';
     }).join('') + '</div>';
   }).join('');
   if (lk.erhalten.length && !items.length) h += '<p class="lead" style="margin-top:12px">In deinen Paketen ist nichts für diesen Bereich. Wechsle im Menü den Bereich oder frag deine Lehrkraft.</p>';
@@ -215,6 +216,7 @@ function renderStudent() {
   };
   $('#lkFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     try { const r = importPackage(await openFileAsPackage(f)); MT.toast(r.isNew ? `Paket „${r.p.name}“ ist da – viel Spaß beim Üben!` : `Paket „${r.p.name}“ wurde aktualisiert.`); renderStudent(); } catch (err) { MT.toast(err.message); } };
+  v.querySelectorAll('[data-lkrmst]').forEach(b => b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; return; } const [pid, sid] = b.dataset.lkrmst.split('|'); removeFromModules(pid, sid); renderStudent(); MT.toast('Gelöscht.'); });
   v.querySelectorAll('[data-lkdel]').forEach(b => b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich entfernen?'; return; } removePackage(b.dataset.lkdel); renderStudent(); });
   v.querySelectorAll('[data-lkplay]').forEach(b => b.onclick = () => {
     const c = MT.db().custom.find(x => x.id === b.dataset.lkplay); if (!c) return;
@@ -711,7 +713,9 @@ window.LK = {
     if (!mel.length) throw new Error('In diesen Noten wurde keine Melodie gefunden, die sich übernehmen lässt.');
     const p = autoPack(ziel), st = { id: rid(), titel: String(r.title || title).slice(0, 60), bereiche: [ziel], modul: 'noten', melodien: mel.map(m => Object.assign({ t: m.t, s: m.s, stimme: m.stimme }, Number.isInteger(m.k) ? { k: m.k } : {})) };
     p.stuecke.push(st); MT.save(); syncAuto(p);
-    return { paket: p.name, titel: st.titel, n: mel.length };
+    return { paket: p.name, titel: st.titel, n: mel.length, ref: { pid: p.id, sid: st.id } };
+  },
+  removeFromModule(pid, sid) { removeFromModules(pid, sid); if (MT.view() === 'lk') renderStudent();
   },
   show(v) {
     if (v === 'home') { homeInfo(); kompHome(); }
