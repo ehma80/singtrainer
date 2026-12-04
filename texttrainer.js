@@ -83,7 +83,10 @@ async function chorUnlock(pw) {
   const c = await (await fetch(CHOR_URL + 'crypto.json', { cache: 'no-cache' })).json();
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
   const raw = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: b64d(c.salt), iterations: c.iter || 150000, hash: 'SHA-256' }, base, 256));
-  try { await chorOpen(b64d(c.check), raw); } catch (e) { throw new Error('Das Passwort stimmt nicht.'); }
+  try { await chorOpen(b64d(c.check), raw); } catch (e) {
+    if (pw !== pw.trim()) return chorUnlock(pw.trim()); // Leerzeichen am Ende (z. B. vom Einfügen)
+    throw new Error('Das Passwort stimmt nicht. Es ist dasselbe wie auf der Seite „Unsere Lieder“ – bitte nicht das Lehrkräfte-Passwort.');
+  }
   CH.key = raw; if (!MT.school()) try { localStorage.setItem(CH_KEY, b64e(raw)); } catch (e) {}
 }
 const chorHidden = id => !!(window.LK && window.LK.hidden && window.LK.hidden('ctext', id));
@@ -112,7 +115,7 @@ function songs() {
   const out = [], x = LKX();
   if (TT.preview) out.push(Object.assign({ key: 'vorschau', paket: 'Vorschau' }, TT.preview));
   if (!TT.preview) chorSongs().forEach(t => out.push(t));
-  if (x) x.received().forEach(t => out.push(t));
+  if (x) x.received().filter(t => !out.some(o => o.chor && o.titel === t.titel)).forEach(t => out.push(t));
   return out;
 }
 function prog(key) {
@@ -178,8 +181,8 @@ function renderList(v) {
     return `<div class="cust"><div><b>${esc(s.titel)}</b><div class="meta">${s.stimmen.length} ${s.stimmen.length === 1 ? 'Stimme' : 'Stimmen'}${p.v ? ' · ' + esc(p.v) + ' · ' + done + ' von ' + u.length + ' Abschnitten gelernt' : ''}${s.chor ? ' · Unsere Chorlieder' : s.paket && !TT.preview ? ' · aus „' + esc(s.paket) + '“' : ''}</div></div><div class="row"><button class="btn small primary" data-ttsong="${esc(s.key)}" type="button">Lernen</button></div></div>`;
   }).join('') + '</div>';
   if (CHOR_URL && !TT.preview && MT.area() === 'sing') {
-    if (CH.state === 'locked' || (CH.state === 'idle' && !CH.key)) h += `<div class="panel"><h2>🎵 Unsere Chorlieder</h2><p class="lead" style="margin:0 0 10px">Die Liedtexte unserer Chorstücke sind mit dem Passwort von „Unsere Lieder“ geschützt.</p>
-      <form class="row" id="ttChorForm" style="align-items:center"><input type="password" id="ttChorPw" placeholder="Passwort" autocomplete="current-password" style="flex:1;min-width:160px;max-width:260px"><button class="btn primary" id="ttChorGo" type="submit">Freischalten</button></form>${CH.err ? `<p class="ferr">${esc(CH.err)}</p>` : ''}</div>`;
+    if (CH.state === 'locked' || (CH.state === 'idle' && !CH.key)) h += (list.length && !CH.err ? '<details class="panel"><summary><b>🎵 Weitere Chorlieder mit Passwort freischalten</b></summary>' : '<div class="panel"><h2>🎵 Unsere Chorlieder</h2>') + `<p class="lead" style="margin:0 0 10px">Die Liedtexte unserer Chorstücke sind mit dem Passwort von „Unsere Lieder“ geschützt. Hast du einen Klassen-Code von deiner Lehrkraft, bekommst du sie auch darüber.</p>
+      <form class="row" id="ttChorForm" style="align-items:center"><input type="password" id="ttChorPw" name="chorpasswort" placeholder="Passwort von „Unsere Lieder“" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" style="flex:1;min-width:160px;max-width:260px"><button class="btn primary" id="ttChorGo" type="submit">Freischalten</button></form>${CH.err ? `<p class="ferr">${esc(CH.err)}</p>` : ''}` + (list.length && !CH.err ? '</details>' : '</div>');
     else if (CH.state === 'loading' || CH.state === 'idle') h += '<p class="lead">Lade Chorlieder …</p>';
     else if (CH.state === 'error') h += `<div class="panel"><p class="lead" style="margin:0 0 8px">${esc(CH.err)}</p><button class="btn small" id="ttChorRetry" type="button">Nochmal versuchen</button></div>`;
   }
@@ -397,6 +400,7 @@ window.TEXTT = {
     if (v === 'home') { homeChip(); if (!CH.list && MT.area() === 'sing') chorLoad().then(chorRefresh); }
   },
   // für den Lehrkräfte-Bereich: fest eingebaute Chorlieder im Texttrainer (null = noch nicht freigeschaltet)
+  chorFull: () => CH.list ? JSON.parse(JSON.stringify(CH.list)) : null,
   chorList: () => CH.list ? CH.list.map(t => ({ id: t.id, titel: t.titel, stimmen: t.stimmen.map(x => x.name) })) : null,
   chorLoad: () => chorLoad(),
   refresh() { if (MT.view() === 'text') render(); homeChip(); },

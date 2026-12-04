@@ -206,6 +206,8 @@ function liederHTML() {
   let tx = '';
   if (LIEDER_URL) tx += cl ? cl.map(t => row(isHidden('ctext', t.id) ? `<s>${esc(t.titel)}</s>` : esc(t.titel), 'Unsere Chorlieder · ' + esc(t.stimmen.join(', ')), hideBtn('ctext', t.id))).join('')
     : '<p class="meta" style="margin:0">Die fest eingebauten Chorlieder erscheinen hier, sobald du sie im Texttrainer einmal mit dem Chor-Passwort freigeschaltet hast. <a href="#" id="ltUlTx">Texttrainer öffnen</a></p>';
+  if (cl && cl.length) { const pk = lk.pakete.filter(p => !p.auto && !p.tmp);
+    tx += `<div class="panel" style="margin:6px 0;padding:10px 12px;border-color:#7c3aed"><b>Ohne Passwort für deine Schüler</b><p class="meta" style="margin:2px 0 8px">Leg die Chorlieder in ein Paket. Wer dein Paket hat (Klassen-Code, Link, QR-Code), lernt sie dann ohne das Chor-Passwort.</p><div class="row" style="align-items:center"><select id="ltUlPack">${pk.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}<option value="">Neues Paket „Chorlieder“</option></select><button class="btn small primary" id="ltUlAdd" type="button">Chorlieder ins Paket legen</button></div></div>`; }
   lk.pakete.filter(p => !p.auto && !p.tmp).forEach(p => (p.texte || []).forEach((t, i) => { tx += row(esc(t.titel), 'aus deinem Paket „' + esc(p.name) + '“', `<button class="btn small ghost" data-ltulrm="${esc(p.id)}|${i}" type="button">🗑️ Entfernen</button>`); }));
   lk.erhalten.filter(x => !lk.pakete.some(p => p.id === x.id)).forEach(x => (x.texte || []).forEach((t, i) => { tx += row(esc(t.titel), 'erhalten: „' + esc(x.name) + '“', `<button class="btn small ghost" data-ltulrx="${esc(x.id)}|${i}" type="button">🗑️ Löschen</button>`); }));
   sing += modul('📝 Texttrainer', tx || '<p class="meta" style="margin:0">Noch kein Liedtext.</p>');
@@ -221,6 +223,14 @@ function bindLieder() {
   document.querySelectorAll('[data-ltshow]').forEach(b => b.onclick = () => { const [k, id] = b.dataset.ltshow.split('|'); setHidden(k, id, false); renderTeacher(); MT.toast('Wird wieder gezeigt.'); });
   document.querySelectorAll('[data-ltulrm]').forEach(b => b.onclick = () => confirm2(b, () => { const [pid, i] = b.dataset.ltulrm.split('|'), p = LK().pakete.find(x => x.id === pid); if (p && p.texte) { p.texte.splice(+i, 1); MT.save(); pushChanged(); } renderTeacher(); MT.toast('Entfernt.'); }));
   document.querySelectorAll('[data-ltulrx]').forEach(b => b.onclick = () => confirm2(b, () => { const [pid, i] = b.dataset.ltulrx.split('|'), x = LK().erhalten.find(y => y.id === pid); if (x && x.texte) { x.texte.splice(+i, 1); MT.save(); ausChanged(); } renderTeacher(); MT.toast('Gelöscht.'); }));
+  const ad = $('#ltUlAdd'); if (ad) ad.onclick = () => {
+    const full = window.TEXTT && window.TEXTT.chorFull && window.TEXTT.chorFull(); if (!full) return;
+    const lk = LK(); let p = lk.pakete.find(x => x.id === $('#ltUlPack').value && !x.auto);
+    if (!p) { p = { id: rid(), name: 'Chorlieder', stuecke: [] }; lk.pakete.push(p); }
+    p.texte = p.texte || []; let n = 0;
+    full.filter(t => !isHidden('ctext', t.id)).forEach(t => { const v = validTexte([t])[0]; if (!v) return; const i = p.texte.findIndex(x => x.id === v.id || x.titel === v.titel); if (i >= 0) p.texte[i] = v; else p.texte.push(v); n++; });
+    MT.save(); pushChanged(); MT.toast(n + (n === 1 ? ' Chorlied' : ' Chorlieder') + ' im Paket „' + p.name + '“ – jetzt das Paket teilen.'); T.open = p.id; renderTeacher(); window.scrollTo(0, 0);
+  };
   const tt = $('#ltUlTx'); if (tt) tt.onclick = e => { e.preventDefault(); MT.show('text'); window.scrollTo(0, 0); };
 }
 const myItems = () => { const ar = MT.area(); return MT.db().custom.filter(c => c.lk && c.lkInfo && (!c.lkInfo.bereiche.length || c.lkInfo.bereiche.includes(ar))); };
