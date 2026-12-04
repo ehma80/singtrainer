@@ -88,11 +88,16 @@ function parseText(text) {
 const VOICE_LABEL = /^(sopran|soprano|sop\.?|s|alt|alto|a|tenor|ten\.?|t|bass|bas\.?|b|bariton|baritone|bar\.?|mezzo(?:sopran)?|ms|männer(?:stimmen)?|frauen(?:stimmen)?|kinder(?:chor)?|chor|choir|oberstimme|unterstimme|mittelstimme|melodie|melody|lead|voice|vocals?|gesang|solo|(?:\d\.?\s?)?stimme(?:\s?\d)?|(?:sopran|soprano|alt|alto|tenor|bass|s|a|t|b)\s?(?:\d|i{1,3})|s\.?\s?a\.?|t\.?\s?b\.?|sa|tb|ab|sab|satb)$/i;
 const PIANO_LABEL = /^(klavier|piano|pno\.?|pf\.?|pianoforte|begleitung|keyboard|keys|kla\.?|org(?:el|an)?\.?|gitarre|guitar|git\.?|gtr\.?|e-?bass|bassgitarre|bass guitar|drums|schlagzeug|perc(?:ussion)?\.?)$/i;
 
+const MUSIC_FONT = /^(opus|norfolk|bravura|petaluma|leland|maestro|sonata|petrucci|engraver|emmentaler|feta|finale|reprise|helsinki|jazz|broadway|november|sebastian|golden ?age|musescore|campania|gonville|lilyjazz|mtf-|ekmelos|smufl)/i;
 function pageLines(page) {
   const lines = []; let cur = null;
   page.toStructuredText('preserve-whitespace').walk({
     beginLine(bb) { cur = { chars: [], bb }; },
     onChar(c, o, font, size, q) {
+      // Notenschriften (Notenköpfe, Schlüssel …) sind kein Text
+      const fn = font.getName().replace(/^[A-Z]{6}\+/, '');
+      if (MUSIC_FONT.test(fn) && !/text/i.test(fn)) return;
+      if (/[\u00AD\u2010-\u2012\u2212]/.test(c)) c = '-';
       const xs = [q[0], q[2], q[4], q[6]], ys = [q[1], q[3], q[5], q[7]];
       cur.chars.push({ c, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) });
     },
@@ -118,8 +123,17 @@ function pageLines(page) {
       seg.words.push(wd); seg.x1 = Math.max(seg.x1, wd.x1); seg.y0 = Math.min(seg.y0, wd.y0); seg.y1 = Math.max(seg.y1, wd.y1);
     });
   });
-  out.forEach(s => { s.text = s.words.map(w => w.t).join(' '); s.ym = (s.y0 + s.y1) / 2; s.h = s.y1 - s.y0; });
-  return out;
+  out.forEach(s => { s.ym = (s.y0 + s.y1) / 2; s.h = s.y1 - s.y0; });
+  // Notenprogramme schreiben jede Silbe oder jeden Trennstrich oft als eigenes Stück: auf gleicher Höhe zusammenfügen
+  out.sort((a, b) => a.ym - b.ym || a.x0 - b.x0);
+  const merged = [];
+  out.forEach(sg => {
+    const m = merged.find(m => Math.abs(m.ym - sg.ym) < Math.max(1.2, Math.min(m.h, sg.h) * 0.35) && sg.x0 - m.x1 < Math.max(m.h, sg.h) * 6 && sg.x0 >= m.x0);
+    if (m) { m.words.push(...sg.words); m.x1 = Math.max(m.x1, sg.x1); m.y0 = Math.min(m.y0, sg.y0); m.y1 = Math.max(m.y1, sg.y1); }
+    else merged.push(Object.assign({}, sg, { words: sg.words.slice() }));
+  });
+  merged.forEach(s => { s.words.sort((a, b) => a.x0 - b.x0); s.text = s.words.map(w => w.t).join(' '); s.ym = (s.y0 + s.y1) / 2; s.h = s.y1 - s.y0; });
+  return merged;
 }
 
 /* Notenzeilen (je 5 Linien) im Bild finden. Fotos sind oft leicht schief: in schmalen Streifen suchen und die
@@ -241,7 +255,10 @@ async function fromPdf(mupdf, bytes, opt = {}) {
     if (idx.length >= 2 || (idx.length === 1 && pg.staves.length > 1 && !pg.staves[idx[0]].label.piano)) {
       const a = idx[0]; let b = idx[idx.length - 1];
       // nur das erste System: bis zum ersten wiederholten Namen
-      const seen = new Set(); for (const i of idx) { const n = pg.staves[i].label.name.toLowerCase() + (pg.staves[i].label.second ? '2' : ''); if (seen.has(n)) { b = idx[idx.indexOf(i) - 1]; break; } seen.add(n); }
+      // abgekürzte Namen im nächsten System („S.“ statt „Sopran“) zählen als Wiederholung
+      const keyOf = l => l.name.toLowerCase().replace(/[^a-zäöü0-9]/g, '') + (l.second ? '#2' : '');
+      const same = (x, y) => { const [p1, n1] = x.split('#'), [p2, n2] = y.split('#'); return n1 === n2 && p1 && p2 && (p1.startsWith(p2) || p2.startsWith(p1)); };
+      const seen = []; for (const i of idx) { const k = keyOf(pg.staves[i].label); if (seen.some(x => same(x, k))) { b = idx[idx.indexOf(i) - 1]; break; } seen.push(k); }
       K = b - a + 1; names = pg.staves.slice(a, b + 1).map(s => s.label ? (s.label.piano ? null : s.label.name) : '?');
       pg.firstSys = a; break;
     }

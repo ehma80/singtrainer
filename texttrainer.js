@@ -270,6 +270,12 @@ async function readFile(f) {
   }
   throw new Error('Bitte eine PDF oder MusicXML-Datei wählen.');
 }
+async function loadFile(f, titel) {
+  TX.err = ''; TX.busy = 'Lese die Noten …'; renderEditor();
+  try { const r = await readFile(f); TX.t = { id: rid(), titel: (titel || r.titel || f.name.replace(/\.[^.]+$/, '')).slice(0, 60), stimmen: r.stimmen.slice(0, 8).map(s => ({ name: s.name.slice(0, 40), text: s.text.slice(0, 12000) })) }; TX.hinweise = r.hinweise || []; TX.voice = 0; }
+  catch (err) { console.warn(err); TX.err = err.message || 'Das hat nicht geklappt.'; }
+  TX.busy = ''; if (MT.view() === 'ttx') renderEditor();
+}
 function renderEditor() {
   const v = $('#v-ttx'); if (!v) return;
   if (!teacherOpen()) { v.innerHTML = '<p class="lead">Bitte zuerst den Lehrkräfte-Bereich öffnen.</p><button class="btn primary" id="txLk" type="button">Zum Lehrkräfte-Bereich</button>'; $('#txLk').onclick = () => MT.show('lkt'); return; }
@@ -284,13 +290,7 @@ function renderEditor() {
     v.innerHTML = h;
     $('#txBack').onclick = () => MT.show('lkt');
     $('#txType').onclick = () => { TX.t = { id: rid(), titel: '', stimmen: [{ name: 'Alle Stimmen', text: '[Strophe 1]\n\n[Refrain]\n' }] }; TX.voice = 0; TX.hinweise = []; renderEditor(); };
-    $('#txFile').onchange = async e => {
-      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-      TX.err = ''; TX.busy = 'Lese die Noten …'; renderEditor();
-      try { const r = await readFile(f); TX.t = { id: rid(), titel: (r.titel || f.name.replace(/\.[^.]+$/, '')).slice(0, 60), stimmen: r.stimmen.slice(0, 8).map(s => ({ name: s.name.slice(0, 40), text: s.text.slice(0, 12000) })) }; TX.hinweise = r.hinweise || []; TX.voice = 0; }
-      catch (err) { console.warn(err); TX.err = err.message || 'Das hat nicht geklappt.'; }
-      TX.busy = ''; if (MT.view() === 'ttx') renderEditor();
-    };
+    $('#txFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) loadFile(f); };
     return;
   }
   const t = TX.t, cur = t.stimmen[TX.voice] || t.stimmen[0];
@@ -345,6 +345,9 @@ window.TEXTT = {
   edit(opt) { // aus dem Lehrkräfte-Bereich: neuer Text oder vorhandenen bearbeiten
     opt = opt || {}; TX.pid = opt.pid || ''; TX.err = ''; TX.busy = ''; TX.hinweise = []; TX.voice = 0;
     TX.t = opt.text ? JSON.parse(JSON.stringify(opt.text)) : null; MT.show('ttx');
+  },
+  fromFile(opt) { // aus dem Noten-Upload: „Liedtext auch in den Texttrainer laden“
+    TX.pid = opt.pid || ''; TX.t = null; TX.hinweise = []; TX.voice = 0; MT.show('ttx'); loadFile(opt.file, opt.titel);
   },
   parseText
 };

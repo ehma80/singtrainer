@@ -416,6 +416,7 @@ function renderTeacher() {
         <div><b>Bitte prüfen:</b> <span class="meta">${r.melodien.length} ${r.melodien.length === 1 ? 'Melodie' : 'Melodien'}${r.hinweise.length ? ' · ' + esc(r.hinweise.join(' ')) : ''}</span>
           <div class="row" style="margin-top:6px">${r.melodien.map((m, j) => `<button class="btn small ghost" data-ltprev="${j}" type="button">▶ ${esc(r.melodien.length > 1 ? m.t.replace(r.title + ' – ', '') : 'Anhören')}</button>`).join('')}</div>
           <div class="sheet" id="ltPrevBox" hidden><svg id="ltPrev" role="img" aria-label="Noten"></svg></div></div>
+        ${T.file && dr.score && !p.tmp && !p.auto && window.TEXTT ? `<div class="panel" style="border-color:#7c3aed;margin:4px 0;padding:10px 14px"><label class="chk" style="display:flex"><input type="checkbox" id="ltTxToo"${dr.txToo ? ' checked' : ''}>📝 Liedtext auch in den Texttrainer laden</label><p class="meta" style="margin:2px 0 0">Die App holt danach den Text jeder Stimme aus derselben Datei. Die Schüler lernen ihn unter „Unsere Lieder“ → „Texttrainer“ auswendig.</p></div>` : ''}
         <p class="ferr" id="ltErr" hidden></p>
         <div class="row"><button class="btn primary" id="ltAdd" type="button">${dr.replace != null ? 'Änderungen speichern' : 'Zum Paket hinzufügen'}</button><button class="btn ghost" id="ltCancel" type="button">Abbrechen</button></div></div>`;
     }
@@ -584,12 +585,18 @@ function bindTeacher() {
   on('ltName', e => { p.name = e.target.value.trim() || p.name; MT.save(); }, 'onchange');
   on('ltFile', async e => {
     const f = e.target.files[0]; if (!f) return;
+    T.file = /\.(pdf|musicxml|xml|mxl)$/i.test(f.name) || f.type === 'application/pdf' ? f : null;
     T.busy = 'Noten werden gelesen …'; renderTeacher();
     try { const r = await recognize(f); T.draft = { score: r.score, file: r.file, titel: (r.score.title || r.file).slice(0, 60), stimmen: null, bereiche: ['sing', 'blas', 'allg'], modul: 'noten' }; T.busy = ''; renderTeacher(); }
-    catch (err) { T.busy = ''; renderTeacher(); const el = $('#ltErr'); el.textContent = err.message; el.hidden = false; }
+    catch (err) {
+      T.busy = ''; renderTeacher(); const el = $('#ltErr'); el.textContent = err.message; el.hidden = false;
+      // Noten nicht lesbar (z. B. Scan)? Den Liedtext gibt es vielleicht trotzdem
+      if (T.file && window.TEXTT && !p.auto && !p.tmp) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.style.marginTop = '8px'; b.textContent = '📝 Nur den Liedtext in den Texttrainer laden';
+        b.onclick = () => { const f2 = T.file; T.file = null; window.TEXTT.fromFile({ pid: p.id, file: f2 }); window.scrollTo(0, 0); }; el.after(b); }
+    }
   }, 'onchange');
   const readDraft = () => {
-    const dr = T.draft; if (!$('#ltTitle')) return; dr.titel = ($('#ltTitle').value || '').trim() || dr.titel;
+    const dr = T.draft; if (!$('#ltTitle')) return; if ($('#ltTxToo')) dr.txToo = $('#ltTxToo').checked; dr.titel = ($('#ltTitle').value || '').trim() || dr.titel;
     const vs = [...document.querySelectorAll('input[name=ltV]')]; if (vs.length) { const sel = vs.filter(x => x.checked).map(x => +x.value); dr.stimmen = sel.length === vs.length ? null : sel; }
     if ($('input[name=ltZiel]')) { const z = document.querySelector('input[name=ltZiel]:checked'); dr.ziel = z ? z.value : null; const ins = document.querySelector('input[name=ltInst]:checked'); dr.inst = dr.ziel === 'blas' && ins ? ins.value || null : null; dr.bereiche = dr.ziel ? [dr.ziel] : []; }
     else dr.bereiche = [...document.querySelectorAll('input[name=ltAr]:checked')].map(x => x.value);
@@ -598,7 +605,7 @@ function bindTeacher() {
   document.querySelectorAll('input[name=ltV],input[name=ltZiel],input[name=ltInst]').forEach(x => x.onchange = () => { readDraft(); renderTeacher(); });
   on('ltTitle', () => { readDraft(); renderTeacher(); }, 'onchange');
   document.querySelectorAll('[data-ltprev]').forEach(b => b.onclick = () => { readDraft(); const m = draftMelodies().melodien[+b.dataset.ltprev]; preview(m.s, $('#ltPrevBox')); });
-  on('ltCancel', () => { if (T.draft && T.draft.kind === 'edit') clearEntwurf(); T.draft = null; renderTeacher(); });
+  on('ltCancel', () => { if (T.draft && T.draft.kind === 'edit') clearEntwurf(); T.draft = null; T.file = null; renderTeacher(); });
   on('ltWrite', () => startEdit());
   on('ltKI', () => { T.draft = { kind: 'ki', wish: '', answer: '' }; renderTeacher(); });
   kiBind();
@@ -626,7 +633,10 @@ function bindTeacher() {
     if (dr.replace != null && P.stuecke[dr.replace]) { neu.id = P.stuecke[dr.replace].id; P.stuecke[dr.replace] = neu; } else P.stuecke.push(neu);
     if (dr.kind === 'edit') clearEntwurf();
     if (p.tmp) T.open = P.id;
-    MT.save(); syncAuto(P); const wasRep = dr.replace != null; T.draft = null; renderTeacher();
+    MT.save(); syncAuto(P); const wasRep = dr.replace != null; T.draft = null;
+    const txFile = dr.txToo && T.file; T.file = null;
+    if (txFile && window.TEXTT) { MT.toast('Stück hinzugefügt – jetzt wird der Liedtext gelesen.'); window.TEXTT.fromFile({ pid: P.id, file: txFile }); window.scrollTo(0, 0); return; }
+    renderTeacher();
     MT.toast(P.auto ? `„${neu.titel}“ steht jetzt unter „Von meiner Lehrkraft“${neu.bereiche.length === 1 ? ' (' + AREA_NAME[neu.bereiche[0]] + ')' : ''}. Zum Weitergeben unten teilen.` : wasRep ? (P.sync ? 'Änderungen gespeichert – Schüler mit Klassen-Code bekommen sie automatisch.' : 'Änderungen gespeichert. Teile das Paket neu, damit die Schüler sie bekommen.') : 'Stück hinzugefügt.');
   });
   document.querySelectorAll('[data-ltrm]').forEach(b => b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich entfernen?'; return; } p.stuecke.splice(+b.dataset.ltrm, 1); MT.save(); syncAuto(p); renderTeacher(); });
