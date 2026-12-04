@@ -217,6 +217,32 @@ function liederHTML() {
     <h3 style="margin:14px 0 0">Bläser</h3><p class="meta" style="margin:4px 0 0">Unter „Unsere Lieder“ gibt es für die Bläser noch keine Stücke.</p>
     <p class="meta" style="margin:10px 0 0">Musik allgemein hat keinen Bereich „Unsere Lieder“.</p></div>`;
 }
+// Passwort für „Unsere Lieder“: legt die Chorleitung beim Einrichten der Chor-Seite fest; Lehrkräfte notieren es hier zum Nachsehen
+const PWN = 'mtChorPwNotiz';
+const pwNote = () => { try { return localStorage.getItem(PWN) || ''; } catch (e) { return ''; } };
+function chorPwHTML() {
+  if (!LIEDER_URL) return '';
+  const n = pwNote();
+  return `<div class="panel" id="ltChorPw" style="border-color:#0e9f6e"><h2>🔑 Passwort für „Unsere Lieder“</h2>
+    <p class="lead" style="margin:0 0 8px">Ohne dieses Passwort können Schüler „Unsere Lieder“ nicht öffnen. Wer es vergessen hat, wird gebeten, dir zu schreiben – hier kannst du es nachsehen.</p>
+    ${n ? `<div class="row" style="align-items:center"><b id="ltChorPwT" style="font-size:20px;letter-spacing:1px">••••••••</b><button class="btn small" id="ltChorPwShow" type="button">👁️ Zeigen</button><button class="btn small ghost" id="ltChorPwEdit" type="button">Ändern</button></div>`
+      : `<p class="meta" style="margin:0 0 6px">Trag das Passwort einmal ein (du bekommst es von der Chorleitung). Es wird geprüft und nur auf diesem Gerät im Lehrkräfte-Bereich gespeichert.</p><form class="row" id="ltChorPwForm" style="align-items:center"><input type="text" id="ltChorPwIn" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Passwort von „Unsere Lieder“" style="flex:1;min-width:160px;max-width:280px"><button class="btn primary" id="ltChorPwGo" type="submit">Prüfen und merken</button></form><p class="ferr" id="ltChorPwErr" hidden></p>`}
+    <p class="meta" style="margin:8px 0 0">Ein neues Passwort für alle legt die Chorleitung über die Chor-Seite fest; danach hier mit „Ändern“ neu eintragen.</p></div>`;
+}
+function bindChorPw() {
+  const sh = $('#ltChorPwShow'); if (sh) sh.onclick = () => { const t = $('#ltChorPwT'); if (t.dataset.on) { t.textContent = '••••••••'; delete t.dataset.on; sh.textContent = '👁️ Zeigen'; } else { t.textContent = pwNote(); t.dataset.on = 1; sh.textContent = 'Verbergen'; } };
+  const ed = $('#ltChorPwEdit'); if (ed) ed.onclick = () => { try { localStorage.removeItem(PWN); } catch (e) {} renderTeacher(); };
+  const f = $('#ltChorPwForm'); if (f) f.onsubmit = async e => {
+    e.preventDefault(); const pw = $('#ltChorPwIn').value.trim(), b = $('#ltChorPwGo'), er = $('#ltChorPwErr'); if (!pw) return;
+    b.disabled = true; b.textContent = 'Prüfe …'; er.hidden = true;
+    try {
+      const ok = window.TEXTT && window.TEXTT.checkPw ? await window.TEXTT.checkPw(pw) : false;
+      if (!ok) { er.textContent = 'Das Passwort stimmt nicht.'; er.hidden = false; b.disabled = false; b.textContent = 'Prüfen und merken'; return; }
+      try { localStorage.setItem(PWN, pw); } catch (e2) { er.textContent = 'Auf diesem Gerät kann nichts gespeichert werden.'; er.hidden = false; return; }
+      MT.toast('Passwort gemerkt.'); renderTeacher();
+    } catch (err) { er.textContent = 'Das hat nicht geklappt. Bitte Internet prüfen.'; er.hidden = false; b.disabled = false; b.textContent = 'Prüfen und merken'; }
+  };
+}
 function bindLieder() {
   const confirm2 = (b, fn) => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich entfernen?'; return; } fn(); };
   document.querySelectorAll('[data-lthide]').forEach(b => b.onclick = () => confirm2(b, () => { const [k, id] = b.dataset.lthide.split('|'); setHidden(k, id, true); renderTeacher(); MT.toast('Ausgeblendet.'); }));
@@ -430,6 +456,7 @@ function renderTeacher() {
       <div class="panel" style="border-color:#c2410c"><h2>🎵 Notenspieler</h2><p class="lead" style="margin:0 0 10px">Noten öffnen und anhören: Takt antippen und ab dort spielen, Stimmen einzeln oder zusammen, Tempo und Klang wählen, als MIDI oder MusicXML speichern.</p><div class="row"><button class="btn primary" id="ltPlayer" type="button">Notenspieler öffnen</button><button class="btn" id="ltScan" type="button">📷 Foto oder Scan erkennen</button></div></div>
       <div class="panel" style="border-color:#0e7c86"><h2>✏️ Noten schreiben</h2><p class="lead" style="margin:0 0 10px">Noten selbst setzen wie in einem Notensatzprogramm – mit Finger, Apple Pencil oder auf der Klaviatur. Danach wählst du, ob sie zum Singen oder für ein Blasinstrument sind.</p><button class="btn primary" id="ltWriteNew" type="button" style="background:#0e7c86;border-color:#0e7c86">🎹 Noten schreiben</button></div>
       <div class="panel" style="border-color:#7c3aed"><h2>📝 Texttrainer</h2><p class="lead" style="margin:0 0 10px">Noten-PDF oder MusicXML hochladen – die App holt den Liedtext für jede Stimme heraus. Die Schüler lernen ihn dann Zeile für Zeile auswendig (unter „Unsere Lieder“ → „Texttrainer“).</p><button class="btn primary" id="ltTxNew" type="button" style="background:#7c3aed;border-color:#7c3aed">📝 Liedtext hinzufügen</button></div>
+      ${chorPwHTML()}
       ${liederHTML()}
       ${modulesHTML()}
       <div class="row" style="margin-top:14px"><input type="text" id="ltNewName" maxlength="60" placeholder="Name, z. B. 6b Bläser – Advent" style="max-width:280px"><button class="btn primary" id="ltNew">+ Neues Paket</button></div>
@@ -631,7 +658,7 @@ function bindTeacher() {
   on('ltScan', () => { if (window.NOTENSPIELER) window.NOTENSPIELER.scanStart = true; MT.show('np'); window.scrollTo(0, 0); });
   on('ltWriteNew', async () => { try { await loadScript('noteneditor.js'); } catch (e) {} T.open = TMP.id; startEdit();
     setTimeout(() => { const e = $('#ltEditor'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 300); });
-  bindLieder();
+  bindLieder(); bindChorPw();
   document.querySelectorAll('[data-ltmdel]').forEach(b => b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; return; }
     const [pid, sid] = b.dataset.ltmdel.split('|'); removeFromModules(pid, sid || null); renderTeacher(); MT.toast('Gelöscht.'); });
   on('ltNew', () => { const name = ($('#ltNewName').value || '').trim() || 'Übungspaket ' + (lk.pakete.length + 1); const np = { id: rid(), name, stuecke: [] }; lk.pakete.push(np); MT.save(); T.open = np.id; renderTeacher(); });

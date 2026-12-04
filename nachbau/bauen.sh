@@ -31,6 +31,23 @@ printf 'Musiktrainer – Nachbau-Paket\nStand: %s (Version %s)\n' "$STAND" "$(gi
 if grep -rIlE 'grammarbox' "$PKG"; then echo "FEHLER: Persönliche Adressen im Paket (siehe oben)" >&2; exit 1; fi
 for f in CNAME .github; do [ ! -e "$PKG/$f" ] || { echo "FEHLER: $f im Paket" >&2; exit 1; }; done
 [ -f "$PKG/index.html" ] && [ -f "$PKG/einstellungen.js" ] || { echo "FEHLER: index.html/einstellungen.js fehlt" >&2; exit 1; }
+# Unsere Lieder müssen im Paket leer sein (Martin): keine Noten, keine Liedtexte, keine Adresse einer Chor-Seite
+grep -qE "liederAdresse: *''" "$PKG/einstellungen.js" && grep -qE "syncAdresse: *''" "$PKG/einstellungen.js" \
+  || { echo "FEHLER: liederAdresse/syncAdresse in der Vorlage einstellungen.js müssen leer sein" >&2; exit 1; }
+BAD=$(find "$PKG" -type f \( -iname '*.pdf' -o -iname '*.xml' -o -iname '*.mxl' -o -iname '*.musicxml' -o -iname '*.mid' -o -iname '*.enc' -o -iname '*.pkenc' \
+  -o -iname '*.liedtext.json' -o -iname 'texte.json*' -o -iname 'titles.json' -o -iname 'texttitles.json' -o -iname 'library.json*' \) ! -path "$PKG/ANLEITUNG.pdf")
+[ -z "$BAD" ] || { echo "$BAD"; echo "FEHLER: Noten oder Liedtexte im Paket (siehe oben)" >&2; exit 1; }
+# Titel unserer Lieder dürfen nirgends im Paket stehen (Liste von der eigenen Chor-Seite, falls erreichbar)
+LIEDER="$(sed -nE "s/^ *liederAdresse: *'([^']+)'.*/\1/p" einstellungen.js | head -1)"
+if [ -n "$LIEDER" ]; then
+  TITEL="$( { curl -fsSL "${LIEDER%/}/titles.json" || true; curl -fsSL "${LIEDER%/}/texttitles.json" || true; } | python3 -c 'import sys,json,re
+for chunk in re.split(r"(?<=\])\s*(?=\[)", sys.stdin.read().strip() or "[]"):
+    for x in json.loads(chunk or "[]"): print(x.get("title") or x.get("titel") or "")' 2>/dev/null || true)"
+  if [ -z "$TITEL" ]; then echo "Hinweis: Titelliste der Chor-Seite nicht erreichbar, Titelprüfung übersprungen" >&2; fi
+  while IFS= read -r t; do [ ${#t} -ge 4 ] || continue
+    if grep -rIilF -- "$t" "$PKG" --exclude=ANLEITUNG.pdf; then echo "FEHLER: Titel „$t“ aus Unsere Lieder steht im Paket (siehe oben)" >&2; exit 1; fi
+  done <<< "$TITEL"
+fi
 N=$(find "$PKG" -type f | wc -l); [ "$N" -le 100 ] || { echo "FEHLER: $N Dateien – GitHub-Upload im Browser schafft nur 100" >&2; exit 1; }
 
 # 4) ZIPs (ohne Oberordner: Entpacken legt automatisch einen Ordner an)
