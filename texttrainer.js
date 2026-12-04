@@ -1,0 +1,353 @@
+/* Musiktrainer: Texttrainer („Unsere Lieder“ → Liedtext auswendig lernen)
+   Schüler: Lied wählen → Stimme wählen → Abschnitt für Abschnitt (Strophe, Refrain …) Zeile für Zeile abfragen,
+   mit immer weniger Hilfe. Am Ende den ganzen Text einsprechen, mit Aufnahme zum Nachhören und selbst Kontrollieren.
+   Die Aufnahme bleibt nur im Arbeitsspeicher des Geräts und wird nirgends hingeschickt.
+   Lehrkraft (im Lehrkräfte-Bereich): Noten-PDF oder MusicXML hochladen, Text je Stimme wird herausgefiltert
+   (textauszug.js), prüfen und verbessern, in ein Übungspaket legen. Geteilt wird wie bisher (Klassen-Code, Link, QR, Datei). */
+(function () {
+'use strict';
+if (!window.MT) return;
+const MT = window.MT, $ = s => document.querySelector(s), esc = MT.esc;
+const rid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+const LKX = () => (window.LK && window.LK.texte) || null;
+
+const css = document.createElement('style');
+css.textContent = `
+.tt-line{font-size:22px;line-height:1.5;font-weight:700;margin:6px 0}
+.tt-cue{font-size:17px;color:var(--mut);margin:4px 0 2px}
+.tt-gap{display:inline-block;min-width:1.6em;border-bottom:3px solid var(--acc);color:var(--acc);margin:0 1px;line-height:1.2}
+.tt-card{border:2px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;background:var(--card,transparent)}
+.tt-sec{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border:2px solid var(--line);border-radius:14px;margin:8px 0}
+.tt-sec b{font-size:18px}.tt-dots{font-size:14px;color:var(--mut)}.tt-dots i{font-style:normal;letter-spacing:3px}
+.tt-text p{margin:2px 0;font-size:18px;line-height:1.45}.tt-text h3{margin:14px 0 4px;font-size:15px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut)}
+.tt-rec{display:inline-flex;align-items:center;gap:8px}.tt-dot{width:12px;height:12px;border-radius:50%;background:#e5484d;animation:ttp 1s infinite}
+@keyframes ttp{50%{opacity:.25}}
+.tt-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.tt-tabs button[aria-pressed=true]{background:#7c3aed;color:#fff;border-color:#7c3aed}
+textarea.tt-ed{width:100%;min-height:340px;font:16px/1.45 ui-monospace,Menlo,monospace;padding:10px;border-radius:12px;border:2px solid var(--line);background:transparent;color:inherit;box-sizing:border-box}
+.tt-chip{display:inline-flex;align-items:center;gap:6px}
+`;
+document.head.appendChild(css);
+
+/* ---------- Text in Abschnitte und Zeilen ---------- */
+function parseText(text) {
+  const secs = []; let cur = null;
+  String(text || '').split(/\r?\n/).forEach(raw => {
+    const l = raw.trim(); if (!l) return;
+    const m = l.match(/^\[(.+)\]$/);
+    if (m) { cur = { name: m[1].trim().slice(0, 40), zeilen: [] }; secs.push(cur); return; }
+    if (!cur) { cur = { name: 'Text', zeilen: [] }; secs.push(cur); }
+    cur.zeilen.push(l.slice(0, 200));
+  });
+  return secs.filter(s => s.zeilen.length);
+}
+const norm = s => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0; return h.toString(36); };
+/* Gleiche Abschnitte (Refrain 3×) nur einmal lernen */
+function learnUnits(secs) {
+  const units = [];
+  secs.forEach(s => {
+    const k = hash(norm(s.zeilen.join(' ')));
+    const u = units.find(u => u.key === k);
+    if (u) { u.n++; return; }
+    const same = units.filter(u => u.name === s.name).length;
+    units.push({ key: k, name: same ? s.name + ' (' + (same + 1) + '. Fassung)' : s.name, zeilen: s.zeilen, n: 1 });
+  });
+  return units;
+}
+function hideLine(line, level, compact) {
+  return line.split(/\s+/).map((w, i) => {
+    const m = w.match(/^([^\p{L}\p{N}]*)([\p{L}\p{N}'’]+)(.*)$/u); if (!m) return esc(w);
+    const [, pre, core, post] = m;
+    const hide = level >= 2 || i % 2 === 1;
+    if (!hide) return esc(w);
+    const shown = level >= 3 ? '' : core.charAt(0);
+    const wdt = compact ? Math.min(2.2, Math.max(0.9, core.length * 0.25)) : Math.max(1.4, core.length * 0.55);
+    return `<span style="white-space:nowrap">${esc(pre)}<span class="tt-gap" style="min-width:${wdt}em">${esc(shown)}</span>${esc(post)}</span>`;
+  }).join(' ');
+}
+const LEVEL_NAME = { 1: 'Lücken', 2: 'Anfangsbuchstaben', 3: 'Ohne Hilfe' };
+
+/* ---------- Liedtexte, die auf dem Gerät sind ---------- */
+function songs() {
+  const out = [], x = LKX();
+  if (TT.preview) out.push(Object.assign({ key: 'vorschau', paket: 'Vorschau' }, TT.preview));
+  if (x) x.received().forEach(t => out.push(t));
+  return out;
+}
+function prog(key) {
+  const P = MT.P(); if (!P) return { s: {} };
+  P.tt = P.tt || {}; P.tt[key] = P.tt[key] || { s: {} }; return P.tt[key];
+}
+const save = () => { if (!TT.preview) MT.save(); };
+
+/* ---------- Aufnahme (nur im Speicher) ---------- */
+const REC = { st: null, mr: null, chunks: [], url: '', on: false, t0: 0, timer: 0 };
+const canRec = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+async function recStart(onChange) {
+  recClear();
+  try {
+    REC.st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    REC.mr = new MediaRecorder(REC.st); REC.chunks = [];
+    REC.mr.ondataavailable = e => { if (e.data && e.data.size) REC.chunks.push(e.data); };
+    REC.mr.onstop = () => {
+      if (REC.chunks.length) REC.url = URL.createObjectURL(new Blob(REC.chunks, { type: REC.mr.mimeType || 'audio/mp4' }));
+      recRelease(); REC.on = false; onChange && onChange();
+    };
+    REC.mr.start(); REC.on = true; REC.t0 = Date.now();
+    clearInterval(REC.timer); REC.timer = setInterval(() => { const el = $('#ttRecT'); if (el) { const s = Math.round((Date.now() - REC.t0) / 1000); el.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); } }, 500);
+    onChange && onChange();
+  } catch (e) { recRelease(); REC.on = false; MT.toast('Das Mikrofon lässt sich nicht öffnen. Bitte in den Einstellungen das Mikrofon für diese Seite erlauben.'); }
+}
+function recStop() { clearInterval(REC.timer); if (REC.mr && REC.mr.state !== 'inactive') { try { REC.mr.stop(); } catch (e) { recRelease(); } } else recRelease(); }
+function recRelease() { if (REC.st) REC.st.getTracks().forEach(t => t.stop()); REC.st = null; }
+function recClear() { recStop(); if (REC.url) URL.revokeObjectURL(REC.url); REC.url = ''; REC.on = false; }
+function recHTML(label) {
+  if (!canRec()) return '<p class="lead" style="font-size:15px">Aufnehmen geht auf diesem Gerät nicht. Sprich den Text einfach laut und vergleiche dann mit dem Text.</p>';
+  if (REC.on) return `<div class="row" style="align-items:center"><span class="tt-rec"><span class="tt-dot"></span><b>Aufnahme läuft</b> <span id="ttRecT">0:00</span></span><button class="btn primary" id="ttRecStop" type="button">■ Stopp</button></div>`;
+  if (REC.url) return `<audio controls src="${REC.url}" style="width:100%;margin:6px 0"></audio><div class="row"><button class="btn small ghost" id="ttRecGo" type="button">🎤 Nochmal aufnehmen</button></div>`;
+  return `<button class="btn primary" id="ttRecGo" type="button">🎤 ${esc(label || 'Aufnahme starten')}</button>`;
+}
+function bindRec(rerender) {
+  const g = $('#ttRecGo'); if (g) g.onclick = () => recStart(rerender);
+  const s = $('#ttRecStop'); if (s) s.onclick = () => recStop();
+}
+
+/* ---------- Schüler ---------- */
+const TT = { view: 'list', key: null, voice: -1, unit: 0, stage: 'read', level: 1, queue: [], open: false, hint: 0, marks: {}, preview: null };
+const song = () => songs().find(s => s.key === TT.key);
+function render() {
+  const v = $('#v-text'); if (!v) return;
+  const s = song();
+  if (TT.view !== 'list' && !s) TT.view = 'list';
+  if (TT.view === 'list') return renderList(v);
+  if (TT.voice < 0 || !s.stimmen[TT.voice]) TT.view = 'voice';
+  if (TT.view === 'voice') return renderVoice(v, s);
+  if (TT.view === 'over') return renderOver(v, s);
+  if (TT.view === 'learn') return renderLearn(v, s);
+  if (TT.view === 'all') return renderAll(v, s);
+}
+function head(back, label) { return `<button class="btn small ghost back" id="ttBack" type="button">← ${esc(label)}</button>`; }
+function renderList(v) {
+  const list = songs();
+  let h = TT.preview ? head('ttx', 'Zurück zum Bearbeiten') : head('home', 'Menü');
+  h += `<h1>📝 Texttrainer</h1><p class="lead">Lerne den Liedtext deiner Stimme auswendig: Zeile für Zeile, Strophe für Strophe – am Ende sprichst du den ganzen Text ein und hörst dich zur Kontrolle an.</p>`;
+  if (list.length) h += '<div class="plist">' + list.map(s => {
+    const p = prog(s.key), u = s.stimmen[0] ? learnUnits(parseText((s.stimmen.find(x => x.name === p.v) || s.stimmen[0]).text)) : [];
+    const done = u.filter(x => (p.s[x.key] || 0) >= 3).length;
+    return `<div class="cust"><div><b>${esc(s.titel)}</b><div class="meta">${s.stimmen.length} ${s.stimmen.length === 1 ? 'Stimme' : 'Stimmen'}${p.v ? ' · ' + esc(p.v) + ' · ' + done + ' von ' + u.length + ' Abschnitten gelernt' : ''}${s.paket && !TT.preview ? ' · aus „' + esc(s.paket) + '“' : ''}</div></div><div class="row"><button class="btn small primary" data-ttsong="${esc(s.key)}" type="button">Lernen</button></div></div>`;
+  }).join('') + '</div>';
+  else h += `<div class="panel"><h2>Noch keine Liedtexte</h2><p class="lead" style="margin:0 0 10px">Deine Lehrkraft schickt dir die Liedtexte als Übungspaket – als Klassen-Code, Link, QR-Code oder Datei.</p><button class="btn primary" id="ttPaket" type="button">Paket öffnen</button></div>`;
+  v.innerHTML = h;
+  bindBack(TT.preview ? () => MT.show('ttx') : () => MT.show('home'));
+  v.querySelectorAll('[data-ttsong]').forEach(b => b.onclick = () => {
+    TT.key = b.dataset.ttsong; const s = song(), p = prog(TT.key);
+    TT.voice = s.stimmen.length === 1 ? 0 : s.stimmen.findIndex(x => x.name === p.v);
+    TT.view = TT.voice >= 0 ? 'over' : 'voice'; render(); window.scrollTo(0, 0);
+  });
+  const pk = $('#ttPaket'); if (pk) pk.onclick = () => MT.show('lk');
+}
+function bindBack(fn) { const b = $('#ttBack'); if (b) b.onclick = () => { recClear(); fn(); window.scrollTo(0, 0); }; }
+function renderVoice(v, s) {
+  v.innerHTML = head('list', 'Alle Lieder') + `<h1>${esc(s.titel)}</h1><h2>Welche Stimme singst du?</h2><div class="plist">` +
+    s.stimmen.map((x, i) => `<button class="btn" style="justify-content:flex-start;font-size:20px;padding:16px 18px" data-ttv="${i}" type="button">${esc(x.name)}</button>`).join('') + '</div>';
+  bindBack(() => { TT.view = 'list'; render(); });
+  v.querySelectorAll('[data-ttv]').forEach(b => b.onclick = () => { TT.voice = +b.dataset.ttv; const p = prog(TT.key); p.v = s.stimmen[TT.voice].name; save(); TT.view = 'over'; render(); window.scrollTo(0, 0); });
+}
+function renderOver(v, s) {
+  const st = s.stimmen[TT.voice], secs = parseText(st.text), units = learnUnits(secs), p = prog(TT.key);
+  const done = units.filter(u => (p.s[u.key] || 0) >= 3).length;
+  let h = head('list', 'Alle Lieder') + `<h1>${esc(s.titel)}</h1><p class="lead">Stimme: <b>${esc(st.name)}</b>${s.stimmen.length > 1 ? ' · <a href="#" id="ttChV">andere Stimme</a>' : ''}<br>${done} von ${units.length} Abschnitten gelernt.</p>`;
+  h += units.map((u, i) => { const l = p.s[u.key] || 0;
+    return `<div class="tt-sec"><div><b>${esc(u.name)}</b>${u.n > 1 ? ` <small class="meta">kommt ${u.n}× vor</small>` : ''}<div class="tt-dots"><i>${[1, 2, 3].map(k => k <= l ? '●' : '○').join('')}</i> ${l >= 3 ? '<span style="color:var(--ok);font-weight:800">✓ sitzt</span>' : esc(u.zeilen.length + ' Zeilen')}</div></div>
+      <button class="btn small ${l >= 3 ? 'ghost' : 'primary'}" data-ttu="${i}" type="button">${l >= 3 ? 'Wiederholen' : l ? 'Weiter' : 'Lernen'}</button></div>`; }).join('');
+  h += `<div class="panel" style="border-color:#7c3aed;margin-top:16px"><h2>🎤 Ganzer Text</h2><p class="lead" style="margin:0 0 10px">Zum Schluss: den ganzen Text ohne Hilfe einsprechen (oder singen), aufnehmen und selbst kontrollieren.${done < units.length ? ' Am besten, wenn alle Abschnitte sitzen.' : ''}</p><button class="btn ${done >= units.length ? 'primary' : ''}" id="ttAll" type="button">Ganzen Text einsprechen</button></div>
+    <details style="margin-top:12px"><summary style="font-weight:700;cursor:pointer">Ganzen Text lesen</summary><div class="tt-text">${secs.map(x => `<h3>${esc(x.name)}</h3>` + x.zeilen.map(z => `<p>${esc(z)}</p>`).join('')).join('')}</div></details>`;
+  v.innerHTML = h;
+  bindBack(() => { TT.view = 'list'; render(); });
+  const cv = $('#ttChV'); if (cv) cv.onclick = e => { e.preventDefault(); TT.view = 'voice'; render(); };
+  v.querySelectorAll('[data-ttu]').forEach(b => b.onclick = () => {
+    TT.unit = +b.dataset.ttu; const l = p.s[units[TT.unit].key] || 0;
+    TT.level = l >= 3 ? 1 : Math.max(1, l + (l ? 1 : 0)); TT.stage = l ? 'quiz' : 'read'; startQuiz(units[TT.unit]); TT.view = 'learn'; render(); window.scrollTo(0, 0);
+  });
+  $('#ttAll').onclick = () => { TT.view = 'all'; TT.hint = 0; TT.marks = {}; recClear(); render(); window.scrollTo(0, 0); };
+}
+function startQuiz(u) { TT.queue = u.zeilen.map((_, i) => i); TT.open = false; TT.wrong = 0; }
+function renderLearn(v, s) {
+  const units = learnUnits(parseText(s.stimmen[TT.voice].text)), u = units[TT.unit]; if (!u) { TT.view = 'over'; return render(); }
+  const p = prog(TT.key);
+  let h = head('over', 'Übersicht') + `<h1>${esc(u.name)}</h1>`;
+  if (TT.stage === 'read') {
+    h += `<p class="lead">Lies den Abschnitt zwei- bis dreimal laut. Danach fragt dich die App Zeile für Zeile ab.</p><div class="tt-card tt-text">${u.zeilen.map(z => `<p>${esc(z)}</p>`).join('')}</div>
+      <button class="btn primary" id="ttGo" type="button">Gelesen – los geht’s</button>`;
+    v.innerHTML = h; bindBack(back);
+    $('#ttGo').onclick = () => { TT.stage = 'quiz'; TT.level = 1; startQuiz(u); render(); };
+    return;
+  }
+  if (TT.stage === 'quiz') {
+    const i = TT.queue[0], total = u.zeilen.length, left = TT.queue.length;
+    h += `<div class="row" style="justify-content:space-between;align-items:center"><div class="tt-tabs">${[1, 2, 3].map(k => `<button class="btn small" aria-pressed="${k === TT.level}" data-ttl="${k}" type="button">${k}. ${LEVEL_NAME[k]}</button>`).join('')}</div><span class="meta">Noch ${left} von ${total}</span></div>
+      <div class="tt-card"><div class="tt-cue">${i > 0 ? '… ' + esc(u.zeilen[i - 1]) : '▶ Beginn von „' + esc(u.name) + '“'}</div>
+      <div class="tt-line">${TT.open ? esc(u.zeilen[i]) : hideLine(u.zeilen[i], TT.level)}</div></div>`;
+    h += TT.open ? `<p class="lead" style="margin:6px 0">Hast du die Zeile gewusst?</p><div class="row"><button class="btn primary" id="ttOk" type="button" style="background:var(--ok);border-color:var(--ok)">✓ Gewusst</button><button class="btn" id="ttNo" type="button">✗ Nochmal</button></div>`
+      : `<p class="lead" style="margin:6px 0">Sag die Zeile laut – dann aufdecken.</p><button class="btn primary" id="ttOpen" type="button">Aufdecken</button>`;
+    v.innerHTML = h; bindBack(back);
+    v.querySelectorAll('[data-ttl]').forEach(b => b.onclick = () => { TT.level = +b.dataset.ttl; startQuiz(u); render(); });
+    if ($('#ttOpen')) $('#ttOpen').onclick = () => { TT.open = true; render(); };
+    if ($('#ttOk')) $('#ttOk').onclick = () => {
+      TT.queue.shift(); TT.open = false;
+      if (!TT.queue.length) {
+        if ((p.s[u.key] || 0) < TT.level) { p.s[u.key] = Math.min(2, TT.level); save(); }
+        if (TT.level < 3) { TT.level++; startQuiz(u); MT.toast(`Stark! Jetzt Stufe ${TT.level}: ${LEVEL_NAME[TT.level]}.`); }
+        else { TT.stage = 'check'; recClear(); }
+      }
+      render();
+    };
+    if ($('#ttNo')) $('#ttNo').onclick = () => { TT.queue.push(TT.queue.shift()); TT.open = false; TT.wrong++; render(); };
+    return;
+  }
+  // Abschluss: ganzer Abschnitt ohne Hilfe, mit Aufnahme
+  h += `<p class="lead">Jetzt den ganzen Abschnitt ohne Hilfe. Nimm dich auf, dann deck den Text auf und hör dich zur Kontrolle an.</p>
+    <div class="tt-card">${recHTML('Aufnahme starten')}</div>
+    <details id="ttShow"${REC.url ? ' open' : ''}><summary style="font-weight:700;cursor:pointer">Text aufdecken</summary><div class="tt-text">${u.zeilen.map(z => `<p>${esc(z)}</p>`).join('')}</div></details>
+    <p class="lead" style="margin:12px 0 6px">Saß alles?</p><div class="row"><button class="btn primary" id="ttSitzt" type="button" style="background:var(--ok);border-color:var(--ok)">✓ Sitzt</button><button class="btn" id="ttMore" type="button">Nochmal üben</button></div>`;
+  v.innerHTML = h; bindBack(back); bindRec(render);
+  $('#ttSitzt').onclick = () => {
+    recClear(); const first = (p.s[u.key] || 0) < 3; p.s[u.key] = 3; save();
+    if (first && !TT.preview) MT.gain(1, `„${u.name}“ sitzt – +1 Punkt!`); else MT.toast(`„${u.name}“ sitzt!`);
+    const next = units.findIndex(x => (p.s[x.key] || 0) < 3);
+    if (next >= 0) { TT.unit = next; TT.stage = (p.s[units[next].key] || 0) ? 'quiz' : 'read'; TT.level = Math.max(1, Math.min(3, (p.s[units[next].key] || 0) + 1)); startQuiz(units[next]); }
+    else TT.view = 'over';
+    render(); window.scrollTo(0, 0);
+  };
+  $('#ttMore').onclick = () => { recClear(); TT.stage = 'quiz'; TT.level = 2; startQuiz(u); render(); };
+  function back() { TT.view = 'over'; render(); }
+}
+function renderAll(v, s) {
+  const secs = parseText(s.stimmen[TT.voice].text), p = prog(TT.key);
+  const showText = !!REC.url || TT.peek;
+  let h = head('over', 'Übersicht') + `<h1>🎤 Ganzer Text</h1><p class="lead">${esc(s.titel)} · ${esc(s.stimmen[TT.voice].name)}</p>`;
+  if (!REC.url) h += `<p class="lead">Sprich oder sing den ganzen Text von Anfang bis Ende. Danach hörst du dich an und vergleichst mit dem Text.</p>
+    <div class="row" style="margin:6px 0"><label class="chk"><input type="checkbox" id="ttHint"${TT.hint ? ' checked' : ''}>Anfangsbuchstaben als Hilfe zeigen</label></div>`;
+  h += `<div class="tt-card">${recHTML('Aufnahme starten')}</div>`;
+  if (TT.hint && !REC.url) h += `<div class="tt-text">${secs.map(x => `<h3>${esc(x.name)}</h3>` + x.zeilen.map(z => `<p>${hideLine(z, 2, true)}</p>`).join('')).join('')}</div>`;
+  else if (!REC.url && !REC.on) h += `<div class="tt-text">${secs.map(x => `<h3>${esc(x.name)}</h3><p class="meta">${x.zeilen.length} Zeilen</p>`).join('')}</div>`;
+  if (REC.url) {
+    h += `<h2 style="margin-top:14px">Jetzt vergleichen</h2><p class="lead" style="margin:0 0 6px">Hör dich an und tippe bei jedem Abschnitt an, ob alles richtig war.</p><div class="tt-text">` +
+      secs.map((x, i) => `<div class="tt-card" style="padding:10px 14px"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">${esc(x.name)}</h3><div class="row">
+        <button class="btn small" type="button" data-ttm="${i}|1" aria-pressed="${TT.marks[i] === 1}" style="${TT.marks[i] === 1 ? 'background:var(--ok);color:#fff;border-color:var(--ok)' : ''}">✓ richtig</button>
+        <button class="btn small" type="button" data-ttm="${i}|0" aria-pressed="${TT.marks[i] === 0}" style="${TT.marks[i] === 0 ? 'background:var(--acc);color:#fff;border-color:var(--acc)' : ''}">✗ Fehler</button></div></div>` +
+        x.zeilen.map(z => `<p>${esc(z)}</p>`).join('') + '</div>').join('') + `</div><button class="btn primary" id="ttFertig" type="button">Fertig</button>`;
+  }
+  v.innerHTML = h; bindBack(() => { TT.view = 'over'; render(); }); bindRec(render);
+  const hc = $('#ttHint'); if (hc) hc.onchange = () => { TT.hint = hc.checked ? 1 : 0; render(); };
+  v.querySelectorAll('[data-ttm]').forEach(b => b.onclick = () => { const [i, m] = b.dataset.ttm.split('|').map(Number); TT.marks[i] = m; render(); });
+  const f = $('#ttFertig'); if (f) f.onclick = () => {
+    const n = secs.length, ok = secs.filter((_, i) => TT.marks[i] === 1).length, miss = secs.filter((_, i) => TT.marks[i] === undefined).length;
+    if (miss) return MT.toast(`Bitte noch bei ${miss} ${miss === 1 ? 'Abschnitt' : 'Abschnitten'} antippen, ob alles richtig war.`);
+    const units = learnUnits(secs);
+    secs.forEach((x, i) => { if (TT.marks[i] === 0) { const u = units.find(u => u.zeilen.join('\n') === x.zeilen.join('\n')); if (u && (p.s[u.key] || 0) >= 3) p.s[u.key] = 2; } });
+    p.all = (p.all || 0) + (ok === n ? 1 : 0); save(); recClear();
+    if (ok === n) { if (!TT.preview && p.all === 1) MT.gain(2, 'Der ganze Text sitzt – +2 Punkte!'); else MT.toast('Der ganze Text sitzt – super!'); }
+    else MT.toast(`${ok} von ${n} Abschnitten richtig. Die anderen übst du am besten nochmal.`);
+    TT.view = 'over'; render(); window.scrollTo(0, 0);
+  };
+}
+
+/* ---------- Lehrkraft: Liedtext holen und bearbeiten ---------- */
+const TX = { t: null, pid: '', voice: 0, busy: '', err: '', hinweise: [], tid: null };
+const teacherOpen = () => { try { return sessionStorage.getItem('mtLehrkraftOffen') === '1'; } catch (e) { return false; } };
+function loadScript(src) { return new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Konnte ' + src + ' nicht laden. Bitte Internet prüfen.')); document.head.appendChild(s); }); }
+let MU = null;
+async function readFile(f) {
+  await loadScript('textauszug.js');
+  const name = f.name.toLowerCase();
+  if (/\.(musicxml|xml)$/.test(name)) return window.Textauszug.fromMusicXML(await f.text());
+  if (/\.mxl$/.test(name)) return window.Textauszug.fromMusicXML(await MT.unzipMxl(await f.arrayBuffer()));
+  if (/\.pdf$/.test(name) || f.type === 'application/pdf') {
+    if (f.size > 60e6) throw new Error('Diese PDF ist zu groß (über 60 MB).');
+    if (!MU) MU = await import(new URL('lib/mupdf/mupdf.js', location.href).href);
+    return window.Textauszug.fromPdf(MU, new Uint8Array(await f.arrayBuffer()), { onProgress: (i, n) => { TX.busy = `Lese Seite ${i + 1} von ${n} …`; const b = $('#txBusy'); if (b) b.textContent = TX.busy; } });
+  }
+  throw new Error('Bitte eine PDF oder MusicXML-Datei wählen.');
+}
+function renderEditor() {
+  const v = $('#v-ttx'); if (!v) return;
+  if (!teacherOpen()) { v.innerHTML = '<p class="lead">Bitte zuerst den Lehrkräfte-Bereich öffnen.</p><button class="btn primary" id="txLk" type="button">Zum Lehrkräfte-Bereich</button>'; $('#txLk').onclick = () => MT.show('lkt'); return; }
+  const x = LKX(), packs = x ? x.packs() : [];
+  let h = `<button class="btn small ghost back" id="txBack" type="button">← Lehrkräfte-Bereich</button><h1>📝 Liedtext für den Texttrainer</h1>`;
+  if (!TX.t) {
+    h += `<p class="lead">Lade die Noten hoch – die App holt den Text für jede Stimme heraus. Danach prüfst und verbesserst du ihn. Alles bleibt auf diesem Gerät, bis du das Paket teilst.</p>
+      <div class="panel"><div class="row"><label class="btn primary" for="txFile" tabindex="0">📄 Noten-PDF oder MusicXML wählen</label><button class="btn" id="txType" type="button">✍️ Text selbst eintippen oder einfügen</button></div>
+      <input type="file" id="txFile" accept=".pdf,.musicxml,.xml,.mxl,application/pdf" hidden>
+      ${TX.busy ? `<p class="lead"><b id="txBusy">${esc(TX.busy)}</b><br><small class="meta">Bei Fotos und Scans dauert das etwa 1–2 Sekunden pro Seite.</small></p>` : ''}${TX.err ? `<p class="ferr">${esc(TX.err)}</p>` : ''}
+      <details class="help"><summary>Welche Noten gehen?</summary><ul><li><b>MusicXML</b> aus jedem Notenprogramm (Dorico, MuseScore, Sibelius …) – am genauesten</li><li>PDF aus einem Notenprogramm, z. B. Sibelius</li><li>Mit dem <b>iPhone gescannte Noten</b> (Dateien-App → „Dokumente scannen“), wenn das iPhone den Text mitgelesen hat – wie bei „Jetzt ist Sommer“. Lesefehler kannst du danach verbessern.</li><li>Nicht: reine Bilder ohne Text. Dann den Text einfach eintippen oder einfügen.</li></ul></details></div>`;
+    v.innerHTML = h;
+    $('#txBack').onclick = () => MT.show('lkt');
+    $('#txType').onclick = () => { TX.t = { id: rid(), titel: '', stimmen: [{ name: 'Alle Stimmen', text: '[Strophe 1]\n\n[Refrain]\n' }] }; TX.voice = 0; TX.hinweise = []; renderEditor(); };
+    $('#txFile').onchange = async e => {
+      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      TX.err = ''; TX.busy = 'Lese die Noten …'; renderEditor();
+      try { const r = await readFile(f); TX.t = { id: rid(), titel: (r.titel || f.name.replace(/\.[^.]+$/, '')).slice(0, 60), stimmen: r.stimmen.slice(0, 8).map(s => ({ name: s.name.slice(0, 40), text: s.text.slice(0, 12000) })) }; TX.hinweise = r.hinweise || []; TX.voice = 0; }
+      catch (err) { console.warn(err); TX.err = err.message || 'Das hat nicht geklappt.'; }
+      TX.busy = ''; if (MT.view() === 'ttx') renderEditor();
+    };
+    return;
+  }
+  const t = TX.t, cur = t.stimmen[TX.voice] || t.stimmen[0];
+  h += `<div class="panel"><div class="form"><label>Titel des Lieds <input type="text" id="txTitel" maxlength="60" value="${esc(t.titel)}" placeholder="z. B. Jetzt ist Sommer"></label></div>
+    ${TX.hinweise.length ? `<p class="lead" style="font-size:15px;color:var(--warn)">${TX.hinweise.map(esc).join('<br>')}</p>` : ''}
+    <p class="lead" style="font-size:15px;margin:10px 0 4px"><b>So geht’s:</b> Jede Zeile wird einzeln abgefragt. Abschnitte stehen in eckigen Klammern, z. B. <code>[Strophe 1]</code> oder <code>[Refrain]</code>. Bitte Lesefehler verbessern und Zeilen löschen, die nicht gesungen werden.</p>
+    <div class="tt-tabs">${t.stimmen.map((s, i) => `<button class="btn small" type="button" aria-pressed="${i === TX.voice}" data-txv="${i}">${esc(s.name || 'Stimme ' + (i + 1))}</button>`).join('')}<button class="btn small ghost" type="button" id="txAdd">+ Stimme</button></div>
+    <div class="form"><label>Name der Stimme <input type="text" id="txName" maxlength="40" value="${esc(cur.name)}" placeholder="z. B. 1. Stimme oder Sopran"></label></div>
+    <textarea class="tt-ed" id="txText" spellcheck="true" lang="de">${esc(cur.text)}</textarea>
+    <div class="row" style="margin-top:8px">${t.stimmen.length > 1 ? `<label class="tt-chip meta">Text übernehmen von <select id="txCopy"><option value="">–</option>${t.stimmen.map((s, i) => i === TX.voice ? '' : `<option value="${i}">${esc(s.name)}</option>`).join('')}</select></label><button class="btn small ghost" id="txDel" type="button">Stimme löschen</button>` : ''}</div>
+    <p class="meta" id="txInfo" style="margin:6px 0 0"></p></div>
+    <div class="panel"><h2>Speichern</h2><div class="form"><label>In welches Übungspaket? <select id="txPack">${packs.map(p => `<option value="${esc(p.id)}"${p.id === TX.pid ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}<option value=""${!TX.pid ? ' selected' : ''}>Neues Paket anlegen</option></select></label></div>
+    <p class="meta" style="margin:4px 0 10px">Das Paket teilst du danach wie gewohnt mit Klassen-Code, Link, QR-Code oder Datei. Die Schüler finden den Text unter „Unsere Lieder“ → „Texttrainer“.</p>
+    <div class="row"><button class="btn primary" id="txSave" type="button">Speichern</button><button class="btn" id="txTry" type="button">▶ Als Schüler ausprobieren</button><button class="btn ghost" id="txCancel" type="button">Verwerfen</button></div></div>`;
+  v.innerHTML = h;
+  const sync = () => { t.titel = $('#txTitel').value.trim(); cur.name = $('#txName').value.trim() || cur.name; cur.text = $('#txText').value; };
+  const info = () => { const secs = parseText($('#txText').value); $('#txInfo').textContent = secs.length ? `${secs.length} ${secs.length === 1 ? 'Abschnitt' : 'Abschnitte'}, ${secs.reduce((a, s) => a + s.zeilen.length, 0)} Zeilen: ${secs.map(s => s.name).join(' · ')}` : 'Noch kein Text.'; };
+  info(); $('#txText').oninput = info;
+  $('#txBack').onclick = () => { sync(); MT.show('lkt'); };
+  v.querySelectorAll('[data-txv]').forEach(b => b.onclick = () => { sync(); TX.voice = +b.dataset.txv; renderEditor(); });
+  $('#txAdd').onclick = () => { sync(); if (t.stimmen.length >= 8) return MT.toast('Höchstens 8 Stimmen.'); t.stimmen.push({ name: 'Stimme ' + (t.stimmen.length + 1), text: cur.text }); TX.voice = t.stimmen.length - 1; renderEditor(); };
+  const del = $('#txDel'); if (del) del.onclick = () => { if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'Wirklich löschen?'; return; } t.stimmen.splice(TX.voice, 1); TX.voice = 0; renderEditor(); };
+  const cp = $('#txCopy'); if (cp) cp.onchange = () => { if (cp.value === '') return; $('#txText').value = t.stimmen[+cp.value].text; info(); };
+  $('#txName').oninput = () => { const b = v.querySelector(`[data-txv="${TX.voice}"]`); if (b) b.textContent = $('#txName').value || 'Stimme'; };
+  const check = () => {
+    sync(); if (!t.titel) { MT.toast('Bitte einen Titel eintragen.'); $('#txTitel').focus(); return false; }
+    const empty = t.stimmen.filter(s => !parseText(s.text).length); if (empty.length) { MT.toast(`Bei „${empty[0].name}“ steht noch kein Text.`); return false; }
+    return true;
+  };
+  $('#txSave').onclick = () => {
+    if (!check()) return;
+    try { const pid = x.save($('#txPack').value, { id: t.id, titel: t.titel, stimmen: t.stimmen.map(s => ({ name: s.name.slice(0, 40), text: s.text.slice(0, 12000) })) }); MT.toast('Gespeichert – jetzt das Paket teilen.'); TX.t = null; TX.hinweise = []; x.openPack(pid); }
+    catch (e) { MT.toast(e.message); }
+  };
+  $('#txTry').onclick = () => { if (!check()) return; TT.preview = { titel: t.titel, stimmen: t.stimmen.map(s => ({ name: s.name, text: s.text })) }; TT.key = 'vorschau'; TT.voice = t.stimmen.length === 1 ? 0 : -1; TT.view = TT.voice >= 0 ? 'over' : 'voice'; MT.P() && MT.P().tt && delete MT.P().tt.vorschau; MT.show('text'); };
+  $('#txCancel').onclick = () => { const b = $('#txCancel'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich verwerfen?'; return; } TX.t = null; TX.hinweise = []; renderEditor(); };
+}
+
+/* ---------- Einbindung ---------- */
+function homeChip() {
+  const ar = MT.area(), n = songs().filter(s => s.key !== 'vorschau').length;
+  document.querySelectorAll('.ttChip').forEach(el => { el.hidden = ar !== 'sing'; const sm = el.querySelector('small'); if (sm) sm.textContent = n ? n + (n === 1 ? ' Liedtext' : ' Liedtexte') : 'Liedtext lernen'; });
+}
+window.TEXTT = {
+  show(v) {
+    if (v !== 'text') recClear();
+    if (v === 'text') { if (!TT.preview || TT.key !== 'vorschau') { if (TT.view !== 'list' && !song()) TT.view = 'list'; } render(); }
+    else if (TT.preview && v !== 'ttx') { TT.preview = null; if (MT.P() && MT.P().tt) delete MT.P().tt.vorschau; if (TT.key === 'vorschau') { TT.key = null; TT.view = 'list'; } }
+    if (v === 'ttx') renderEditor();
+    if (v === 'home') homeChip();
+  },
+  edit(opt) { // aus dem Lehrkräfte-Bereich: neuer Text oder vorhandenen bearbeiten
+    opt = opt || {}; TX.pid = opt.pid || ''; TX.err = ''; TX.busy = ''; TX.hinweise = []; TX.voice = 0;
+    TX.t = opt.text ? JSON.parse(JSON.stringify(opt.text)) : null; MT.show('ttx');
+  },
+  parseText
+};
+document.querySelectorAll('.ttChip').forEach(el => el.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); TT.preview = null; TT.view = 'list'; MT.show('text'); }));
+if (MT.view() === 'home') homeChip();
+})();
