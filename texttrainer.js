@@ -406,7 +406,7 @@ function renderEditor() {
       <div class="panel"><div class="row"><label class="btn primary" for="txFile" tabindex="0">📄 Noten-PDF oder MusicXML wählen</label><button class="btn" id="txType" type="button">✍️ Text selbst eintippen oder einfügen</button></div>
       <input type="file" id="txFile" accept=".pdf,.musicxml,.xml,.mxl,application/pdf" hidden>
       ${TX.busy ? `<p class="lead"><b id="txBusy">${esc(TX.busy)}</b><br><small class="meta">Bei Fotos und Scans dauert das etwa 1–2 Sekunden pro Seite.</small></p>` : ''}${TX.err ? `<p class="ferr">${esc(TX.err)}</p>` : ''}
-      <details class="help"><summary>Welche Noten gehen?</summary><ul><li><b>MusicXML</b> aus jedem Notenprogramm (Dorico, MuseScore, Sibelius …) – am genauesten</li><li>PDF aus einem Notenprogramm, z. B. Sibelius</li><li>Mit dem <b>iPhone gescannte Noten</b> (Dateien-App → „Dokumente scannen“), wenn das iPhone den Text mitgelesen hat – wie bei „Jetzt ist Sommer“. Lesefehler kannst du danach verbessern.</li><li>Nicht: reine Bilder ohne Text. Dann den Text einfach eintippen oder einfügen.</li></ul></details></div>`;
+      <details class="help"><summary>Welche Noten gehen?</summary><ul><li><b>MusicXML</b> aus jedem Notenprogramm (Dorico, MuseScore, Sibelius …) – am genauesten</li><li>PDF aus einem Notenprogramm, z. B. Sibelius</li><li>Mit dem <b>iPhone gescannte Noten</b> (Dateien-App → „Dokumente scannen“), wenn das iPhone den Text mitgelesen hat. Lesefehler kannst du danach verbessern.</li><li>Nicht: reine Bilder ohne Text. Dann den Text einfach eintippen oder einfügen.</li></ul></details></div>`;
     v.innerHTML = h;
     $('#txBack').onclick = () => MT.show('lkt');
     $('#txType').onclick = () => { TX.t = { id: rid(), titel: '', stimmen: [{ name: 'Alle Stimmen', text: '[Strophe 1]\n\n[Refrain]\n' }] }; TX.voice = 0; TX.hinweise = []; renderEditor(); };
@@ -414,7 +414,7 @@ function renderEditor() {
     return;
   }
   const t = TX.t, cur = t.stimmen[TX.voice] || t.stimmen[0];
-  h += `<div class="panel"><div class="form"><label>Titel des Lieds <input type="text" id="txTitel" maxlength="60" value="${esc(t.titel)}" placeholder="z. B. Jetzt ist Sommer"></label></div>
+  h += `<div class="panel"><div class="form"><label>Titel des Lieds <input type="text" id="txTitel" maxlength="60" value="${esc(t.titel)}" placeholder="z. B. Die Gedanken sind frei"></label></div>
     ${TX.hinweise.length ? `<p class="lead" style="font-size:15px;color:var(--warn)">${TX.hinweise.map(esc).join('<br>')}</p>` : ''}
     <p class="lead" style="font-size:15px;margin:10px 0 4px"><b>So geht’s:</b> Jede Zeile wird einzeln abgefragt. Abschnitte stehen in eckigen Klammern, z. B. <code>[Strophe 1]</code> oder <code>[Refrain]</code>. Bitte Lesefehler verbessern und Zeilen löschen, die nicht gesungen werden.</p>
     <div class="tt-tabs">${t.stimmen.map((s, i) => `<button class="btn small" type="button" aria-pressed="${i === TX.voice}" data-txv="${i}">${esc(s.name || 'Stimme ' + (i + 1))}</button>`).join('')}<button class="btn small ghost" type="button" id="txAdd">+ Stimme</button></div>
