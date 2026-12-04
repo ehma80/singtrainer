@@ -442,5 +442,15 @@ function open(box, opt) {
   return { addMidi, addRest, state: S, text: () => toText(S), refresh: () => render(), fits: () => layoutSegs(S).end <= capOf(S) + 0.01, destroy() { if (ro) ro.disconnect(); document.removeEventListener('keydown', onKey); } };
 }
 
-window.NotenEditor = { open, toText, fromText };
+// Um Halbtöne verschieben (für Bläserstimmen → klingend): semis 2/9/14 abwärts = Ganzton/Sexte/None tiefer
+function transpose(st, semis) {
+  const steps = { 0: 0, 2: 1, 9: 5, 14: 8 }[Math.abs(semis)], dir = semis < 0 ? -1 : 1;
+  if (steps == null) return st;
+  const S = JSON.parse(JSON.stringify(st)), dk = ({ 0: 0, 2: 2, 9: 3, 14: 2 }[Math.abs(semis)]) * dir;
+  S.k = Math.max(-7, Math.min(7, (S.k || 0) + dk));
+  S.items.forEach(it => { if (it.rest) return; const m = midiOf(it.dn, it.acc) + semis; it.dn += steps * dir; it.acc = m - midiOf(it.dn, 0); it.auto = it.acc === keyAlt(S.k, ((it.dn % 7) + 7) % 7); });
+  const ms = S.items.filter(i => !i.rest).map(i => midiOf(i.dn, i.acc)); if (ms.length) S.clef = ms.reduce((a, x) => a + x, 0) / ms.length < 57 ? 'bass' : 'treble';
+  return S;
+}
+window.NotenEditor = { open, toText, fromText, transpose };
 })();

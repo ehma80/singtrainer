@@ -252,7 +252,10 @@ const stepsHTML = (cur = 0) => `<div style="display:grid;grid-template-columns:r
 
 /* ---------- Lehrkraft: Pakete erstellen ---------- */
 let T = { open: null, draft: null, busy: '', qr: null };
-const pack = id => LK().pakete.find(p => p.id === id);
+// „Noten schreiben“ ohne Paket: erst beim Speichern wird gefragt, ob für Singen oder Blasinstrument
+const TMP = { id: 'neu', name: 'Neue Noten', stuecke: [], tmp: true };
+const pack = id => id === TMP.id ? TMP : LK().pakete.find(p => p.id === id);
+const BLAS_TR = { trp: ['Trompete in B', 2], kla: ['Klarinette in B', 2], thr: ['Tenorhorn in B', 14], sax: ['Altsaxophon in Es', 9], flt: ['Querflöte in C', 0] };
 function loadScript(src) { return new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Konnte ' + src + ' nicht laden. Bitte Internet prüfen.')); document.head.appendChild(s); }); }
 async function recognize(file) {
   await loadScript('notenleser.js');
@@ -272,7 +275,11 @@ async function recognize(file) {
 }
 function draftMelodies() {
   const dr = T.draft, N = window.Notenleser;
-  if (dr.kind === 'edit') return { title: dr.titel, melodien: [{ t: dr.titel, s: dr.text, stimme: '', k: dr.ed.k }], hinweise: [] };
+  if (dr.kind === 'edit') {
+    const tr = dr.ziel === 'blas' && BLAS_TR[dr.inst] ? BLAS_TR[dr.inst][1] : 0;
+    if (tr && window.NotenEditor && window.NotenEditor.transpose) { const st = window.NotenEditor.transpose(dr.ed, -tr); return { title: dr.titel, melodien: [{ t: dr.titel, s: window.NotenEditor.toText(st), stimme: '', k: st.k }], hinweise: ['Wird klingend gespeichert (für ' + BLAS_TR[dr.inst][0] + ' geschrieben).'] }; }
+    return { title: dr.titel, melodien: [{ t: dr.titel, s: dr.text, stimme: '', k: dr.ed.k }], hinweise: [] };
+  }
   const r = N.toMelodies(dr.score, { title: dr.titel || dr.score.title || dr.file, stimmen: dr.stimmen });
   return r;
 }
@@ -353,7 +360,7 @@ function renderTeacher() {
   if (!T.open) {
     h += `${stepsHTML()}
       <div class="panel" style="border-color:#c2410c"><h2>🎵 Notenspieler</h2><p class="lead" style="margin:0 0 10px">Noten öffnen und anhören: Takt antippen und ab dort spielen, Stimmen einzeln oder zusammen, Tempo und Klang wählen, als MIDI oder MusicXML speichern.</p><div class="row"><button class="btn primary" id="ltPlayer" type="button">Notenspieler öffnen</button><button class="btn" id="ltScan" type="button">📷 Foto oder Scan erkennen</button></div></div>
-      <div class="panel" style="border-color:#0e7c86"><h2>✏️ Noten schreiben</h2><p class="lead" style="margin:0 0 10px">Noten selbst setzen wie in einem Notensatzprogramm – mit Finger, Apple Pencil oder auf der Klaviatur. Das Stück steht danach auf diesem Gerät unter „Von meiner Lehrkraft“ und lässt sich als Paket weitergeben.</p><p style="margin:0 0 8px"><b>Für welches Modul sind die Noten?</b></p><div class="row"><button class="btn primary" data-ltwrite="sing" type="button" style="background:#0e7c86;border-color:#0e7c86">🎤 Für Singen</button><button class="btn primary" data-ltwrite="blas" type="button" style="background:#0e7c86;border-color:#0e7c86">🎺 Für Blasinstrument</button></div></div>
+      <div class="panel" style="border-color:#0e7c86"><h2>✏️ Noten schreiben</h2><p class="lead" style="margin:0 0 10px">Noten selbst setzen wie in einem Notensatzprogramm – mit Finger, Apple Pencil oder auf der Klaviatur. Danach wählst du, ob sie zum Singen oder für ein Blasinstrument sind.</p><button class="btn primary" id="ltWriteNew" type="button" style="background:#0e7c86;border-color:#0e7c86">🎹 Noten schreiben</button></div>
       ${modulesHTML()}
       <div class="row" style="margin-top:14px"><input type="text" id="ltNewName" maxlength="60" placeholder="Name, z. B. 6b Bläser – Advent" style="max-width:280px"><button class="btn primary" id="ltNew">+ Neues Paket</button></div>
       <div class="panel"><h2>Meine Übungspakete</h2><div class="plist">${lk.pakete.map(p => `<div class="cust"><div><b>${esc(p.name)}</b><div class="meta">${p.stuecke.length} ${p.stuecke.length === 1 ? 'Stück' : 'Stücke'}</div></div><div class="row"><button class="btn small primary" data-ltopen="${esc(p.id)}">Bearbeiten &amp; teilen</button></div></div>`).join('') || '<p class="lead" style="margin:0">Noch kein Paket.</p>'}</div>
@@ -362,7 +369,8 @@ function renderTeacher() {
       <div class="row" style="margin-top:12px"><button class="btn small ghost" id="ltLock">🔒 Sperren</button></div>`;
   } else {
     const p = pack(T.open);
-    h += `<div class="panel"><div class="form"><label>Name des Pakets <input type="text" id="ltName" maxlength="60" value="${esc(p.name)}"></label></div>
+    if (p.tmp) h += '<h2 style="margin:10px 0 0">✏️ Noten schreiben</h2>';
+    else h += `<div class="panel"><div class="form"><label>Name des Pakets <input type="text" id="ltName" maxlength="60" value="${esc(p.name)}"></label></div>
       <h2 style="margin-top:16px">Stücke</h2><div class="plist">${p.stuecke.map((st, i) => `<div class="cust"><div><b>${esc(st.titel)}</b><div class="meta">${st.melodien.length} ${st.melodien.length === 1 ? 'Melodie' : 'Melodien'} · ${esc(st.bereiche.map(b => AREA_NAME[b]).join(', '))} · ${esc(MODUL_NAME[st.modul])}</div></div>
         <div class="row">${st.melodien.map((m, j) => `<button class="btn small ghost" data-ltplay="${i}|${j}">▶ ${esc(st.melodien.length > 1 ? m.t.replace(st.titel + ' – ', '') : (m.stimme || 'Melodie'))}</button>`).join('')}</div><div class="sheet" hidden><svg role="img" aria-label="Noten"></svg></div>
         <div class="row">${st.melodien.length === 1 ? `<button class="btn small ghost" data-ltedit="${i}">✏️ Noten bearbeiten</button>` : ''}<button class="btn small ghost" data-ltrm="${i}">Entfernen</button></div></div>`).join('') || '<p class="lead" style="margin:0">Noch keine Stücke – füge unten das erste hinzu.</p>'}</div></div>`;
@@ -385,8 +393,10 @@ function renderTeacher() {
       const dr = T.draft, r = draftMelodies(), vs = dr.score ? dr.score.voices : [];
       h += `<div class="form">${dr.kind === 'edit' ? '<div class="row"><button class="btn small ghost" id="ltEdBack" type="button">← Noten weiter bearbeiten</button></div>' : ''}<label>Titel <input type="text" id="ltTitle" maxlength="60" value="${esc(dr.titel)}"></label>
         ${vs.length > 1 ? `<div><b>Welche Stimmen?</b><div class="row" style="margin-top:6px">${vs.map((vv, i) => `<label class="chk"><input type="checkbox" name="ltV" value="${i}"${!dr.stimmen || dr.stimmen.includes(i) ? ' checked' : ''}>${esc(vv.name)}</label>`).join('')}</div></div>` : ''}
-        <div><b>Wo soll geübt werden?</b><div class="row" style="margin-top:6px">${Object.entries(AREA_NAME).map(([k, n]) => `<label class="chk"><input type="checkbox" name="ltAr" value="${k}"${dr.bereiche.includes(k) ? ' checked' : ''}>${n}</label>`).join('')}</div>
-          <p class="lead" style="margin:4px 0 0;font-size:14px">Bläser bekommen die Noten automatisch in der Stimmung ihres Instruments, Sänger in ihrer Stimmlage.</p></div>
+        ${p.tmp ? `<div><b>Für welches Modul sind die Noten?</b><div class="row" style="margin-top:6px"><label class="chk"><input type="radio" name="ltZiel" value="sing"${dr.ziel === 'sing' ? ' checked' : ''}>🎤 Singen</label><label class="chk"><input type="radio" name="ltZiel" value="blas"${dr.ziel === 'blas' ? ' checked' : ''}>🎺 Blasinstrument</label></div>
+          ${dr.ziel === 'blas' ? `<div style="margin-top:8px"><b>Für welches Instrument hast du sie geschrieben?</b><div class="row" style="margin-top:6px"><label class="chk"><input type="radio" name="ltInst" value=""${!dr.inst ? ' checked' : ''}>Klingend (C)</label>${Object.entries(BLAS_TR).map(([k, b]) => `<label class="chk"><input type="radio" name="ltInst" value="${k}"${dr.inst === k ? ' checked' : ''}>${esc(b[0])}</label>`).join('')}</div>
+          <p class="lead" style="margin:4px 0 0;font-size:14px">Gespeichert wird klingend. Jeder Schüler bekommt die Noten automatisch in der Stimmung seines Instruments.</p></div>` : ''}</div>` : `<div><b>Wo soll geübt werden?</b><div class="row" style="margin-top:6px">${Object.entries(AREA_NAME).map(([k, n]) => `<label class="chk"><input type="checkbox" name="ltAr" value="${k}"${dr.bereiche.includes(k) ? ' checked' : ''}>${n}</label>`).join('')}</div>
+          <p class="lead" style="margin:4px 0 0;font-size:14px">Bläser bekommen die Noten automatisch in der Stimmung ihres Instruments, Sänger in ihrer Stimmlage.</p></div>`}
         <div><b>Wie soll geübt werden?</b><div class="row" style="margin-top:6px">${Object.entries(MODUL_NAME).map(([k, n]) => `<label class="chk"><input type="radio" name="ltMod" value="${k}"${dr.modul === k ? ' checked' : ''}>${n}</label>`).join('')}</div></div>
         <div><b>Bitte prüfen:</b> <span class="meta">${r.melodien.length} ${r.melodien.length === 1 ? 'Melodie' : 'Melodien'}${r.hinweise.length ? ' · ' + esc(r.hinweise.join(' ')) : ''}</span>
           <div class="row" style="margin-top:6px">${r.melodien.map((m, j) => `<button class="btn small ghost" data-ltprev="${j}" type="button">▶ ${esc(r.melodien.length > 1 ? m.t.replace(r.title + ' – ', '') : 'Anhören')}</button>`).join('')}</div>
@@ -405,7 +415,7 @@ function renderTeacher() {
         <p class="lead" style="margin:0 0 10px;font-size:15px">${p.codeHash === packHash(p) ? 'Schüler tippen den Code unter „Von meiner Lehrkraft“ ein. Groß- oder Kleinschreibung ist egal.' : '<b>Achtung:</b> Du hast das Paket seit dem Anlegen geändert. Der Code liefert noch die alte Fassung. Lege für die neue Fassung einen neuen Code an (z. B. mit „_2“ am Ende).'}</p>` : `<p class="lead" style="margin:0 0 10px;font-size:15px">Statt Link oder QR-Code kannst du einen kurzen Code ausgeben, den die Schüler unter „Von meiner Lehrkraft“ eintippen, z. B. <b>7b_blas</b>.</p>`}
         <form class="row" id="ltKlForm" style="align-items:center"><input type="text" id="ltKlCode" placeholder="z. B. 7b_blas" autocomplete="off" autocapitalize="none" spellcheck="false" style="flex:1;min-width:160px;max-width:240px"><button class="btn small" type="submit" id="ltKlGo">${p.code ? 'Neuen Code anlegen' : 'Code anlegen'}</button></form>
         <details style="margin-top:8px"><summary class="meta" style="cursor:pointer">So funktioniert der Klassen-Code</summary><p class="lead" style="font-size:14px;margin:6px 0 0">Die App legt beim kostenlosen Kurzlink-Dienst is.gd einen Kurzlink an, der auf dein Paket zeigt. Dort liegen nur die Noten, keine Namen oder Schülerdaten. Erlaubt sind Buchstaben, Zahlen und Unterstrich. Jeder Code gilt weltweit nur einmal und lässt sich später nicht ändern oder löschen. Änderst du das Paket, legst du einen neuen Code an. Sehr große Pakete passen nicht in einen Code, die gibst du als Link oder Datei weiter.</p></details>`}</div></div>`;
-    h += `<div class="row" style="margin-top:16px"><button class="btn small ghost" id="ltDelPack">Paket löschen</button></div>`;
+    if (!p.tmp) h += `<div class="row" style="margin-top:16px"><button class="btn small ghost" id="ltDelPack">Paket löschen</button></div>`;
   }
   v.innerHTML = h;
   bindTeacher();
@@ -542,7 +552,7 @@ function bindTeacher() {
   on('ltLock', () => { sessionOpen = false; try { sessionStorage.removeItem('mtLehrkraftOffen'); } catch (e) {} T.open = null; MT.show(MT.P() ? 'home' : 'start'); });
   on('ltPlayer', () => { MT.show('np'); window.scrollTo(0, 0); });
   on('ltScan', () => { if (window.NOTENSPIELER) window.NOTENSPIELER.scanStart = true; MT.show('np'); window.scrollTo(0, 0); });
-  document.querySelectorAll('[data-ltwrite]').forEach(b => b.onclick = () => { const ziel = b.dataset.ltwrite, np = autoPack(ziel); T.open = np.id; T.ziel = ziel; startEdit();
+  on('ltWriteNew', async () => { try { await loadScript('noteneditor.js'); } catch (e) {} T.open = TMP.id; startEdit();
     setTimeout(() => { const e = $('#ltEditor'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 300); });
   document.querySelectorAll('[data-ltmdel]').forEach(b => b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; return; }
     const [pid, sid] = b.dataset.ltmdel.split('|'); removeFromModules(pid, sid || null); renderTeacher(); MT.toast('Gelöscht.'); });
@@ -562,10 +572,11 @@ function bindTeacher() {
   const readDraft = () => {
     const dr = T.draft; if (!$('#ltTitle')) return; dr.titel = ($('#ltTitle').value || '').trim() || dr.titel;
     const vs = [...document.querySelectorAll('input[name=ltV]')]; if (vs.length) { const sel = vs.filter(x => x.checked).map(x => +x.value); dr.stimmen = sel.length === vs.length ? null : sel; }
-    dr.bereiche = [...document.querySelectorAll('input[name=ltAr]:checked')].map(x => x.value);
+    if ($('input[name=ltZiel]')) { const z = document.querySelector('input[name=ltZiel]:checked'); dr.ziel = z ? z.value : null; const ins = document.querySelector('input[name=ltInst]:checked'); dr.inst = dr.ziel === 'blas' && ins ? ins.value || null : null; dr.bereiche = dr.ziel ? [dr.ziel] : []; }
+    else dr.bereiche = [...document.querySelectorAll('input[name=ltAr]:checked')].map(x => x.value);
     dr.modul = (document.querySelector('input[name=ltMod]:checked') || {}).value || 'noten';
   };
-  document.querySelectorAll('input[name=ltV]').forEach(x => x.onchange = () => { readDraft(); renderTeacher(); });
+  document.querySelectorAll('input[name=ltV],input[name=ltZiel],input[name=ltInst]').forEach(x => x.onchange = () => { readDraft(); renderTeacher(); });
   on('ltTitle', () => { readDraft(); renderTeacher(); }, 'onchange');
   document.querySelectorAll('[data-ltprev]').forEach(b => b.onclick = () => { readDraft(); const m = draftMelodies().melodien[+b.dataset.ltprev]; preview(m.s, $('#ltPrevBox')); });
   on('ltCancel', () => { if (T.draft && T.draft.kind === 'edit') clearEntwurf(); T.draft = null; renderTeacher(); });
@@ -585,16 +596,19 @@ function bindTeacher() {
   on('ltEdBack', () => { readDraft(); T.draft.step = 'write'; renderTeacher(); });
   on('ltAdd', () => {
     readDraft(); const dr = T.draft, err = $('#ltErr');
+    if (p.tmp && !dr.ziel) { err.textContent = 'Bitte wählen: für Singen oder für Blasinstrument.'; err.hidden = false; return; }
     if (!dr.bereiche.length) { err.textContent = 'Bitte mindestens einen Bereich ankreuzen.'; err.hidden = false; return; }
+    const P = p.tmp ? autoPack(dr.ziel) : p;
     const r = draftMelodies();
     if (!r.melodien.length) { err.textContent = 'Bitte mindestens eine Stimme auswählen.'; err.hidden = false; return; }
     const bad = r.melodien.find(m => MT.parseMel(m.s).error);
     if (bad) { err.textContent = `„${bad.t}“: ${MT.parseMel(bad.s).error}`; err.hidden = false; return; }
     const neu = { id: rid(), titel: r.title.slice(0, 60), bereiche: dr.bereiche, modul: dr.modul, melodien: r.melodien.map(m => Object.assign({ t: m.t, s: m.s, stimme: m.stimme }, Number.isInteger(m.k) ? { k: m.k } : {})) };
-    if (dr.replace != null && p.stuecke[dr.replace]) { neu.id = p.stuecke[dr.replace].id; p.stuecke[dr.replace] = neu; } else p.stuecke.push(neu);
+    if (dr.replace != null && P.stuecke[dr.replace]) { neu.id = P.stuecke[dr.replace].id; P.stuecke[dr.replace] = neu; } else P.stuecke.push(neu);
     if (dr.kind === 'edit') clearEntwurf();
-    MT.save(); syncAuto(p); const wasRep = dr.replace != null; T.draft = null; renderTeacher();
-    MT.toast(p.auto ? `„${neu.titel}“ steht jetzt unter „Von meiner Lehrkraft“${neu.bereiche.length === 1 ? ' (' + AREA_NAME[neu.bereiche[0]] + ')' : ''}. Zum Weitergeben unten teilen.` : wasRep ? (p.sync ? 'Änderungen gespeichert – Schüler mit Klassen-Code bekommen sie automatisch.' : 'Änderungen gespeichert. Teile das Paket neu, damit die Schüler sie bekommen.') : 'Stück hinzugefügt.');
+    if (p.tmp) T.open = P.id;
+    MT.save(); syncAuto(P); const wasRep = dr.replace != null; T.draft = null; renderTeacher();
+    MT.toast(P.auto ? `„${neu.titel}“ steht jetzt unter „Von meiner Lehrkraft“${neu.bereiche.length === 1 ? ' (' + AREA_NAME[neu.bereiche[0]] + ')' : ''}. Zum Weitergeben unten teilen.` : wasRep ? (P.sync ? 'Änderungen gespeichert – Schüler mit Klassen-Code bekommen sie automatisch.' : 'Änderungen gespeichert. Teile das Paket neu, damit die Schüler sie bekommen.') : 'Stück hinzugefügt.');
   });
   document.querySelectorAll('[data-ltrm]').forEach(b => b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich entfernen?'; return; } p.stuecke.splice(+b.dataset.ltrm, 1); MT.save(); syncAuto(p); renderTeacher(); });
   document.querySelectorAll('[data-ltplay]').forEach(b => b.onclick = () => { const [i, j] = b.dataset.ltplay.split('|').map(Number); preview(p.stuecke[i].melodien[j].s, b.closest('.cust').querySelector('.sheet')); });
