@@ -159,7 +159,7 @@ function renderLieder() {
   const a = $('#tlAll'); if (a) a.onclick = e => { e.preventDefault(); LV.song = ''; renderLieder(); };
   v.querySelectorAll('[data-tllied]').forEach(b => b.onclick = () => { LV.song = b.dataset.tllied; renderLieder(); window.scrollTo(0, 0); });
 }
-// Von der Chor-Seite: musik.grammarbox.de/#chorkey=… (Schlüssel nur im Fragment) → kein zweites Passwort im Texttrainer
+// Von der Chor-Seite: Musiktrainer-Adresse/#chorkey=… (Schlüssel nur im Fragment) → kein zweites Passwort im Texttrainer
 async function takeHashKey() {
   const m = location.hash.match(/^#chorkey=([A-Za-z0-9_-]{20,})$/); if (!m) return;
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
