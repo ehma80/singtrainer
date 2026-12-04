@@ -234,6 +234,8 @@ function css() {
   const st = document.createElement('style'); st.id = 'npCss';
   st.textContent = `#v-np .npPaper{background:#fff;color:#000;border-radius:14px;border:2px solid var(--line);padding:6px 0;overflow:hidden;margin-bottom:190px;touch-action:manipulation}
 #v-np .npPaper svg{display:block;width:100%;height:auto}
+#v-np .npVerses{background:#fff;color:#1f1b2d;border-radius:14px;border:2px solid var(--line);padding:4px 18px 8px;margin-bottom:190px;columns:2 260px;column-gap:28px}
+#v-np .npVerses h2{font-size:1.05em;column-span:all;margin:.6em 0 .2em}#v-np .npVerses p{break-inside:avoid;margin:.5em 0;line-height:1.45}
 #v-np .npPaper .clef{fill:#000;stroke:none}#v-np .npPaper .note{font-size:inherit;color:inherit;margin:0}
 #v-np .npPaper g.measure{cursor:pointer}
 #v-np .npPaper .np-on,#v-np .npPaper .np-on *{fill:#e8590c;stroke:#e8590c}
@@ -289,7 +291,7 @@ function render() {
         <div class="row"><label class="btn primary" for="npScanF" tabindex="0" data-ziel="sing">🎤 Für Singen</label><button class="btn primary" id="npAskInst" type="button" aria-expanded="${!!S.askInst}">🎺 Für Blasinstrument</button><label class="btn" for="npScanF" tabindex="0" data-ziel="">Nur ansehen und anhören</label></div>
         ${S.askInst ? `<p><b>Für welches Instrument?</b></p><div class="row">${Object.entries(BLAS).map(([k, b]) => `<label class="btn" for="npScanF" tabindex="0" data-ziel="blas" data-inst="${k}">${esc(b[0])} <small class="meta">in ${esc(b[1])}</small></label>`).join('')}</div>` : ''}
         <input type="file" id="npScanF" accept="image/*,.pdf,application/pdf" hidden>
-        <p class="npHelp" style="margin:0">Am besten ein gerades, helles Foto einer Seite (eine Stimme oder Klavier). Beim ersten Mal lädt die App die Erkennung (ca. 100 MB, am besten im WLAN), danach geht es auch offline. Eine Seite dauert etwa 1–3 Minuten.</p></div>`}
+        <p class="npHelp" style="margin:0">Am besten ein gerades, helles Foto einer Seite (eine Stimme oder Klavier). Beim ersten Mal lädt die App die Erkennung (ca. 100 MB, am besten im WLAN), danach geht es auch offline. Eine Seite dauert etwa 1–3 Minuten. Steht Liedtext unter den Noten, wird er mit übernommen.</p></div>`}
       ${mine.length ? `<h2 style="margin:6px 0 0">Aus meinen Übungspaketen</h2><div class="npList">${mine.map(m => `<button class="npChip" data-npmel="${esc(m.id)}" title="${esc(m.p)}">${esc(m.t)}</button>`).join('')}</div>` : ''}
       ${S.busy && !S.scanning ? `<p class="lead">⏳ ${esc(S.busy)}</p>` : ''}${S.err ? `<p class="npErr">${esc(S.err)}</p>` : ''}
     </div>`;
@@ -301,7 +303,8 @@ function render() {
     <p class="npHelp">Tippe auf einen Takt, um ab dort zu spielen.${S.src === 'pdf' ? ' Aus der PDF erkannt – bei Akkorden wird nur der oberste Ton gespielt.' : ''}${S.src === 'scan' ? ' <b>Aus dem Foto erkannt – bitte anhören und mit dem Original vergleichen.</b> Fehler sind möglich, besonders bei schiefen oder dunklen Fotos.' : ''}</p>
     ${takeHTML()}
     <div id="npExpBox" hidden class="row" style="margin-bottom:8px"><button class="btn small" id="npMidi">MIDI-Datei</button><button class="btn small" id="npXml">MusicXML-Datei</button></div>
-    <div class="npPaper" id="npPaper"></div>
+    <div class="npPaper" id="npPaper"${S.verses && S.verses.length ? ' style="margin-bottom:14px"' : ''}></div>
+    ${S.verses && S.verses.length ? `<div class="npVerses"><h2>Weitere Strophen <small class="meta">(aus dem Foto gelesen – bitte prüfen)</small></h2>${S.verses.map(v => `<p>${v.n ? `<b>${v.n}.</b> ` : ''}${v.lines.map(esc).join('<br>')}</p>`).join('')}</div>` : ''}
     <div class="npBar">
       <div class="npRow" id="npVoices">${S.staves.length > 1 ? S.staves.map(st => `<button class="npChip" data-npst="${st.n}" data-v="${st.vol}" title="Antippen: laut → leise → aus">${VOLN[st.vol]} ${esc(st.label)}</button>`).join('') : ''}</div>
       <div class="npRow"><button class="npChip" id="npStart" aria-label="Zum Anfang">⏮</button><button class="npPlay" id="npPlay" aria-label="Abspielen">${S.playing ? ICON.pause : ICON.play}</button>
@@ -384,18 +387,18 @@ function scanBusyHTML() {
   return `<div class="npScan"><h2>📷 ${esc(p.head)}</h2><p>${esc(p.text)}</p>${p.pct != null ? `<div class="npProg"><i style="width:${p.pct}%"></i></div>` : ''}
     <p class="npHelp" style="margin:0">${p.first ? 'Nur beim ersten Mal: Die Erkennung wird auf dieses Gerät geladen.' : 'Bitte die App geöffnet lassen.'}</p><div class="row"><button class="btn small ghost" id="npScanStop" type="button">Abbrechen</button></div></div>`;
 }
-function scanSay(upd) { Object.assign(S.scanning, upd); const box = document.querySelector('#v-np .npScan'); if (box && !S.xml) box.outerHTML = scanBusyHTML(); }
+function scanSay(upd) { if (!S.scanning) return; Object.assign(S.scanning, upd); const box = document.querySelector('#v-np .npScan'); if (box && !S.xml) box.outerHTML = scanBusyHTML(); }
 function omrRun(bytes, onProg) {
   return new Promise((ok, no) => {
     if (!W) { W = new Worker('lib/omr/omr-worker.js', { type: 'module' }); W.onerror = e => { e.preventDefault && e.preventDefault(); W = null; if (wDone) wDone.no(new Error('Die Erkennung läuft auf diesem Gerät leider nicht (Browser zu alt?).')); }; }
     const id = ++wId; wDone = { no };
     W.onmessage = e => { const m = e.data; if (m.id !== id) return;
       if (m.type === 'progress') return onProg(m.text);
-      wDone = null; if (m.type === 'done') ok(m.xml); else no(new Error(m.msg === 'nostaff' ? 'nostaff' : 'Bei der Erkennung ist ein Fehler aufgetreten: ' + m.msg)); };
+      wDone = null; if (m.type === 'done') ok({ xml: m.xml, ocr: m.ocr }); else no(new Error(m.msg === 'nostaff' ? 'nostaff' : 'Bei der Erkennung ist ein Fehler aufgetreten: ' + m.msg)); };
     W.postMessage({ type: 'run', id, bytes }, [bytes.buffer]);
   });
 }
-function scanStop() { if (W) { W.terminate(); W = null; } if (wDone) { wDone.no(new Error('stop')); wDone = null; } }
+function scanStop() { if (window.Liedtext) window.Liedtext.stop(); if (W) { W.terminate(); W = null; } if (wDone) { wDone.no(new Error('stop')); wDone = null; } }
 // Foto: richtig gedreht (EXIF), höchstens 3000 Pixel, als JPEG
 function photoBytes(f) {
   return new Promise((ok, no) => {
@@ -410,6 +413,51 @@ function photoBytes(f) {
     img.src = url;
   });
 }
+// homr wechselt innerhalb eines Takts zwischen den Stimmen ohne <backup>; Verovio zeichnet dann Melodietöne in die
+// Bass-Zeile. Darum je Takt neu ordnen: erst Stimme für Stimme der Zeit nach, dazwischen <backup>, Lücken mit <forward>.
+function tidyScan(xml) {
+  try {
+    const d = new DOMParser().parseFromString(xml, 'application/xml'); if (d.getElementsByTagName('parsererror').length) return xml;
+    const num = (el, tag) => { const x = el.querySelector(tag); return x ? +x.textContent : 0; };
+    const mk = (tag, dur, voice, staff) => { const e = d.createElement(tag), du = d.createElement('duration'); du.textContent = dur; e.appendChild(du);
+      if (tag === 'forward') { if (voice) { const v = d.createElement('voice'); v.textContent = voice; e.appendChild(v); } if (staff) { const st = d.createElement('staff'); st.textContent = staff; e.appendChild(st); } } return e; };
+    [...d.getElementsByTagName('measure')].forEach(me => {
+      const head = [], tail = [], notes = [], dirs = []; let t = 0, last = 0, ok = true;
+      [...me.children].forEach(el => {
+        const n = el.localName;
+        if (n === 'note') {
+          const chord = !!el.querySelector('chord'), dur = el.querySelector('grace') ? 0 : num(el, 'duration');
+          const on = chord ? last : t; if (!chord) { last = t; t += dur; }
+          const v = el.querySelector('voice'), st = el.querySelector('staff');
+          notes.push({ el, on, dur: chord ? 0 : dur, voice: v ? v.textContent.trim() : '1', staff: st ? st.textContent.trim() : '', chord });
+        } else if (n === 'backup') t -= num(el, 'duration');
+        else if (n === 'forward') t += num(el, 'duration');
+        else if (n === 'barline' && el.getAttribute('location') !== 'left') tail.push(el);
+        else if ((n === 'attributes' || n === 'print' || n === 'barline') && !notes.length) head.push(el);
+        else dirs.push({ el, on: t });
+        if (t < 0) ok = false;
+      });
+      if (!ok || !notes.length) return;
+      // Akkordtöne bleiben bei ihrem Hauptton
+      const groups = []; notes.forEach(x => { if (x.chord && groups.length) groups[groups.length - 1].els.push(x.el); else groups.push({ ...x, els: [x.el] }); });
+      const voices = [...new Set(groups.map(g => g.voice))].sort((a, b) => (+a || 99) - (+b || 99));
+      [...me.childNodes].forEach(c => { if (c.nodeType === 1 || c.nodeType === 3) me.removeChild(c); });
+      head.forEach(e => me.appendChild(e));
+      voices.forEach((v, vi) => {
+        let cur = 0; const gs = groups.filter(g => g.voice === v).sort((a, b) => a.on - b.on);
+        gs.forEach(g => {
+          if (vi === 0) dirs.filter(x => !x.done && x.on <= g.on).forEach(x => { x.done = true; me.appendChild(x.el); });
+          if (g.on > cur) me.appendChild(mk('forward', g.on - cur, v, g.staff)); else if (g.on < cur) me.appendChild(mk('backup', cur - g.on));
+          g.els.forEach(e => me.appendChild(e)); cur = g.on + g.dur;
+        });
+        if (vi === 0) dirs.filter(x => !x.done).forEach(x => { x.done = true; me.appendChild(x.el); });
+        if (vi < voices.length - 1 && cur > 0) me.appendChild(mk('backup', cur));
+      });
+      tail.forEach(e => me.appendChild(e));
+    });
+    return new XMLSerializer().serializeToString(d);
+  } catch (e) { console.warn(e); return xml; }
+}
 // Mehrere Seiten: Takte der folgenden Seiten an die erste anhängen
 function mergeXml(xmls) {
   if (xmls.length === 1) return xmls[0];
@@ -423,7 +471,7 @@ async function scanFiles(pages, title) {
   const first = !localStorage.getItem('mtOmrOk');
   S.err = ''; S.taken = null; S.scanning = { head: 'Noten werden erkannt', text: 'Einen Moment …', pct: null, first }; render();
   MT.wake && MT.wake();
-  const xmls = []; let skipped = 0;
+  const xmls = []; let skipped = 0; S.verses = [];
   try {
     for (let i = 0; i < pages.length; i++) {
       const pre = pages.length > 1 ? 'Seite ' + (i + 1) + ' von ' + pages.length + ': ' : '';
@@ -434,13 +482,29 @@ async function scanFiles(pages, title) {
           else if (t === 'start') scanSay({ head: 'Noten werden erkannt', text: pre + 'Das Bild wird untersucht …', pct: null });
           else if (sg) scanSay({ text: pre + 'Das Bild wird untersucht … (' + sg[1] + ')' });
           else if (sf) scanSay({ text: pre + 'Notenzeile ' + sf[1] + ' wird gelesen …' });
+          else if (t === 'lyr') scanSay({ text: pre + 'Liedtext wird gesucht …' });
         }));
       } catch (e) { if (e.message === 'nostaff' && pages.length > 1) { skipped++; continue; } throw e; }
     }
     if (!xmls.length) throw new Error('nostaff');
     try { localStorage.setItem('mtOmrOk', '1'); } catch (e) {}
+    // Liedtext: unter die Noten schreiben, Titel und weitere Strophen übernehmen (darf nie die Noten aufhalten)
+    let res = xmls.map(r => r.xml);
+    if (xmls.some(r => r.ocr && ((r.ocr.bands || []).some(b => !(b.ink < 0.02)) || r.ocr.top || (r.ocr.bottom || []).length))) {
+      try {
+        scanSay({ head: 'Liedtext wird gelesen', text: 'Einen Moment …', pct: null });
+        await loadScript('liedtext.js');
+        const ly = await window.Liedtext.read(xmls, p => {
+          if (p.load != null) scanSay({ text: 'Texterkennung wird geladen … ' + p.load + ' %', pct: p.load });
+          else scanSay({ text: 'Text unter den Noten wird gelesen …', pct: p.pct });
+        });
+        if (!S.scanning) throw new Error('stop');
+        res = ly.xmls; S.verses = ly.verses;
+        if (ly.title && title === 'Gescannte Noten') title = ly.title;
+      } catch (e) { if (e.message === 'stop' || !S.scanning) throw new Error('stop'); console.warn('Liedtext', e); }
+    }
     S.scanning = null;
-    await open(mergeXml(xmls), title, 'scan');
+    await open(mergeXml(res.map(tidyScan)), title, 'scan');
     if (skipped) MT.toast(skipped + (skipped === 1 ? ' Seite enthielt' : ' Seiten enthielten') + ' keine erkennbaren Noten.');
   } catch (e) {
     console.warn(e); S.scanning = null; S.busy = '';
@@ -469,7 +533,7 @@ async function open(xml, title, src) {
   S.busy = 'Notenansicht wird vorbereitet … (beim ersten Mal etwas Geduld)'; S.err = ''; render();
   try {
     const tk = S.tk || (S.tk = await verovio());
-    if (src !== 'scan') { S.inst2 = null; S.srcWritten = false; }
+    if (src !== 'scan') { S.inst2 = null; S.srcWritten = false; S.verses = []; }
     S.src = src; tk.setOptions({ breaks: 'none', transpose: ivOf(dispShift()), svgAdditionalAttribute: ['staff@n'] });
     if (!tk.loadData(xml)) throw new Error('Diese Noten konnten nicht gelesen werden.');
     buildTimeline(tk);
@@ -659,5 +723,5 @@ window.addEventListener('scroll', () => { /* Wer selbst scrollt, will nicht zur�
 ['touchmove', 'wheel'].forEach(ev => window.addEventListener(ev, () => { if (S.playing && $('#v-np') && !$('#v-np').hidden) S.follow = false; }, { passive: true }));
 let rz = 0; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S.xml && $('#v-np') && !$('#v-np').hidden) draw(); }, 250); });
 
-window.NOTENSPIELER = { toMusicXML, melodyScore, toMidi, S, show(v) { if (v === 'np') { if (this.scanStart && S.xml && !S.playing) { S.xml = ''; } render(); if (this.scanStart) { this.scanStart = false; setTimeout(() => { const b = $('#npScanBox'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 200); } } else { stop(); } } };
+window.NOTENSPIELER = { toMusicXML, tidyScan, melodyScore, toMidi, S, show(v) { if (v === 'np') { if (this.scanStart && S.xml && !S.playing) { S.xml = ''; } render(); if (this.scanStart) { this.scanStart = false; setTimeout(() => { const b = $('#npScanBox'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 200); } } else { stop(); } } };
 })();
