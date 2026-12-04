@@ -132,7 +132,7 @@ function renderLieder() {
   let h = '<button class="btn small ghost back" id="tlBack" type="button">← Menü</button><h1>🎵 ' + (L ? esc(L.title) : 'Unsere Lieder') + '</h1>';
   if (!loadKey()) {
     h += `<p class="lead">Unsere Chorstücke sind mit einem Passwort geschützt. Gib es einmal ein – danach wählst du, ob du mit Noten übst oder im Texttrainer den Liedtext lernst.</p>
-      <div class="panel"><form class="row" id="tlForm" style="align-items:center"><input type="password" id="tlPw" name="chorpasswort" placeholder="Passwort von „Unsere Lieder“" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" style="flex:1;min-width:160px;max-width:280px"><button class="btn primary" id="tlGo" type="submit">Öffnen</button></form>${LV.err ? `<p class="ferr">${esc(LV.err)}</p>` : ''}${MT.school() ? '' : '<p class="meta" style="margin:8px 0 0">Das Passwort wird auf diesem Gerät gemerkt.</p>'}</div>`;
+      <div class="panel"><form class="row" id="tlForm" style="align-items:center"><input type="password" id="tlPw" name="chorpasswort" placeholder="Passwort von „Unsere Lieder“" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" style="flex:1;min-width:160px;max-width:280px"><button class="btn primary" id="tlGo" type="submit">Öffnen</button></form>${LV.err ? `<p class="ferr">${esc(LV.err)}</p>` : ''}${MT.school() ? '' : '<p class="meta" style="margin:8px 0 0">Das Passwort wird auf diesem Gerät gemerkt.</p>'}<details class="help" style="margin-top:8px"><summary>Passwort vergessen?</summary><p class="meta" style="margin:6px 0 0">Schreibe deiner Lehrkraft. Lehrkräfte finden das Passwort im Lehrkräfte-Bereich.</p></details></div>`;
   } else {
     const k = keyU(), tile = (id, color, title, text, href) => (href ? `<a class="tt-sec" style="text-decoration:none;color:inherit;border-color:${color}" href="${esc(href)}">` : `<button class="tt-sec" id="${id}" type="button" style="text-align:left;background:transparent;color:inherit;font:inherit;border-color:${color};width:100%">`) + `<div><b>${title}</b><div class="tt-dots">${text}</div></div><span class="btn small primary" style="flex-shrink:0">Öffnen</span>` + (href ? '</a>' : '</button>');
     const noten = '🎵 Üben mit Noten', ntxt = 'Jede Stimme mit Text vorgesungen, „Ich singe“ zum Mitsingen, Tempo langsamer stellen.', ttxt = 'Den Liedtext deiner Stimme auswendig lernen: Zeile für Zeile, Strophe für Strophe.';
@@ -245,7 +245,7 @@ function renderList(v) {
   }).join('') + '</div>';
   if (CHOR_URL && !TT.preview && MT.area() === 'sing') {
     if (CH.state === 'locked' || (CH.state === 'idle' && !CH.key)) h += (list.length && !CH.err ? '<details class="panel"><summary><b>🎵 Weitere Chorlieder mit Passwort freischalten</b></summary>' : '<div class="panel"><h2>🎵 Unsere Chorlieder</h2>') + `<p class="lead" style="margin:0 0 10px">Die Liedtexte unserer Chorstücke sind mit dem Passwort von „Unsere Lieder“ geschützt. Einmal eingeben genügt – es ist dasselbe wie bei „Unsere Lieder“.</p>
-      <form class="row" id="ttChorForm" style="align-items:center"><input type="password" id="ttChorPw" name="chorpasswort" placeholder="Passwort von „Unsere Lieder“" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" style="flex:1;min-width:160px;max-width:260px"><button class="btn primary" id="ttChorGo" type="submit">Freischalten</button></form>${CH.err ? `<p class="ferr">${esc(CH.err)}</p>` : ''}` + (list.length && !CH.err ? '</details>' : '</div>');
+      <form class="row" id="ttChorForm" style="align-items:center"><input type="password" id="ttChorPw" name="chorpasswort" placeholder="Passwort von „Unsere Lieder“" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" style="flex:1;min-width:160px;max-width:260px"><button class="btn primary" id="ttChorGo" type="submit">Freischalten</button></form>${CH.err ? `<p class="ferr">${esc(CH.err)}</p>` : ''}<details class="help" style="margin-top:8px"><summary>Passwort vergessen?</summary><p class="meta" style="margin:6px 0 0">Schreibe deiner Lehrkraft. Lehrkräfte finden das Passwort im Lehrkräfte-Bereich.</p></details>` + (list.length && !CH.err ? '</details>' : '</div>');
     else if (CH.state === 'loading' || CH.state === 'idle') h += '<p class="lead">Lade Chorlieder …</p>';
     else if (CH.state === 'error') h += `<div class="panel"><p class="lead" style="margin:0 0 8px">${esc(CH.err)}</p><button class="btn small" id="ttChorRetry" type="button">Nochmal versuchen</button></div>`;
   }
@@ -465,6 +465,8 @@ window.TEXTT = {
   },
   // für den Lehrkräfte-Bereich: fest eingebaute Chorlieder im Texttrainer (null = noch nicht freigeschaltet)
   openLied(id) { LV.song = id || ''; MT.show('lieder'); window.scrollTo(0, 0); },
+  // Lehrkräfte-Bereich: Passwort prüfen (und dabei den Texttrainer auf diesem Gerät freischalten)
+  async checkPw(pw) { try { await chorUnlock(pw); CH.list = null; CH.state = 'idle'; chorLoad(true).then(chorRefresh); return true; } catch (e) { if (/stimmt nicht/.test(e.message)) return false; throw e; } },
   chorFull: () => CH.list ? JSON.parse(JSON.stringify(CH.list)) : null,
   chorList: () => CH.list ? CH.list.map(t => ({ id: t.id, titel: t.titel, stimmen: t.stimmen.map(x => x.name) })) : null,
   chorLoad: () => chorLoad(),
