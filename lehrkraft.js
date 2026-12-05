@@ -222,16 +222,31 @@ const PWN = 'mtChorPwNotiz';
 const pwNote = () => { try { return localStorage.getItem(PWN) || ''; } catch (e) { return ''; } };
 function chorPwHTML() {
   if (!LIEDER_URL) return '';
-  const n = pwNote();
+  const n = pwNote(), canSet = !!SYNC;
   return `<div class="panel" id="ltChorPw" style="border-color:#0e9f6e"><h2>🔑 Passwort für „Unsere Lieder“</h2>
     <p class="lead" style="margin:0 0 8px">Ohne dieses Passwort können Schüler „Unsere Lieder“ nicht öffnen. Wer es vergessen hat, wird gebeten, dir zu schreiben – hier kannst du es nachsehen.</p>
-    ${n ? `<div class="row" style="align-items:center"><b id="ltChorPwT" style="font-size:20px;letter-spacing:1px">••••••••</b><button class="btn small" id="ltChorPwShow" type="button">👁️ Zeigen</button><button class="btn small ghost" id="ltChorPwEdit" type="button">Ändern</button></div>`
-      : `<p class="meta" style="margin:0 0 6px">Trag das Passwort einmal ein (du bekommst es von der Chorleitung). Es wird geprüft und nur auf diesem Gerät im Lehrkräfte-Bereich gespeichert.</p><form class="row" id="ltChorPwForm" style="align-items:center"><input type="text" id="ltChorPwIn" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Passwort von „Unsere Lieder“" style="flex:1;min-width:160px;max-width:280px"><button class="btn primary" id="ltChorPwGo" type="submit">Prüfen und merken</button></form><p class="ferr" id="ltChorPwErr" hidden></p>`}
-    <p class="meta" style="margin:8px 0 0">Ein neues Passwort für alle legt die Chorleitung über die Chor-Seite fest; danach hier mit „Ändern“ neu eintragen.</p></div>`;
+    ${n ? `<div class="row" style="align-items:center"><b id="ltChorPwT" style="font-size:20px;letter-spacing:1px">••••••••</b><button class="btn small" id="ltChorPwShow" type="button">👁️ Zeigen</button><button class="btn small ghost" id="ltChorPwEdit" type="button">Anderes eintragen</button></div>
+      ${canSet ? `<details class="help" style="margin-top:10px"><summary>Neues Passwort für alle festlegen</summary>
+        <p class="meta" style="margin:6px 0">Gilt sofort für alle Schüler und Lehrkräfte. Wer „Unsere Lieder“ schon geöffnet hat, bleibt drin. Andere Lehrkräfte tragen danach das neue Passwort hier ein.</p>
+        <form class="row" id="ltChorNeuForm" style="align-items:center"><input type="text" id="ltChorNeuIn" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="z. B. Musik" style="flex:1;min-width:160px;max-width:280px"><button class="btn primary" id="ltChorNeuGo" type="submit">Festlegen</button></form><p class="ferr" id="ltChorNeuErr" hidden></p></details>` : ''}`
+      : `<p class="meta" style="margin:0 0 6px">Trag das Passwort einmal ein (von der Chorleitung oder einer Kollegin/einem Kollegen). Es wird geprüft und nur auf diesem Gerät im Lehrkräfte-Bereich gespeichert.${canSet ? ' Danach kannst du hier auch ein neues Passwort für alle festlegen.' : ''}</p><form class="row" id="ltChorPwForm" style="align-items:center"><input type="text" id="ltChorPwIn" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Passwort von „Unsere Lieder“" style="flex:1;min-width:160px;max-width:280px"><button class="btn primary" id="ltChorPwGo" type="submit">Prüfen und merken</button></form><p class="ferr" id="ltChorPwErr" hidden></p>`}
+    </div>`;
 }
+let pwNoteChecked = false;
 function bindChorPw() {
+  // gemerktes Passwort einmal prüfen – eine andere Lehrkraft könnte inzwischen ein neues festgelegt haben
+  const n0 = pwNote(); if (n0 && !pwNoteChecked && !(window.TEXTT && window.TEXTT.checkPw)) setTimeout(() => { if ($('#ltChorPw')) bindChorPw(); }, 400);
+  else if (n0 && !pwNoteChecked) { pwNoteChecked = true;
+    window.TEXTT.checkPw(n0).then(ok => { if (ok || pwNote() !== n0) return; try { localStorage.removeItem(PWN); } catch (e) {} MT.toast('Das Passwort für „Unsere Lieder“ wurde geändert – bitte das neue eintragen.'); if ($('#ltChorPw')) renderTeacher(); }).catch(() => {}); }
   const sh = $('#ltChorPwShow'); if (sh) sh.onclick = () => { const t = $('#ltChorPwT'); if (t.dataset.on) { t.textContent = '••••••••'; delete t.dataset.on; sh.textContent = '👁️ Zeigen'; } else { t.textContent = pwNote(); t.dataset.on = 1; sh.textContent = 'Verbergen'; } };
   const ed = $('#ltChorPwEdit'); if (ed) ed.onclick = () => { try { localStorage.removeItem(PWN); } catch (e) {} renderTeacher(); };
+  const nf = $('#ltChorNeuForm'); if (nf) nf.onsubmit = async e => {
+    e.preventDefault(); const neu = $('#ltChorNeuIn').value.trim(), b = $('#ltChorNeuGo'), er = $('#ltChorNeuErr'); er.hidden = true;
+    if (neu.length < 4) { er.textContent = 'Bitte mindestens 4 Zeichen.'; er.hidden = false; return; }
+    b.disabled = true; b.textContent = 'Speichere …';
+    try { await window.TEXTT.setPw(pwNote(), neu); try { localStorage.setItem(PWN, neu); } catch (e2) {} MT.toast('Neues Passwort gilt ab sofort für alle.'); renderTeacher(); }
+    catch (err) { er.textContent = /stimmt nicht/.test(err.message) ? 'Das gemerkte Passwort stimmt nicht mehr – bitte mit „Anderes eintragen“ das aktuelle eintragen.' : err.message; er.hidden = false; b.disabled = false; b.textContent = 'Festlegen'; }
+  };
   const f = $('#ltChorPwForm'); if (f) f.onsubmit = async e => {
     e.preventDefault(); const pw = $('#ltChorPwIn').value.trim(), b = $('#ltChorPwGo'), er = $('#ltChorPwErr'); if (!pw) return;
     b.disabled = true; b.textContent = 'Prüfe …'; er.hidden = true;
@@ -239,7 +254,7 @@ function bindChorPw() {
       const ok = window.TEXTT && window.TEXTT.checkPw ? await window.TEXTT.checkPw(pw) : false;
       if (!ok) { er.textContent = 'Das Passwort stimmt nicht.'; er.hidden = false; b.disabled = false; b.textContent = 'Prüfen und merken'; return; }
       try { localStorage.setItem(PWN, pw); } catch (e2) { er.textContent = 'Auf diesem Gerät kann nichts gespeichert werden.'; er.hidden = false; return; }
-      MT.toast('Passwort gemerkt.'); renderTeacher();
+      pwNoteChecked = true; MT.toast('Passwort gemerkt.'); renderTeacher();
     } catch (err) { er.textContent = 'Das hat nicht geklappt. Bitte Internet prüfen.'; er.hidden = false; b.disabled = false; b.textContent = 'Prüfen und merken'; }
   };
 }
@@ -425,7 +440,7 @@ function renderTeacher() {
         const wasReset = T.reset; T.reset = false; T.forgot = false; T.showCode = code;
         openSession(); MT.toast(wasReset ? 'Neues Passwort festgelegt – deine Pakete sind noch da.' : 'Passwort festgelegt.'); renderTeacher(); return;
       }
-      if (await pwHash(pw, rec.salt) !== rec.hash) return err('Das Passwort stimmt nicht.');
+      if (await pwHash(pw, rec.salt) !== rec.hash && (pw.trim() === pw || await pwHash(pw.trim(), rec.salt) !== rec.hash)) return err('Das Passwort stimmt nicht. Tipp: Passwort von Hand eintippen statt den Vorschlag von Safari zu nehmen. Oder unten „Passwort vergessen?“ – mit deinem Wiederherstellungscode bleiben alle Pakete erhalten.');
       if (!rec.rhash) { // ältere Einrichtung: Wiederherstellungscode jetzt einmal nachreichen
         const code = newCode(); rec.rsalt = rid() + rid(); rec.rhash = await pwHash(code, rec.rsalt);
         try { localStorage.setItem(PWKEY, JSON.stringify(rec)); T.showCode = code; } catch (e) {}

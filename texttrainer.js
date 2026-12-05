@@ -79,15 +79,44 @@ async function chorOpen(blob, raw) {
   const k = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
   return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: blob.slice(21, 33) }, k, blob.slice(33)));
 }
-async function chorUnlock(pw) {
-  const c = await (await fetch(CHOR_URL + 'crypto.json', { cache: 'no-cache' })).json();
+/* Passwort für Schüler, das eine Lehrkraft im Lehrkräfte-Bereich festlegt (ohne GitHub):
+   Auf dem eigenen Webspace (syncAdresse) liegt unter dem Code „unsere_lieder“ der Chor-Schlüssel, verschlüsselt mit diesem Passwort.
+   Der Schlüssel selbst ändert sich nie – wer schon freigeschaltet ist, bleibt es. Das ursprüngliche Passwort der Chor-Seite gilt weiter. */
+const ZG_URL = String((window.EINSTELLUNGEN || {}).syncAdresse || '').trim(), ZG_CODE = 'unsere_lieder';
+async function pwAes(pw, salt, iter) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter || 150000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function zugangHolen() {
+  if (!ZG_URL) return null;
+  try { const r = await fetch(ZG_URL + '?code=' + ZG_CODE + '&t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return null; const j = await r.json(); const z = j && j.paket && j.paket.zugang; return z && z.wrap ? z : null; } catch (e) { return null; }
+}
+async function chorRaw(pw, c) { // Schlüssel zum Passwort oder null
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
   const raw = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: b64d(c.salt), iterations: c.iter || 150000, hash: 'SHA-256' }, base, 256));
-  try { await chorOpen(b64d(c.check), raw); } catch (e) {
-    if (pw !== pw.trim()) return chorUnlock(pw.trim()); // Leerzeichen am Ende (z. B. vom Einfügen)
-    throw new Error('Das Passwort stimmt nicht. Es ist dasselbe wie auf der Seite „Unsere Lieder“ – bitte nicht das Lehrkräfte-Passwort.');
-  }
+  try { await chorOpen(b64d(c.check), raw); return raw; } catch (e) {}
+  const z = await zugangHolen(); if (!z) return null;
+  try { const k = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(z.iv) }, await pwAes(pw, b64d(z.salt), z.iter), b64d(z.wrap))); await chorOpen(b64d(c.check), k); return k; } catch (e) { return null; }
+}
+async function chorUnlock(pw) {
+  const c = await (await fetch(CHOR_URL + 'crypto.json', { cache: 'no-cache' })).json();
+  let raw = await chorRaw(pw, c);
+  if (!raw && pw !== pw.trim()) raw = await chorRaw(pw.trim(), c); // Leerzeichen am Ende (z. B. vom Einfügen)
+  if (!raw) throw new Error('Das Passwort stimmt nicht. Es ist dasselbe wie auf der Seite „Unsere Lieder“ – bitte nicht das Lehrkräfte-Passwort.');
   CH.key = raw; if (!MT.school()) try { localStorage.setItem(CH_KEY, b64e(raw)); } catch (e) {}
+  return raw;
+}
+// Lehrkräfte-Bereich: neues Schüler-Passwort festlegen. altPw = jedes gültige Passwort (bisheriges oder ursprüngliches)
+async function zugangSetzen(altPw, neuPw) {
+  if (!ZG_URL) throw new Error('Keine Adresse für den Speicherplatz eingestellt.');
+  const raw = await chorUnlock(altPw);
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), iter = 150000;
+  const wrap = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await pwAes(neuPw, salt, iter), raw));
+  // Schreibschlüssel für den Webspace: aus dem Chor-Schlüssel abgeleitet – jede Lehrkraft, die ein gültiges Passwort kennt, darf ändern
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array([...new TextEncoder().encode('mt-zugang:'), ...raw])));
+  const key = [...h].map(b => b.toString(16).padStart(2, '0')).join('');
+  const r = await fetch(ZG_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: ZG_CODE, key, paket: { stuecke: [], zugang: { v: 1, salt: b64e(salt), iv: b64e(iv), iter, wrap: b64e(wrap) } } }) });
+  if (!r.ok) throw new Error(r.status === 409 ? 'Der Speicherplatz gehört zu einem anderen Schlüssel.' : 'Speichern hat nicht geklappt. Bitte Internet prüfen.');
 }
 const chorHidden = id => !!(window.LK && window.LK.hidden && window.LK.hidden('ctext', id));
 async function chorLoad(force) {
@@ -132,7 +161,7 @@ function renderLieder() {
   let h = '<button class="btn small ghost back" id="tlBack" type="button">← Menü</button><h1>🎵 ' + (L ? esc(L.title) : 'Unsere Lieder') + '</h1>';
   if (!loadKey()) {
     h += `<p class="lead">Unsere Chorstücke sind mit einem Passwort geschützt. Gib es einmal ein – danach wählst du, ob du mit Noten übst oder im Texttrainer den Liedtext lernst.</p>
-      <div class="panel"><form class="row" id="tlForm" style="align-items:center"><input type="password" id="tlPw" name="chorpasswort" placeholder="Passwort von „Unsere Lieder“" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" style="flex:1;min-width:160px;max-width:280px"><button class="btn primary" id="tlGo" type="submit">Öffnen</button></form>${LV.err ? `<p class="ferr">${esc(LV.err)}</p>` : ''}${MT.school() ? '' : '<p class="meta" style="margin:8px 0 0">Das Passwort wird auf diesem Gerät gemerkt.</p>'}<details class="help" style="margin-top:8px"><summary>Passwort vergessen?</summary><p class="meta" style="margin:6px 0 0">Schreibe deiner Lehrkraft. Lehrkräfte finden das Passwort im Lehrkräfte-Bereich.</p></details></div>`;
+      <div class="panel"><form class="row" id="tlForm" style="align-items:center"><input type="text" id="tlPw" name="mt-chor-zugang" data-lpignore="true" data-1p-ignore class="pwdots" placeholder="Passwort von „Unsere Lieder“" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" style="flex:1;min-width:160px;max-width:280px"><button class="btn primary" id="tlGo" type="submit">Öffnen</button></form>${LV.err ? `<p class="ferr">${esc(LV.err)}</p>` : ''}${MT.school() ? '' : '<p class="meta" style="margin:8px 0 0">Das Passwort wird auf diesem Gerät gemerkt.</p>'}<details class="help" style="margin-top:8px"><summary>Passwort vergessen?</summary><p class="meta" style="margin:6px 0 0">Schreibe deiner Lehrkraft. Lehrkräfte finden das Passwort im Lehrkräfte-Bereich.</p></details></div>`;
   } else {
     const k = keyU(), tile = (id, color, title, text, href) => (href ? `<a class="tt-sec" style="text-decoration:none;color:inherit;border-color:${color}" href="${esc(href)}">` : `<button class="tt-sec" id="${id}" type="button" style="text-align:left;background:transparent;color:inherit;font:inherit;border-color:${color};width:100%">`) + `<div><b>${title}</b><div class="tt-dots">${text}</div></div><span class="btn small primary" style="flex-shrink:0">Öffnen</span>` + (href ? '</a>' : '</button>');
     const noten = '🎵 Üben mit Noten', ntxt = 'Jede Stimme mit Text vorgesungen, „Ich singe“ zum Mitsingen, Tempo langsamer stellen.', ttxt = 'Den Liedtext deiner Stimme auswendig lernen: Zeile für Zeile, Strophe für Strophe.';
@@ -245,7 +274,7 @@ function renderList(v) {
   }).join('') + '</div>';
   if (CHOR_URL && !TT.preview && MT.area() === 'sing') {
     if (CH.state === 'locked' || (CH.state === 'idle' && !CH.key)) h += (list.length && !CH.err ? '<details class="panel"><summary><b>🎵 Weitere Chorlieder mit Passwort freischalten</b></summary>' : '<div class="panel"><h2>🎵 Unsere Chorlieder</h2>') + `<p class="lead" style="margin:0 0 10px">Die Liedtexte unserer Chorstücke sind mit dem Passwort von „Unsere Lieder“ geschützt. Einmal eingeben genügt – es ist dasselbe wie bei „Unsere Lieder“.</p>
-      <form class="row" id="ttChorForm" style="align-items:center"><input type="password" id="ttChorPw" name="chorpasswort" placeholder="Passwort von „Unsere Lieder“" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" style="flex:1;min-width:160px;max-width:260px"><button class="btn primary" id="ttChorGo" type="submit">Freischalten</button></form>${CH.err ? `<p class="ferr">${esc(CH.err)}</p>` : ''}<details class="help" style="margin-top:8px"><summary>Passwort vergessen?</summary><p class="meta" style="margin:6px 0 0">Schreibe deiner Lehrkraft. Lehrkräfte finden das Passwort im Lehrkräfte-Bereich.</p></details>` + (list.length && !CH.err ? '</details>' : '</div>');
+      <form class="row" id="ttChorForm" style="align-items:center"><input type="text" id="ttChorPw" name="mt-chor-zugang" data-lpignore="true" data-1p-ignore class="pwdots" placeholder="Passwort von „Unsere Lieder“" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" style="flex:1;min-width:160px;max-width:260px"><button class="btn primary" id="ttChorGo" type="submit">Freischalten</button></form>${CH.err ? `<p class="ferr">${esc(CH.err)}</p>` : ''}<details class="help" style="margin-top:8px"><summary>Passwort vergessen?</summary><p class="meta" style="margin:6px 0 0">Schreibe deiner Lehrkraft. Lehrkräfte finden das Passwort im Lehrkräfte-Bereich.</p></details>` + (list.length && !CH.err ? '</details>' : '</div>');
     else if (CH.state === 'loading' || CH.state === 'idle') h += '<p class="lead">Lade Chorlieder …</p>';
     else if (CH.state === 'error') h += `<div class="panel"><p class="lead" style="margin:0 0 8px">${esc(CH.err)}</p><button class="btn small" id="ttChorRetry" type="button">Nochmal versuchen</button></div>`;
   }
@@ -467,6 +496,8 @@ window.TEXTT = {
   openLied(id) { LV.song = id || ''; MT.show('lieder'); window.scrollTo(0, 0); },
   // Lehrkräfte-Bereich: Passwort prüfen (und dabei den Texttrainer auf diesem Gerät freischalten)
   async checkPw(pw) { try { await chorUnlock(pw); CH.list = null; CH.state = 'idle'; chorLoad(true).then(chorRefresh); return true; } catch (e) { if (/stimmt nicht/.test(e.message)) return false; throw e; } },
+  setPw: (alt, neu) => zugangSetzen(alt, neu),
+  canSetPw: () => !!ZG_URL && !!CHOR_URL,
   chorFull: () => CH.list ? JSON.parse(JSON.stringify(CH.list)) : null,
   chorList: () => CH.list ? CH.list.map(t => ({ id: t.id, titel: t.titel, stimmen: t.stimmen.map(x => x.name) })) : null,
   chorLoad: () => chorLoad(),
