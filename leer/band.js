@@ -379,9 +379,6 @@ async function renderTeacher() {
       <p class="ferr" id="btlErr" hidden></p>
       <details class="help" style="margin-top:8px"><summary>Urheberrecht – was darf ich?</summary><p class="meta">Für den eigenen Unterricht dürfen kurze Werke (Musik bis etwa 5 Minuten) nur der eigenen Klasse zugänglich gemacht werden (§ 60a UrhG) – also z. B. im ByCS-Drive-Ordner der Klasse, nicht öffentlich. Unproblematisch sind eigene Aufnahmen, Playbacks mit Schullizenz und freie Musik. Keine Rechtsberatung.</p></details>
     </div>
-    <div class="panel" style="border-color:#e5484d"><h2>🎙️ Chorstimmen für „Ich singe“</h2>
-      <p class="lead" style="margin:0 0 10px">Für A-cappella-Stücke: Je Stimme eine Aufnahme hochladen (z. B. „Sopran.mp3“, „Alt.mp3“, „Tenor.mp3“, „Bass.mp3“ – am besten alle gleich lang und zum selben Klick eingesungen). Die Schüler finden sie unter <b>Ich singe → Unsere Lieder → Üben mit Aufnahme</b>, blenden ihre Stimme aus und singen selbst.</p>
-      <label class="btn primary" for="btlVoices" tabindex="0" style="background:#e5484d;border-color:#e5484d">🎤 Stimmen-Aufnahmen wählen</label><input type="file" id="btlVoices" accept="audio/*" multiple hidden></div>
     <div class="panel"><h2>2. Songs weitergeben</h2>
       <div class="plist">${list.map(s => `<div class="cust"><div><b>${esc(s.titel)}</b><div class="meta">${s.area === 'sing' ? '🎙️ Ich singe · ' : '🎸 Band · '}${s.stems.map(x => esc(x.label || stemInfo(x.k)[0])).join(', ')} · ${(s.stems.reduce((a, x) => a + x.blob.size, 0) / 1e6).toFixed(1)} MB</div></div>
         <div class="row"><button class="btn small primary" data-btlshare="${esc(s.id)}">📤 Datei teilen</button><button class="btn small ghost" data-btlplay="${esc(s.id)}">▶ Anhören</button><button class="btn small ghost" data-btlren="${esc(s.id)}">✏️ Name</button><button class="btn small ghost" data-btldel="${esc(s.id)}">🗑️</button></div></div>`).join('') || '<p class="lead" style="margin:0">Noch kein Song.</p>'}</div>
