@@ -539,7 +539,7 @@ const liederRoom = () => !!(liederRoomOn() && SCL().rawKey('lieder'));
 const chorHas = titel => (chorTitles() || []).some(x => audNorm(x.title) === audNorm(titel));
 function schulLiederHTML() {
   if (!liederRoomOn()) return '';
-  if (liederRoom()) return '<div class="panel" style="border-color:#0e9f6e"><h2>✅ Automatisch in „Unsere Lieder“</h2><p class="lead" style="margin:0">Was du hier hochlädst – Noten schreiben, Foto-Scan, Liedtext und Audio –, erscheint ohne Klassen-Code bei allen Schülern unter „Unsere Lieder“ (mit dem Schüler-Passwort). Gleicher Titel = gleiches Lied: Eine Aufnahme „Paradise.mp3“ kommt zum Lied „Paradise“, und die Noten laufen beim Anhören mit.</p></div>';
+  if (liederRoom()) return '<div class="panel" style="border-color:#0e9f6e"><h2>✅ Automatisch in „Unsere Lieder“</h2><p class="lead" style="margin:0">Was du hier hochlädst – Noten schreiben, Foto-Scan, Liedtext und Audio –, erscheint ohne Klassen-Code bei allen Schülern unter „Unsere Lieder“ (mit dem Schüler-Passwort). Gleicher Titel = gleiches Lied: Eine Aufnahme „Bruder Jakob.mp3“ kommt zum Lied „Bruder Jakob“, und die Noten laufen beim Anhören mit.</p></div>';
   return '<div class="panel" style="border-color:#e9a514"><h2>🔑 Einmal das Passwort von „Unsere Lieder“ eintragen</h2><p class="lead" style="margin:0 0 6px">Dann erscheint alles, was du hier hochlädst, automatisch bei allen Schülern unter „Unsere Lieder“ – ohne Klassen-Code.</p></div>' + chorPwHTML();
 }
 // Noten zum Lied in die Schul-Bibliothek, wenn die Chor-Seite keine hat
@@ -581,7 +581,7 @@ async function migrateSchul() {
 const AUP = {}; // wartende Dateien ohne passende Noten
 function audioPanelHTML() {
   if (liederRoomOn()) {
-    let a = '<div class="panel" style="border-color:#2563c9"><h2>🎧 Audio hinzufügen</h2><p class="lead" style="margin:0 0 10px">Einfach Aufnahmen wählen (MP3, M4A, WAV – oder ein Video, dann holt die App den Ton heraus; auch mehrere auf einmal). <b>Der Dateiname ist der Liedtitel</b> – „Paradise.mp3“ kommt zum Lied „Paradise“. Die Schüler hören sie unter „Unsere Lieder“ → „🎧 Aufnahme anhören“, auch langsamer.</p>';
+    let a = '<div class="panel" style="border-color:#2563c9"><h2>🎧 Audio hinzufügen</h2><p class="lead" style="margin:0 0 10px">Einfach Aufnahmen wählen (MP3, M4A, WAV – oder ein Video, dann holt die App den Ton heraus; auch mehrere auf einmal). <b>Der Dateiname ist der Liedtitel</b> – „Bruder Jakob.mp3“ kommt zum Lied „Bruder Jakob“. Die Schüler hören sie unter „Unsere Lieder“ → „🎧 Aufnahme anhören“, auch langsamer.</p>';
     if (!liederRoom()) return a + '<p class="meta" style="margin:0">Bitte oben zuerst das Passwort von „Unsere Lieder“ eintragen.</p></div>';
     a += `<div class="row"><label class="btn primary" for="ltAuFile" tabindex="0" style="background:#2563c9;border-color:#2563c9">🎧 Audios wählen</label><input type="file" id="ltAuFile" accept="audio/*,video/*,.mp3,.m4a,.wav,.ogg,.mp4,.mov" multiple hidden></div><p class="lead" id="ltAuMsg" style="margin:8px 0 0" hidden></p>`;
     const res = T.auRes || [];
@@ -675,7 +675,7 @@ function videoPanelHTML() {
   let h = '<div class="panel" style="border-color:#0f766e;margin-top:16px"><h2>🎬 Video in Audio umwandeln</h2><p class="lead" style="margin:0 0 10px">Kein Audio, aber ein Video – z. B. eine Bildschirmaufnahme? Die App holt den Ton als MP3 heraus, alles auf diesem Gerät. Danach wählst du, wohin er soll.</p>';
   if (!v) return h + '<div class="row"><label class="btn primary" for="ltVidFile" tabindex="0" style="background:#0f766e;border-color:#0f766e">🎬 Video wählen</label><input type="file" id="ltVidFile" accept="video/*,.mp4,.mov,.m4v,.webm" hidden></div><p class="lead" id="ltVidMsg" style="margin:8px 0 0" hidden></p><p class="ferr" id="ltVidErr" hidden></p></div>';
   return h + `<p style="margin:0 0 8px">✅ Ton herausgeholt <small class="meta">${(v.file.size / 1e6).toFixed(1)} MB</small></p>
-    <div class="form" style="margin:0 0 8px"><label>Titel – <span class="meta">heißt er wie ein Lied mit Noten, kommt das Audio dorthin</span> <input type="text" id="ltVidName" maxlength="60" value="${esc(audFileTitle(v.file.name))}" placeholder="z. B. Jetzt ist Sommer"></label></div><p style="margin:0 0 8px"><b>Wohin soll das Audio?</b></p>
+    <div class="form" style="margin:0 0 8px"><label>Titel – <span class="meta">heißt er wie ein Lied mit Noten, kommt das Audio dorthin</span> <input type="text" id="ltVidName" maxlength="60" value="${esc(audFileTitle(v.file.name))}" placeholder="z. B. Bruder Jakob"></label></div><p style="margin:0 0 8px"><b>Wohin soll das Audio?</b></p>
     <div class="row"><button class="btn primary" type="button" id="ltVidSing" style="background:#e5484d;border-color:#e5484d">🎤 Singen – zu den Noten</button>${window.BAND ? '<button class="btn primary" type="button" id="ltVidBand" style="background:#8b3fd1;border-color:#8b3fd1">🎸 Band – Spuren trennen</button>' : ''}<button class="btn" type="button" id="ltVidSave">💾 Nur als MP3 speichern</button><button class="btn ghost" type="button" id="ltVidX">Abbrechen</button></div></div>`;
 }
 function ltAddHTML() {
