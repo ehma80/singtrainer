@@ -417,9 +417,57 @@ const LT_AREAS = [['sing', 'ar-sing', '🎤 Singen', 'Noten und Liedtexte für d
 const ltPanel = (color, title, text, btns) => `<div class="panel" style="border-color:${color}"><h2>${title}</h2><p class="lead" style="margin:0 0 10px">${text}</p>${btns}</div>`;
 const ltBtn = (id, label, color) => `<button class="btn primary" id="${id}" type="button"${color ? ` style="background:${color};border-color:${color}"` : ''}>${label}</button>`;
 const ownPacks = () => LK().pakete.filter(p => !p.auto && !p.tmp);
+/* Bibliothek: je Stück, in welchem Bereich Noten, Text und Audio bereitstehen */
+const LIB_AR = [['sing', '🎤 Singen', ['noten', 'text', 'audio']], ['blas', '🎺 Blasinstrument', ['noten']], ['allg', '🎼 Musik allgemein', ['noten']], ['band', '🎸 Band', ['spuren', 'leadsheet']]];
+const LIB_ART = { noten: '🎼 Noten', text: '📝 Text', audio: '🎧 Audio', spuren: '🎚️ Spuren', leadsheet: '🎸 Leadsheet' };
+async function libCollect() {
+  const lk = LK(), d = MT.db(), map = new Map();
+  const add = (titel, ar, art, wo) => { const k = audNorm(titel) || titel; if (!map.has(k)) map.set(k, { titel, has: {}, wo: new Set() }); const e = map.get(k); (e.has[ar] = e.has[ar] || {})[art] = true; if (wo) e.wo.add(wo); };
+  const pw = p => 'Paket „' + p.name + '“' + (p.code ? ' (' + p.code + ')' : '');
+  lk.pakete.filter(p => !p.tmp).forEach(p => {
+    p.stuecke.forEach(st => (st.bereiche.length ? st.bereiche : ['sing', 'blas', 'allg']).forEach(b => add(st.titel, b, 'noten', pw(p))));
+    (p.texte || []).forEach(t => add(t.titel, 'sing', 'text', pw(p)));
+    (p.audios || []).forEach(a => { const st = p.stuecke.find(x => x.id === a.sid); add(st ? st.titel : a.titel, 'sing', 'audio', pw(p)); });
+    (p.akkorde || []).forEach(a => add(a.titel, 'band', 'leadsheet', pw(p)));
+  });
+  lk.erhalten.filter(x => !lk.pakete.some(p => p.id === x.id)).forEach(x => {
+    const wo = 'erhalten: „' + x.name + '“', seen = {};
+    d.custom.filter(c => c.lk === x.id && c.lkInfo).forEach(c => { const i = c.lkInfo; if (seen[i.stueck]) return; seen[i.stueck] = 1; (i.bereiche.length ? i.bereiche : ['sing', 'blas', 'allg']).forEach(b => add(i.titel, b, 'noten', wo)); });
+    (x.texte || []).forEach(t => add(t.titel, 'sing', 'text', wo));
+    (x.audios || []).forEach(a => add(a.titel, 'sing', 'audio', wo));
+    (x.akkorde || []).forEach(a => add(a.titel, 'band', 'leadsheet', wo));
+  });
+  if (LIEDER_URL) {
+    const sl = MT.songList ? MT.songList() || [] : [];
+    sl.forEach(s => { if (isHidden('chor', s.id)) return; add(s.title, 'sing', 'noten', 'Unsere Lieder'); if (s.aufnahme) add(s.title, 'sing', 'audio', 'Unsere Lieder'); });
+    const cl = window.TEXTT && window.TEXTT.chorList ? window.TEXTT.chorList() : null;
+    (cl || []).forEach(t => { if (!isHidden('ctext', t.id)) add(t.titel, 'sing', 'text', 'Unsere Lieder'); });
+  }
+  if (window.BAND && window.BAND.songs) { try { (await window.BAND.songs()).forEach(s => add(s.titel, s.area === 'sing' ? 'sing' : 'band', s.area === 'sing' ? 'audio' : 'spuren', s.area === 'sing' ? 'Aufnahme auf diesem Gerät' : 'Band-Song auf diesem Gerät')); } catch (e) {} }
+  return [...map.values()].sort((a, b) => a.titel.localeCompare(b.titel, 'de'));
+}
+function ltLibHTML() {
+  const f = T.libF || '';
+  return `<p class="lead" style="margin:0 0 8px">Alle Stücke auf einen Blick: In welchem Bereich gibt es Noten, Liedtext und Aufnahme? Grau heißt: fehlt noch.</p>
+    <div class="row" style="gap:6px;margin:0 0 4px">${[['', 'Alle']].concat(LIB_AR.filter(a => a[0] !== 'band' || window.BAND).map(a => [a[0], a[1]])).map(([k, n]) => `<button type="button" class="btn small${f === k ? ' primary' : ' ghost'}" data-ltlibf="${k}">${n}</button>`).join('')}</div>
+    <input type="search" id="ltLibQ" placeholder="🔍 Stück suchen" value="${esc(T.libQ || '')}" style="margin:6px 0 4px;font:600 16px Nunito,sans-serif;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);width:100%">
+    <div id="ltLib"><p class="meta">Lade …</p></div>`;
+}
+async function fillLib() {
+  const box = $('#ltLib'); if (!box) return;
+  const all = await libCollect(); if (!$('#ltLib')) return;
+  const f = T.libF || '', q = audNorm(T.libQ || '');
+  const list = all.filter(e => (!f || e.has[f]) && (!q || audNorm(e.titel).includes(q)));
+  const chip = (on, label) => `<span style="display:inline-block;border-radius:999px;padding:2px 9px;margin:2px 4px 2px 0;font-size:14px;font-weight:700;${on ? 'background:#dcfce7;color:#166534' : 'background:var(--bg);color:var(--mut);opacity:.6'}">${on ? '✓ ' : ''}${label}</span>`;
+  box.innerHTML = list.length ? list.map(e => `<div class="panel" style="margin:8px 0;padding:12px 14px"><b style="font-size:18px">${esc(e.titel)}</b>
+      ${LIB_AR.filter(([k]) => e.has[k] && (!f || f === k)).map(([k, n, arts]) => `<div style="margin-top:6px"><small class="meta" style="font-weight:800">${n}</small><br>${arts.map(a => chip(e.has[k][a], LIB_ART[a])).join('')}</div>`).join('')}
+      <div class="meta" style="margin-top:6px;font-size:13px">${esc([...e.wo].join(' · '))}</div></div>`).join('')
+    : `<p class="lead" style="margin:10px 0 0">${all.length ? 'Nichts gefunden.' : 'Noch nichts in der Bibliothek. Unter „Musik hinzufügen“ legst du Noten, Liedtexte und Aufnahmen an.'}</p>`;
+}
 function ltStartHTML() {
   return `<div class="areas" style="grid-template-columns:minmax(0,1fr)">
     <button type="button" style="background:#1f7a52" data-ltsec="add"><b>➕ Musik hinzufügen</b><span>Noten, Fotos, Liedtexte, Songs und Leadsheets – für Singen, Blasinstrument, Band oder Musik allgemein</span></button>
+    <button type="button" style="background:#0f5e9c" data-ltsec="lib"><b>📚 Bibliothek</b><span>Alle Stücke auf einen Blick: wo es Noten, Liedtext und Aufnahme gibt</span></button>
     <button type="button" style="background:#b42318" data-ltsec="del"><b>🗑️ Musik löschen</b><span>Alles, was du hochgeladen hast, in einer Liste: Noten, Liedtexte, Leadsheets, Audios und Pakete</span></button>
     <button type="button" style="background:#2f3340" data-ltsec="admin"><b>⚙️ Verwaltung</b><span>Klassen &amp; Gruppen mit Klassen-Codes, Passwörter für dich und deine Schüler, weitere Lehrkräfte</span></button></div>
     <div class="row" style="margin-top:16px"><button class="btn small ghost" id="ltLock">🔒 Sperren</button></div>`;
@@ -664,6 +712,9 @@ function bindLevels() {
     p.audios = (p.audios || []).filter(a => a.id !== aid); MT.save(); pushChanged(); }));
   const ba = $('#ltBandAud'); if (ba) ba.onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f && window.BAND && window.BAND.addAudio) window.BAND.addAudio(f); };
   bindAudioPanel();
+  if ($('#ltLib')) fillLib();
+  document.querySelectorAll('[data-ltlibf]').forEach(b => b.onclick = () => { T.libF = b.dataset.ltlibf; renderTeacher(); });
+  const lq = $('#ltLibQ'); if (lq) lq.oninput = () => { T.libQ = lq.value; fillLib(); };
   const vf = $('#ltVidFile'); if (vf) vf.onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     const m = $('#ltVidMsg'), er = $('#ltVidErr'); er.hidden = true; m.hidden = false; $('label[for=ltVidFile]').style.pointerEvents = 'none';
     try { T.vid = { file: await videoToMp3(f, p => { m.textContent = 'Ton wird herausgeholt … ' + p + ' %'; }) }; renderTeacher(); }
@@ -751,8 +802,8 @@ function renderTeacher() {
       <div class="row" style="margin-top:10px"><button class="btn small" id="ltCodeCopy" type="button">Code kopieren</button><button class="btn small primary" id="ltCodeOk" type="button">Ich habe ihn notiert</button></div></div>`;
   }
   if (!T.open) {
-    h = h.replace('<h1>Für Lehrkräfte</h1>', T.sec === 'add' ? (T.area ? `<p class="meta" style="margin:8px 0 -6px;font-weight:800">➕ Musik hinzufügen</p><h1>${esc((LT_AREAS.find(x => x[0] === T.area) || [, , ''])[2])}</h1>` : '<h1>➕ Musik hinzufügen</h1>') : T.sec === 'del' ? '<h1>🗑️ Musik löschen</h1>' : T.sec === 'admin' ? '<h1>⚙️ Verwaltung</h1>' : '<h1>Was möchtest du tun?</h1>');
-    h += T.sec === 'add' ? ltAddHTML() : T.sec === 'del' ? ltDelHTML() : T.sec === 'admin' ? ltAdminHTML() : ltStartHTML();
+    h = h.replace('<h1>Für Lehrkräfte</h1>', T.sec === 'add' ? (T.area ? `<p class="meta" style="margin:8px 0 -6px;font-weight:800">➕ Musik hinzufügen</p><h1>${esc((LT_AREAS.find(x => x[0] === T.area) || [, , ''])[2])}</h1>` : '<h1>➕ Musik hinzufügen</h1>') : T.sec === 'del' ? '<h1>🗑️ Musik löschen</h1>' : T.sec === 'admin' ? '<h1>⚙️ Verwaltung</h1>' : T.sec === 'lib' ? '<h1>📚 Bibliothek</h1>' : '<h1>Was möchtest du tun?</h1>');
+    h += T.sec === 'add' ? ltAddHTML() : T.sec === 'del' ? ltDelHTML() : T.sec === 'admin' ? ltAdminHTML() : T.sec === 'lib' ? ltLibHTML() : ltStartHTML();
   } else {
     const p = pack(T.open);
     if (p.tmp) h += '<h2 style="margin:10px 0 0">✏️ Noten schreiben</h2>';
