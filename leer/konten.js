@@ -11,6 +11,7 @@ if (!window.MT) return;
 const MT = window.MT, $ = s => document.querySelector(s), esc = MT.esc;
 const SYNC = String((window.EINSTELLUNGEN || {}).syncAdresse || '').trim();
 const LIEDER_ON = !!String((window.EINSTELLUNGEN || {}).liederAdresse || '').trim();
+const DEMO = (window.EINSTELLUNGEN || {}).demoZugang || null; // { user, code } – nur in der eigenen einstellungen.js, nie im Nachbau-Paket
 const CODE = 'schul_konten', LEER = /\/leer\//.test(location.pathname) ? 'Leer' : '';
 const KK = 'mtKonto' + LEER, AK = 'mtKontenAktiv' + LEER, ADM = 'mtAdminKey' + LEER, ITER = 100000;
 const te = new TextEncoder(), td = new TextDecoder();
@@ -39,6 +40,7 @@ const adminWrite = async (code, admin) => hex(await sha('mt-admin:' + code + ':'
 let ME = null, ADMIN = null, AKTIV = lsGet(AK) === '1', KONTEN = null;
 try { const j = JSON.parse(lsGet(KK) || 'null'); if (j && j.user) ME = j; } catch (e) {}
 try { const a = lsGet(ADM); if (a && ME && ME.rolle === 'l') ADMIN = b64d(a); } catch (e) {}
+try { if (ME && ME.rolle === 'd') sessionStorage.setItem('mtLehrkraftOffen', '1'); } catch (e) {}
 
 async function fetchKonten() {
   if (!SYNC) return null;
@@ -56,7 +58,7 @@ async function check() {
     KONTEN = k || null; setAktiv(!!k);
     if (was !== AKTIV) { const v = MT.view(); if (v === 'lkt' && window.LK && window.LK.rerender) window.LK.rerender(); else if (v === 'lieder' || v === 'band' || v === 'chords') MT.show(v); }
     if (ME && k && !k[await idOf(ME.user)]) { logout(); MT.toast('Dein Zugang gilt nicht mehr. Frag deine Lehrkraft nach einem neuen.'); }
-    if (ADMIN && k) ensureSwitched().catch(e => console.warn(e));
+    if (ADMIN && k) ensureSwitched().then(ensureDemo).catch(e => console.warn(e));
     refresh();
   } catch (e) { /* ohne Netz: wie zuletzt */ }
 }
@@ -65,7 +67,7 @@ async function check() {
 async function login(user, code) {
   if (!SYNC) throw new Error('Für die Anmeldung braucht die App einen Webspace.');
   user = normUser(user); const c = normCode(code);
-  if (!user || c.length < 6) throw new Error('Bitte Benutzername und Code eingeben.');
+  if (!user || c.length < 4) throw new Error('Bitte Benutzername und Code eingeben.');
   const f = await fetchKonten(), k = f.paket && f.paket.konten;
   if (!k) throw new Error('Die Anmeldung ist an dieser Schule noch nicht eingerichtet.');
   setAktiv(true); KONTEN = k;
@@ -78,16 +80,17 @@ async function login(user, code) {
 }
 async function apply(d, user) {
   const first = user.split('.')[0] || user;
-  ME = { user, vorname: first.charAt(0).toUpperCase() + first.slice(1), rolle: d.r === 'l' ? 'l' : 's', g: Array.isArray(d.g) ? d.g : [] };
+  ME = { user, vorname: first.charAt(0).toUpperCase() + first.slice(1), rolle: d.r === 'l' ? 'l' : d.r === 'd' ? 'd' : 's', g: Array.isArray(d.g) ? d.g : [] };
   lsSet(KK, JSON.stringify(ME));
   if (d.k && d.k.lieder && window.TEXTT && window.TEXTT.setKey) window.TEXTT.setKey(b64d(d.k.lieder));
   if (d.k && d.k.band && window.SCHUL && window.SCHUL.setBandKey) window.SCHUL.setBandKey(b64d(d.k.band));
+  if (ME.rolle === 'd') try { sessionStorage.setItem('mtLehrkraftOffen', '1'); } catch (e) {}
   if (ME.rolle === 'l' && d.k && d.k.admin) { ADMIN = b64d(d.k.admin); lsSet(ADM, d.k.admin); try { sessionStorage.setItem('mtLehrkraftOffen', '1'); } catch (e) {} }
   refresh();
   if (window.SCHUL) { if (window.SCHUL.rawKey('lieder')) window.SCHUL.load('lieder', true).catch(() => {}); if (window.SCHUL.bandOpen()) window.SCHUL.load('band', true).catch(() => {}); }
 }
 function logout() {
-  const wasL = ME && ME.rolle === 'l';
+  const wasL = ME && (ME.rolle === 'l' || ME.rolle === 'd');
   ME = null; ADMIN = null; lsDel(KK); lsDel(ADM);
   if (window.TEXTT && window.TEXTT.forgetKey) window.TEXTT.forgetKey();
   if (window.SCHUL && window.SCHUL.bandForget) window.SCHUL.bandForget();
@@ -98,7 +101,7 @@ const teacherSession = () => { try { return sessionStorage.getItem('mtLehrkraftO
 // Darf dieses Gerät das Modul sehen? (vor der Einrichtung: wie bisher mit Passwort)
 function sichtbar(modul) {
   if (!AKTIV) return true;
-  if (ME && ME.rolle === 'l') return true;
+  if (ME && (ME.rolle === 'l' || ME.rolle === 'd')) return true;
   if (teacherSession()) return true;
   return !!(ME && ME.g.includes(modul === 'band' ? 'band' : 'chor'));
 }
@@ -116,28 +119,40 @@ function bindLogin(root, after) {
   (root || document).querySelectorAll('[data-ktform]').forEach(f => f.onsubmit = async e => {
     e.preventDefault(); const b = f.querySelector('button[type=submit]'), er = f.querySelector('[data-kterr]');
     er.hidden = true; b.disabled = true; b.textContent = 'Prüfe …';
-    try { const me = await login(f.querySelector('[data-ktu]').value, f.querySelector('[data-ktc]').value); MT.toast(me.rolle === 'l' ? `Hallo ${me.vorname}! Du bist als Lehrkraft angemeldet.` : `Hallo ${me.vorname}! Du bist angemeldet.`); if (after) after(me); }
+    try { const me = await login(f.querySelector('[data-ktu]').value, f.querySelector('[data-ktc]').value); MT.toast(me.rolle === 'l' ? `Hallo ${me.vorname}! Du bist als Lehrkraft angemeldet.` : me.rolle === 'd' ? 'Demo-Zugang: Du kannst dir alles ansehen, aber nichts ändern.' : `Hallo ${me.vorname}! Du bist angemeldet.`); if (after) after(me); }
     catch (x) { er.textContent = x.message || 'Das hat nicht geklappt. Bitte Internet prüfen.'; er.hidden = false; b.disabled = false; b.textContent = 'Anmelden'; }
   });
 }
 // Kasten auf der Startseite
+// Kasten auf der Startseite: Anmelden · Registrieren · Ohne Anmeldung weiter
+const SKIP = 'mtKontoOhne' + LEER;
+const skipped = () => { try { return (school() ? sessionStorage : localStorage).getItem(SKIP) === '1'; } catch (e) { return false; } };
+const setSkip = on => { try { const st = school() ? sessionStorage : localStorage; if (on) st.setItem(SKIP, '1'); else st.removeItem(SKIP); } catch (e) {} };
+let MODE = '';
 function boxHTML() {
-  if (!SYNC || !AKTIV) return '';
-  if (ME) return `<div class="panel" style="margin:0 0 16px;border-color:#0e9f6e"><div class="row" style="justify-content:space-between;align-items:center"><span>✅ Angemeldet als <b>${esc(ME.user)}</b>${ME.rolle === 'l' ? ' (Lehrkraft)' : ME.g.length ? ' · ' + ME.g.map(g => g === 'band' ? 'Band' : 'Chor').join(' + ') : ''}</span><button class="btn small ghost" type="button" data-ktout>Abmelden</button></div></div>`;
-  return `<details class="panel" style="margin:0 0 16px;border-color:#2563c9"${OPEN ? ' open' : ''}><summary><b>🔑 Anmelden für Chor oder Band</b> <small class="meta">– nur mit Zugang von deiner Lehrkraft. Ohne Anmeldung kannst du alles andere üben.</small></summary>${loginHTML('', ' ').replace('class="panel kt-login"', 'class="kt-login" style="margin-top:8px"')}</details>`;
+  if (!SYNC) return '';
+  if (ME) return `<div class="panel" style="margin:0 0 16px;border-color:#0e9f6e"><div class="row" style="justify-content:space-between;align-items:center"><span>✅ Angemeldet als <b>${esc(ME.user)}</b>${ME.rolle === 'l' ? ' (Lehrkraft)' : ME.rolle === 'd' ? ' (Demo – nur ansehen)' : ME.g.length ? ' · ' + ME.g.map(g => g === 'band' ? 'Band' : 'Chor').join(' + ') : ''}</span><button class="btn small ghost" type="button" data-ktout>Abmelden</button></div></div>`;
+  if (skipped() && !MODE) return `<div class="row" style="margin:0 0 12px;justify-content:flex-end"><span class="meta">Ohne Anmeldung ·</span><button class="btn small ghost" type="button" data-ktmode="login">🔑 Anmelden</button></div>`;
+  const btn = (m, t) => `<button type="button" class="btn${MODE === m ? ' primary' : ''}" data-ktmode="${m}">${t}</button>`;
+  let h = `<div class="panel" style="margin:0 0 16px;border-color:#2563c9"><h2 style="margin:0 0 6px">🔑 Anmelden</h2><p class="lead" style="margin:0 0 10px">Mit deinem Zugang siehst du auch die Musik deiner Lehrkraft (Chor oder Band). Alles andere kannst du auch ohne Anmeldung üben.</p>
+    <div class="row" style="gap:8px">${btn('login', '🔑 Anmelden')}${btn('reg', '📝 Registrieren')}<button type="button" class="btn ghost" data-ktskip>Ohne Anmeldung weiter →</button></div>`;
+  if (MODE === 'login') h += loginHTML('', AKTIV ? ' ' : 'Die Anmeldung wird gerade an deiner Schule eingerichtet. Wenn du schon einen Zugang hast, gib ihn hier ein.').replace('class="panel kt-login"', 'class="kt-login" style="margin-top:12px"');
+  if (MODE === 'reg') h += `<div style="margin-top:12px"><p class="lead" style="margin:0 0 8px"><b>Schülerinnen und Schüler:</b> Deinen Zugang (Benutzername und Code) bekommst du von deiner Lehrkraft. Selbst registrieren geht nicht – so bleiben eure Namen nur bei der Lehrkraft und nicht im Internet.</p><p class="lead" style="margin:0 0 8px"><b>Lehrkräfte:</b> Zugänge legst du in der Lehrerverwaltung unter „👥 Benutzerverwaltung“ an.</p><button type="button" class="btn small" data-ktlk>🎓 Zur Benutzerverwaltung</button></div>`;
+  return h + '</div>';
 }
-let OPEN = false;
 function fillBoxes() {
   document.querySelectorAll('.ktBox').forEach(el => {
     el.innerHTML = boxHTML();
-    const d = el.querySelector('details'); if (d) d.ontoggle = () => { OPEN = d.open; };
+    el.querySelectorAll('[data-ktmode]').forEach(b => b.onclick = () => { MODE = MODE === b.dataset.ktmode && !skipped() ? '' : b.dataset.ktmode; fillBoxes(); const u = el.querySelector('[data-ktu]'); if (u) u.focus(); });
+    const sk = el.querySelector('[data-ktskip]'); if (sk) sk.onclick = () => { setSkip(true); MODE = ''; fillBoxes(); };
+    const lk = el.querySelector('[data-ktlk]'); if (lk) lk.onclick = () => { MODE = ''; if (window.LK && window.LK.openUsers) window.LK.openUsers(); else MT.show('lkt'); };
     const o = el.querySelector('[data-ktout]'); if (o) o.onclick = () => { if (!o.dataset.sure) { o.dataset.sure = 1; o.textContent = 'Wirklich abmelden?'; return; } logout(); MT.toast('Abgemeldet.'); };
-    bindLogin(el, () => { OPEN = false; refresh(); });
+    bindLogin(el, () => { MODE = ''; setSkip(false); refresh(); });
   });
 }
 // Module ein-/ausblenden
 function refresh() {
-  fillBoxes();
+  fillBoxes(); try { demoStyle(); } catch (e) {}
   const hide = (sel, on) => document.querySelectorAll(sel).forEach(el => { if (on) el.dataset.ktHidden = '1'; else delete el.dataset.ktHidden; });
   hide('#homeSongs', !sichtbar('lieder'));
   hide('#v-home [data-go="band"]', !sichtbar('band'));
@@ -226,6 +241,7 @@ async function setup(name) {
   // gleich selbst anmelden
   await apply({ r: 'l', g: x.g, k: keysFor(x.g, 'l') }, x.user);
   await ensureSwitched();
+  await ensureDemo().catch(e => console.warn(e));
   return x;
 }
 // Schul-Bibliothek: ab jetzt schreiben nur Lehrkräfte (Schreibschlüssel aus dem Lehrkräfte-Schlüssel)
@@ -235,6 +251,61 @@ async function ensureSwitched() {
   for (const room of ['lieder', 'band']) { const raw = S.rawKey(room); if (raw) await S.switchWriteKey(room, raw, await adminWrite('schul_' + room)); }
   switched = true;
 }
+
+/* ---------- Demo-Zugang (z. B. Max.Mustermann / Test): sieht alles, darf nichts ändern ----------
+   Der Zugang enthält nur die Lese-Schlüssel für „Unsere Lieder“ und „Unsere Band-Songs“, aber KEINEN Lehrkräfte-Schlüssel.
+   Damit lehnt der Webspace (sync.php) jedes Schreiben in Schul-Bibliothek und Benutzerverwaltung ab. Zusätzlich sperrt die App
+   in der Lehrerverwaltung alle Knöpfe zum Hochladen, Ändern und Löschen und schickt nichts an den Webspace. */
+const isDemo = () => !!(ME && ME.rolle === 'd');
+const demoId = () => DEMO && DEMO.user ? idOf(DEMO.user) : null;
+const demoSig = () => { const k = keysFor(['chor', 'band'], 'd'); return [DEMO.user, DEMO.code, k.lieder || '', k.band || ''].join('|'); };
+async function ensureDemo() {
+  if (!DEMO || !DEMO.user || !DEMO.code || !ADMIN || school()) return;
+  const d = db(); if (d.demoAus) return;
+  const id = await demoId(), sig = demoSig(), f = await fetchKonten(), k = (f.paket && f.paket.konten) || {};
+  if (k[id] && d.demoSig === sig) return;
+  const entry = await makeEntry(DEMO.code, { r: 'd', g: ['chor', 'band'], k: keysFor(['chor', 'band'], 'd') });
+  await saveKonten(kk => { kk[id] = entry; }); d.demoSig = sig; MT.save();
+}
+async function demoOnOff(on) {
+  const d = db(); d.demoAus = !on; d.demoSig = ''; MT.save();
+  if (on) await ensureDemo(); else { const id = await demoId(); await saveKonten(k => { delete k[id]; }); }
+}
+const DEMO_MSG = 'Demo-Zugang: Hier kannst du nur ansehen – Hochladen, Ändern und Löschen geht nicht.';
+// Nichts an den Webspace schicken
+const _fetch = window.fetch.bind(window);
+window.fetch = function (u, o) {
+  if (isDemo() && SYNC && o && o.method && String(o.method).toUpperCase() !== 'GET' && String((u && u.url) || u).indexOf(SYNC) === 0) return Promise.reject(new Error(DEMO_MSG));
+  return _fetch(u, o);
+};
+// Knöpfe zum Ändern in der Lehrerverwaltung sperren
+const LK_VIEWS = ['lkt', 'bandlk', 'np', 'ttx'];
+const WRITE_RE = /🗑|⛔|✏|🔁|💾|📤|speicher|lösch|loesch|entfern|sperr|verwerf|ausblend|wieder zeigen|umbenenn|bearbeit|hochlad|hinzufüg|anlegen|erstell|übernehm|bereitstell|teilen|festleg|passwort|wiederherstell|freischalt|einricht|neue[nrs]? |neu anfangen|^\s*\+|code (anlegen|kopieren|löschen)|paket|klasse|selbst schreiben|selbst eintipp|mit ki|aufnehm|aufnahme starten|umwandeln|datei wählen|einfügen|setzen|spuren trennen|zu den noten|name|stimme|chorlieder|pause|noten übernehmen|stimmt|lieber für|als schüler|änder|zur verwaltung|zur benutzerverwaltung|anderes eintragen|prüfen und merken|link kopieren|qr/i;
+const blockEl = el => {
+  if (!el) return false;
+  if (el.closest('[data-ktform]') || el.closest('[data-ktout]')) return false;
+  if (el.matches('input[type=file]') || (el.matches('label') && el.htmlFor && document.getElementById(el.htmlFor) && document.getElementById(el.htmlFor).type === 'file')) return true;
+  if (el.matches('label') && el.querySelector('input[type=file]')) return true;
+  if (!el.matches('button, [role=button], input[type=submit]')) return false;
+  if (el.matches('.back, #lktBack, [data-ltsec], [data-go], #ltLock')) return false;
+  const t = (el.textContent || el.value || '').trim();
+  if (/^←/.test(t)) return false;
+  const ds = Object.keys(el.dataset || {}).join(' ');
+  return WRITE_RE.test(t) || /del|rm|ren|edit|save|upl|add|sure/i.test(ds) && !/sec|go|play|show|view|filt|tab/i.test(ds);
+};
+const guard = e => {
+  if (!isDemo() || LK_VIEWS.indexOf(MT.view()) < 0) return;
+  const el = e.target && e.target.closest && e.target.closest('button, [role=button], input, label');
+  if (e.type === 'submit') { if (e.target.closest && e.target.closest('[data-ktform]')) return; }
+  else if (!blockEl(el)) return;
+  e.preventDefault(); e.stopImmediatePropagation(); MT.toast(DEMO_MSG);
+};
+['click', 'submit', 'change'].forEach(t => document.addEventListener(t, e => { if (t === 'change' && !(e.target && e.target.type === 'file')) return; guard(e); }, true));
+const demoStyle = () => {
+  let st = $('#ktDemoStyle'); if (!st) { st = document.createElement('style'); st.id = 'ktDemoStyle'; document.head.appendChild(st); }
+  st.textContent = isDemo() ? '.kt-demo-bar{position:sticky;top:0;z-index:50;background:#fff4d6;border:1px solid #e9a514;border-radius:10px;padding:8px 12px;margin:0 0 12px;font-weight:600}' : '';
+  LK_VIEWS.forEach(v => { const s = document.getElementById('v-' + v); if (!s) return; let b = s.querySelector(':scope > .kt-demo-bar'); if (isDemo()) { if (!b) { b = document.createElement('div'); b.className = 'kt-demo-bar'; b.textContent = '🎭 Demo-Zugang – nur ansehen, nichts ändern'; s.insertBefore(b, s.firstChild); } } else if (b) b.remove(); });
+};
 
 /* ---------- Namen aus Word, Excel, PDF, Text ---------- */
 async function unzip(buf, want) {
@@ -330,6 +401,7 @@ function adminHTML() {
       <form class="row" id="ktSetup" style="align-items:center"><input type="text" id="ktSetupName" maxlength="60" placeholder="Dein Name, z. B. Martin Ehrensberger" style="flex:1;min-width:200px;max-width:320px"><button class="btn primary" type="submit">Einrichten</button></form>
       <p class="lead" id="ktBusy" style="margin:8px 0 0" ${V.busy ? '' : 'hidden'}>${esc(V.busy)}</p><p class="ferr" id="ktErr" ${V.err ? '' : 'hidden'}>${esc(V.err)}</p></div>`;
   }
+  if (isDemo()) return `<div class="panel" style="border-color:#e9a514"><h2>👥 Benutzerverwaltung</h2>${intro}<p class="lead" style="margin:0">🎭 Du bist mit dem <b>Demo-Zugang</b> angemeldet. Hier legen Lehrkräfte die Zugänge an – im Demo-Zugang ist das gesperrt.</p></div>`;
   if (!ADMIN) return `<div class="panel" style="border-color:#2563c9"><h2>👥 Benutzerverwaltung</h2>${intro}<p class="lead" style="margin:0 0 6px">Die Benutzerverwaltung ist eingerichtet. Melde dich mit deinem <b>Lehrkräfte-Zugang</b> an – den bekommst du von der Lehrkraft, die sie eingerichtet hat.</p></div>` + loginHTML('🔑 Als Lehrkraft anmelden', 'Mit deinem Lehrkräfte-Zugang (Benutzername und Code).');
   const L = db().liste, q = V.filter.toLowerCase();
   const shown = L.filter(x => !q || x.name.toLowerCase().includes(q) || x.user.includes(q));
@@ -349,6 +421,7 @@ function adminHTML() {
     <div class="plist">${shown.map(x => `<div class="cust"><div><b>${esc(x.name)}</b><div class="meta"><span style="font-family:ui-monospace,Menlo,monospace">${esc(x.user)}</span> · Code <span class="ktcode" data-ktshow="${esc(x.id)}" style="font-family:ui-monospace,Menlo,monospace;cursor:pointer">••••-••••</span> · ${grp(x)}</div></div><div class="row"><button class="btn small ghost" data-ktnew="${esc(x.id)}" type="button">🔁 Neuer Code</button><button class="btn small ghost" data-ktdel="${esc(x.id)}" type="button">⛔ Sperren</button></div></div>`).join('') || '<p class="meta" style="margin:0">Noch keine Zugänge.</p>'}</div>
     ${L.length ? '<div class="row" style="margin-top:10px"><button class="btn small" id="ktPrintAll" type="button">🖨️ Alle drucken</button><button class="btn small" id="ktCsvAll" type="button">💾 Liste als Datei sichern</button></div>' : ''}
     <p class="meta" style="margin:8px 0 0">„Sperren“ löscht den Zugang auf dem Webspace: Die Person kann sich nicht mehr anmelden, und beim nächsten Öffnen der App mit Internet verschwinden die Module auch auf ihrem Gerät.</p></div>`;
+  if (DEMO && DEMO.user) h += `<div class="panel"><h2>🎭 Demo-Zugang</h2><p class="lead" style="margin:0 0 8px">Benutzername <b style="font-family:ui-monospace,Menlo,monospace">${esc(DEMO.user)}</b> · Code <b style="font-family:ui-monospace,Menlo,monospace">${esc(DEMO.code)}</b> – zum Vorführen: sieht alle Module, kann aber nichts hochladen, ändern oder löschen. Achtung: Wer diesen Zugang kennt, sieht auch die Noten und Aufnahmen von „Unsere Lieder“.</p><button class="btn small ghost" type="button" id="ktDemo">${db().demoAus ? '▶ Demo-Zugang einschalten' : '⏸ Demo-Zugang ausschalten'}</button></div>`;
   h += `<div class="row" style="margin-top:6px"><button class="btn small ghost" type="button" data-ktout>Als Lehrkraft abmelden</button></div>`;
   return h;
 }
@@ -382,6 +455,7 @@ function bindAdmin(root, rerender) {
     try { V.neu = await addPeople(names, g, V.gruppe === 'lehrer' ? 'l' : 's', (i, n) => say(`Erstelle Zugänge … ${i} von ${n}`)); V.text = ''; V.busy = ''; MT.toast(V.neu.length + (V.neu.length === 1 ? ' Zugang erstellt.' : ' Zugänge erstellt.')); rerender(); }
     catch (x) { fail(x.message); }
   });
+  on('#ktDemo', async () => { const b = root.querySelector('#ktDemo'); b.disabled = true; try { await demoOnOff(!!db().demoAus); MT.toast(db().demoAus ? 'Demo-Zugang ausgeschaltet.' : 'Demo-Zugang ist eingeschaltet.'); } catch (x) { MT.toast(x.message); } rerender(); });
   on('#ktPrintNew', () => printList(V.neu, 'Neue Zugänge Musiktrainer'));
   on('#ktCsvNew', () => saveCsv(V.neu));
   on('#ktPrintAll', () => printList(db().liste, 'Zugänge Musiktrainer'));
@@ -402,13 +476,13 @@ function bindAdmin(root, rerender) {
 }
 
 window.KONTO = {
-  aktiv: () => !!(SYNC && AKTIV), me: () => ME, lehrer: () => !!(ME && ME.rolle === 'l' && ADMIN), adminKey: () => ADMIN, adminWrite,
+  aktiv: () => !!(SYNC && AKTIV), me: () => ME, lehrer: () => !!(ME && ME.rolle === 'l' && ADMIN), demo: isDemo, adminKey: () => ADMIN, adminWrite,
   sichtbar, login, logout, check, loginHTML, bindLogin, refresh,
   adminHTML, bindAdmin, namesFromRows, linesToNames, rowsFromFile,
-  show(v) { if (v === 'area' || v === 'start' || v === 'home') refresh(); }
+  show(v) { if (v === 'area' || v === 'start' || v === 'home') refresh(); demoStyle(); }
 };
 // Kästen auf Startseite und Bereichsauswahl
-['#v-area #stArea', '#v-start #devPanel'].forEach(sel => { const el = $(sel); if (el && !el.previousElementSibling?.classList.contains('ktBox')) { const d = document.createElement('div'); d.className = 'ktBox'; el.parentNode.insertBefore(d, el); } });
+['#v-area #areaDev', '#v-start #devPanel'].forEach(sel => { const el = $(sel); if (el && !el.previousElementSibling?.classList.contains('ktBox')) { const d = document.createElement('div'); d.className = 'ktBox'; el.parentNode.insertBefore(d, el); } });
 refresh();
 setTimeout(check, 800);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });

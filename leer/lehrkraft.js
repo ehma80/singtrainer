@@ -93,7 +93,7 @@ function dropCode(p) { if (SYNC && p && p.sync && p.code) syncPost({ code: p.cod
 let pushing = false;
 // Geänderte Pakete mit Klassen-Code von selbst hochladen
 async function pushChanged() {
-  if (!SYNC || pushing || !navigator.onLine) return;
+  if (!SYNC || pushing || !navigator.onLine || demo()) return;
   const todo = LK().pakete.filter(p => p.sync && p.code && p.codeHash !== packHash(p) && !(p.syncErr && Date.now() - (p.syncTry || 0) < 30000)); if (!todo.length) return;
   pushing = true;
   try { for (const p of todo) { const h = packHash(p); p.syncTry = Date.now(); try { await syncPost({ code: p.code, paket: slim(p) }); p.codeHash = h; p.syncErr = ''; } catch (e) { p.syncErr = e.message; } } MT.save(); }
@@ -348,7 +348,8 @@ const PWKEY = 'mtLehrkraftPw';
 const pwRec = () => { try { return JSON.parse(localStorage.getItem(PWKEY) || 'null'); } catch (e) { return null; } };
 let sessionOpen = false;
 try { sessionOpen = sessionStorage.getItem('mtLehrkraftOffen') === '1'; } catch (e) {}
-const unlocked = () => (sessionOpen && !!pwRec()) || !!(window.KONTO && window.KONTO.lehrer());
+const unlocked = () => (sessionOpen && !!pwRec()) || !!(window.KONTO && (window.KONTO.lehrer() || window.KONTO.demo()));
+const demo = () => !!(window.KONTO && window.KONTO.demo && window.KONTO.demo());
 async function pwHash(pw, salt) {
   const base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
   const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(salt), iterations: 150000, hash: 'SHA-256' }, base, 256));
@@ -552,7 +553,7 @@ async function schulNotenDazu(titel) {
 // Einmalig: bisherige Singen-Uploads (Meine Noten, Audios bei Klassen-Codes) nach „Unsere Lieder“ übernehmen – nichts wird gelöscht
 let migRun = false;
 async function migrateSchul() {
-  if (migRun || !liederRoom() || !unlocked()) return; migRun = true;
+  if (migRun || !liederRoom() || !unlocked() || demo()) return; migRun = true;
   const lk = LK(), sc = SCL(); lk.schulMig = Array.isArray(lk.schulMig) ? lk.schulMig : [];
   try {
     const ap = lk.pakete.find(p => p.auto === 'sing');
@@ -1325,6 +1326,7 @@ async function fromHash() {
 }
 window.LK = {
   rerender() { if (MT.view() === 'lkt') renderTeacher(); },
+  openUsers() { T.sec = 'users'; T.area = null; T.open = null; T.draft = null; MT.show('lkt'); },
   openAdmin() { T.sec = 'admin'; T.area = null; T.open = null; T.draft = null; MT.show('lkt'); setTimeout(() => { renderTeacher(); const e = $('#ltBandPw'); if (e) e.scrollIntoView({ block: 'center' }); }, 0); },
   texte: {
     // Pakete der Lehrkraft (zum Speichern eines Liedtexts)
