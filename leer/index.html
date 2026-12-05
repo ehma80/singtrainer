@@ -298,7 +298,7 @@ body.mixon{padding-bottom:96px}body.mixon .toast{bottom:96px}
 .areas button{display:grid;gap:4px;text-align:left;border:0;border-radius:18px;padding:16px;min-height:96px;color:#fff;cursor:pointer;font:inherit;box-shadow:0 4px 0 rgba(0,0,0,.18)}
 .areas button b{font-size:20px;line-height:1.15}.areas button span{font-size:14px;opacity:.92}
 .areas button[aria-pressed=true]{outline:4px solid var(--ink);outline-offset:2px}
-.ar-sing{background:#e5484d}.ar-blas{background:#d08a00}.ar-allg{background:#2563c9}
+.ar-sing{background:#e5484d}.ar-blas{background:#d08a00}.ar-allg{background:#2563c9}.ar-band{background:#8b3fd1}
 #adNote:empty,#devNote:empty{display:none}
 .leave{position:fixed;inset:0;background:rgba(20,22,30,.55);display:grid;place-items:center;z-index:20;padding:20px}
 .leave[hidden]{display:none}
@@ -378,7 +378,7 @@ body.noprog #areaHi+.lead,body.noprog .pill[data-go=win],body.noprog .pall,body.
   </div>
   <div class="panel" id="areaPanel">
     <h2>Was machst du?</h2>
-    <div class="areas" id="fArea"><button type="button" class="ar-sing" data-area="sing"><b>Ich singe</b><span>Singtrainer: Melodie, Harmonie, Auswendig, Rhythmus, Noten, unsere Lieder</span></button><button type="button" class="ar-blas" data-area="blas"><b>Ich spiele ein Blasinstrument</b><span>Bläsertrainer: Trompete, Klarinette, Tenorhorn, Querflöte, Altsaxophon</span></button><button type="button" class="ar-allg" data-area="allg"><b>Musik allgemein</b><span>Musiktrainer: Melodie, Harmonie, Rhythmus und Noten lesen</span></button></div>
+    <div class="areas" id="fArea"><button type="button" class="ar-sing" data-area="sing"><b>Ich singe</b><span>Singtrainer: Melodie, Harmonie, Auswendig, Rhythmus, Noten, unsere Lieder</span></button><button type="button" class="ar-blas" data-area="blas"><b>Ich spiele ein Blasinstrument</b><span>Bläsertrainer: Trompete, Klarinette, Tenorhorn, Querflöte, Altsaxophon</span></button><button type="button" class="ar-allg" data-area="allg"><b>Musik allgemein</b><span>Musiktrainer: Melodie, Harmonie, Rhythmus und Noten lesen</span></button><button type="button" class="ar-band" data-area="band"><b>Ich spiele in einer Band</b><span>Bandtrainer: Songs mit Spuren zum Mitspielen, Akkorde und Leadsheets</span></button></div>
   </div>
   <div class="panel" id="profList" hidden>
     <div class="row" id="profNew" style="justify-content:space-between" hidden><h2 style="margin:0">Profile auf diesem Gerät</h2><button class="btn small ghost" id="fNew">+ Neues Profil</button></div>
@@ -440,17 +440,19 @@ body.noprog #areaHi+.lead,body.noprog .pill[data-go=win],body.noprog .pall,body.
   <div class="panel" id="schoolBanner" hidden style="margin:0 0 12px;padding:12px 14px"><b>Leihgerät der Schule:</b> Es wird nichts gespeichert, alle Übungen sind frei wählbar. Beim nächsten Öffnen beginnt alles neu.</div>
   <div class="panel tbanner" id="testBanner" hidden><div><b>Neu hier? Mach den Einstufungstest</b><span>Je 5 kurze Aufgaben zu Melodie, Harmonie, Rhythmus und Auswendig – danach weißt du, mit welcher Stufe du startest.</span></div><div class="row"><button class="btn primary small" data-go="test">Test starten</button><button class="btn ghost small" id="testLater">Nicht jetzt</button></div></div>
   <div class="panel" id="daily" hidden><b>☀️ Deine 5-Minuten-Übung für heute</b><span id="dailySub"></span><div id="dailyList"></div></div>
-  <button type="button" class="mixgo" id="mixGo"><span class="pl"><svg viewBox="0 0 24 24"><path fill="#e0457b" d="M6 3.5v17a1 1 0 0 0 1.5.9l13.6-8.5a1 1 0 0 0 0-1.8L7.5 2.6A1 1 0 0 0 6 3.5z"/></svg></span><span><b>Mix-Training</b><span id="mixSub">4 Module gemischt – je eine Übung, die App führt dich durch</span></span></button>
+  <button type="button" class="mixgo" id="mixGo" data-areas="sing blas allg"><span class="pl"><svg viewBox="0 0 24 24"><path fill="#e0457b" d="M6 3.5v17a1 1 0 0 0 1.5.9l13.6-8.5a1 1 0 0 0 0-1.8L7.5 2.6A1 1 0 0 0 6 3.5z"/></svg></span><span><b>Mix-Training</b><span id="mixSub">4 Module gemischt – je eine Übung, die App führt dich durch</span></span></button>
   <div class="home">
+    <button class="tbtn tb-k" data-go="band" data-areas="band" style="background:#8b3fd1"><b>Band-Songs</b><span>Spuren einzeln lauter, leiser oder aus – mitspielen, mitsingen und dich aufnehmen</span><small id="homeBandN">Noch kein Song</small><svg viewBox="0 0 24 24"><g fill="#fff"><rect x="3" y="4" width="3" height="16" rx="1.5"/><rect x="8.5" y="8" width="3" height="12" rx="1.5"/><rect x="14" y="6" width="3" height="14" rx="1.5"/><rect x="19.5" y="10" width="2" height="10" rx="1"/></g></svg></button>
+    <button class="tbtn tb-k" data-go="chords" data-areas="band" style="background:#0e7c86"><b>Akkorde &amp; Leadsheets</b><span>Lieder mit Akkorden selbst spielen – in jede Tonart transponieren, mit Griffbildern</span><small id="homeAkN">Noch kein Leadsheet</small><svg viewBox="0 0 24 24"><g fill="none" stroke="#fff" stroke-width="1.6"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8.5 3v18M12 3v18M15.5 3v18M5 7.5h14M5 12h14M5 16.5h14"/></g><circle cx="10.2" cy="9.7" r="1.5" fill="#fff"/><circle cx="13.8" cy="14.2" r="1.5" fill="#fff"/></svg></button>
     <button class="tbtn tb-ans" data-bl="a" data-areas="blas"><b>Ansatz&shy;trainer</b><span>Lange Töne, Bindungen und Tonumfang</span><small id="homeBA"></small><svg viewBox="0 0 24 24"><path fill="#fff" d="M3 12c3-6 6 6 9 0s6 6 9 0v3c-3 6-6-6-9 0s-6-6-9 0z"/></svg></button>
     <button class="tbtn tb-mel" data-bl="m" data-areas="blas"><b>Melodie&shy;trainer</b><span>Melodien von 1 bis 16 Takten vom Blatt spielen</span><small id="homeBM"></small><svg viewBox="0 0 24 24"><path d="M9 18.5a3 3 0 1 1-2-2.8V4l12-2v13.5a3 3 0 1 1-2-2.8V6.3l-8 1.4z" fill="#fff"/></svg></button>
     <button class="tbtn tb-har" data-bl="h" data-areas="blas"><b>Harmonie&shy;trainer</b><span>Intervalle, Akkordtöne und eine zweite Stimme zur Begleitung spielen</span><small id="homeBH"></small><svg viewBox="0 0 24 24"><g fill="#fff"><ellipse cx="8" cy="18" rx="4" ry="3"/><ellipse cx="8" cy="11" rx="4" ry="3"/><ellipse cx="16" cy="6" rx="4" ry="3"/></g></svg></button>
     <button class="tbtn tb-m" data-go="mel" data-areas="sing allg"><b>Melodie&shy;trainer</b><span id="homeMT">Töne und kleine Melodien nachsingen</span><small id="homeM"></small><svg viewBox="0 0 24 24"><path d="M9 18.5a3 3 0 1 1-2-2.8V4l12-2v13.5a3 3 0 1 1-2-2.8V6.3l-8 1.4z" fill="#fff"/></svg></button>
     <button class="tbtn tb-h" data-go="har" data-areas="sing allg"><b>Harmonie&shy;trainer</b><span id="homeHT">Intervalle und Akkorde – einen Ton dazusingen</span><small id="homeH"></small><svg viewBox="0 0 24 24"><g fill="#fff"><ellipse cx="8" cy="18" rx="4" ry="3"/><ellipse cx="8" cy="11" rx="4" ry="3"/><ellipse cx="16" cy="6" rx="4" ry="3"/></g></svg></button>
     <button class="tbtn tb-a" data-go="mem" data-areas="sing allg"><b>Auswendig&shy;trainer</b><span>Anhören, ansehen, merken – dann ohne Noten singen</span><small id="homeA"></small><svg viewBox="0 0 24 24"><path fill="#fff" d="M12 3C7.6 3 4 6.4 4 10.6c0 2.4 1.2 4.6 3.1 6V21h5v-2.2h2.3a2.6 2.6 0 0 0 2.6-2.6V14h2.2L17.9 10C17.6 6.1 15.1 3 12 3z"/></svg></button>
-    <button class="tbtn tb-r" data-go="rhy" data-areas="sing blas allg"><b>Rhythmus&shy;trainer</b><span>Rhythmen hören und nachklopfen</span><small id="homeR"></small><svg viewBox="0 0 24 24"><g fill="#fff"><rect x="3" y="14" width="4" height="7" rx="1"/><rect x="10" y="9" width="4" height="12" rx="1"/><rect x="17" y="4" width="4" height="17" rx="1"/></g></svg></button>
-    <button class="tbtn tb-n" data-go="not" data-areas="sing blas allg"><b>Noten&shy;trainer</b><span>Klaviertasten und Noten im Violinschlüssel benennen oder einzeichnen</span><small id="homeN"></small><svg viewBox="0 0 24 24"><g fill="#fff"><rect x="2" y="5" width="20" height="14" rx="2" opacity=".5"/><rect x="5" y="5" width="2.6" height="8"/><rect x="9.5" y="5" width="2.6" height="8"/><rect x="15.5" y="5" width="2.6" height="8"/></g></svg></button>
-    <button class="tbtn tb-k" data-go="gehoer" data-areas="sing blas allg" style="background:#2f7d4f"><b>Gehör&shy;bildung</b><span>Intervalle, Akkorde, Tonleitern und Schlüsse erkennen, Rhythmus-Diktat</span><small id="homeGh">Neu – jetzt ausprobieren</small><svg viewBox="0 0 24 24"><path fill="#fff" d="M12.5 2C8.4 2 5 5.3 5 9.5c0 1.2.3 2.3.8 3.3.5 1 .9 1.6.9 2.7 0 2.5 1.8 4.5 4.3 4.5 2 0 3.4-1.3 3.9-3h-2.2c-.3.6-.9 1-1.7 1-1.2 0-2.2-1.1-2.2-2.5 0-1.5-.5-2.4-1.1-3.5-.4-.8-.7-1.6-.7-2.5C7 6.4 9.5 4 12.5 4S18 6.4 18 9.5h2C20 5.3 16.6 2 12.5 2zm0 4C10.6 6 9 7.6 9 9.5c0 .9.4 1.7.9 2.4.6.8 1.1 1.4 1.1 2.6h2c0-1.7-.7-2.6-1.4-3.6-.3-.4-.6-.9-.6-1.4C11 8.7 11.7 8 12.5 8S14 8.7 14 9.5h2C16 7.6 14.4 6 12.5 6z"/></svg></button>
+    <button class="tbtn tb-r" data-go="rhy" data-areas="sing blas allg band"><b>Rhythmus&shy;trainer</b><span>Rhythmen hören und nachklopfen</span><small id="homeR"></small><svg viewBox="0 0 24 24"><g fill="#fff"><rect x="3" y="14" width="4" height="7" rx="1"/><rect x="10" y="9" width="4" height="12" rx="1"/><rect x="17" y="4" width="4" height="17" rx="1"/></g></svg></button>
+    <button class="tbtn tb-n" data-go="not" data-areas="sing blas allg band"><b>Noten&shy;trainer</b><span>Klaviertasten und Noten im Violinschlüssel benennen oder einzeichnen</span><small id="homeN"></small><svg viewBox="0 0 24 24"><g fill="#fff"><rect x="2" y="5" width="20" height="14" rx="2" opacity=".5"/><rect x="5" y="5" width="2.6" height="8"/><rect x="9.5" y="5" width="2.6" height="8"/><rect x="15.5" y="5" width="2.6" height="8"/></g></svg></button>
+    <button class="tbtn tb-k" data-go="gehoer" data-areas="sing blas allg band" style="background:#2f7d4f"><b>Gehör&shy;bildung</b><span>Intervalle, Akkorde, Tonleitern und Schlüsse erkennen, Rhythmus-Diktat</span><small id="homeGh">Neu – jetzt ausprobieren</small><svg viewBox="0 0 24 24"><path fill="#fff" d="M12.5 2C8.4 2 5 5.3 5 9.5c0 1.2.3 2.3.8 3.3.5 1 .9 1.6.9 2.7 0 2.5 1.8 4.5 4.3 4.5 2 0 3.4-1.3 3.9-3h-2.2c-.3.6-.9 1-1.7 1-1.2 0-2.2-1.1-2.2-2.5 0-1.5-.5-2.4-1.1-3.5-.4-.8-.7-1.6-.7-2.5C7 6.4 9.5 4 12.5 4S18 6.4 18 9.5h2C20 5.3 16.6 2 12.5 2zm0 4C10.6 6 9 7.6 9 9.5c0 .9.4 1.7.9 2.4.6.8 1.1 1.4 1.1 2.6h2c0-1.7-.7-2.6-1.4-3.6-.3-.4-.6-.9-.6-1.4C11 8.7 11.7 8 12.5 8S14 8.7 14 9.5h2C16 7.6 14.4 6 12.5 6z"/></svg></button>
     <div class="tbtn tb-l" id="homeBSongs" data-areas="blas" style="cursor:default"><b>Unsere Lieder</b><span id="homeBSongsT">Hier erscheinen bald die Stücke der Bläserklasse.</span><div class="songchips"><a class="songchip ttChip" href="#" hidden style="background:rgba(255,255,255,.32)">📝 Texttrainer<small>Liedtext lernen</small></a></div><small>Noch keine Stücke</small><svg viewBox="0 0 24 24"><path d="M9 18.5a3 3 0 1 1-2-2.8V4l12-2v13.5a3 3 0 1 1-2-2.8V6.3l-8 1.4z" fill="#fff"/></svg></div>
     <div class="tbtn tb-l" id="homeSongs" data-areas="sing"><a class="tl-main" id="songsMain" href="#"><b>Unsere Lieder</b><span>Unsere Chorstücke: tippe auf ein Lied. Nach dem Passwort wählst du: mit Noten üben (jede Stimme vorgesungen, zum Mitsingen) oder im Texttrainer den Liedtext auswendig lernen.</span></a><div class="songchips" id="songChips"><small class="tl-load">Lade Lieder …</small></div><small>Mit Passwort</small><svg viewBox="0 0 24 24"><g fill="#fff"><circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><circle cx="12" cy="6" r="3"/><path d="M2 20c0-3.3 2.2-6 5-6s5 2.7 5 6zM12 20c0-3.3 2.2-6 5-6s5 2.7 5 6z"/></g></svg></div>
     <button class="tbtn tb-k" data-go="komp" data-areas="allg" style="background:#0e7c86"><b>Melodie komponieren</b><span>Schreib deine eigene Melodie in Noten und hör sie dir am Klavier an</span><small id="homeKomp">Noch keine Melodie</small><svg viewBox="0 0 24 24"><path fill="#fff" d="M3 5h12v1.6H3zm0 4h12v1.6H3zm0 4h7v1.6H3zm0 4h7v1.6H3zM20.7 9.3l-1-1a1 1 0 0 0-1.4 0L11 15.6V19h3.4l7.3-7.3a1 1 0 0 0 0-1.4z"/></svg></button>
@@ -493,7 +495,7 @@ body.noprog #areaHi+.lead,body.noprog .pill[data-go=win],body.noprog .pall,body.
   <div id="stArea">
   <h1 id="areaHi">Was möchtest du üben?</h1>
   <p class="lead">Je nach Auswahl siehst du andere Trainer. Deine Flammen, Pokale und Kronen bleiben erhalten.</p>
-  <div class="areas" id="setArea"><button type="button" class="ar-sing" data-area="sing"><b>Ich singe</b><span>Singtrainer</span></button><button type="button" class="ar-blas" data-area="blas"><b>Ich spiele ein Blasinstrument</b><span>Bläsertrainer</span></button><button type="button" class="ar-allg" data-area="allg"><b>Musik allgemein</b><span>Musiktrainer</span></button></div>
+  <div class="areas" id="setArea"><button type="button" class="ar-sing" data-area="sing"><b>Ich singe</b><span>Singtrainer</span></button><button type="button" class="ar-blas" data-area="blas"><b>Ich spiele ein Blasinstrument</b><span>Bläsertrainer</span></button><button type="button" class="ar-allg" data-area="allg"><b>Musik allgemein</b><span>Musiktrainer</span></button><button type="button" class="ar-band" data-area="band"><b>Ich spiele in einer Band</b><span>Bandtrainer</span></button></div>
   <div id="areaInst" hidden></div>
   <label class="recopt" id="recOptArea" style="margin-top:14px"><input type="checkbox" class="recChk">Möchtest du doch aufnehmen? Haken setzen – dann erscheint die Aufnahme wieder.</label>
   </div>
@@ -918,13 +920,13 @@ function moveBind(){
   $('#moveGo').onclick=async()=>{try{done(moveImport(await moveDecode($('#moveTxt').value)))}catch(e){fail(e)}};
   $('#moveF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{done(moveImport(JSON.parse(await f.text())))}catch(err){fail(err.message?err:new Error('Diese Datei ist kein Fortschritt vom Musiktrainer.'))}}}
 /* Bereich: Sänger (sing), Bläser (blas), Musik allgemein (allg) – bestimmt Name der App und sichtbare Trainer */
-const AREAS={sing:'Singtrainer',blas:'Bläsertrainer',allg:'Musiktrainer'};
+const AREAS={sing:'Singtrainer',blas:'Bläsertrainer',allg:'Musiktrainer',band:'Bandtrainer'};
 /* Profile ohne eigenen Namen heißen je nach Bereich passend */
-const DEFNAME={sing:'Singstar',blas:'Bläser-Profi',allg:'Musiktrainer'},DEFNAMES=['','Singstar','Bläser-Profi','Musiktrainer','Musik-Profi'];
+const DEFNAME={sing:'Singstar',blas:'Bläser-Profi',allg:'Musiktrainer',band:'Band-Profi'},DEFNAMES=['','Singstar','Bläser-Profi','Musiktrainer','Musik-Profi','Band-Profi'];
 const ownName=()=>!!P&&!DEFNAMES.includes((P.name||'').trim());
 const pName=()=>!P?'':ownName()?P.name:VIEW==='area'?'Mein Profil':DEFNAME[area()];
-const tonlage=()=>area()==='allg'?'Tonlage':'Stimmlage';
-const AREA_Q={saenger:'sing',sänger:'sing',singen:'sing',blaeser:'blas',bläser:'blas',allgemein:'allg',musik:'allg'};
+const tonlage=()=>area()==='allg'||area()==='band'?'Tonlage':'Stimmlage';
+const AREA_Q={saenger:'sing',sänger:'sing',singen:'sing',blaeser:'blas',bläser:'blas',allgemein:'allg',musik:'allg',band:'band'};
 let fArea=(()=>{const q=(new URLSearchParams(location.search).get('bereich')||'').toLowerCase();return AREA_Q[q]||(AREAS[q]?q:null)})()||(location.hostname.startsWith('blaesertrainer')?'blas':null);
 const URL_AREA=fArea;
 const area=()=>P?(P.area||'sing'):(fArea||'allg');
@@ -959,7 +961,7 @@ function addPts(pts){const before=Math.floor(P.solved/FL);P.solved+=pts;const dk
   P.best=Math.max(P.best,streak());save();header();return ev}
 function gainPts(pts,msg){if(!P)return;const ev=addPts(pts);if(noProg())toast(msg||'Geschafft!');else if(ev.length)celebrate(ev);else toast((msg||'+'+pts+(pts===1?' Punkt.':' Punkte.'))+' '+ptsRest())}
 /* Tägliche 5-Minuten-Übung (nur eigenes Gerät mit Fortschritt): je Bereich drei kurze Aufgaben, alle geschafft = 2 Bonuspunkte */
-const DAILY={sing:[['m','Melodie','mel'],['h','Harmonie','har'],['r','Rhythmus','rhy']],blas:[['ba','Ansatz','bl:a'],['bm','Melodie','bl:m'],['r','Rhythmus','rhy']],allg:[['gh','Gehörbildung','gehoer'],['r','Rhythmus','rhy'],['n','Noten','not']]};
+const DAILY={sing:[['m','Melodie','mel'],['h','Harmonie','har'],['r','Rhythmus','rhy']],blas:[['ba','Ansatz','bl:a'],['bm','Melodie','bl:m'],['r','Rhythmus','rhy']],band:[['gh','Gehörbildung','gehoer'],['r','Rhythmus','rhy'],['n','Noten','not']],allg:[['gh','Gehörbildung','gehoer'],['r','Rhythmus','rhy'],['n','Noten','not']]};
 const DAILY_HOW={m:'1 Übung schaffen',h:'1 Übung schaffen',r:'1 Rhythmus schaffen',ba:'1 Übung schaffen',bm:'1 Übung schaffen',gh:'1 Runde spielen',n:'1 Runde spielen'};
 const dailyOn=()=>!!P&&!SCHOOL&&!!DB.device&&!noProg();
 function dailyState(){const d=ymd(new Date());if(!P.daily||P.daily.d!==d)P.daily={d,got:{},bonus:false};return P.daily}
@@ -1115,12 +1117,12 @@ function micOffSoon(){clearTimeout(micOffT);micOffT=setTimeout(()=>{if(loopFn||m
 
 /* ================= Navigation ================= */
 let VIEW='start';
-function show(v){setTimeout(()=>{try{mixBar()}catch(e){}},0);try{progApply()}catch(e){}stopSession();recStop();try{BL.stop()}catch(e){}stopLoop();if(TEST&&!TEST.nav)testAbort(true);if(v!=='start'&&v!=='lkt'&&v!=='np'&&v!=='ttx'&&v!=='text'&&v!=='area'&&!P)v='start';if(v==='area'&&VIEW!=='area')AST=AST_FORCE?AST_FORCE:(!VIEW||VIEW==='start'||VIEW==='area'||!(SCHOOL||DB.device))?'dev':'area';if(v!=='start')editing=false;if((v==='mel'||v==='har'||v==='mem')&&!P.voice)v='voice';if(v==='bl'&&!P.inst)v='inst';VIEW=v;
+function show(v){setTimeout(()=>{try{mixBar()}catch(e){}},0);try{progApply()}catch(e){}stopSession();recStop();try{BL.stop()}catch(e){}stopLoop();if(TEST&&!TEST.nav)testAbort(true);if(v!=='start'&&v!=='lkt'&&v!=='bandlk'&&v!=='np'&&v!=='ttx'&&v!=='text'&&v!=='area'&&!P)v='start';if(v==='area'&&VIEW!=='area')AST=AST_FORCE?AST_FORCE:(!VIEW||VIEW==='start'||VIEW==='area'||!(SCHOOL||DB.device))?'dev':'area';if(v!=='start')editing=false;if((v==='mel'||v==='har'||v==='mem')&&!P.voice)v='voice';if(v==='bl'&&!P.inst)v='inst';VIEW=v;
   $$('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
   $('#stats').hidden=!P||(v==='start'&&!editing);$('#hHome').hidden=true;
   if(v==='home')renderHome();if(v==='test'){$('#testIntro').hidden=false;$('#testRes').hidden=true}
   if(v==='start')renderStart();if(v==='voice')renderVoice();if(v==='mel'){renderPicker('m');renderMel();resetTuner('m')}if(v==='har'){renderPicker('h');renderHar();resetTuner('h')}
-  if(v==='mem'){if(!MEMSRC)renderPicker('a');renderMem();resetTuner('a')}if(v==='cust')renderCust();if(window.LK)LK.show(v);if(window.KLAV)KLAV.show(v);if(window.GEHOER)GEHOER.show(v);if(window.NOTENSPIELER)NOTENSPIELER.show(v);if(window.TEXTT)TEXTT.show(v);if(v==='rhy'){renderPicker('r');loadRhythm()}if(v==='win')renderWin();if(v==='not')ntOpen();if(v==='inst')BL.renderInst();if(v==='bl')BL.renderEx();if(v==='area'){pwaHint();areaRender();brand();$('#adPriv').setAttribute('aria-pressed',!SCHOOL);$('#adSchool').setAttribute('aria-pressed',SCHOOL);$('#adNote').textContent='';$('#adSchool').dataset.sure='';$('#areaHi').textContent=ownName()?`Hallo ${P.name}! Was möchtest du machen?`:'Was möchtest du machen?';header()}if(v==='area')$$('#setArea button').forEach(b=>b.setAttribute('aria-pressed',!!(P||fArea)&&b.dataset.area===area()));if(P)header();syncSettings();testBar();window.scrollTo(0,0)}
+  if(v==='mem'){if(!MEMSRC)renderPicker('a');renderMem();resetTuner('a')}if(v==='cust')renderCust();if(window.LK)LK.show(v);if(window.KLAV)KLAV.show(v);if(window.GEHOER)GEHOER.show(v);if(window.NOTENSPIELER)NOTENSPIELER.show(v);if(window.TEXTT)TEXTT.show(v);if(window.BAND)BAND.show(v);if(v==='rhy'){renderPicker('r');loadRhythm()}if(v==='win')renderWin();if(v==='not')ntOpen();if(v==='inst')BL.renderInst();if(v==='bl')BL.renderEx();if(v==='area'){pwaHint();areaRender();brand();$('#adPriv').setAttribute('aria-pressed',!SCHOOL);$('#adSchool').setAttribute('aria-pressed',SCHOOL);$('#adNote').textContent='';$('#adSchool').dataset.sure='';$('#areaHi').textContent=ownName()?`Hallo ${P.name}! Was möchtest du machen?`:'Was möchtest du machen?';header()}if(v==='area')$$('#setArea button').forEach(b=>b.setAttribute('aria-pressed',!!(P||fArea)&&b.dataset.area===area()));if(P)header();syncSettings();testBar();window.scrollTo(0,0)}
 $$('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='mem'&&!b.closest('#v-mem'))MEMSRC=null;if(b.closest('#v-mem')&&MEMSRC){show(custBack(MEMSRC));return}show(b.dataset.go)});
 $('#hHome').onclick=()=>show('home');$('#hProf').onclick=$('#homeProf').onclick=()=>{editing=true;show('start')};
 const SONGS_URL=CFG.liederAdresse?String(CFG.liederAdresse).replace(/\/?$/,'/'):'';
@@ -1141,7 +1143,7 @@ function loadSongs(){if(localStorage.getItem('chorTitles'))renderSongChips();
   const get=(f,k)=>fetch(SONGS_URL+f,{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(l=>{if(Array.isArray(l))try{localStorage.setItem(k,JSON.stringify(l))}catch(e){}}).catch(()=>{});
   Promise.all([get('titles.json','chorTitles'),get('texttitles.json','chorTextTitles')]).then(renderSongChips)}
 function renderHome(){const ar=area();brand();try{renderDaily()}catch(e){}if(ar==='blas'){$('#homeInst').innerHTML=BL.instBox();BL.bindInstBox($('#homeInst'))}$('#schoolBanner').hidden=!SCHOOL;$$('#v-home [data-areas]').forEach(e=>e.hidden=!e.dataset.areas.split(' ').includes(ar));
-  if(ar==='sing'&&SONGS_URL)loadSongs();$('#homeBSongsT').textContent=ar==='sing'?'Hier erscheinen bald die Stücke eures Chors.':'Hier erscheinen bald die Stücke der Bläserklasse.';$('#testBanner').hidden=!!P.testDone||ar==='blas';[['a','#homeBA'],['m','#homeBM'],['h','#homeBH']].forEach(([k,id])=>$(id).textContent=BL.count(k)+' von 40 geschafft');$('#homeHi').textContent=`Hallo ${pName()}! Was möchtest du üben?`;
+  if(ar==='sing'&&SONGS_URL)loadSongs();$('#homeBSongsT').textContent=ar==='sing'?'Hier erscheinen bald die Stücke eures Chors.':'Hier erscheinen bald die Stücke der Bläserklasse.';$('#testBanner').hidden=!!P.testDone||ar==='blas'||ar==='band';[['a','#homeBA'],['m','#homeBM'],['h','#homeBH']].forEach(([k,id])=>$(id).textContent=BL.count(k)+' von 40 geschafft');$('#homeHi').textContent=`Hallo ${pName()}! Was möchtest du üben?`;
   const allg=ar==='allg';$('#homeMT').textContent=allg?'Töne und kleine Melodien nachsingen oder nachspielen':'Töne und kleine Melodien nachsingen';
   $('#homeHT').textContent=allg?'Intervalle und Akkorde – einen Ton dazu singen oder spielen':'Intervalle und Akkorde – einen Ton dazusingen';$('#homeVoice').textContent=tonlage()+' ändern';
   const wf=P.weeks[ymd(monday())]||0;$('#homeSub').textContent=`Diese Woche ${wf} von 3 Flammen · ${streak()} ${streak()===1?'Tag':'Tage'} in Folge · ${ar==='blas'?BL.instName():tonlage()+' '+(P.voice?VOICES[P.voice].name:'noch offen')}`;
@@ -1167,7 +1169,7 @@ $$('#fArea button').forEach(b=>b.onclick=()=>{fArea=b.dataset.area;fPicked=true;
   /* Tippen auf einen Bereich führt direkt hinein (ein Profil) bzw. zeigt, was als Nächstes kommt */
   if(DB.profiles.length===1){useProfile(DB.profiles[0].id);P.area=fArea;save();fPicked=false;goArea();return}
   if(DB.profiles.length>1){$('#profList').scrollIntoView({behavior:'smooth',block:'center'});toast('Jetzt unten auf dein Profil tippen.');return}
-  if(fArea==='allg'||SCHOOL){const np=newProfile('',null,'x');np.voice='mittel';np.area=fArea;DB.profiles.push(np);useProfile(np.id);fPicked=false;goArea();if(!SCHOOL)toast('Los geht’s! Ein Profil brauchst du hier nicht – anlegen kannst du es jederzeit unter „Profil & Einstellungen“.');return}
+  if(fArea==='allg'||fArea==='band'||SCHOOL){const np=newProfile('',null,'x');np.voice='mittel';np.area=fArea;DB.profiles.push(np);useProfile(np.id);fPicked=false;goArea();if(!SCHOOL)toast('Los geht’s! Ein Profil brauchst du hier nicht – anlegen kannst du es jederzeit unter „Profil & Einstellungen“.');return}
   $('#formPanel').scrollIntoView({behavior:'smooth',block:'start'});toast('Jetzt noch kurz ein Profil anlegen.')});
 /* Startseite in Schritten: Gerät → (Fortschritt?) → Bereich → (Aufnahme?) → Instrument bzw. Menü */
 let AST='dev',progAsked=false;
@@ -1179,7 +1181,7 @@ function areaRender(){const st=areaSteps(),i=Math.max(0,st.indexOf(AST)),bl=(P?a
 $('#aBack').onclick=()=>{const st=areaSteps(),i=st.indexOf(AST);progShowC=false;areaGo(st[Math.max(0,i-1)])};
 /* Nach dem Bereich: Profil anlegen (nur eigenes Gerät, beim ersten Mal), Instrument oder direkt ins Menü */
 function areaFinish(){
-  if(!P){const a=fArea||'allg';if(a==='allg'||SCHOOL||!DB.device){const np=newProfile('',null,'x');np.voice='mittel';np.area=a;DB.profiles.push(np);useProfile(np.id)}else{fPicked=true;show('start');return}}
+  if(!P){const a=fArea||'allg';if(a==='allg'||a==='band'||SCHOOL||!DB.device){const np=newProfile('',null,'x');np.voice='mittel';np.area=a;DB.profiles.push(np);useProfile(np.id)}else{fPicked=true;show('start');return}}
   header();if(P.area==='blas'){show('inst');return}show(P.voice?'home':'voice')}
 function areaPick(a){fArea=a;if(P){P.area=a;save();header()}if(a==='blas'){areaFinish();return}afterSetup(areaFinish)}
 /* Mikrofontest bei jedem Start (einmal pro Bereich bzw. Instrument und Sitzung), danach ggf. die Frage nach der Aufnahme */
@@ -1218,7 +1220,7 @@ $('#pReset').onclick=()=>dangerOpen('reset');$('#pDelete').onclick=()=>dangerOpe
 $('#dangerYes').onclick=()=>{if(!P)return;if(dangerAct==='reset'){Object.assign(P,{cur:{m:0,h:0,r:0,a:0},done:{m:{},h:{},r:{},a:{},c:{}},solved:0,flames:0,days:{},weeks:{},crowns:0,best:0,nt:{},bl:null});save();header();toast('Fortschritt zurückgesetzt – alles beginnt von vorn.');show('home')}
   else{const n=P.name;DB.profiles=DB.profiles.filter(x=>x.id!==P.id);DB.current=null;P=null;editing=false;save();toast(`Profil ${n} gelöscht.`);show('start')}};$('#fNew').onclick=()=>{editing=false;renderStart();$('#fName').focus()};
 $('#pform').onsubmit=e=>{e.preventDefault();const age=+$('#fAge').value,err=$('#fErr');
-  if(!(editing&&P)&&!fArea){err.textContent='Bitte wähle oben aus, was du machst: singen, Blasinstrument oder Musik allgemein.';err.hidden=false;$('#areaPanel').scrollIntoView({behavior:'smooth'});return}
+  if(!(editing&&P)&&!fArea){err.textContent='Bitte wähle oben aus, was du machst: singen, Blasinstrument, Musik allgemein oder Band.';err.hidden=false;$('#areaPanel').scrollIntoView({behavior:'smooth'});return}
   if(((editing&&P)?area():fArea)==='blas'){err.hidden=true;if(editing&&P){P.name=$('#fName').value.trim()||P.name;save();editing=false;header();toast('Profil gespeichert.');show('home');return}
     const p=newProfile($('#fName').value.trim()||'Bläser-Profi',null,'x');p.area='blas';p.voice='mittel';DB.profiles.push(p);useProfile(p.id);$('#fName').value='';header();show('inst');return}
   if(!age){err.textContent='Bitte wähle dein Alter.';err.hidden=false;return}if(!fGender){err.textContent='Bitte wähle aus, ob du ein Mädchen oder ein Junge bist (oder „keine Angabe“).';err.hidden=false;return}
@@ -2382,5 +2384,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
 <script src="gehoer.js"></script>
 <script src="notenspieler.js"></script>
 <script src="texttrainer.js"></script>
+<script src="akkorde.js"></script>
+<script src="band.js"></script>
 </body>
 </html>
