@@ -217,6 +217,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) aufSt
 function renderLieder() {
   const v = $('#v-lieder'); if (!v) return;
   const L = LV.song ? lieder().find(x => x.id === LV.song) : null;
+  const KT = window.KONTO;
+  if (KT && KT.aktiv() && !KT.sichtbar('lieder')) {
+    v.innerHTML = '<button class="btn small ghost back" id="tlBack" type="button">← Menü</button><h1>🎵 Unsere Lieder</h1><p class="lead">Unsere Chorstücke gibt es nur mit Anmeldung. Deinen Benutzernamen und Code bekommst du von deiner Lehrkraft.</p>' + KT.loginHTML();
+    $('#tlBack').onclick = () => { MT.show('home'); window.scrollTo(0, 0); };
+    KT.bindLogin(v, () => { renderLieder(); schulLoad(true); }); return;
+  }
   if (LV.play && loadKey()) return renderAufnahme(v);
   let h = '<button class="btn small ghost back" id="tlBack" type="button">← Menü</button><h1>🎵 ' + (L ? esc(L.title) : 'Unsere Lieder') + '</h1>';
   if (!loadKey()) {
@@ -230,7 +236,7 @@ function renderLieder() {
     h += '<p class="lead">Wähle, wie du üben möchtest.</p><div class="plist">';
     if (L) {
       if (L.noten) h += tile('', '#0e9f6e', noten, ntxt, CHOR_URL + '#' + encodeURIComponent(L.id) + '&k=' + k);
-      else if (schulNoten(L)) h += tile('tlSNoten', '#0e9f6e', noten, 'Die Melodie hören, mitsingen und dich aufnehmen.');
+      else if (schulNoten(L)) h += CHOR_URL ? tile('', '#0e9f6e', noten, ntxt, CHOR_URL + '#schul_' + encodeURIComponent(L.schul.id) + '&k=' + k) : tile('tlSNoten', '#0e9f6e', noten, 'Die Melodie hören, mitsingen und dich aufnehmen.');
       if (L.text || schulText(L)) h += tile('tlText', '#7c3aed', '📝 Texttrainer', ttxt);
       h += auf;
       h += '</div>';
@@ -580,6 +586,9 @@ window.TEXTT = {
   setPw: (alt, neu) => zugangSetzen(alt, neu),
   // Schul-Bibliothek (schule.js): Schlüssel von „Unsere Lieder“
   rawKey: () => (loadKey() ? CH.key : null),
+  // Anmeldung (konten.js): Schlüssel aus dem persönlichen Zugang setzen bzw. beim Abmelden vergessen
+  setKey(raw) { CH.key = raw; if (!MT.school()) try { localStorage.setItem(CH_KEY, b64e(raw)); } catch (e) {} CH.list = null; CH.state = 'idle'; chorLoad(true).then(chorRefresh); },
+  forgetKey() { CH.key = null; CH.list = null; CH.state = 'locked'; try { localStorage.removeItem(CH_KEY); localStorage.removeItem(CH_BLOB); } catch (e) {} },
   // Band-Bereich nutzt dasselbe Passwort wie „Unsere Lieder“
   hasPw: () => !!CHOR_URL,
   unlocked: () => { if (CH.key) return true; try { return !!localStorage.getItem(CH_KEY); } catch (e) { return false; } },

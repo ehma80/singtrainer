@@ -45,3 +45,8 @@ SCHUL-BIBLIOTHEK („Unsere Lieder“ und „Unsere Band-Songs“)
 Was Lehrkräfte in der Lehrerverwaltung hochladen, liegt unter den Codes
 schul_lieder und schul_band – im Browser verschlüsselt, auf dem Webspace ist
 nichts lesbar. Je Code höchstens 400 Dateien zu je 40 MB. Urheberrecht: nur Aufnahmen, die für die eigene Klasse erlaubt sind.
+
+ANMELDUNG (Benutzerverwaltung)
+Unter dem Code schul_konten liegen die Zugänge für Chor, Band und Lehrkräfte:
+je Zugang nur ein Prüfwert des Benutzernamens und verschlüsselte Schlüssel –
+keine Namen, keine Codes. Die Namensliste bleibt auf dem Gerät der Lehrkraft.

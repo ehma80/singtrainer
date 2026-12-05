@@ -271,13 +271,20 @@ function renderPlayerKeep() {
 // Band-Bereich: eigenes Band-Passwort (Schul-Bibliothek „Unsere Band-Songs“); „Üben mit Aufnahme“ (Singen): Passwort von „Unsere Lieder“
 const SCH = () => window.SCHUL || null;
 const bandRoom = () => MT.area() === 'band' && SCH() && SCH().on();
+const KT = () => (window.KONTO && window.KONTO.aktiv() ? window.KONTO : null);
 function needPw() {
   try { if (sessionStorage.getItem('mtLehrkraftOffen') === '1') return false; } catch (e) {}
+  if (KT()) return !KT().sichtbar(MT.area() === 'sing' ? 'lieder' : 'band');
   if (bandRoom()) return !SCH().bandOpen();
   const T = window.TEXTT; if (!T || !T.hasPw || !T.hasPw() || T.unlocked()) return false;
   return true;
 }
 function pwGate(v, title, again) {
+  if (KT()) {
+    v.innerHTML = `<button class="btn small ghost back" id="pgHome">← Menü</button><h1>${title}</h1><p class="lead">Nur mit Anmeldung. Deinen Benutzernamen und Code bekommst du von deiner Lehrkraft.</p>` + KT().loginHTML();
+    $('#pgHome').onclick = () => MT.show(MT.area() === 'sing' ? 'lieder' : 'home');
+    KT().bindLogin(v, () => { homeInfo(); again(); }); return;
+  }
   v.innerHTML = `<button class="btn small ghost back" id="pgHome">← Menü</button><h1>${title}</h1>
     <div class="panel"><h2>🔒 Mit Passwort</h2><p class="lead" style="margin:0 0 10px">${bandRoom() ? 'Gib das Band-Passwort ein. Du bekommst es von deiner Lehrkraft.' : 'Hier ist dasselbe Passwort nötig wie bei „Unsere Lieder“. Du bekommst es von deiner Lehrkraft.'}</p>
       <div class="form"><label>Passwort <input type="password" id="pgPw" autocomplete="off"></label><p class="ferr" id="pgErr" hidden></p>
