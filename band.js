@@ -633,7 +633,7 @@ window.BAND = {
 };
 async function homeInfo() {
   const a = $('#homeBandN'), b = $('#homeAkN');
-  if (needPw()) { [a, b, $('#homeSingRecN')].forEach(e => { if (e) e.textContent = '🔒 Mit Passwort'; }); return; }
+  if (needPw()) { [a, b, $('#homeSingRecN')].forEach(e => { if (e) e.textContent = KT() ? '🔑 Mit Anmeldung' : '🔒 Mit Passwort'; }); return; }
   if (a) { const rs = bandRoom() ? await roomSongs() : null, n = (rs ? rs.length : 0) + (await listSongs()).filter(s => (s.area || 'band') === 'band' && !s.room).length, nl = akList().length;
     a.textContent = [n ? n + (n === 1 ? ' Song' : ' Songs') : '', nl ? nl + ' Leadsheet' + (nl === 1 ? '' : 's') : ''].filter(Boolean).join(' · ') || 'Noch kein Song'; }
   const c = $('#homeSingRecN'); if (c) { const n = (await listSongs()).filter(s => s.area === 'sing').length; c.textContent = n ? n + (n === 1 ? ' Aufnahme' : ' Aufnahmen') : 'Noch keine Aufnahme'; }
