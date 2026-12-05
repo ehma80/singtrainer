@@ -12,7 +12,8 @@
    Abrufen:     GET  sync.php?code=7b_chor&audio=ID                        → die Audiodatei
    Hochladen:   POST sync.php?code=7b_chor&audio=ID   Inhalt: key + Zeilenumbruch + Audiodaten   → {"ok":true}
    Löschen:     POST {"code":"7b_chor","key":"…","audioLoeschen":"ID"}  → {"ok":true}
-   Audios gibt es nur für Codes, die schon angelegt sind. Wird der Code gelöscht, werden seine Audios mitgelöscht. */
+   Audios gibt es nur für Codes, die schon angelegt sind. Codes „schul_lieder“ und „schul_band“ sind die gemeinsame
+   Bibliothek der Schule: Inhalt und Audios sind dort mit dem Schüler-Passwort verschlüsselt (Kennung „MTENC1“). Wird der Code gelöscht, werden seine Audios mitgelöscht. */
 
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, POST');
@@ -21,9 +22,11 @@ header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 
 const MAX_BYTES = 300000;          // ein Paket darf höchstens 300 KB groß sein
+const MAX_BYTES_SCHULE = 3000000;  // Schul-Bibliothek: höchstens 3 MB
 const MAX_CODES = 5000;            // Schutz gegen Vollmüllen des Webspace
-const MAX_AUDIO = 25000000;        // eine Audiodatei höchstens 25 MB
+const MAX_AUDIO = 40000000;        // eine Audiodatei höchstens 40 MB (Band-Songs mit 6 Spuren)
 const MAX_AUDIOS = 30;             // höchstens 30 Audios je Klassen-Code
+const MAX_AUDIOS_SCHULE = 400;     // „schul_…“: gemeinsame Bibliothek der Schule (Unsere Lieder, Unsere Band-Songs)
 
 function antwort($status, $daten) { http_response_code($status); echo json_encode($daten, JSON_UNESCAPED_UNICODE); exit; }
 function code_ok($c) { return is_string($c) && preg_match('/^[a-z0-9_]{2,24}$/', $c); }
@@ -40,6 +43,7 @@ function audio_typ($kopf) {
   if (substr($kopf, 4, 4) === 'ftyp') return 'audio/mp4';
   if (substr($kopf, 0, 4) === 'RIFF' && substr($kopf, 8, 4) === 'WAVE') return 'audio/wav';
   if (substr($kopf, 0, 4) === 'OggS') return 'audio/ogg';
+  if (substr($kopf, 0, 6) === 'MTENC1') return 'application/octet-stream';   // mit dem Passwort verschlüsselt (Schul-Bibliothek)
   return '';
 }
 
@@ -81,18 +85,19 @@ if (isset($_GET['audio'])) {
   if (!password_verify($key, $alt['key'])) antwort(409, ['fehler' => 'vergeben']);
   if (audio_typ(substr($daten, 0, 16)) === '') antwort(415, ['fehler' => 'kein_audio']);
   $af = $audiodatei($code, $id);
-  if (!is_file($af) && count(glob(substr($f, 0, -5) . '_*.audio')) >= MAX_AUDIOS) antwort(507, ['fehler' => 'voll']);
+  if (!is_file($af) && count(glob(substr($f, 0, -5) . '_*.audio')) >= (strpos($code, 'schul_') === 0 ? MAX_AUDIOS_SCHULE : MAX_AUDIOS)) antwort(507, ['fehler' => 'voll']);
   $tmp = $af . '.' . bin2hex(random_bytes(4)) . '.tmp';
   if (file_put_contents($tmp, $daten) === false || !rename($tmp, $af)) { @unlink($tmp); antwort(500, ['fehler' => 'speichern']); }
   antwort(200, ['ok' => true]);
 }
-$roh = file_get_contents('php://input', false, null, 0, MAX_BYTES + 1);
-if (strlen($roh) > MAX_BYTES) antwort(413, ['fehler' => 'zu_gross']);
+$roh = file_get_contents('php://input', false, null, 0, MAX_BYTES_SCHULE + 1);
+if (strlen($roh) > MAX_BYTES_SCHULE) antwort(413, ['fehler' => 'zu_gross']);
 $in = json_decode($roh, true);
 if (!is_array($in)) antwort(400, ['fehler' => 'json']);
 $code = isset($in['code']) ? strtolower(trim($in['code'])) : '';
 $key = isset($in['key']) ? (string)$in['key'] : '';
 if (!code_ok($code)) antwort(400, ['fehler' => 'code']);
+if (strlen($roh) > MAX_BYTES && strpos($code, 'schul_') !== 0) antwort(413, ['fehler' => 'zu_gross']);
 if (strlen($key) < 16 || strlen($key) > 100) antwort(400, ['fehler' => 'key']);
 $f = $datei($code);
 $alt = is_file($f) ? json_decode(file_get_contents($f), true) : null;

@@ -268,20 +268,28 @@ function renderPlayerKeep() {
 }
 
 /* ---------- Passwort wie bei „Unsere Lieder“ (gleiches Passwort, von der Lehrkraft festgelegt) ---------- */
+// Band-Bereich: eigenes Band-Passwort (Schul-Bibliothek „Unsere Band-Songs“); „Üben mit Aufnahme“ (Singen): Passwort von „Unsere Lieder“
+const SCH = () => window.SCHUL || null;
+const bandRoom = () => MT.area() === 'band' && SCH() && SCH().on();
 function needPw() {
-  const T = window.TEXTT; if (!T || !T.hasPw || !T.hasPw() || T.unlocked()) return false;
   try { if (sessionStorage.getItem('mtLehrkraftOffen') === '1') return false; } catch (e) {}
+  if (bandRoom()) return !SCH().bandOpen();
+  const T = window.TEXTT; if (!T || !T.hasPw || !T.hasPw() || T.unlocked()) return false;
   return true;
 }
 function pwGate(v, title, again) {
   v.innerHTML = `<button class="btn small ghost back" id="pgHome">← Menü</button><h1>${title}</h1>
-    <div class="panel"><h2>🔒 Mit Passwort</h2><p class="lead" style="margin:0 0 10px">Hier ist dasselbe Passwort nötig wie bei „Unsere Lieder“. Du bekommst es von deiner Lehrkraft.</p>
+    <div class="panel"><h2>🔒 Mit Passwort</h2><p class="lead" style="margin:0 0 10px">${bandRoom() ? 'Gib das Band-Passwort ein. Du bekommst es von deiner Lehrkraft.' : 'Hier ist dasselbe Passwort nötig wie bei „Unsere Lieder“. Du bekommst es von deiner Lehrkraft.'}</p>
       <div class="form"><label>Passwort <input type="password" id="pgPw" autocomplete="off"></label><p class="ferr" id="pgErr" hidden></p>
       <div class="row"><button class="btn primary" id="pgGo" type="button">Öffnen</button></div></div></div>`;
   $('#pgHome').onclick = () => MT.show(MT.area() === 'sing' ? 'lieder' : 'home');
   const go = async () => {
     const pw = $('#pgPw').value, b = $('#pgGo'), er = $('#pgErr'); if (!pw) return;
     b.disabled = true; b.textContent = 'Prüfe …'; er.hidden = true;
+    if (bandRoom()) {
+      try { await SCH().bandUnlock(pw); } catch (e) { er.textContent = e.message || 'Das hat nicht geklappt. Bitte Internet prüfen.'; er.hidden = false; b.disabled = false; b.textContent = 'Öffnen'; return; }
+      MT.toast('Freigeschaltet!'); homeInfo(); return again();
+    }
     let ok = false; try { ok = await window.TEXTT.checkPw(pw); } catch (e) { er.textContent = 'Das Passwort lässt sich gerade nicht prüfen. Bitte Internet prüfen.'; er.hidden = false; b.disabled = false; b.textContent = 'Öffnen'; return; }
     if (!ok) { er.textContent = 'Das Passwort stimmt nicht. Es ist dasselbe wie bei „Unsere Lieder“ – frag sonst deine Lehrkraft.'; er.hidden = false; b.disabled = false; b.textContent = 'Öffnen'; return; }
     MT.toast('Freigeschaltet!'); again();
@@ -294,7 +302,8 @@ const B = { view: 'list' };
 async function renderBand() {
   setup(); const v = $('#v-band'), sing = MT.area() === 'sing';
   if (B.view === 'player' && PL.song) return renderPlayer();
-  if (needPw()) return pwGate(v, sing ? '🎙️ Üben mit Aufnahme' : '🎸 Band-Songs', renderBand);
+  if (needPw()) return pwGate(v, sing ? '🎙️ Üben mit Aufnahme' : '🎸 Unsere Band-Songs', renderBand);
+  if (!sing) return renderUnsere(v);
   const list = (await listSongs()).filter(s => (s.area || 'band') === (sing ? 'sing' : 'band'));
   v.innerHTML = `<button class="btn small ghost back" id="bdHome">${sing ? '← Unsere Lieder' : '← Menü'}</button><h1>${sing ? '🎙️ Üben mit Aufnahme' : '🎸 Band-Songs'}</h1>
     <p class="lead">${sing ? 'Aufnahmen unserer Lieder, jede Stimme einzeln: Blende deine Stimme aus, sing sie selbst und nimm dich auf.' : 'Songs von deiner Lehrkraft: jede Spur einzeln lauter, leiser oder aus – dann selbst mitspielen oder mitsingen und dich aufnehmen.'}</p>
@@ -307,14 +316,60 @@ async function renderBand() {
   $$('[data-bddel]').forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; return; } await delSong(b.dataset.bddel); renderBand(); });
 }
 
+/* „Unsere Band-Songs“: Songs und Leadsheets aus der Schul-Bibliothek (Lehrerverwaltung) + Song-Dateien auf diesem Gerät */
+async function roomSongs() {
+  const sc = SCH(); if (!sc || !sc.bandOpen()) return null;
+  await sc.load('band').catch(() => {});
+  return sc.R.band.state === 'ok' ? sc.band().songs : null;
+}
+async function openRoom(rs, btn) {
+  const lid = 'schul' + rs.audio;
+  if (await getSong(lid).catch(() => null)) return openSong(lid);
+  if (btn) { btn.disabled = true; btn.textContent = 'Lade …'; }
+  try {
+    const blob = await SCH().getAudio('band', rs.audio, 'application/octet-stream');
+    const s = await unpackSong(new File([blob], 'song.mtband'));
+    Object.assign(s, { id: lid, titel: rs.titel, room: rs.id, area: 'band', src: 'schule' });
+    await putSong(s); openSong(lid);
+  } catch (e) { MT.toast(e.message || 'Der Song lässt sich gerade nicht laden. Bitte Internet prüfen.'); if (btn) { btn.disabled = false; btn.textContent = '▶ Üben'; } }
+}
+async function renderUnsere(v) {
+  v.innerHTML = '<button class="btn small ghost back" id="bdHome">← Menü</button><h1>🎸 Unsere Band-Songs</h1><p class="meta">Lade …</p>';
+  $('#bdHome').onclick = () => MT.show('home');
+  const rs = await roomSongs(), all = (await listSongs()).filter(s => (s.area || 'band') === 'band');
+  if (MT.view() !== 'band' || B.view === 'player') return;
+  // Kopien von Songs, die die Lehrkraft gelöscht oder ersetzt hat, wegräumen
+  if (rs) for (const s of all.filter(s => s.room && !rs.some(r => 'schul' + r.audio === s.id))) await delSong(s.id).catch(() => {});
+  const local = all.filter(s => !s.room), ls = akList();
+  const songRow = (t, meta, btns) => `<div class="cust"><div><b>${esc(t)}</b><div class="meta">${meta}</div></div><div class="row">${btns}</div></div>`;
+  let h = '<button class="btn small ghost back" id="bdHome">← Menü</button><h1>🎸 Unsere Band-Songs</h1><p class="lead">Songs zum Mitspielen – jede Spur einzeln lauter, leiser oder aus, dazu aufnehmen. Leadsheets mit Akkorden, in jede Tonart transponierbar.</p>';
+  h += '<h2>🎵 Songs</h2><div class="plist">' + (rs || []).map(r => songRow(r.titel, (r.spuren && r.spuren.length ? r.spuren.join(', ') : 'Spuren') + ' · ' + r.mb + ' MB', `<button class="btn small primary" data-bdroom="${esc(r.id)}">▶ Üben</button>`)).join('')
+    + local.map(s => songRow(s.titel, s.stems.map(x => esc(x.label || stemInfo(x.k)[0])).join(', ') + ' · auf diesem Gerät', `<button class="btn small primary" data-bdopen="${esc(s.id)}">▶ Üben</button><button class="btn small ghost" data-bddel="${esc(s.id)}">🗑️</button>`)).join('')
+    + ((rs && rs.length) || local.length ? '' : `<p class="lead" style="margin:0">${rs ? 'Noch kein Song.' : SCH() && SCH().bandOpen() ? 'Die Songs lassen sich gerade nicht laden. Bitte Internet prüfen.' : 'Noch kein Song auf diesem Gerät.'}</p>`) + '</div>';
+  h += '<h2 style="margin-top:16px">🎼 Leadsheets</h2><div class="plist">' + (ls.map(x => songRow(x.titel, x.schul ? 'Akkorde zum Selbstspielen' : 'von deiner Lehrkraft „' + esc(x.paket) + '“', `<button class="btn small primary" data-akopen="${esc(x.key)}">Öffnen</button>`)).join('') || '<p class="lead" style="margin:0">Noch kein Leadsheet.</p>') + '</div>';
+  h += `<details class="panel" style="margin-top:14px"><summary><b>Song-Datei öffnen</b></summary><p class="lead" style="margin:8px 0 10px">Hast du eine Datei bekommen, die auf <b>.mtband</b> endet? Hier auswählen.</p><label class="btn" for="bdFile" tabindex="0">📂 Datei öffnen</label><input type="file" id="bdFile" hidden><p class="ferr" id="bdErr" hidden></p></details>`;
+  v.innerHTML = h;
+  $('#bdHome').onclick = () => MT.show('home');
+  $('#bdFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const s = await importFile(f); openSong(s.id); } catch (er) { const el = $('#bdErr'); el.textContent = er.message || 'Das hat nicht geklappt.'; el.hidden = false; } };
+  $$('[data-bdroom]').forEach(b => b.onclick = () => openRoom(rs.find(r => r.id === b.dataset.bdroom), b));
+  $$('[data-bdopen]').forEach(b => b.onclick = () => openSong(b.dataset.bdopen));
+  $$('[data-bddel]').forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; return; } await delSong(b.dataset.bddel); renderBand(); });
+  $$('[data-akopen]').forEach(b => b.onclick = () => { AK.key = b.dataset.akopen; AK.shift = 0; AK.capo = 0; AK.flats = null; AK.de = null; MT.show('chords'); window.scrollTo(0, 0); });
+}
+
 /* ================= Leadsheets (Schüler) ================= */
 const AK = { key: null, shift: 0, capo: 0, flats: null, de: null, inst: localStorage.getItem('mtAkInst') || 'gitarre', size: +localStorage.getItem('mtAkSize') || 19, scroll: 0, scrollT: 0 };
-const akList = () => { const L = window.LK && window.LK.akkorde; return L ? L.received().concat(L.own()) : []; };
+const akList = () => {
+  const L = window.LK && window.LK.akkorde, sc = SCH();
+  const room = sc && sc.bandOpen() ? sc.band().ls.map(a => ({ key: 'schul_' + a.id, id: a.id, titel: a.titel, text: a.text, paket: 'Unsere Band-Songs', schul: true })) : [];
+  return room.concat(L ? L.received().concat(L.own()) : []);
+};
 function akStopScroll() { cancelAnimationFrame(AK.scrollT); AK.scrollT = 0; AK.scroll = 0; }
 function renderChords() {
   setup(); const v = $('#v-chords'), list = akList(), A = window.AKKORDE;
   if (needPw()) return pwGate(v, '🎼 Akkorde &amp; Leadsheets', renderChords);
   const it = AK.key && list.find(x => x.key === AK.key);
+  if (!it && MT.area() === 'band') { AK.key = null; akStopScroll(); return MT.show('band'); }
   if (!it) {
     akStopScroll();
     v.innerHTML = `<button class="btn small ghost back" id="akHome">← Menü</button><h1>🎼 Akkorde &amp; Leadsheets</h1>
@@ -330,7 +385,7 @@ function renderChords() {
   const keyName = k ? A.noteName(k.pc + AK.shift, AK.flats == null ? null : AK.flats, AK.de) + (k.minor ? '-Moll' : '-Dur') : '';
   const opt = { de: AK.de, shift: sh, flats: AK.flats };
   const used = A.usedNames(it.text, opt);
-  v.innerHTML = `<button class="btn small ghost back" id="akBack">← Alle Leadsheets</button><h1 style="margin-bottom:2px">${esc(it.titel)}</h1>
+  v.innerHTML = `<button class="btn small ghost back" id="akBack">${MT.area() === 'band' ? '← Unsere Band-Songs' : '← Alle Leadsheets'}</button><h1 style="margin-bottom:2px">${esc(it.titel)}</h1>
     <p class="meta" style="margin:0 0 6px">${k ? 'Tonart: <b>' + esc(keyName.replace(/^([A-H])♭/, '$1♭')) + '</b>' : ''}${AK.capo ? ' · Capo im ' + AK.capo + '. Bund (Griffe unten passen dazu)' : ''}</p>
     <div class="ak-tools"><button class="btn small" id="akDn" aria-label="Halbton tiefer">−½</button><b style="min-width:58px;text-align:center">${AK.shift > 0 ? '+' : ''}${AK.shift}</b><button class="btn small" id="akUp" aria-label="Halbton höher">+½</button>
       <button class="btn small ghost" id="akAcc">${AK.flats === true ? '♭' : AK.flats === false ? '♯' : '♯/♭ auto'}</button><button class="btn small ghost" id="akDe">${AK.de ? 'H (deutsch)' : 'B (englisch)'}</button>
@@ -341,7 +396,7 @@ function renderChords() {
     ${AK.inst !== 'aus' ? `<div class="ak-dias">${[...used].map(([n, c]) => A.diagramSVG(AK.inst, n, c)).join('')}</div>` : ''}
     <div class="ak-view" id="akView" style="--akf:${AK.size}px">${A.render(it.text, opt)}</div>`;
   const on = (id, f) => { const e = $('#' + id); if (e) e.onclick = f; };
-  on('akBack', () => { AK.key = null; renderChords(); });
+  on('akBack', () => { AK.key = null; akStopScroll(); if (MT.area() === 'band') MT.show('band'); else renderChords(); });
   on('akDn', () => { AK.shift = AK.shift - 1 <= -12 ? 0 : AK.shift - 1; renderChords(); });
   on('akUp', () => { AK.shift = AK.shift + 1 >= 12 ? 0 : AK.shift + 1; renderChords(); });
   on('akAcc', () => { AK.flats = AK.flats == null ? false : AK.flats === false ? true : null; renderChords(); });
@@ -362,14 +417,30 @@ function akScrollRun() {
 function akPop(svg) { let p = $('#akPop'); if (p) p.remove(); p = document.createElement('div'); p.id = 'akPop'; p.className = 'ak-pop'; p.innerHTML = svg + '<div style="text-align:center;margin-top:6px"><button class="btn small" type="button">Schließen</button></div>'; document.body.appendChild(p); p.onclick = () => p.remove(); }
 
 /* ================= Lehrkraft: Songs trennen, Leadsheets ================= */
-const LT = { busy: null, worker: null, ed: null };
+const LT = { busy: null, worker: null, ed: null, up: '' };
+// Song für alle Schüler in „Unsere Band-Songs“ stellen (verschlüsselt auf den Webspace)
+async function toRoom(s, quiet) {
+  const sc = SCH(); if (!sc || !sc.on() || !sc.bandOpen() || (s.area || 'band') !== 'band') return false;
+  LT.up = `„${s.titel}“ wird für die Schüler hochgeladen …`; const el = $('#btlUp'); if (el) { el.hidden = false; el.textContent = LT.up; }
+  try {
+    await sc.addSong(s.titel, await packSong(s), s.stems.map(x => x.label || stemInfo(x.k)[0]), p => { LT.up = `„${s.titel}“ wird für die Schüler hochgeladen … ${p} %`; const e = $('#btlUp'); if (e) e.textContent = LT.up; });
+    s.schulUp = Date.now(); await putSong(s); LT.up = '';
+    MT.toast(`„${s.titel}“ ist jetzt in „Unsere Band-Songs“.`); if (MT.view() === 'bandlk') renderTeacher(); return true;
+  } catch (e) { LT.up = ''; if (!quiet) MT.toast(e.message); else { const er = $('#btlErr'); if (er) { er.textContent = 'Hochladen für die Schüler: ' + e.message; er.hidden = false; } } if (MT.view() === 'bandlk') renderTeacher(); return false; }
+}
 function teacherOk() { return sessionStorage.getItem('mtLehrkraftOffen') === '1'; }
 async function renderTeacher() {
   setup(); const v = $('#v-bandlk');
   if (!teacherOk()) { v.innerHTML = '<p class="lead">Bitte zuerst den Lehrkräfte-Bereich öffnen.</p><button class="btn" id="btlBack">← Zurück</button>'; $('#btlBack').onclick = () => MT.show('lkt'); return; }
   if (LT.ed) return renderLsEditor();
-  const list = await listSongs(), L = window.LK && window.LK.akkorde, ls = L ? L.own() : [];
-  v.innerHTML = `<button class="btn small ghost back" id="btlBack">← Lehrkräfte-Bereich</button><h1>🎸 Band-Songs &amp; Leadsheets</h1>
+  const list = await listSongs(), L = window.LK && window.LK.akkorde, ls = L ? L.own() : [], sc = SCH(), room = sc && sc.on() && sc.bandOpen();
+  if (room) await sc.load('band').catch(() => {});
+  const rd = room && sc.R.band.state === 'ok' ? sc.band() : null;
+  const roomInfo = !sc || !sc.on() ? '' : !room ? `<div class="panel" style="border-color:#e9a514"><h2>🔑 Unsere Band-Songs</h2><p class="lead" style="margin:0 0 10px">Damit deine Songs und Leadsheets automatisch bei allen Schülern in „Unsere Band-Songs“ erscheinen, leg in der Verwaltung das Band-Passwort fest (oder trag das bestehende ein).</p><button class="btn primary" id="btlPwGo" type="button">⚙️ Zur Verwaltung</button></div>`
+    : `<div class="panel" style="border-color:#0e9f6e"><h2>✅ Unsere Band-Songs</h2><p class="lead" style="margin:0">Neue Songs und Leadsheets erscheinen automatisch bei allen Schülern (mit dem Band-Passwort).${rd ? ` Gerade dort: <b>${rd.songs.length}</b> ${rd.songs.length === 1 ? 'Song' : 'Songs'}, <b>${rd.ls.length}</b> ${rd.ls.length === 1 ? 'Leadsheet' : 'Leadsheets'}.` : ''}</p>
+      ${rd && (rd.songs.length || rd.ls.length) ? '<div class="plist" style="margin-top:8px">' + rd.songs.map(r => `<div class="cust"><div><b>🎵 ${esc(r.titel)}</b><div class="meta">${r.mb} MB</div></div><div class="row"><button class="btn small ghost" data-btlrdel="${esc(r.id)}">🗑️ Entfernen</button></div></div>`).join('') + rd.ls.map(a => `<div class="cust"><div><b>🎼 ${esc(a.titel)}</b></div><div class="row"><button class="btn small ghost" data-btlrls="${esc(a.id)}">✏️ Bearbeiten</button><button class="btn small ghost" data-btlrlsdel="${esc(a.id)}">🗑️ Entfernen</button></div></div>`).join('') + '</div>' : ''}
+      <p class="lead" id="btlUp" style="margin:8px 0 0"${LT.up ? '' : ' hidden'}>${esc(LT.up)}</p></div>`;
+  v.innerHTML = `<button class="btn small ghost back" id="btlBack">← Lehrkräfte-Bereich</button><h1>🎸 Band-Songs &amp; Leadsheets</h1>${roomInfo}
     <div class="panel" style="border-color:#8b3fd1"><h2>1. Song in Spuren trennen</h2>
       <p class="lead" style="margin:0 0 10px">MP3, M4A oder WAV wählen – die KI trennt den Song auf diesem Gerät in <b>6 Spuren: Gesang, Schlagzeug, Bass, Gitarre, Klavier und Rest</b> (Bläser, Streicher …). Nichts wird hochgeladen. Beim ersten Mal lädt die App das KI-Modell (ca. 150 MB, danach gespeichert).</p>
       ${LT.busy ? `<div class="panel" style="margin:0 0 10px;padding:12px"><b id="btlPh">${esc(LT.busy.phase)}</b><div class="bd-bar" style="margin:8px 0"><i id="btlBar" style="width:${LT.busy.pct || 0}%"></i></div><span class="meta" id="btlEta">${esc(LT.busy.eta || '')}</span>
@@ -381,7 +452,7 @@ async function renderTeacher() {
     </div>
     <div class="panel"><h2>2. Songs weitergeben</h2>
       <div class="plist">${list.map(s => `<div class="cust"><div><b>${esc(s.titel)}</b><div class="meta">${s.area === 'sing' ? '🎙️ Ich singe · ' : '🎸 Band · '}${s.stems.map(x => esc(x.label || stemInfo(x.k)[0])).join(', ')} · ${(s.stems.reduce((a, x) => a + x.blob.size, 0) / 1e6).toFixed(1)} MB</div></div>
-        <div class="row"><button class="btn small primary" data-btlshare="${esc(s.id)}">📤 Datei teilen</button><button class="btn small ghost" data-btlplay="${esc(s.id)}">▶ Anhören</button><button class="btn small ghost" data-btlren="${esc(s.id)}">✏️ Name</button><button class="btn small ghost" data-btldel="${esc(s.id)}">🗑️</button></div></div>`).join('') || '<p class="lead" style="margin:0">Noch kein Song.</p>'}</div>
+        <div class="row">${room && (s.area || 'band') === 'band' && !s.room ? (s.schulUp ? '<span class="meta">✓ bei den Schülern</span>' : `<button class="btn small primary" data-btlroom="${esc(s.id)}">🎸 Für Schüler bereitstellen</button>`) : ''}<button class="btn small ${room ? 'ghost' : 'primary'}" data-btlshare="${esc(s.id)}">📤 Datei teilen</button><button class="btn small ghost" data-btlplay="${esc(s.id)}">▶ Anhören</button><button class="btn small ghost" data-btlren="${esc(s.id)}">✏️ Name</button><button class="btn small ghost" data-btldel="${esc(s.id)}">🗑️</button></div></div>`).join('') || '<p class="lead" style="margin:0">Noch kein Song.</p>'}</div>
       <p class="lead" style="margin:10px 0 0;font-size:15px">„Datei teilen“ speichert den Song als <b>.mtband</b>-Datei – leg sie z. B. in den ByCS-Drive-Ordner deiner Klasse oder schick sie per AirDrop. Die Schüler öffnen sie im Bereich <b>Band → Band-Songs → Song-Datei öffnen</b>. (Für Link, QR-Code oder Klassen-Code sind Audiodateien zu groß.)</p>
       <div class="row" style="margin-top:8px"><label class="btn small ghost" for="btlImp" tabindex="0">📂 Song-Datei öffnen</label><input type="file" id="btlImp" hidden></div>
     </div>
@@ -402,6 +473,11 @@ async function renderTeacher() {
   $$('[data-btlplay]').forEach(b => b.onclick = () => { MT.show('band'); openSong(b.dataset.btlplay); });
   $$('[data-btlren]').forEach(b => b.onclick = async () => { const s = await getSong(b.dataset.btlren); const n = s && prompt('Name des Songs', s.titel); if (n && n.trim()) { s.titel = n.trim().slice(0, 60); await putSong(s); renderTeacher(); } });
   $$('[data-btldel]').forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; return; } await delSong(b.dataset.btldel); renderTeacher(); });
+  on('btlPwGo', () => { if (window.LK && window.LK.openAdmin) window.LK.openAdmin(); else MT.show('lkt'); });
+  $$('[data-btlroom]').forEach(b => b.onclick = async () => { b.disabled = true; const s = await getSong(b.dataset.btlroom); if (s) await toRoom(s); });
+  $$('[data-btlrdel]').forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich entfernen?'; return; } b.disabled = true; try { await sc.removeSong(b.dataset.btlrdel); MT.toast('Entfernt.'); } catch (e) { MT.toast(e.message); } renderTeacher(); });
+  $$('[data-btlrlsdel]').forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich entfernen?'; return; } b.disabled = true; try { await sc.removeLs(b.dataset.btlrlsdel); MT.toast('Entfernt.'); } catch (e) { MT.toast(e.message); } renderTeacher(); });
+  $$('[data-btlrls]').forEach(b => b.onclick = () => { const a = rd && rd.ls.find(x => x.id === b.dataset.btlrls); if (a) editLs({ pid: '__schul', ls: { id: a.id, titel: a.titel, text: a.text } }); });
   $$('[data-btlls]').forEach(b => b.onclick = () => { const a = ls.find(x => x.key === b.dataset.btlls); if (a) editLs({ pid: a.pid, ls: { id: a.id, titel: a.titel, text: a.text } }); });
   $$('[data-btlpk]').forEach(b => b.onclick = () => window.LK.akkorde.openPack(b.dataset.btlpk));
 }
@@ -422,7 +498,7 @@ async function fromStems(files) {
   const used = {}, stems = files.slice(0, 8).map(f => { let k = guessStem(f.name); if (used[k]) k = k + '_' + (used[k] + 1); used[k.split('_')[0]] = (used[k.split('_')[0]] || 0) + 1;
     return { k, label: f.name.replace(/\.[a-z0-9]+$/i, '').slice(0, 40), blob: new Blob([f], { type: f.type || 'audio/mpeg' }) }; });
   const titel = (prompt('Name des Songs', 'Neuer Song') || 'Neuer Song').trim().slice(0, 60);
-  await putSong({ id: rid(), titel, zeit: Date.now(), stems, src: 'lehrkraft' }); renderTeacher();
+  const song = { id: rid(), titel, zeit: Date.now(), stems, src: 'lehrkraft' }; await putSong(song); await renderTeacher(); toRoom(song, true);
 }
 function guessVoice(name) {
   const n = name.toLowerCase().replace(/\.[a-z0-9]+$/, '');
@@ -469,8 +545,9 @@ function separateFile(f) {
         const ph = $('#btlPh'), bar = $('#btlBar'), eta = $('#btlEta'); if (ph) ph.textContent = LT.busy.phase; if (bar) bar.style.width = LT.busy.pct + '%'; if (eta) eta.textContent = LT.busy.eta;
       } else if (m.type === 'done') {
         const stems = Object.entries(m.stems).map(([k, u]) => ({ k, label: '', blob: new Blob([u], { type: 'audio/mpeg' }) }));
-        try { await putSong({ id: rid(), titel, zeit: Date.now(), stems, src: 'lehrkraft' }); } catch (er) { LT.busy = null; wakeOff(); return reject(er); }
-        LT.busy = null; wakeOff(); MT.toast(`Fertig in ${Math.round((Date.now() - t0) / 60000) || 1} Min.: „${titel}“ hat jetzt ${stems.length} Spuren.`); renderTeacher(); resolve();
+        const song = { id: rid(), titel, zeit: Date.now(), stems, src: 'lehrkraft' };
+        try { await putSong(song); } catch (er) { LT.busy = null; wakeOff(); return reject(er); }
+        LT.busy = null; wakeOff(); MT.toast(`Fertig in ${Math.round((Date.now() - t0) / 60000) || 1} Min.: „${titel}“ hat jetzt ${stems.length} Spuren.`); await renderTeacher(); toRoom(song, true); resolve();
       } else if (m.type === 'error') { LT.worker = null; try { w.terminate(); } catch (er) {} reject(new Error('Die Trennung hat nicht geklappt: ' + m.msg)); }
     };
     w.onerror = ev => { LT.worker = null; reject(new Error('Die KI konnte nicht starten' + (ev && ev.message ? ': ' + ev.message : '.') + ' Vielleicht ist zu wenig Speicher frei – andere Apps schließen und noch einmal versuchen.')); };
@@ -480,7 +557,7 @@ function separateFile(f) {
 
 /* ---------- Leadsheet-Editor (Lehrkraft) ---------- */
 function editLs(o) {
-  LT.ed = { pid: o.pid || '', id: o.ls ? o.ls.id : rid(), titel: o.ls ? o.ls.titel : '', text: o.ls ? o.ls.text : '', busy: '', back: MT.view() === 'lkt' ? 'lkt' : 'bandlk', shift: 0 };
+  LT.ed = { pid: o.pid || (SCH() && SCH().on() && SCH().bandOpen() ? '__schul' : ''), id: o.ls ? o.ls.id : rid(), titel: o.ls ? o.ls.titel : '', text: o.ls ? o.ls.text : '', busy: '', back: MT.view() === 'lkt' ? 'lkt' : 'bandlk', shift: 0 };
   if (MT.view() !== 'bandlk') MT.show('bandlk'); else renderTeacher();
   window.scrollTo(0, 0);
 }
@@ -490,7 +567,7 @@ function renderLsEditor() {
     <div class="panel"><div class="row"><label class="btn primary" for="leFile" tabindex="0" style="background:#8b3fd1;border-color:#8b3fd1">📷 Foto, Scan oder PDF wählen</label><input type="file" id="leFile" accept="image/*,.pdf,application/pdf,.txt,.cho,.chopro" hidden></div>
       ${E.busy ? `<p class="lead"><b>${esc(E.busy)}</b></p>` : ''}<p class="meta" style="margin:6px 0 0">Oder Text mit Akkorden unten einfügen (z. B. kopiert von einer Liederseite) – Akkorde über dem Text werden automatisch umgewandelt.</p><p class="ferr" id="leErr" hidden></p></div>
     <div class="form"><label>Titel <input type="text" id="leTitle" maxlength="60" value="${esc(E.titel)}" placeholder="z. B. Imagine"></label>
-      <label>Paket <select id="lePack">${packs.map(p => `<option value="${esc(p.id)}"${p.id === E.pid ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}<option value=""${!E.pid ? ' selected' : ''}>${packs.some(p => p.name === 'Band – Leadsheets') ? 'Band – Leadsheets' : '+ Neues Paket „Band – Leadsheets“'}</option></select></label>
+      <label>Wohin? <select id="lePack">${SCH() && SCH().on() && SCH().bandOpen() ? `<option value="__schul"${E.pid === '__schul' ? ' selected' : ''}>🎸 Unsere Band-Songs – alle Schüler, ohne Klassen-Code</option>` : ''}${packs.map(p => `<option value="${esc(p.id)}"${p.id === E.pid ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}<option value=""${!E.pid ? ' selected' : ''}>${packs.some(p => p.name === 'Band – Leadsheets') ? 'Band – Leadsheets' : '+ Neues Paket „Band – Leadsheets“'}</option></select></label>
       <label>Text mit Akkorden <span class="meta">– Akkorde stehen in eckigen Klammern vor der Silbe, z. B. <code>[Am]Hallo [G]Welt</code>. Abschnitte als eigene Zeile, z. B. <code>[Refrain]</code>.</span>
         <textarea id="bdEdTxt" spellcheck="false" placeholder="[Strophe 1]&#10;[C]Hier steht der [G]Text mit [Am]Akkorden">${esc(E.text)}</textarea></label>
       <div class="row"><button class="btn small ghost" id="leConv" type="button">Akkorde über dem Text umwandeln</button></div>
@@ -507,7 +584,7 @@ function renderLsEditor() {
   $('#leDn').onclick = () => { E.shift--; $('#leSh').textContent = E.shift; prev(); };
   $('#leUp').onclick = () => { E.shift++; $('#leSh').textContent = E.shift; prev(); };
   $('#leConv').onclick = () => { const t = A.fromPlain($('#bdEdTxt').value); $('#bdEdTxt').value = E.text = t; prev(); };
-  const back = () => { const b = E.back, pid = E.pid; LT.ed = null; if (b === 'lkt' && pid) window.LK.akkorde.openPack(pid); else renderTeacher(); };
+  const back = () => { const b = E.back, pid = E.pid; LT.ed = null; if (b === 'lkt' && pid && pid !== '__schul') window.LK.akkorde.openPack(pid); else renderTeacher(); };
   $('#leBack').onclick = back; $('#leCancel').onclick = back;
   $('#leFile').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -524,6 +601,9 @@ function renderLsEditor() {
     const t = $('#bdEdTxt').value.trim(), ti = $('#leTitle').value.trim();
     const er = $('#leErr2'); if (!t) { er.textContent = 'Bitte zuerst Text mit Akkorden einfügen.'; er.hidden = false; return; }
     if (!A.parse(t, A.guessDe(t)).some(l => l.type === 'line' && l.parts.some(p => p.c && p.c.root != null))) { er.textContent = 'Im Text sind keine Akkorde in eckigen Klammern, z. B. [Am].'; er.hidden = false; return; }
+    if (E.pid === '__schul') { const b = $('#leSave'); b.disabled = true; b.textContent = 'Speichere …';
+      SCH().saveLs({ id: E.id, titel: ti || 'Leadsheet', text: t }).then(() => { MT.toast('Gespeichert – die Schüler sehen das Leadsheet jetzt in „Unsere Band-Songs“.'); back(); })
+        .catch(x => { er.textContent = x.message; er.hidden = false; b.disabled = false; b.textContent = 'Speichern'; }); return; }
     try { const r = L.save(E.pid, { id: E.id, titel: ti || 'Leadsheet', text: t }); E.pid = r.pid; MT.toast(`Gespeichert im Paket „${r.name}“. Teilen kannst du es dort.`); back(); }
     catch (x) { er.textContent = x.message; er.hidden = false; }
   };
@@ -547,7 +627,8 @@ window.BAND = {
 async function homeInfo() {
   const a = $('#homeBandN'), b = $('#homeAkN');
   if (needPw()) { [a, b, $('#homeSingRecN')].forEach(e => { if (e) e.textContent = '🔒 Mit Passwort'; }); return; }
-  if (a) { const n = (await listSongs()).filter(s => (s.area || 'band') === 'band').length; a.textContent = n ? n + (n === 1 ? ' Song' : ' Songs') : 'Noch kein Song'; }
+  if (a) { const rs = bandRoom() ? await roomSongs() : null, n = (rs ? rs.length : 0) + (await listSongs()).filter(s => (s.area || 'band') === 'band' && !s.room).length, nl = akList().length;
+    a.textContent = [n ? n + (n === 1 ? ' Song' : ' Songs') : '', nl ? nl + ' Leadsheet' + (nl === 1 ? '' : 's') : ''].filter(Boolean).join(' · ') || 'Noch kein Song'; }
   const c = $('#homeSingRecN'); if (c) { const n = (await listSongs()).filter(s => s.area === 'sing').length; c.textContent = n ? n + (n === 1 ? ' Aufnahme' : ' Aufnahmen') : 'Noch keine Aufnahme'; }
   if (b) { const n = akList().length; b.textContent = n ? n + ' Leadsheet' + (n === 1 ? '' : 's') : 'Noch kein Leadsheet'; }
 }

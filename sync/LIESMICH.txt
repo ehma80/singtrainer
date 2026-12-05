@@ -36,7 +36,12 @@ Audios (Aufnahmen zum Anhören)
 Lehrkräfte können zu einem Klassen-Code Audios hochladen (MP3, M4A, WAV, OGG,
 je höchstens 25 MB, höchstens 30 je Code). Sie liegen im Ordner „daten“ und
 werden mit dem Code zusammen gelöscht. Abrufen kann sie nur, wer den Code kennt.
-Bitte darauf achten, dass der Webspace genug Platz hat. Falls Uploads mit
-„zu groß“ abbrechen: im Kundenmenü des Anbieters post_max_size auf mindestens
-30M stellen (oder eine Datei .user.ini mit „post_max_size = 30M“ in den Ordner
-legen). Urheberrecht: nur Aufnahmen, die für die eigene Klasse erlaubt sind.
+Bitte darauf achten, dass der Webspace genug Platz hat. Die mitgelieferte Datei
+.user.ini (gleicher Ordner wie sync.php hochladen) erlaubt Uploads bis 64 MB.
+Falls Uploads trotzdem mit „zu groß“ abbrechen: im Kundenmenü des Anbieters
+post_max_size auf mindestens 50M stellen.
+
+SCHUL-BIBLIOTHEK („Unsere Lieder“ und „Unsere Band-Songs“)
+Was Lehrkräfte in der Lehrerverwaltung hochladen, liegt unter den Codes
+schul_lieder und schul_band – im Browser verschlüsselt, auf dem Webspace ist
+nichts lesbar. Je Code höchstens 400 Dateien zu je 40 MB. Urheberrecht: nur Aufnahmen, die für die eigene Klasse erlaubt sind.
