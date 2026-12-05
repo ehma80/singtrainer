@@ -47,9 +47,9 @@ function parse(text, de) {
   String(text || '').replace(/\r/g, '').split('\n').forEach(raw => {
     const line = raw.replace(/\s+$/, '');
     if (!line.trim()) { out.push({ type: 'gap' }); return; }
-    const sm = SECTION_RE.exec(line);
-    if (sm && !/\[[^\]]*\]\s*\S/.test(line.replace(/^\s*\[[^\]]*\]\s*:?\s*$/, ''))) {
-      const inner = line.replace(/[\[\]:]/g, '').trim(); if (!isChord(inner, de)) { out.push({ type: 'sec', text: inner }); return; }
+    const core = line.replace(/\s*\([^()]*\)\s*$/, ''), sm = SECTION_RE.exec(core); // „[Verse 1] (meist a cappella)“
+    if (sm && !/\[[^\]]*\]\s*\S/.test(core.replace(/^\s*\[[^\]]*\]\s*:?\s*$/, ''))) {
+      const inner = core.replace(/[\[\]:]/g, '').trim(); if (!isChord(inner, de)) { out.push({ type: 'sec', text: (inner + ' ' + line.slice(core.length).trim()).trim() }); return; }
     }
     const parts = []; let rest = line, re = /\[([^\]]{1,24})\]/g, last = 0, m, pend = null;
     while ((m = re.exec(line))) {
@@ -180,30 +180,35 @@ function diagramSVG(inst, name, ch) {
 
 /* ---------- Erkennen: Zeilen mit Positionen → Akkordtext ---------- */
 // lines: [{ y, h, chars:[{c, x0, x1}] }] (von oben nach unten)
+// Leerzeichen: bei Foto-Erkennung (L.ocr) nur zwischen erkannten Wörtern, sonst nach Abstand (Schreibmaschinenschrift hat weite Lücken bei i, l, r)
+const gapSp = (L, gap, mw) => !L.ocr && gap > mw * 0.5;
+// „|D“, „ID“ (Taktstrich am Akkord klebend) in zwei Teile trennen
+function splitBar(t, de) { const out = []; t.forEach(x => { const m = /^([|Il1]+)(\S+)$/.exec(x.s), r = m && OCR_FIX(m[2]); if (m && (isChord(m[2], de) || isChord(r, de)) && !isChord(x.s, de)) { const w = (x.x1 - x.x0) / x.s.length; out.push({ s: '|', x0: x.x0, x1: x.x0 + w }, { s: m[2], x0: x.x0 + w * m[1].length, x1: x.x1 }); } else out.push(x); }); return out; }
 function medW(L) { if (L._mw) return L._mw; const w = L.chars.filter(c => c.c.trim()).map(c => c.x1 - c.x0).sort((a, b) => a - b); return (L._mw = Math.max(1, w.length ? w[w.length >> 1] : 6)); }
 function toks(L) {
   const t = []; let cur = null; const mw = medW(L);
-  L.chars.forEach(ch => { if (ch.c === ' ' || ch.c === '\t') { cur = null; return; } if (cur && ch.x0 - cur.x1 > mw * 0.5) cur = null; if (!cur) { cur = { s: '', x0: ch.x0, x1: ch.x1 }; t.push(cur); } cur.s += ch.c; cur.x1 = ch.x1; });
-  return t;
+  L.chars.forEach(ch => { if (ch.c === ' ' || ch.c === '\t') { cur = null; return; } if (cur && gapSp(L, ch.x0 - cur.x1, mw)) cur = null; if (!cur) { cur = { s: '', x0: ch.x0, x1: ch.x1 }; t.push(cur); } cur.s += ch.c; cur.x1 = ch.x1; });
+  return L.ocr ? splitBar(t, false) : t;
 }
-const OCR_FIX = s => s.replace(/^8(?=[a-z0-9#/]|$)/, 'B').replace(/^6(?=m|$)/, 'G').replace(/^0(?=m|$)/, 'D').replace(/^(\w+)l$/, '$17').replace(/[’'`]/g, '').replace(/^\((.*)\)$/, '$1');
+const OCR_FIX = s => s.replace(/^[(\[{]+(?=\S)/, '').replace(/^[©€9](?=$|[)\]m7#b/])/, 'C').replace(/^[Il1]$/, '|').replace(/^8(?=[a-z0-9#/]|$)/, 'B').replace(/^6(?=m|$)/, 'G').replace(/^0(?=m|$)/, 'D').replace(/^(\w+)l$/, '$17').replace(/[’'`]/g, '').replace(/^\((.*)\)$/, '$1');
 function isChordLine(t, de) {
   if (!t.length) return false;
-  const ok = t.filter(x => isChord(x.s, de) || isChord(OCR_FIX(x.s), de) || NC_RE.test(x.s)).length;
+  const ok = t.filter(x => isChord(x.s, de) || isChord(OCR_FIX(x.s), de) || NC_RE.test(x.s) || NC_RE.test(OCR_FIX(x.s))).length;
   return ok / t.length >= 0.6 && t.some(x => isChord(x.s, de) || isChord(OCR_FIX(x.s), de));
 }
 function linesToText(lines, de) {
   const out = []; let i = 0;
-  const lineStr = L => { let s = '', last = null; const mw = medW(L); L.chars.forEach(ch => { if (last != null && ch.c !== ' ' && ch.x0 - last > mw * 0.5 && !s.endsWith(' ')) s += ' '; s += ch.c; last = ch.x1; }); return s.replace(/\s+/g, ' ').trim(); };
+  const lineStr = L => { let s = '', last = null; const mw = medW(L); L.chars.forEach(ch => { if (last != null && ch.c !== ' ' && gapSp(L, ch.x0 - last, mw) && !s.endsWith(' ')) s += ' '; s += ch.c; last = ch.x1; }); return s.replace(/\s+/g, ' ').trim(); };
+  const isSec = s => SECTION_RE.test(s.replace(/\s*\([^()]*\)\s*$/, ''));
   while (i < lines.length) {
     const L = lines[i], t = toks(L);
     if (isChordLine(t, de)) {
-      const cs = t.map(x => ({ c: isChord(x.s, de) ? x.s : isChord(OCR_FIX(x.s), de) ? OCR_FIX(x.s) : x.s, x: x.x0 }));
+      const cs = t.map(x => ({ c: isChord(x.s, de) ? x.s : isChord(OCR_FIX(x.s), de) || NC_RE.test(OCR_FIX(x.s)) ? OCR_FIX(x.s) : x.s, x: x.x0 }));
       const nx = lines[i + 1];
-      if (nx && !isChordLine(toks(nx), de) && nx.y - L.y < L.h * 3.2 && lineStr(nx)) {
+      if (nx && !isChordLine(toks(nx), de) && nx.y - L.y < L.h * 3.2 && lineStr(nx) && !isSec(lineStr(nx))) {
         // Akkorde über die Silben setzen: Position → Zeichen im Text darunter
         const chars = []; let last = null; const mw = medW(nx);
-        nx.chars.forEach(ch => { if (last != null && ch.c !== ' ' && ch.x0 - last > mw * 0.5 && chars.length && chars[chars.length - 1].c !== ' ') chars.push({ c: ' ', x0: last, x1: ch.x0 }); if (ch.c === ' ' && chars.length && chars[chars.length - 1].c === ' ') return; chars.push(ch); last = ch.x1; });
+        nx.chars.forEach(ch => { if (last != null && ch.c !== ' ' && gapSp(nx, ch.x0 - last, mw) && chars.length && chars[chars.length - 1].c !== ' ') chars.push({ c: ' ', x0: last, x1: ch.x0 }); if (ch.c === ' ' && chars.length && chars[chars.length - 1].c === ' ') return; chars.push(ch); last = ch.x1; });
         while (chars.length && chars[0].c === ' ') chars.shift();
         const ins = cs.map(c => { let k = chars.findIndex(ch => (ch.x0 + ch.x1) / 2 >= c.x - 1); if (k < 0) k = chars.length; return { k, c: c.c }; });
         let s = chars.map(ch => ch.c);
@@ -212,13 +217,13 @@ function linesToText(lines, de) {
         out.push((s.join('') + (tail.length ? ' ' + tail.join(' ') : '')).replace(/\s+/g, ' ').trim());
         i += 2; continue;
       }
-      out.push(cs.map(c => '[' + c.c + ']').join(' '));
+      out.push(cs.map(c => /^\|+:?$|^:\|+$/.test(c.c) ? c.c : '[' + c.c + ']').join(' '));
       i++; continue;
     }
     const s = lineStr(L);
     if (s) {
       if (out.length && lines[i - 1] && L.y - lines[i - 1].y > L.h * 2.4) out.push('');
-      out.push(SECTION_RE.test(s) ? '[' + s.replace(/[\[\]:]/g, '').trim() + ']' : s);
+      if (isSec(s)) { const c = s.replace(/\s*\([^()]*\)\s*$/, ''); out.push('[' + c.replace(/[\[\]:]/g, '').trim() + ']' + s.slice(c.length)); } else out.push(s);
     }
     i++;
   }
@@ -276,6 +281,8 @@ async function fromImage(blob, onProg) {
   const img = await createImageBitmap(blob), sc = Math.min(1, 2600 / Math.max(img.width, img.height));
   const cv = document.createElement('canvas'); cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
   const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height);
+  // sehr helle Flächen (z. B. graue Kästchen hinter Akkorden in Apps) weiß machen, damit die Buchstaben klar erkannt werden
+  try { const id = g.getImageData(0, 0, cv.width, cv.height), d = id.data; for (let i = 0; i < d.length; i += 4) { if (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 > 222) d[i] = d[i + 1] = d[i + 2] = 255; } g.putImageData(id, 0, 0); } catch (e) {}
   const w = await ocrWorker(onProg), r = await w.recognize(cv, {}, { blocks: true }), lines = [];
   (r.data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => {
     const chars = [];
@@ -284,22 +291,60 @@ async function fromImage(blob, onProg) {
       if (i) chars.push({ c: ' ', x0: chars.length ? chars[chars.length - 1].x1 : bb.x0, x1: bb.x0 });
       (wd.symbols && wd.symbols.length === t.length ? wd.symbols.map(s => ({ c: s.text, x0: s.bbox.x0, x1: s.bbox.x1 })) : [...t].map((c, k) => ({ c, x0: bb.x0 + k * cw, x1: bb.x0 + (k + 1) * cw }))).forEach(c => chars.push(c));
     });
-    if (chars.length) lines.push({ y: l.bbox.y1, h: Math.max(6, l.bbox.y1 - l.bbox.y0), chars, size: l.bbox.y1 - l.bbox.y0 });
+    if (chars.length) lines.push({ y: l.bbox.y1, y0: l.bbox.y0, h: Math.max(6, l.bbox.y1 - l.bbox.y0), chars, size: l.bbox.y1 - l.bbox.y0, ocr: true });
   })));
   lines.sort((a, b) => a.y - b.y);
+  // Bildschirmfotos von Akkord-Apps: Statusleiste, Knöpfe und Griffbilder weglassen
+  const H = cv.height, txt = L => L.chars.map(c => c.c).join(''), letters = L => (txt(L).match(/[A-Za-zÄÖÜäöüß]/g) || []).length;
+  const chordy = L => isChordLine(toks(L), false);
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const L = lines[i], t = txt(L).trim();
+    if ((L.y0 < H * 0.06 && /\d{1,2}:\d{2}/.test(t)) || (L.y > H * 0.92 && letters(L) < 3) || (!chordy(L) && letters(L) < 2)) lines.splice(i, 1);
+  }
+  const secAt = lines.findIndex(L => /^\s*\[\s*[A-Za-zÄÖÜäöü][^\]]{1,30}\]/.test(txt(L)) || SECTION_RE.test(txt(L).replace(/\s*\([^()]*\)\s*$/, '')));
+  if (secAt > 0 && lines.slice(0, secAt).some(L => /tuning|capo|difficulty|author|transpose|chords|stimmung|kapodaster/i.test(txt(L)))) lines.splice(0, secAt);
   let titel = '';
   if (lines.length > 3 && lines[0].size > 1.4 * lines[2].size && !isChordLine(toks(lines[0]), false)) titel = lines.shift().chars.map(c => c.c).join('').trim();
   return { text: linesToText(lines, false), titel };
 }
+// Mehrere Bilder/Seiten: Text aneinanderhängen, doppelte Stellen (Bildschirmfotos überlappen) nur einmal
+const normL = s => String(s || '').toLowerCase().replace(/[^a-z0-9äöüß]/g, '');
+function joinPages(texts) {
+  let acc = [];
+  texts.forEach(t => {
+    const B = String(t || '').split('\n'), Bn = B.map(normL), firstB = Bn.findIndex(Boolean);
+    if (!acc.length || firstB < 0) { acc = acc.concat(acc.length ? [''] : [], B); return; }
+    const An = acc.map(normL);
+    for (let s0 = Math.max(0, acc.length - 80); s0 < acc.length; s0++) {
+      if (!An[s0] || An[s0] !== Bn[firstB]) continue;
+      let a = s0, b = firstB, ok = true;
+      while (a < acc.length && b < B.length) {
+        if (!An[a]) { a++; continue; } if (!Bn[b]) { b++; continue; }
+        if (An[a] !== Bn[b]) { ok = acc.slice(a).filter(x => normL(x)).length <= 1; break; } // nur die abgeschnittene letzte Zeile darf abweichen
+        a++; b++;
+      }
+      if (ok) { acc = acc.slice(0, Math.min(a, acc.length)).concat(B.slice(b)); return; }
+    }
+    acc = acc.concat([''], B);
+  });
+  return acc.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+async function recognizeMany(files, onProg) {
+  files = [...files]; if (files.length < 2) return recognize(files[0], onProg);
+  const texts = []; let titel = '';
+  for (let i = 0; i < files.length; i++) { const r = await recognize(files[i], p => onProg && onProg(Math.round((i + p / 100) / files.length * 100))); texts.push(r.text); if (!titel && r.titelEcht) titel = r.titel; }
+  const text = joinPages(texts);
+  return { titel: titel || 'Neues Leadsheet', text, akkorde: allChords(text, guessDe(text)).length };
+}
 async function recognize(file, onProg) {
-  const name = (file.name || '').replace(/\.[a-z0-9]+$/i, '').replace(/[_]+/g, ' ').trim();
+  const name = (file.name || '').replace(/\.[a-z0-9]+$/i, '').replace(/[_]+/g, ' ').trim().replace(/^(img|image|bild|screenshot|scan|foto|photo|dsc|pxl)[\s_-]*[\d_ -]*$|^\d[\d _-]*$/i, '');
   let r;
   if (/pdf$/i.test(file.type) || /\.pdf$/i.test(file.name || '')) r = await fromPdf(new Uint8Array(await file.arrayBuffer()), onProg);
   else if (/^text\//.test(file.type) || /\.(txt|cho|chopro|chordpro)$/i.test(file.name || '')) r = { text: fromPlain(await file.text()), titel: '' };
   else r = await fromImage(file, onProg);
   const n = allChords(r.text, guessDe(r.text)).length;
-  return { titel: (r.titel || name || 'Neues Leadsheet').slice(0, 60), text: r.text, akkorde: n };
+  return { titel: (r.titel || name || 'Neues Leadsheet').slice(0, 60), titelEcht: !!(r.titel || name), text: r.text, akkorde: n };
 }
 
-window.AKKORDE = { parse, render, usedNames, diagramSVG, recognize, fromPlain, guessDe, keyOf, noteName, isChord, chordName, parseChord, tones, fretChord, linesToText };
+window.AKKORDE = { parse, render, usedNames, diagramSVG, recognize, recognizeMany, joinPages, fromPlain, guessDe, keyOf, noteName, isChord, chordName, parseChord, tones, fretChord, linesToText };
 })();

@@ -571,8 +571,8 @@ function editLs(o) {
 function renderLsEditor() {
   const v = $('#v-bandlk'), E = LT.ed, A = window.AKKORDE, L = window.LK.akkorde, packs = L.packs();
   v.innerHTML = `<button class="btn small ghost back" id="leBack">← Zurück</button><h1>🎼 Leadsheet</h1>
-    <div class="panel"><div class="row"><label class="btn primary" for="leFile" tabindex="0" style="background:#8b3fd1;border-color:#8b3fd1">📷 Foto, Scan oder PDF wählen</label><input type="file" id="leFile" accept="image/*,.pdf,application/pdf,.txt,.cho,.chopro" hidden></div>
-      ${E.busy ? `<p class="lead"><b>${esc(E.busy)}</b></p>` : ''}<p class="meta" style="margin:6px 0 0">Oder Text mit Akkorden unten einfügen (z. B. kopiert von einer Liederseite) – Akkorde über dem Text werden automatisch umgewandelt.</p><p class="ferr" id="leErr" hidden></p></div>
+    <div class="panel"><div class="row"><label class="btn primary" for="leFile" tabindex="0" style="background:#8b3fd1;border-color:#8b3fd1">📷 Fotos, Bildschirmfotos oder PDF wählen</label><input type="file" id="leFile" accept="image/*,.pdf,application/pdf,.txt,.cho,.chopro" multiple hidden></div>
+      ${E.busy ? `<p class="lead"><b>${esc(E.busy)}</b></p>` : ''}<p class="meta" style="margin:6px 0 0">Mehrere Bilder auf einmal wählen geht auch, z. B. Bildschirmfotos einer Akkord-App: Sie werden der Reihe nach zusammengesetzt, doppelte Stellen nur einmal übernommen. Oder Text mit Akkorden unten einfügen (z. B. kopiert von einer Liederseite) – Akkorde über dem Text werden automatisch umgewandelt.</p><p class="ferr" id="leErr" hidden></p></div>
     <div class="form"><label>Titel <input type="text" id="leTitle" maxlength="60" value="${esc(E.titel)}" placeholder="z. B. Imagine"></label>
       <label>Wohin? <select id="lePack">${SCH() && SCH().on() && SCH().bandOpen() ? `<option value="__schul"${E.pid === '__schul' ? ' selected' : ''}>🎸 Unsere Band-Songs – alle Schüler, ohne Klassen-Code</option>` : ''}${packs.map(p => `<option value="${esc(p.id)}"${p.id === E.pid ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}<option value=""${!E.pid ? ' selected' : ''}>${packs.some(p => p.name === 'Band – Leadsheets') ? 'Band – Leadsheets' : '+ Neues Paket „Band – Leadsheets“'}</option></select></label>
       <label>Text mit Akkorden <span class="meta">– Akkorde stehen in eckigen Klammern vor der Silbe, z. B. <code>[Am]Hallo [G]Welt</code>. Abschnitte als eigene Zeile, z. B. <code>[Refrain]</code>.</span>
@@ -594,10 +594,10 @@ function renderLsEditor() {
   const back = () => { const b = E.back, pid = E.pid; LT.ed = null; if (b === 'lkt' && pid && pid !== '__schul') window.LK.akkorde.openPack(pid); else renderTeacher(); };
   $('#leBack').onclick = back; $('#leCancel').onclick = back;
   $('#leFile').onchange = async e => {
-    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    const fs = [...e.target.files].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de', { numeric: true })), f = fs[0]; e.target.value = ''; if (!f) return;
     E.busy = 'Text und Akkorde werden erkannt …'; renderLsEditor();
     try {
-      const r = await A.recognize(f, p => { const b = $('#v-bandlk b'); E.busy = 'Text und Akkorde werden erkannt … ' + p + ' %'; });
+      const r = await (fs.length > 1 && A.recognizeMany ? A.recognizeMany(fs, p => { E.busy = 'Text und Akkorde werden erkannt … ' + p + ' %'; }) : A.recognize(f, p => { const b = $('#v-bandlk b'); E.busy = 'Text und Akkorde werden erkannt … ' + p + ' %'; }));
       E.text = r.text; if (!E.titel) E.titel = r.titel; E.busy = '';
       renderLsEditor();
       if (!r.akkorde) { const el = $('#leErr'); el.textContent = 'Es wurden keine Akkorde gefunden. Prüfe den Text und setze sie in eckige Klammern, z. B. [Am].'; el.hidden = false; }
