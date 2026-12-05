@@ -540,6 +540,7 @@ window.BAND = {
     if (v === 'home') homeInfo();
   },
   editLs,
+  addAudio(f) { if (!teacherOk()) return; LT.ed = null; MT.show('bandlk'); separateFile(f).catch(er => { LT.busy = null; wakeOff(); renderTeacher().then(() => { const e = $('#btlErr'); if (e) { e.textContent = er.message || String(er); e.hidden = false; } }); }); },
   songs: listSongs,
   delSong: id => delSong(id).then(() => homeInfo())
 };

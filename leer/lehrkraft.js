@@ -18,7 +18,7 @@ const bpm = () => (MT.P() && MT.P().bpm) || 90;
 const b64u = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const unb64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
 async function pipe(u8, stream) { const r = new Response(new Blob([u8]).stream().pipeThrough(stream)); return new Uint8Array(await r.arrayBuffer()); }
-function slim(p) { return { v: 1, id: p.id, name: p.name, zeit: new Date().toISOString().slice(0, 10), stuecke: p.stuecke.map(st => ({ id: st.id, titel: st.titel, bereiche: st.bereiche, modul: st.modul, melodien: st.melodien.map(m => Object.assign({ t: m.t, s: m.s, stimme: m.stimme }, Number.isInteger(m.k) ? { k: m.k } : {})) })), ...(p.texte && p.texte.length ? { texte: p.texte.map(t => ({ id: t.id, titel: t.titel, stimmen: t.stimmen.map(x => ({ name: x.name, text: x.text })) })) } : {}), ...(p.akkorde && p.akkorde.length ? { akkorde: p.akkorde.map(a => ({ id: a.id, titel: a.titel, text: a.text })) } : {}), ...(!p.auto && ausList().length ? { aus: ausList() } : {}) }; }
+function slim(p) { return { v: 1, id: p.id, name: p.name, zeit: new Date().toISOString().slice(0, 10), stuecke: p.stuecke.map(st => ({ id: st.id, titel: st.titel, bereiche: st.bereiche, modul: st.modul, melodien: st.melodien.map(m => Object.assign({ t: m.t, s: m.s, stimme: m.stimme }, Number.isInteger(m.k) ? { k: m.k } : {})) })), ...(p.texte && p.texte.length ? { texte: p.texte.map(t => ({ id: t.id, titel: t.titel, stimmen: t.stimmen.map(x => ({ name: x.name, text: x.text })) })) } : {}), ...(p.akkorde && p.akkorde.length ? { akkorde: p.akkorde.map(a => ({ id: a.id, titel: a.titel, text: a.text })) } : {}), ...(p.audios && p.audios.length ? { audios: p.audios.map(a => ({ id: a.id, sid: a.sid || '', titel: a.titel })) } : {}), ...(!p.auto && ausList().length ? { aus: ausList() } : {}) }; }
 // Fest eingebaute Lieder („Unsere Lieder“ von der Chor-Seite), die die Lehrkraft ausgeblendet hat: gilt auf diesem Gerät und reist mit ihren Paketen zu den Schülern
 const AUS_RE = /^(chor|ctext):[A-Za-z0-9_.-]{1,60}$/;
 const ausList = () => { const lk = LK(); return Array.isArray(lk.aus) ? lk.aus.filter(x => AUS_RE.test(x)) : []; };
@@ -49,7 +49,7 @@ function jsonp(url) {
     sc.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cb; document.head.appendChild(sc);
   });
 }
-const packHash = p => strHash(JSON.stringify([p.name, slim(p).stuecke].concat(p.texte && p.texte.length ? [p.texte] : [], p.akkorde && p.akkorde.length ? [p.akkorde] : [], !p.auto && ausList().length ? [ausList()] : [])));
+const packHash = p => strHash(JSON.stringify([p.name, slim(p).stuecke].concat(p.texte && p.texte.length ? [p.texte] : [], p.akkorde && p.akkorde.length ? [p.akkorde] : [], p.audios && p.audios.length ? [p.audios.map(a => a.id + a.sid + a.titel)] : [], !p.auto && ausList().length ? [ausList()] : [])));
 async function createKlCode(code, url) {
   const d = await jsonp('https://is.gd/create.php?format=json&logstats=0&url=' + encodeURIComponent(url) + '&shorturl=' + encodeURIComponent(CODE_PRE + code));
   if (d.shorturl) return d.shorturl;
@@ -126,6 +126,7 @@ function validPackage(p) {
     })).filter(st => st.melodien.length),
     texte: validTexte(p.texte),
     akkorde: validAkk(p.akkorde),
+    audios: validAud(p.audios),
     aus: (Array.isArray(p.aus) ? p.aus : []).slice(0, 200).map(String).filter(x => AUS_RE.test(x))
   };
 }
@@ -143,10 +144,42 @@ function validAkk(list) {
     id: String(a.id || rid()).replace(/[^a-z0-9]/gi, '').slice(0, 20) || rid(), titel: String(a.titel || 'Leadsheet').slice(0, 60), text: a.text.slice(0, 20000) } : null).filter(Boolean);
 }
 
+// Audios (liegen auf dem Webspace beim Klassen-Code, im Paket steht nur der Verweis)
+function validAud(list) {
+  return (Array.isArray(list) ? list : []).slice(0, 30).map(a => a && typeof a === 'object' && /^[a-z0-9]{4,24}$/.test(String(a.id)) ? { id: String(a.id), sid: String(a.sid || '').replace(/[^a-z0-9]/gi, '').slice(0, 20), titel: String(a.titel || 'Aufnahme').slice(0, 60) } : null).filter(Boolean);
+}
+const audUrl = (code, id) => SYNC + '?code=' + encodeURIComponent(code) + '&audio=' + encodeURIComponent(id);
+function uploadAudio(code, id, file, onp) {
+  return new Promise((ok, no) => {
+    const x = new XMLHttpRequest(); x.open('POST', audUrl(code, id)); x.setRequestHeader('Content-Type', 'text/plain');
+    x.upload.onprogress = e => { if (e.lengthComputable && onp) onp(Math.round(e.loaded / e.total * 100)); };
+    x.onload = () => { let d = {}; try { d = JSON.parse(x.responseText); } catch (e) {}
+      if (x.status === 200 && d.ok) return ok();
+      no(new Error(x.status === 413 ? 'Die Datei ist zu groß für den Webspace (höchstens 25 MB' + (d.max ? ', der Server erlaubt ' + d.max : '') + '). Tipp: als MP3 speichern.' : x.status === 415 ? 'Das ist keine Audiodatei. Bitte MP3, M4A, WAV oder OGG nehmen.' : x.status === 507 ? 'Für diesen Klassen-Code sind schon 30 Audios gespeichert. Lösche zuerst eine.' : x.status === 409 ? 'Dieser Klassen-Code wurde auf einem anderen Gerät angelegt.' : x.status === 404 ? 'Den Klassen-Code gibt es auf dem Webspace noch nicht. Bitte kurz warten und noch einmal versuchen.' : 'Hochladen hat nicht geklappt (' + x.status + '). Bitte Internet prüfen.')); };
+    x.onerror = () => no(new Error('Hochladen hat nicht geklappt. Bitte Internet prüfen.'));
+    x.send(new Blob([syncKey() + '\n', file]));
+  });
+}
+const AUDC = {};
+async function playAudio(code, id, box, btn) {
+  if (!code) return MT.toast('Diese Aufnahme gibt es nur, wenn du das Paket mit dem Klassen-Code geöffnet hast.');
+  if (!box.hidden && box.innerHTML) { box.hidden = true; const a = box.querySelector('audio'); if (a) a.pause(); return; }
+  const lbl = btn.textContent;
+  if (!AUDC[code + id]) { btn.disabled = true; btn.textContent = 'Lade Aufnahme …';
+    try { const r = await fetch(audUrl(code, id)); if (!r.ok) throw new Error(r.status === 404 ? 'Diese Aufnahme gibt es nicht mehr.' : 'Die Aufnahme konnte nicht geladen werden.'); AUDC[code + id] = URL.createObjectURL(await r.blob()); }
+    catch (e) { btn.disabled = false; btn.textContent = lbl; return MT.toast(e.message.includes('Aufnahme') ? e.message : 'Die Aufnahme konnte nicht geladen werden. Bitte Internet prüfen.'); }
+    btn.disabled = false; btn.textContent = lbl; }
+  box.innerHTML = `<audio controls preload="auto" style="width:100%;margin-top:6px"></audio><div class="row" style="gap:6px;margin-top:4px"><span class="meta">Tempo:</span>${[0.75, 0.9, 1].map(r => `<button type="button" class="btn small${r === 1 ? ' primary' : ' ghost'}" data-aurate="${r}">${r === 1 ? 'normal' : Math.round(r * 100) + ' %'}</button>`).join('')}</div>`;
+  const a = box.querySelector('audio'); a.src = AUDC[code + id]; a.preservesPitch = true; a.webkitPreservesPitch = true; box.hidden = false; a.play().catch(() => {});
+  box.querySelectorAll('[data-aurate]').forEach(b => b.onclick = () => { a.playbackRate = +b.dataset.aurate; box.querySelectorAll('[data-aurate]').forEach(x => x.className = 'btn small' + (x === b ? ' primary' : ' ghost')); });
+}
+const audBtn = (pid, aid, label) => `<div class="lkAud"><button class="btn small" type="button" data-lkaud="${esc(pid)}|${esc(aid)}">${label}</button><div class="lkAudBox" hidden></div></div>`;
+function bindAud(root) { root.querySelectorAll('[data-lkaud]').forEach(b => b.onclick = () => { const [pid, aid] = b.dataset.lkaud.split('|'), lk = LK(), x = lk.erhalten.find(y => y.id === pid), own = lk.pakete.find(y => y.id === pid); playAudio((x && x.code) || (own && own.sync && own.code) || '', aid, b.closest('.lkAud').querySelector('.lkAudBox'), b); }); }
+
 /* ---------- Schüler: Paket übernehmen ---------- */
 function importPackage(raw, extra) {
   const p = validPackage(raw), d = MT.db(), lk = LK();
-  if (!p.stuecke.length && !p.texte.length && !p.akkorde.length && !p.aus.length) throw new Error('In diesem Paket sind keine Melodien, Liedtexte oder Leadsheets.');
+  if (!p.stuecke.length && !p.texte.length && !p.akkorde.length && !p.aus.length && !p.audios.length) throw new Error('In diesem Paket sind keine Melodien, Liedtexte oder Leadsheets.');
   const keep = [];
   p.stuecke.forEach(st => st.melodien.forEach((m, i) => keep.push({ id: 'lk_' + p.id + '_' + st.id + '_' + i, t: m.t, s: m.s, lk: p.id,
     lkInfo: { paket: p.name, titel: st.titel, stimme: m.stimme, bereiche: st.bereiche, modul: st.modul, stueck: st.id } })));
@@ -155,7 +188,7 @@ function importPackage(raw, extra) {
   d.custom = d.custom.filter(c => c.lk !== p.id || ids.has(c.id));
   keep.forEach(x => { const i = d.custom.findIndex(c => c.id === x.id); if (i >= 0) d.custom[i] = x; else d.custom.push(x); });
   const old = lk.erhalten.find(x => x.id === p.id), keepSync = old && old.code ? { code: old.code, szeit: old.szeit, geprueft: old.geprueft } : {};
-  lk.erhalten = lk.erhalten.filter(x => x.id !== p.id); lk.erhalten.push(Object.assign({ id: p.id, name: p.name, zeit: p.zeit, geladen: Date.now() }, p.texte.length ? { texte: p.texte } : {}, p.akkorde.length ? { akkorde: p.akkorde } : {}, p.aus.length ? { aus: p.aus } : {}, keepSync, extra || {}));
+  lk.erhalten = lk.erhalten.filter(x => x.id !== p.id); lk.erhalten.push(Object.assign({ id: p.id, name: p.name, zeit: p.zeit, geladen: Date.now() }, p.texte.length ? { texte: p.texte } : {}, p.akkorde.length ? { akkorde: p.akkorde } : {}, p.audios.length ? { audios: p.audios } : {}, p.aus.length ? { aus: p.aus } : {}, keepSync, extra || {}));
   MT.save(); ausChanged();
   return { p, isNew };
 }
@@ -276,16 +309,19 @@ function renderStudent() {
         const d = MT.done(c.id), mel = MT.parseMel(c.s), n = mel.error ? 0 : mel.notes.filter(x => !x.rest && !x.tied).length;
         const label = list.length > 1 ? c.t.replace(info.titel + ' – ', '') : (info.stimme || 'Melodie');
         return `<div class="row" style="justify-content:space-between;align-items:center;gap:8px"><span>${esc(label)} <small class="meta">${n} Töne</small>${d ? ` <span style="color:var(--ok);font-weight:800">✓ ${d}×</span>` : ''}</span><button class="btn small primary" data-lkplay="${esc(c.id)}">Üben</button></div>`;
-      }).join('') + '</div>' + (own ? `<div class="row"><button class="btn small ghost" data-lkrmst="${esc(pk.id)}|${esc(info.stueck)}" type="button">🗑️ Stück löschen</button></div>` : '') + '</div>';
+      }).join('') + '</div>' + (pk.audios || []).filter(a => a.sid === info.stueck).map(a => audBtn(pk.id, a.id, '🎧 Aufnahme anhören')).join('') + (own ? `<div class="row"><button class="btn small ghost" data-lkrmst="${esc(pk.id)}|${esc(info.stueck)}" type="button">🗑️ Stück löschen</button></div>` : '') + '</div>';
     }).join('') + '</div>';
   }).join('');
-  if (lk.erhalten.length && !items.length) h += '<p class="lead" style="margin-top:12px">In deinen Paketen ist nichts für diesen Bereich. Wechsle im Menü den Bereich oder frag deine Lehrkraft.</p>';
+  if (ar === 'sing') lk.erhalten.forEach(pk => { const sids = new Set(pk.stuecke ? [] : MT.db().custom.filter(c => c.lk === pk.id && c.lkInfo).map(c => c.lkInfo.stueck)), free = (pk.audios || []).filter(a => !a.sid || !sids.has(a.sid));
+    if (free.length) h += `<h2 style="margin:18px 0 8px">🎧 Aufnahmen – ${esc(pk.name)}</h2><div class="plist">` + free.map(a => `<div class="cust"><div><b>${esc(a.titel)}</b></div>${audBtn(pk.id, a.id, '🎧 Anhören')}</div>`).join('') + '</div>'; });
+  if (lk.erhalten.length && !items.length && !lk.erhalten.some(x => x.audios && x.audios.length)) h += '<p class="lead" style="margin-top:12px">In deinen Paketen ist nichts für diesen Bereich. Wechsle im Menü den Bereich oder frag deine Lehrkraft.</p>';
   h += `<div class="panel"><h2>${lk.erhalten.length ? 'Pakete' : 'Paket öffnen'}</h2>
     <p class="lead" style="margin-bottom:10px">Hast du einen <b>Klassen-Code</b> bekommen, tippe ihn hier ein. Du kannst auch auf den Link deiner Lehrkraft tippen, den QR-Code mit der Kamera scannen oder eine Paket-Datei (z. B. aus ByCS Drive oder mebis) öffnen.</p>
     <form class="row" id="lkCodeForm" style="margin-bottom:10px;align-items:center"><input type="text" id="lkCode" placeholder="z. B. 7b_blas" autocomplete="off" autocapitalize="none" spellcheck="false" style="flex:1;min-width:180px;max-width:280px"><button class="btn primary" type="submit" id="lkCodeGo">Öffnen</button></form>
     ${lk.erhalten.length ? '<div class="plist" style="margin-bottom:10px">' + lk.erhalten.map(pk => `<div class="row" style="justify-content:space-between;align-items:center"><span><b>${esc(pk.name)}</b> <small class="meta">${pk.zeit ? 'vom ' + esc(pk.zeit.split('-').reverse().join('.')) : ''}</small></span><button class="btn small ghost" data-lkdel="${esc(pk.id)}">Entfernen</button></div>`).join('') + '</div>' : ''}
     <label class="btn" for="lkFile" tabindex="0">Paket-Datei öffnen</label><input type="file" id="lkFile" accept=".json,application/json" hidden></div>`;
   v.innerHTML = h;
+  bindAud(v);
   if ($('#lkBack')) $('#lkBack').onclick = () => MT.show('home');
   if ($('#lkTabC')) $('#lkTabC').onclick = () => MT.show('cust');
   $('#lkCodeForm').onsubmit = async e => {
@@ -402,6 +438,20 @@ function chorPackHTML() {
   const pk = ownPacks();
   return `<div class="panel" style="border-color:#0e9f6e"><h2>🎵 Chorlieder ohne Passwort weitergeben</h2><p class="lead" style="margin:0 0 10px">Leg die Liedtexte der Chorlieder in ein Paket. Wer dein Paket hat (Klassen-Code, Link, QR-Code), lernt sie dann im Texttrainer ohne das Chor-Passwort.</p><div class="row" style="align-items:center"><select id="ltUlPack">${pk.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}<option value="">Neues Paket „Chorlieder“</option></select><button class="btn small primary" id="ltUlAdd" type="button">Chorlieder ins Paket legen</button></div></div>`;
 }
+function audioPanelHTML() {
+  const head = '<div class="panel" style="border-color:#2563c9"><h2>🎧 Audio hinzufügen</h2><p class="lead" style="margin:0 0 10px">Eine Aufnahme (MP3, M4A oder WAV, höchstens 25 MB) – die Schüler hören sie unter „Von meiner Lehrkraft“ beim passenden Stück, auch langsamer. Sie kommt automatisch über den Klassen-Code.</p>';
+  if (!SYNC) return head + '<p class="meta" style="margin:0">Dafür braucht die App einen eigenen Webspace für Klassen-Codes (Einstellung „syncAdresse“).</p></div>';
+  const pk = ownPacks(); if (!pk.length) return head + '<p class="meta" style="margin:0">Lege zuerst unter <b>Verwaltung → Klassen &amp; Gruppen</b> eine Klasse an und gib ihr einen Klassen-Code.</p></div>';
+  const p = pk.find(x => x.id === T.auPack) || pk[0]; T.auPack = p.id;
+  let h = head + `<div class="form"><label>Für welche Klasse/Gruppe? <select id="ltAuPack">${pk.map(x => `<option value="${esc(x.id)}"${x === p ? ' selected' : ''}>${esc(x.name)}${x.sync && x.code ? ' (' + esc(x.code) + ')' : ' – ohne Klassen-Code'}</option>`).join('')}</select></label>`;
+  if (!(p.sync && p.code)) return h + `<p class="meta" style="margin:0">Dieses Paket hat noch keinen Klassen-Code. Audios gehen nur mit Klassen-Code.</p><div class="row"><button class="btn small primary" type="button" data-ltopen="${esc(p.id)}">Klassen-Code anlegen</button></div></div></div>`;
+  const sts = p.stuecke; if (T.auSt && !sts.some(st => st.id === T.auSt)) T.auSt = '';
+  h += `<label>Zu welchem Stück? <select id="ltAuSt">${sts.map(st => `<option value="${esc(st.id)}"${T.auSt === st.id ? ' selected' : ''}>${esc(st.titel)}${(p.audios || []).some(a => a.sid === st.id) ? ' (hat schon eine Aufnahme – wird ersetzt)' : ''}</option>`).join('')}<option value=""${!T.auSt && T.auSt !== undefined || !sts.length ? ' selected' : ''}>Ohne Noten – nur die Aufnahme</option></select></label>`;
+  h += `<label id="ltAuTiL"${sts.length && T.auSt !== '' ? ' hidden' : ''}>Titel <input type="text" id="ltAuTi" maxlength="60" placeholder="z. B. Paradise – Aufnahme"></label>
+    <div class="row"><label class="btn primary" for="ltAuFile" tabindex="0" style="background:#2563c9;border-color:#2563c9">🎧 Audio wählen und hochladen</label><input type="file" id="ltAuFile" accept="audio/*,.mp3,.m4a,.wav,.ogg" hidden></div>
+    <p class="lead" id="ltAuMsg" style="margin:0" hidden></p><p class="ferr" id="ltAuErr" hidden></p></div></div>`;
+  return h;
+}
 function ltAddHTML() {
   if (!T.area) return `<p class="lead" style="margin:0 0 10px">Für welchen Bereich?</p><div class="areas" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">${LT_AREAS.filter(a => a[0] !== 'band' || window.BAND).map(([k, cls, t, d]) => `<button type="button" class="${cls}" data-ltarea="${k}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>`;
   const ar = T.area, zn = ar === 'sing' ? 'Singen' : 'Blasinstrument';
@@ -410,9 +460,10 @@ function ltAddHTML() {
     h += ltPanel('#0e7c86', '✏️ Noten schreiben', `Noten selbst setzen wie in einem Notensatzprogramm – mit Finger, Apple Pencil oder auf der Klaviatur. Danach stehen sie auf diesem Gerät unter „Von meiner Lehrkraft“ (${zn})${ar === 'blas' ? ' – du wählst, für welches Instrument du sie geschrieben hast' : ''}.`, ltBtn('ltWriteNew', '🎹 Noten schreiben', '#0e7c86'));
     h += ltPanel('#c2410c', '📷 Foto oder Scan', 'Handyfoto oder Scan einer Notenseite – die App erkennt Noten und Liedtext (dauert etwa 1 Minute pro Seite). Du prüfst im Notenspieler und übernimmst die Noten.', ltBtn('ltScan', '📷 Foto oder Scan erkennen', '#c2410c'));
   }
-  if (ar === 'sing') h += ltPanel('#7c3aed', '📝 Liedtext für den Texttrainer', 'Noten-PDF oder MusicXML hochladen – die App holt den Liedtext für jede Stimme heraus. Die Schüler lernen ihn Zeile für Zeile auswendig (unter „Unsere Lieder“ → „Texttrainer“).', ltBtn('ltTxNew', '📝 Liedtext hinzufügen', '#7c3aed')) + chorPackHTML();
+  if (ar === 'sing') h += ltPanel('#7c3aed', '📝 Liedtext für den Texttrainer', 'Noten-PDF oder MusicXML hochladen – die App holt den Liedtext für jede Stimme heraus. Die Schüler lernen ihn Zeile für Zeile auswendig (unter „Unsere Lieder“ → „Texttrainer“).', ltBtn('ltTxNew', '📝 Liedtext hinzufügen', '#7c3aed')) + audioPanelHTML() + chorPackHTML();
   if (ar === 'band') {
-    h += ltPanel('#8b3fd1', '🎸 Song in Spuren trennen', 'MP3 oder WAV hochladen – die App trennt Gesang, Schlagzeug, Bass, Gitarre, Klavier und Rest in eigene Spuren. Weitergeben als Song-Datei.', ltBtn('ltBand', '🎸 Band-Songs öffnen', '#8b3fd1'));
+    h += ltPanel('#2563c9', '🎧 Audio hinzufügen', 'MP3, M4A oder WAV wählen – die App trennt den Song auf diesem Gerät in 6 Spuren (Gesang, Schlagzeug, Bass, Gitarre, Klavier, Rest). Er kommt zu deinen Band-Songs. Mehrere Songs wählen die Schüler im Band-Bereich aus einer Liste.', '<label class="btn primary" for="ltBandAud" tabindex="0" style="background:#2563c9;border-color:#2563c9">🎧 Audio wählen und trennen</label><input type="file" id="ltBandAud" accept="audio/*,.mp3,.m4a,.wav,.aac,.aif,.aiff,.flac" hidden>');
+    h += ltPanel('#8b3fd1', '🎸 Meine Band-Songs', 'Fertig getrennte Songs anhören, umbenennen und als Song-Datei an die Schüler weitergeben.', ltBtn('ltBand', '🎸 Band-Songs öffnen', '#8b3fd1'));
     h += ltPanel('#8b3fd1', '🎼 Leadsheet mit Akkorden', 'Foto, PDF oder Text mit Akkorden – die App erkennt Text und Akkorde, die Schüler können transponieren. Leadsheets reisen in deinen Klassen-Paketen.', ltBtn('ltLsNew', '+ Leadsheet hinzufügen', '#8b3fd1'));
   } else h += ltPanel('#6d4bb8', '📦 Noten für eine Klasse oder Gruppe', `Noten in ein Klassen-Paket legen – sie erscheinen bei deinen Schülern im Bereich <b>${esc(AREA_NAME[ar])}</b> unter „Von meiner Lehrkraft“.`, packPickHTML(ar));
   if (ar !== 'band') h += ltPanel('var(--line)', '🎵 Notenspieler', 'Noten öffnen und anhören: Takt antippen und ab dort spielen, Stimmen einzeln oder zusammen, Tempo und Klang wählen, als MIDI oder MusicXML speichern.', '<button class="btn" id="ltPlayer" type="button">Notenspieler öffnen</button>');
@@ -450,6 +501,8 @@ function ltDelHTML() {
     recv.forEach(x => (x.akkorde || []).forEach(a => { b += row(esc(a.titel), 'Leadsheet · erhalten: „' + esc(x.name) + '“', del('data-ltdakx', x.id + '|' + a.id)); }));
     h += sec('🎸 Leadsheets', b, 'Noch keine Leadsheets.');
   }
+  if (show('audio')) { let b = ''; ownPacks().forEach(p => (p.audios || []).forEach(a => { const st = p.stuecke.find(x => x.id === a.sid); b += row(esc(a.titel), '🎧 Aufnahme' + (st ? ' zu „' + esc(st.titel) + '“' : '') + ' · Paket „' + esc(p.name) + '“' + (p.code ? ' (' + esc(p.code) + ')' : ''), del('data-ltdaud', p.id + '|' + a.id)); }));
+    if (b) h += sec('🎧 Aufnahmen bei den Noten', b, ''); }
   if (show('audio') && window.BAND && window.BAND.songs) h += `<div class="panel"><h2>🎧 Audios (Band-Songs und Aufnahmen)</h2><div id="ltDelAudio"><p class="meta" style="margin:0">Lade …</p></div></div>`;
   if (show('audio') && LIEDER_URL) { const ct = chorTitles();
     h += sec('🎵 Unsere Lieder – Mitsingen', ct ? ct.map(x => row(isHidden('chor', x.id) ? `<s>${esc(x.title)}</s>` : esc(x.title), (Array.isArray(x.voices) ? x.voices.length + ' Stimmen · ' : '') + 'wird ausgeblendet, nicht gelöscht', ltHideBtn('chor', x.id))).join('') : '', ct ? 'Noch keine Chorstücke.' : 'Lade Chorstücke …'); }
@@ -470,7 +523,7 @@ function ltAdminHTML() {
   return `<div class="panel" style="border-color:#6d4bb8"><h2>👥 Klassen &amp; Gruppen</h2>
       <p class="lead" style="margin:0 0 10px">Jede Klasse oder Gruppe bekommt ein eigenes <b>Übungspaket</b> mit eigenem <b>Klassen-Code</b> (z. B. <b>6b_blas</b>, <b>chor_sopran</b>). Die Schüler tippen den Code einmal ein – Änderungen am Paket bekommen sie danach automatisch.</p>
       <div class="row"><input type="text" id="ltNewName" maxlength="60" placeholder="Name, z. B. 6b Bläser" style="max-width:280px"><button class="btn primary" id="ltNew">+ Neue Klasse/Gruppe</button></div>
-      <div class="plist" style="margin-top:10px">${ownPacks().map(p => `<div class="cust"><div><b>${esc(p.name)}</b><div class="meta">${p.code ? 'Klassen-Code <b>' + esc(p.code) + '</b> · ' : 'noch kein Klassen-Code · '}${p.stuecke.length} ${p.stuecke.length === 1 ? 'Stück' : 'Stücke'}${p.texte && p.texte.length ? ' · ' + p.texte.length + (p.texte.length === 1 ? ' Liedtext' : ' Liedtexte') : ''}${p.akkorde && p.akkorde.length ? ' · ' + p.akkorde.length + ' Leadsheet' + (p.akkorde.length === 1 ? '' : 's') : ''}</div></div><div class="row"><button class="btn small primary" data-ltopen="${esc(p.id)}">Bearbeiten &amp; teilen</button></div></div>`).join('') || '<p class="lead" style="margin:0">Noch keine Klasse/Gruppe.</p>'}</div>
+      <div class="plist" style="margin-top:10px">${ownPacks().map(p => `<div class="cust"><div><b>${esc(p.name)}</b><div class="meta">${p.code ? 'Klassen-Code <b>' + esc(p.code) + '</b> · ' : 'noch kein Klassen-Code · '}${p.stuecke.length} ${p.stuecke.length === 1 ? 'Stück' : 'Stücke'}${p.texte && p.texte.length ? ' · ' + p.texte.length + (p.texte.length === 1 ? ' Liedtext' : ' Liedtexte') : ''}${p.akkorde && p.akkorde.length ? ' · ' + p.akkorde.length + ' Leadsheet' + (p.akkorde.length === 1 ? '' : 's') : ''}${p.audios && p.audios.length ? ' · ' + p.audios.length + ' Audio' + (p.audios.length === 1 ? '' : 's') : ''}</div></div><div class="row"><button class="btn small primary" data-ltopen="${esc(p.id)}">Bearbeiten &amp; teilen</button></div></div>`).join('') || '<p class="lead" style="margin:0">Noch keine Klasse/Gruppe.</p>'}</div>
       <div class="row" style="margin-top:12px"><label class="btn small ghost" for="ltImport" tabindex="0">Paket-Datei zum Bearbeiten öffnen</label><input type="file" id="ltImport" accept=".json,application/json" hidden></div>
       <p class="meta" style="margin:8px 0 0">Pakete liegen nur auf diesem Gerät. Tipp: im Paket mit „Datei speichern“ in deinem ByCS Drive sichern.</p></div>
     ${chorPwHTML().replace('🔑 Passwort für „Unsere Lieder“', '🔑 Schüler-Passwort für „Unsere Lieder“ und Band')}
@@ -510,6 +563,31 @@ function bindLevels() {
     const lk = LK(), p = lk.pakete.find(x => x.id === b.dataset.ltdpk); if (!p) return; lk.pakete = lk.pakete.filter(x => x !== p); if (p.auto) removePackage(p.id); dropCode(p); MT.save(); renderTeacher(); MT.toast('Paket gelöscht.'); });
   document.querySelectorAll('[data-ltdrx]').forEach(b => b.onclick = () => confirm2(b, () => removePackage(b.dataset.ltdrx)));
   if ($('#ltDelAudio')) fillAudio();
+  document.querySelectorAll('[data-ltdaud]').forEach(b => b.onclick = () => confirm2(b, () => { const [pid, aid] = b.dataset.ltdaud.split('|'), p = LK().pakete.find(x => x.id === pid); if (!p) return;
+    if (SYNC && p.sync && p.code) syncPost({ code: p.code, audioLoeschen: aid }).catch(e => console.warn(e));
+    p.audios = (p.audios || []).filter(a => a.id !== aid); MT.save(); pushChanged(); }));
+  const ba = $('#ltBandAud'); if (ba) ba.onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f && window.BAND && window.BAND.addAudio) window.BAND.addAudio(f); };
+  const ap = $('#ltAuPack'); if (ap) ap.onchange = () => { T.auPack = ap.value; T.auSt = undefined; renderTeacher(); };
+  const as = $('#ltAuSt'); if (as) as.onchange = () => { T.auSt = as.value; $('#ltAuTiL').hidden = !!as.value; };
+  const af = $('#ltAuFile'); if (af) af.onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    const p = LK().pakete.find(x => x.id === T.auPack), msg = $('#ltAuMsg'), er = $('#ltAuErr'); er.hidden = true; if (!p || !p.code) return;
+    const sid = as ? as.value : '', st = p.stuecke.find(x => x.id === sid);
+    const titel = st ? st.titel : (($('#ltAuTi') || {}).value || '').trim() || f.name.replace(/\.[a-z0-9]+$/i, '').replace(/_+/g, ' ').slice(0, 60) || 'Aufnahme';
+    if (f.size > 25e6) { er.textContent = 'Die Datei ist größer als 25 MB. Bitte als MP3 speichern.'; er.hidden = false; return; }
+    const id = rid().replace(/[^a-z0-9]/g, '');
+    msg.hidden = false; msg.textContent = 'Lade hoch … 0 %'; $('label[for=ltAuFile]').style.pointerEvents = 'none';
+    try {
+      if (p.codeHash !== packHash(p)) await pushChanged();
+      await uploadAudio(p.code, id, f, pct => { msg.textContent = 'Lade hoch … ' + pct + ' %'; });
+      p.audios = p.audios || [];
+      if (sid) p.audios.filter(a => a.sid === sid).forEach(a => syncPost({ code: p.code, audioLoeschen: a.id }).catch(() => {}));
+      p.audios = p.audios.filter(a => !sid || a.sid !== sid); p.audios.push({ id, sid, titel });
+      MT.save(); await pushChanged(); T.auSt = undefined;
+      renderTeacher(); MT.toast(`„${titel}“ ist hochgeladen – deine Schüler hören sie beim nächsten Öffnen unter „Von meiner Lehrkraft“.`);
+    } catch (err) { msg.hidden = true; er.textContent = err.message; er.hidden = false; $('label[for=ltAuFile]').style.pointerEvents = ''; }
+  };
+  bindAud(document.getElementById('v-lkt'));
   on('ltLkCopy', async () => { try { await navigator.clipboard.writeText($('#ltLkLink').value); MT.toast('Link kopiert.'); } catch (e) { $('#ltLkLink').select(); MT.toast('Link markiert – bitte kopieren.'); } });
   on('ltPwChg', async () => {
     const rec = pwRec(), er = $('#ltPwChgErr'), err = m => { er.textContent = m; er.hidden = false; }, o = $('#ltPwOld').value, n = $('#ltPwNew').value;
