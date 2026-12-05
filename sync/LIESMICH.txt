@@ -30,3 +30,13 @@ So geht's
 
 Erscheint in Schritt 4 eine Fehlermeldung zum Ordner „daten“: den Ordner per FTP
 selbst anlegen und Schreibrechte geben (Rechte 755 oder 775).
+
+Audios (Aufnahmen zum Anhören)
+------------------------------
+Lehrkräfte können zu einem Klassen-Code Audios hochladen (MP3, M4A, WAV, OGG,
+je höchstens 25 MB, höchstens 30 je Code). Sie liegen im Ordner „daten“ und
+werden mit dem Code zusammen gelöscht. Abrufen kann sie nur, wer den Code kennt.
+Bitte darauf achten, dass der Webspace genug Platz hat. Falls Uploads mit
+„zu groß“ abbrechen: im Kundenmenü des Anbieters post_max_size auf mindestens
+30M stellen (oder eine Datei .user.ini mit „post_max_size = 30M“ in den Ordner
+legen). Urheberrecht: nur Aufnahmen, die für die eigene Klasse erlaubt sind.
