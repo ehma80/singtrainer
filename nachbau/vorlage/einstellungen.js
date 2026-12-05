@@ -29,5 +29,6 @@ window.EINSTELLUNGEN = {
   // sync/sync.php auf einen Webspace mit PHP (z. B. den der Schule) und tragt hier
   // ihre Adresse ein.  Beispiel:  syncAdresse: 'https://www.meine-schule.de/musiktrainer/sync.php',
   // Leer lassen: Klassen-Codes laufen dann über den Kurzlink-Dienst is.gd (ohne automatische Aktualisierung).
+  // Mit syncAdresse gibt es außerdem „Unsere Band-Songs“ und die Anmeldung mit Benutzerverwaltung (siehe ANLEITUNG, Schritt 8).
   syncAdresse: ''
 };

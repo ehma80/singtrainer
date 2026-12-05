@@ -129,8 +129,9 @@ const SKIP = 'mtKontoOhne' + LEER;
 const skipped = () => { try { return (school() ? sessionStorage : localStorage).getItem(SKIP) === '1'; } catch (e) { return false; } };
 const setSkip = on => { try { const st = school() ? sessionStorage : localStorage; if (on) st.setItem(SKIP, '1'); else st.removeItem(SKIP); } catch (e) {} };
 let MODE = '';
+const SHOW_ALWAYS = !!(window.EINSTELLUNGEN || {}).anmeldungZeigen; // sonst erst, wenn die Benutzerverwaltung eingerichtet ist
 function boxHTML() {
-  if (!SYNC) return '';
+  if (!SYNC || (!AKTIV && !ME && !SHOW_ALWAYS)) return '';
   if (ME) return `<div class="panel" style="margin:0 0 16px;border-color:#0e9f6e"><div class="row" style="justify-content:space-between;align-items:center"><span>✅ Angemeldet als <b>${esc(ME.user)}</b>${ME.rolle === 'l' ? ' (Lehrkraft)' : ME.rolle === 'd' ? ' (Demo – nur ansehen)' : ME.g.length ? ' · ' + ME.g.map(g => g === 'band' ? 'Band' : 'Chor').join(' + ') : ''}</span><button class="btn small ghost" type="button" data-ktout>Abmelden</button></div></div>`;
   if (skipped() && !MODE) return `<div class="row" style="margin:0 0 12px;justify-content:flex-end"><span class="meta">Ohne Anmeldung ·</span><button class="btn small ghost" type="button" data-ktmode="login">🔑 Anmelden</button></div>`;
   const btn = (m, t) => `<button type="button" class="btn${MODE === m ? ' primary' : ''}" data-ktmode="${m}">${t}</button>`;
