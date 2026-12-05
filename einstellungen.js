@@ -6,6 +6,6 @@ window.EINSTELLUNGEN = {
   impressum: '',
   datenschutz: 'datenschutz.html',
   anmeldungZeigen: true,   // Startseite zeigt „Anmelden / Registrieren / Ohne Anmeldung weiter“ schon vor dem Einrichten
-  demoZugang: { user: 'Max.Mustermann', code: 'Test' },   // Demo zum Vorführen: sieht alles, darf nichts ändern
+  demoZugang: { user: 'Musik', code: 'Musik' },   // Demo zum Vorführen: sieht alles, darf nichts ändern
   syncAdresse: 'https://grammarbox.de/musiktrainer/sync.php'   // Klassen-Codes mit automatischer Aktualisierung: Adresse der sync.php auf dem Webspace
 };
