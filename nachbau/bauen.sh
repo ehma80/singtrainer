@@ -10,7 +10,7 @@ OUT="$ROOT/dist"; WORK="$(mktemp -d)"; PKG="$WORK/paket"
 rm -rf "$OUT"; mkdir -p "$OUT" "$PKG"
 
 # 1) Alle Dateien aus Git, außer den persönlichen bzw. internen
-git ls-files | grep -vE '^(CNAME|README\.md|einstellungen\.js|u_[^/]*\.png|datenschutz\.html|\.github/.*|nachbau/.*|dist/.*)$' \
+git ls-files | grep -vE '^(CNAME|README\.md|einstellungen\.js|u_[^/]*\.png|datenschutz\.html|\.github/.*|nachbau/.*|leer/.*|dist/.*)$' \
   | while IFS= read -r f; do mkdir -p "$PKG/$(dirname "$f")"; cp "$f" "$PKG/$f"; done
 
 # 2) Neutrale Vorlagen dazu
