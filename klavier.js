@@ -117,7 +117,7 @@ function renderKlav() {
   upd();
 }
 function play(upd) {
-  if (!REC.ev.length) return; playing = true; upd();
+  if (!REC.ev.length) return; MT.hush && MT.hush(); playing = true; upd();
   const t0 = MT.now() + 0.1, first = REC.ev[0].t;
   REC.ev.forEach(e => { grand(e.m, e.v, t0 + (e.t - first) / 1000, e.d); const k = () => document.querySelector(`#klKeys [data-m="${e.m}"]`);
     playT.push(setTimeout(() => { const x = k(); if (x) x.classList.add('on'); }, 100 + e.t - first));
@@ -126,6 +126,7 @@ function play(upd) {
   playT.push(setTimeout(() => { playing = false; upd(); }, end));
 }
 function stopPlay() { playT.forEach(clearTimeout); playT = []; if (playing) { playing = false; MT.hush && MT.hush(); } document.querySelectorAll('#klKeys .on').forEach(x => x.classList.remove('on')); }
+window.addEventListener('mt-hush', () => { if (!playing) return; stopPlay(); const b = document.getElementById('klPlay'); if (b) b.textContent = '▶ Anhören'; });
 function stopAll() { stopPlay(); if (REC.on) { REC.on = false; keep(REC.ev); } }
 
 window.Klavier = { create, noteName, grand, grandLoad };
