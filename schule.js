@@ -30,7 +30,8 @@ function rawKey(room) {
 const aes = raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
 async function encBytes(raw, u8) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(raw), u8)); const out = new Uint8Array(6 + 12 + ct.length); out.set(MAGIC); out.set(iv, 6); out.set(ct, 18); return out; }
 async function decBytes(raw, u8) { if (td.decode(u8.subarray(0, 6)) !== 'MTENC1') throw new Error('format'); return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8.subarray(6, 18) }, await aes(raw), u8.subarray(18))); }
-async function writeKey(room, raw) { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array([...te.encode('mt-schul:' + room + ':'), ...raw]))); return [...h].map(b => b.toString(16).padStart(2, '0')).join(''); }
+async function writeKey(room, raw) { const K = window.KONTO; if (K && K.adminKey && K.adminKey()) return K.adminWrite(CODE[room]); return roomWriteKey(room, raw); }
+async function roomWriteKey(room, raw) { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array([...te.encode('mt-schul:' + room + ':'), ...raw]))); return [...h].map(b => b.toString(16).padStart(2, '0')).join(''); }
 async function pwAes(pw, salt, iter) {
   const base = await crypto.subtle.importKey('raw', te.encode(pw), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter || 150000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
@@ -81,7 +82,7 @@ async function save(room, mutate) {
 async function post(body) {
   const r = await fetch(SYNC, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) });
   let d = {}; try { d = await r.json(); } catch (e) {}
-  if (r.status === 409) throw new Error('Das Passwort passt nicht zur Schul-Bibliothek auf dem Webspace. Bitte das aktuelle Passwort eintragen.');
+  if (r.status === 409) throw new Error(window.KONTO && window.KONTO.aktiv() && !window.KONTO.lehrer() ? 'In die Schul-Bibliothek dürfen nur angemeldete Lehrkräfte schreiben. Bitte mit deinem Lehrkräfte-Zugang anmelden (Lehrerverwaltung → Benutzerverwaltung).' : 'Das Passwort passt nicht zur Schul-Bibliothek auf dem Webspace. Bitte das aktuelle Passwort eintragen.');
   if (r.status === 413) throw new Error('Die Schul-Bibliothek ist zu groß geworden. Bitte alte Stücke löschen.');
   if (!r.ok || !d.ok) throw new Error('Speichern auf dem Webspace hat nicht geklappt' + (d.fehler ? ' (' + d.fehler + ')' : '') + '. Bitte Internet prüfen.');
   return d;
@@ -179,6 +180,30 @@ async function removeLied(id, part) {
   await save('lieder', d => { const L = d.lieder.find(x => x.id === id); if (!L) return; if (!part || part === 'audio') { aud = L.audio && L.audio.id; delete L.audio; } if (!part || part === 'noten') delete L.melodien; if (!part || part === 'text') delete L.text; pruneLied(d); });
   if (aud) delAudio('lieder', aud);
 }
+// Umbenennen: passt der neue Titel zu einem Lied (Noten der Chor-Seite oder eigene), kommt das Audio dorthin und wird neu abgeglichen
+async function renameLied(id, neu, onp) {
+  neu = String(neu || '').trim().replace(/\s+/g, ' ').slice(0, 60); if (!neu) return null;
+  const cur = (R.lieder.data || { lieder: [] }).lieder.find(x => x.id === id);
+  let blob = null; if (cur && cur.audio) { if (onp) onp('sync'); blob = await getAudio('lieder', cur.audio.id, cur.audio.typ).catch(() => null); }
+  const al = blob ? await alignAudio(neu, blob) : null;
+  let drop = null, merged = false;
+  await save('lieder', d => {
+    const L = d.lieder.find(x => x.id === id); if (!L) return;
+    const T = d.lieder.find(x => x !== L && norm(x.titel) === norm(neu));
+    if (T) {
+      merged = true;
+      if (L.audio) { if (T.audio && T.audio.id !== L.audio.id) drop = T.audio.id; T.audio = Object.assign({}, L.audio); }
+      if (L.melodien && L.melodien.length && !(T.melodien && T.melodien.length)) T.melodien = L.melodien;
+      if (L.text && L.text.length && !(T.text && T.text.length)) T.text = L.text;
+      d.lieder = d.lieder.filter(x => x !== L);
+    } else L.titel = neu;
+    const tg = T || L;
+    if (tg.audio) { delete tg.audio.lied; delete tg.audio.takte; if (al) Object.assign(tg.audio, al); }
+  });
+  if (drop) delAudio('lieder', drop);
+  return { abgleich: !!al, merged };
+}
+async function renameSong(id, neu) { neu = String(neu || '').trim().slice(0, 60); if (!neu) return; await save('band', d => { const s = d.songs.find(x => x.id === id); if (s) s.titel = neu; }); }
 // „Meine Noten – Singen“ (Noten schreiben, Foto-Scan) automatisch nach Unsere Lieder
 async function syncAuto(p) {
   if (!rawKey('lieder') || !SYNC) return;
@@ -215,8 +240,17 @@ window.SCHUL = {
   on: () => !!SYNC, R, norm, load, rawKey, getAudio,
   lieder: () => (R.lieder.data ? R.lieder.data.lieder : []),
   band: () => (R.band.data || empty('band')),
-  addAudio, setNoten, setText, removeLied, syncAuto,
+  addAudio, setNoten, setText, removeLied, syncAuto, renameLied, renameSong,
   bandUnlock, bandSetPw, bandExists, bandOpen: () => !!bandRaw, bandForget: forgetBand,
+  setBandKey(raw) { keepBand(raw); R.band.data = null; R.band.state = 'idle'; },
+  // Benutzerverwaltung: Schreibschlüssel auf den Lehrkräfte-Schlüssel umstellen
+  async switchWriteKey(room, raw, neu) {
+    const f = await fetchRoom(room); if (!f || !f.paket) return;
+    const r = await fetch(SYNC, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ code: CODE[room], key: await roomWriteKey(room, raw), neuKey: neu }) });
+    let d = {}; try { d = await r.json(); } catch (e) {}
+    if (r.status === 409) return; // schon umgestellt
+    if (!r.ok || !d.ok) throw new Error(r.status === 400 ? 'Bitte zuerst die neue sync.php auf den Webspace laden.' : 'Umstellen der Schul-Bibliothek hat nicht geklappt. Bitte Internet prüfen.');
+  },
   addSong, removeSong, saveLs, removeLs
 };
 // beim Start leise laden, damit Unsere Lieder und Band schnell da sind

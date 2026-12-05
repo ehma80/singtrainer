@@ -6,6 +6,7 @@
    Abrufen (Schüler-App):   GET  sync.php?code=7b_blas[&seit=ZEIT]   → {"zeit":…, "paket":{…}}  oder {"neu":false}  oder 404
    Speichern (Lehrkraft):   POST {"code":"7b_blas","key":"…","paket":{…}}         → {"ok":true,"zeit":…}
    Löschen (Lehrkraft):     POST {"code":"7b_blas","key":"…","loeschen":true}      → {"ok":true}
+   Schlüssel wechseln:      POST {"code":"schul_lieder","key":"…","neuKey":"…"}  → {"ok":true}
    Der „key“ ist ein Zufallsschlüssel der App der Lehrkraft. Nur wer den Code angelegt hat, kann ihn ändern.
 
    Audios zu einem Klassen-Code (z. B. Aufnahme eines Liedes zum Anhören):
@@ -103,6 +104,15 @@ $f = $datei($code);
 $alt = is_file($f) ? json_decode(file_get_contents($f), true) : null;
 if ($alt && !password_verify($key, $alt['key'])) antwort(409, ['fehler' => 'vergeben']);
 
+// Schreibschlüssel wechseln (Schul-Bibliothek: ab der Benutzerverwaltung dürfen nur Lehrkräfte schreiben)
+if (isset($in['neuKey'])) {
+  $nk = (string)$in['neuKey'];
+  if (!$alt || strlen($nk) < 16 || strlen($nk) > 100) antwort(400, ['fehler' => 'key']);
+  $alt['key'] = password_hash($nk, PASSWORD_DEFAULT);
+  $tmp = $f . '.' . bin2hex(random_bytes(4)) . '.tmp';
+  if (file_put_contents($tmp, json_encode($alt, JSON_UNESCAPED_UNICODE)) === false || !rename($tmp, $f)) { @unlink($tmp); antwort(500, ['fehler' => 'speichern']); }
+  antwort(200, ['ok' => true]);
+}
 if (!empty($in['loeschen'])) { if ($alt) { @unlink($f); foreach (glob(substr($f, 0, -5) . '_*.audio') as $a) @unlink($a); } antwort(200, ['ok' => true]); }
 if (isset($in['audioLoeschen'])) { $id = strtolower((string)$in['audioLoeschen']); if (!$alt || !audio_id_ok($id)) antwort(400, ['fehler' => 'audio']); @unlink($audiodatei($code, $id)); antwort(200, ['ok' => true]); }
 
