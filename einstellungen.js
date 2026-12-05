@@ -5,5 +5,6 @@ window.EINSTELLUNGEN = {
   umzugVon: 'https://singtrainer.grammarbox.de',
   impressum: '',
   datenschutz: 'datenschutz.html',
+  demoZugang: { user: 'Max.Mustermann', code: 'Test' },   // Demo zum Vorführen: sieht alles, darf nichts ändern
   syncAdresse: 'https://grammarbox.de/musiktrainer/sync.php'   // Klassen-Codes mit automatischer Aktualisierung: Adresse der sync.php auf dem Webspace
 };
