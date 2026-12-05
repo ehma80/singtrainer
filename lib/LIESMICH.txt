@@ -2,3 +2,10 @@ Fremde Bibliotheken für den Lehrkräfte-Bereich (werden nur dort geladen):
 - mupdf/: MuPDF.js 1.28.6 (Artifex, AGPL-3.0-or-later) – liest Noten-PDFs im Browser. Quelltext: https://github.com/ArtifexSoftware/mupdf.js
 - qrcode/: qrcode-generator 2.0.4 (Kazuhiko Arase, MIT) – QR-Codes für Übungspakete
 - verovio/: Verovio 6.4.1 (RISM Digital Center, LGPL-3.0-or-later) – Notensatz im Notenspieler. Quelltext: https://github.com/rism-digital/verovio
+- band/: Band-Bereich – KI-Stimmtrennung im Browser.
+  · htdemucs.graph.onnx + htdemucs.w16.*: Hybrid Transformer Demucs v4 (Meta, https://github.com/facebookresearch/demucs, Code MIT),
+    ONNX-Fassung aus https://github.com/bakkot/demucs-js. Gewichte hier als fp16 gespeichert (halbe Größe), werden beim Laden zu fp32.
+    Hinweis von demucs-js: Die Gewichte stammen von Meta und sind für persönliche und Forschungszwecke freigegeben (nicht kommerziell).
+  · demucs/: Vor- und Nachbearbeitung aus demucs-js (MIT, siehe demucs/LICENSE-demucs-js.md)
+  · ort.webgpu.min.mjs, ort-wasm-simd-threaded.jsep.*: ONNX Runtime Web 1.23.2 (Microsoft, MIT) mit Grafikchip-Unterstützung
+  · WasmMediaEncoder.min.js + mp3.wasm: wasm-media-encoders 0.7.0 (MIT) mit LAME (LGPL) – speichert die Spuren als MP3
