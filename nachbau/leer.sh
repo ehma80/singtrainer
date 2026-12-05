@@ -12,7 +12,7 @@ cd "$(dirname "$0")/.."
 TMP="$(mktemp -d)"; unzip -q dist/musiktrainer-nachbau.zip -d "$TMP"
 rm -rf leer; mkdir leer
 ( cd "$TMP" && find . -type f ! -path './lib/*' ! -path './anleitung/*' ! -path './sync/*' \
-    ! -name 'ANLEITUNG.*' ! -name '.gitignore' ! -name 'README.md' ! -name 'LIZENZ.txt' -print ) | while IFS= read -r f; do
+    ! -name 'ANLEITUNG.*' ! -name '.gitignore' ! -name 'VERSION.txt' ! -name '.nojekyll' ! -name 'README.md' ! -name 'LIZENZ.txt' -print ) | while IFS= read -r f; do
   mkdir -p "leer/$(dirname "$f")"; cp "$TMP/$f" "leer/$f"; done
 
 # lib/ aus dem Hauptordner nutzen
