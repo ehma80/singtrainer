@@ -180,49 +180,14 @@ function removeFromModules(pid, sid) {
   if (own) { if (sid) own.stuecke = own.stuecke.filter(st => st.id !== sid); else own.stuecke = []; if (!own.stuecke.length) { lk.pakete = lk.pakete.filter(x => x !== own); dropCode(own); } }
   MT.save();
 }
-function modulesHTML() {
-  const d = MT.db(), lk = LK();
-  const rows = lk.erhalten.map(pk => {
-    const by = {}; d.custom.filter(c => c.lk === pk.id && c.lkInfo).forEach(c => { (by[c.lkInfo.stueck] = by[c.lkInfo.stueck] || []).push(c); });
-    const list = Object.entries(by); if (!list.length) return '';
-    return `<div style="margin-top:10px"><div class="row" style="justify-content:space-between;align-items:center"><b>${esc(pk.name)}</b><button class="btn small ghost" data-ltmdel="${esc(pk.id)}|" type="button">Ganzes Paket löschen</button></div><div class="plist" style="margin-top:6px">` +
-      list.map(([sid, cs]) => { const i = cs[0].lkInfo, ar = (i.bereiche && i.bereiche.length ? i.bereiche : Object.keys(AREA_NAME)).map(b => AREA_NAME[b]).join(', ');
-        return `<div class="row" style="justify-content:space-between;align-items:center;gap:8px"><span>${esc(i.titel)} <small class="meta">${esc(ar)}${cs.length > 1 ? ' · ' + cs.length + ' Stimmen' : ''}</small></span><button class="btn small ghost" data-ltmdel="${esc(pk.id)}|${esc(sid)}" type="button">🗑️ Löschen</button></div>`; }).join('') + '</div></div>';
-  }).join('');
-  return `<div class="panel" style="border-color:#7c3aed"><h2>🗂️ Noten in den Modulen</h2><p class="lead" style="margin:0">Das steht auf diesem Gerät unter „Von meiner Lehrkraft“ (Singen, Blasinstrument …). Löschen gilt nur für dieses Gerät – auf den Geräten der Schüler bleibt es, bis du ein geändertes Paket schickst.</p>${rows || '<p class="lead" style="margin:10px 0 0;font-size:15px">Hier ist noch nichts. Noten kommen hinein über „Noten schreiben“, den Foto-Scan im Notenspieler oder ein Paket.</p>'}</div>`;
-}
 /* „Unsere Lieder“: was in welchem Bereich und Modul steht – mit einem Klick entfernen bzw. ausblenden */
 const LIEDER_URL = (() => { const a = String((window.EINSTELLUNGEN || {}).liederAdresse || '').trim(); return a ? a.replace(/\/?$/, '/') : ''; })();
 let titlesFetched = false;
 function chorTitles() {
   let list = null; try { list = JSON.parse(localStorage.getItem('chorTitles') || 'null'); } catch (e) {}
   if (LIEDER_URL && !titlesFetched) { titlesFetched = true;
-    fetch(LIEDER_URL + 'titles.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(l => { if (!Array.isArray(l)) return; const old = localStorage.getItem('chorTitles'); try { localStorage.setItem('chorTitles', JSON.stringify(l)); } catch (e) {} if (old !== JSON.stringify(l) && $('#ltUL')) renderTeacher(); }).catch(() => {}); }
+    fetch(LIEDER_URL + 'titles.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(l => { if (!Array.isArray(l)) return; const old = localStorage.getItem('chorTitles'); try { localStorage.setItem('chorTitles', JSON.stringify(l)); } catch (e) {} if (old !== JSON.stringify(l) && T.sec === 'del' && MT.view() === 'lkt') renderTeacher(); }).catch(() => {}); }
   return Array.isArray(list) ? list : null;
-}
-function liederHTML() {
-  const lk = LK(), row = (label, meta, btn) => `<div class="row" style="justify-content:space-between;align-items:center;gap:8px"><span>${label}${meta ? ` <small class="meta">${meta}</small>` : ''}</span>${btn}</div>`;
-  const hideBtn = (kind, id) => isHidden(kind, id) ? (ausList().includes(kind + ':' + id) ? `<button class="btn small" data-ltshow="${esc(kind)}|${esc(id)}" type="button">👁️ Wieder zeigen</button>` : '<small class="meta">ausgeblendet (Paket)</small>') : `<button class="btn small ghost" data-lthide="${esc(kind)}|${esc(id)}" type="button">🗑️ Entfernen</button>`;
-  const modul = (name, body) => `<div style="margin:10px 0 0"><b>${name}</b><div class="plist" style="margin-top:6px">${body}</div></div>`;
-  let sing = '';
-  if (LIEDER_URL) {
-    const ct = chorTitles();
-    sing += modul('🎤 Mitsingen („Ich singe“)', ct ? (ct.length ? ct.map(x => row(isHidden('chor', x.id) ? `<s>${esc(x.title)}</s>` : esc(x.title), Array.isArray(x.voices) ? x.voices.length + ' Stimmen' : '', hideBtn('chor', x.id))).join('') : '<p class="meta" style="margin:0">Noch keine Chorstücke.</p>') : '<p class="meta" style="margin:0">Lade Chorstücke …</p>');
-  }
-  const cl = window.TEXTT && window.TEXTT.chorList ? window.TEXTT.chorList() : null;
-  let tx = '';
-  if (LIEDER_URL) tx += cl ? cl.map(t => row(isHidden('ctext', t.id) ? `<s>${esc(t.titel)}</s>` : esc(t.titel), 'Unsere Chorlieder · ' + esc(t.stimmen.join(', ')), hideBtn('ctext', t.id))).join('')
-    : '<p class="meta" style="margin:0">Die fest eingebauten Chorlieder erscheinen hier, sobald du sie im Texttrainer einmal mit dem Chor-Passwort freigeschaltet hast. <a href="#" id="ltUlTx">Texttrainer öffnen</a></p>';
-  if (cl && cl.length) { const pk = lk.pakete.filter(p => !p.auto && !p.tmp);
-    tx += `<div class="panel" style="margin:6px 0;padding:10px 12px;border-color:#7c3aed"><b>Ohne Passwort für deine Schüler</b><p class="meta" style="margin:2px 0 8px">Leg die Chorlieder in ein Paket. Wer dein Paket hat (Klassen-Code, Link, QR-Code), lernt sie dann ohne das Chor-Passwort.</p><div class="row" style="align-items:center"><select id="ltUlPack">${pk.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}<option value="">Neues Paket „Chorlieder“</option></select><button class="btn small primary" id="ltUlAdd" type="button">Chorlieder ins Paket legen</button></div></div>`; }
-  lk.pakete.filter(p => !p.auto && !p.tmp).forEach(p => (p.texte || []).forEach((t, i) => { tx += row(esc(t.titel), 'aus deinem Paket „' + esc(p.name) + '“', `<button class="btn small ghost" data-ltulrm="${esc(p.id)}|${i}" type="button">🗑️ Entfernen</button>`); }));
-  lk.erhalten.filter(x => !lk.pakete.some(p => p.id === x.id)).forEach(x => (x.texte || []).forEach((t, i) => { tx += row(esc(t.titel), 'erhalten: „' + esc(x.name) + '“', `<button class="btn small ghost" data-ltulrx="${esc(x.id)}|${i}" type="button">🗑️ Löschen</button>`); }));
-  sing += modul('📝 Texttrainer', tx || '<p class="meta" style="margin:0">Noch kein Liedtext.</p>');
-  return `<div class="panel" id="ltUL" style="border-color:#0e9f6e"><h2>🎵 Unsere Lieder – was wo steht</h2>
-    <p class="lead" style="margin:0">Entfernen wirkt sofort auf diesem Gerät. Fest eingebaute Chorlieder werden dabei ausgeblendet (nicht gelöscht) – deine Schüler sehen die Änderung, sobald sie eines deiner Pakete haben, mit Klassen-Code automatisch. Liedtexte aus deinen Paketen werden aus dem Paket entfernt.</p>
-    <h3 style="margin:14px 0 0">Sänger</h3>${sing}
-    <h3 style="margin:14px 0 0">Bläser</h3><p class="meta" style="margin:4px 0 0">Unter „Unsere Lieder“ gibt es für die Bläser noch keine Stücke.</p>
-    <p class="meta" style="margin:10px 0 0">Musik allgemein hat keinen Bereich „Unsere Lieder“.</p></div>`;
 }
 // Passwort für „Unsere Lieder“: legt die Chorleitung beim Einrichten der Chor-Seite fest; Lehrkräfte notieren es hier zum Nachsehen
 const PWN = 'mtChorPwNotiz';
@@ -411,10 +376,159 @@ function syncBoxHTML(p) {
     <form class="row" id="ltSyncForm" style="align-items:center"><input type="text" id="ltKlCode" placeholder="z. B. 7b_blas" autocomplete="off" autocapitalize="none" spellcheck="false" style="flex:1;min-width:160px;max-width:240px"><button class="btn small" type="submit" id="ltKlGo">Code anlegen</button></form>
     <details style="margin-top:8px"><summary class="meta" style="cursor:pointer">So funktioniert der Klassen-Code</summary><p class="lead" style="font-size:14px;margin:6px 0 0">Das Paket wird unter dem Code auf dem Webspace der Schule gespeichert (${esc(SYNC.replace(/^https?:\/\//, '').split('/')[0])}). Dort liegen nur die Noten und Titel, keine Namen, kein Fortschritt und keine Schülerdaten. Erlaubt sind Buchstaben, Zahlen und Unterstrich.</p></details>`;
 }
+/* ---------- Lehrkräfte-Bereich in Ebenen: Musik hinzufügen / Musik löschen / Verwaltung ---------- */
+const LT_AREAS = [['sing', 'ar-sing', '🎤 Singen', 'Noten und Liedtexte für den Singtrainer'], ['blas', 'ar-blas', '🎺 Blasinstrument', 'Noten für die Bläserklasse – automatisch in der Stimmung jedes Instruments'], ['band', 'ar-band', '🎸 Band', 'Songs in Spuren trennen, Leadsheets mit Akkorden'], ['allg', 'ar-allg', '🎼 Musik allgemein', 'Noten für den Bereich Musik allgemein']];
+const ltPanel = (color, title, text, btns) => `<div class="panel" style="border-color:${color}"><h2>${title}</h2><p class="lead" style="margin:0 0 10px">${text}</p>${btns}</div>`;
+const ltBtn = (id, label, color) => `<button class="btn primary" id="${id}" type="button"${color ? ` style="background:${color};border-color:${color}"` : ''}>${label}</button>`;
+const ownPacks = () => LK().pakete.filter(p => !p.auto && !p.tmp);
+function ltStartHTML() {
+  return `<p class="lead" style="margin:0 0 10px">Was möchtest du tun?</p><div class="areas" style="grid-template-columns:minmax(0,1fr)">
+    <button type="button" style="background:#1f7a52" data-ltsec="add"><b>➕ Musik hinzufügen</b><span>Noten, Fotos, Liedtexte, Songs und Leadsheets – für Singen, Blasinstrument, Band oder Musik allgemein</span></button>
+    <button type="button" style="background:#b42318" data-ltsec="del"><b>🗑️ Musik löschen</b><span>Alles, was du hochgeladen hast, in einer Liste: Noten, Liedtexte, Leadsheets, Audios und Pakete</span></button>
+    <button type="button" style="background:#2f3340" data-ltsec="admin"><b>⚙️ Verwaltung</b><span>Klassen &amp; Gruppen mit Klassen-Codes, Passwörter für dich und deine Schüler, weitere Lehrkräfte</span></button></div>
+    <div class="row" style="margin-top:16px"><button class="btn small ghost" id="ltLock">🔒 Sperren</button></div>`;
+}
+// Auswahl „in welches Klassen-Paket?“ für Noten-Dateien (PDF/MusicXML), selbst schreiben oder KI
+function packPickHTML(ar) {
+  const pk = ownPacks();
+  return `<div class="row" style="align-items:center"><select id="ltPickPack" style="max-width:280px">${pk.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}<option value="">+ Neues Paket …</option></select>
+    <input type="text" id="ltPickName" maxlength="60" placeholder="Name, z. B. 6b ${ar === 'blas' ? 'Bläser' : ar === 'sing' ? 'Chor' : 'Musik'} – Advent" style="max-width:260px"${pk.length ? ' hidden' : ''}></div>
+    <div class="row" style="margin-top:8px"><button class="btn primary" id="ltPickFile" type="button">📄 Noten-Datei wählen</button><button class="btn" id="ltPickWrite" type="button">✏️ Selbst schreiben</button><button class="btn" id="ltPickKI" type="button">✨ Mit KI</button></div>
+    <p class="meta" style="margin:6px 0 0">PDF direkt aus Sibelius oder MusicXML aus jedem Notenprogramm. Danach wählst du Stimmen und Übungsart und gibst das Paket per Klassen-Code, Link, QR-Code oder Datei weiter.</p>`;
+}
+function chorPackHTML() {
+  const cl = window.TEXTT && window.TEXTT.chorList ? window.TEXTT.chorList() : null;
+  if (!LIEDER_URL || !cl || !cl.length) return '';
+  const pk = ownPacks();
+  return `<div class="panel" style="border-color:#0e9f6e"><h2>🎵 Chorlieder ohne Passwort weitergeben</h2><p class="lead" style="margin:0 0 10px">Leg die Liedtexte der Chorlieder in ein Paket. Wer dein Paket hat (Klassen-Code, Link, QR-Code), lernt sie dann im Texttrainer ohne das Chor-Passwort.</p><div class="row" style="align-items:center"><select id="ltUlPack">${pk.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}<option value="">Neues Paket „Chorlieder“</option></select><button class="btn small primary" id="ltUlAdd" type="button">Chorlieder ins Paket legen</button></div></div>`;
+}
+function ltAddHTML() {
+  if (!T.area) return `<p class="lead" style="margin:0 0 10px">Für welchen Bereich?</p><div class="areas" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">${LT_AREAS.filter(a => a[0] !== 'band' || window.BAND).map(([k, cls, t, d]) => `<button type="button" class="${cls}" data-ltarea="${k}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>`;
+  const ar = T.area, zn = ar === 'sing' ? 'Singen' : 'Blasinstrument';
+  let h = '';
+  if (ar === 'sing' || ar === 'blas') {
+    h += ltPanel('#0e7c86', '✏️ Noten schreiben', `Noten selbst setzen wie in einem Notensatzprogramm – mit Finger, Apple Pencil oder auf der Klaviatur. Danach stehen sie auf diesem Gerät unter „Von meiner Lehrkraft“ (${zn})${ar === 'blas' ? ' – du wählst, für welches Instrument du sie geschrieben hast' : ''}.`, ltBtn('ltWriteNew', '🎹 Noten schreiben', '#0e7c86'));
+    h += ltPanel('#c2410c', '📷 Foto oder Scan', 'Handyfoto oder Scan einer Notenseite – die App erkennt Noten und Liedtext (dauert etwa 1 Minute pro Seite). Du prüfst im Notenspieler und übernimmst die Noten.', ltBtn('ltScan', '📷 Foto oder Scan erkennen', '#c2410c'));
+  }
+  if (ar === 'sing') h += ltPanel('#7c3aed', '📝 Liedtext für den Texttrainer', 'Noten-PDF oder MusicXML hochladen – die App holt den Liedtext für jede Stimme heraus. Die Schüler lernen ihn Zeile für Zeile auswendig (unter „Unsere Lieder“ → „Texttrainer“).', ltBtn('ltTxNew', '📝 Liedtext hinzufügen', '#7c3aed')) + chorPackHTML();
+  if (ar === 'band') {
+    h += ltPanel('#8b3fd1', '🎸 Song in Spuren trennen', 'MP3 oder WAV hochladen – die App trennt Gesang, Schlagzeug, Bass, Gitarre, Klavier und Rest in eigene Spuren. Weitergeben als Song-Datei.', ltBtn('ltBand', '🎸 Band-Songs öffnen', '#8b3fd1'));
+    h += ltPanel('#8b3fd1', '🎼 Leadsheet mit Akkorden', 'Foto, PDF oder Text mit Akkorden – die App erkennt Text und Akkorde, die Schüler können transponieren. Leadsheets reisen in deinen Klassen-Paketen.', ltBtn('ltLsNew', '+ Leadsheet hinzufügen', '#8b3fd1'));
+  } else h += ltPanel('#6d4bb8', '📦 Noten für eine Klasse oder Gruppe', `Noten in ein Klassen-Paket legen – sie erscheinen bei deinen Schülern im Bereich <b>${esc(AREA_NAME[ar])}</b> unter „Von meiner Lehrkraft“.`, packPickHTML(ar));
+  if (ar !== 'band') h += ltPanel('var(--line)', '🎵 Notenspieler', 'Noten öffnen und anhören: Takt antippen und ab dort spielen, Stimmen einzeln oder zusammen, Tempo und Klang wählen, als MIDI oder MusicXML speichern.', '<button class="btn" id="ltPlayer" type="button">Notenspieler öffnen</button>');
+  return h;
+}
+/* Musik löschen: alles in einer Liste */
+const DEL_F = [['', 'Alle'], ['noten', '🎼 Noten'], ['text', '📝 Liedtexte'], ['ls', '🎸 Leadsheets'], ['audio', '🎧 Audios'], ['pk', '📦 Pakete']];
+function ltDelHTML() {
+  const lk = LK(), d = MT.db(), f = T.delF || '', show = k => !f || f === k;
+  const row = (label, meta, btn) => `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:6px 0"><span>${label}${meta ? `<br><small class="meta">${meta}</small>` : ''}</span>${btn}</div>`;
+  const del = (attr, val, label = '🗑️ Löschen') => `<button class="btn small ghost" ${attr}="${esc(val)}" type="button">${label}</button>`;
+  const sec = (title, body, empty) => `<div class="panel"><h2>${title}</h2>${body || `<p class="meta" style="margin:0">${empty}</p>`}</div>`;
+  const recv = lk.erhalten.filter(x => !lk.pakete.some(p => p.id === x.id));
+  let h = `<p class="lead" style="margin:0 0 8px">Löschen wirkt auf diesem Gerät. Steht etwas in einem Klassen-Paket mit Klassen-Code, bekommen deine Schüler die Änderung automatisch – bei Link, QR-Code oder Datei erst, wenn du das Paket neu teilst.</p>
+    <div class="row" style="gap:6px;margin:0 0 4px">${DEL_F.map(([k, n]) => `<button type="button" class="btn small${f === k ? ' primary' : ' ghost'}" data-ltdelf="${k}">${n}</button>`).join('')}</div>`;
+  if (show('noten')) {
+    let b = '';
+    lk.pakete.filter(p => !p.tmp).forEach(p => p.stuecke.forEach(st => { b += row(esc(st.titel), `${p.auto ? 'Meine Noten' : 'Paket „' + esc(p.name) + '“'} · ${esc(st.bereiche.map(x => AREA_NAME[x]).join(', '))} · ${st.melodien.length} ${st.melodien.length === 1 ? 'Stimme' : 'Stimmen'}`, del('data-ltdst', p.id + '|' + st.id)); }));
+    recv.forEach(pk => { const by = {}; d.custom.filter(c => c.lk === pk.id && c.lkInfo).forEach(c => { (by[c.lkInfo.stueck] = by[c.lkInfo.stueck] || []).push(c); });
+      Object.entries(by).forEach(([sid, cs]) => { b += row(esc(cs[0].lkInfo.titel), 'erhalten: „' + esc(pk.name) + '“ · nur auf diesem Gerät', del('data-ltmdel', pk.id + '|' + sid)); }); });
+    h += sec('🎼 Noten', b, 'Noch keine Noten.');
+  }
+  if (show('text')) {
+    let b = '';
+    ownPacks().forEach(p => (p.texte || []).forEach((t, i) => { b += row(esc(t.titel), 'Liedtext · Paket „' + esc(p.name) + '“', del('data-ltulrm', p.id + '|' + i)); }));
+    recv.forEach(x => (x.texte || []).forEach((t, i) => { b += row(esc(t.titel), 'Liedtext · erhalten: „' + esc(x.name) + '“', del('data-ltulrx', x.id + '|' + i)); }));
+    if (LIEDER_URL) { const cl = window.TEXTT && window.TEXTT.chorList ? window.TEXTT.chorList() : null;
+      b += cl ? cl.map(t => row(isHidden('ctext', t.id) ? `<s>${esc(t.titel)}</s>` : esc(t.titel), 'Unsere Chorlieder (Texttrainer) · wird ausgeblendet, nicht gelöscht', ltHideBtn('ctext', t.id))).join('')
+        : '<p class="meta" style="margin:8px 0 0">Die eingebauten Chorlieder erscheinen hier, sobald du sie im Texttrainer einmal mit dem Chor-Passwort freigeschaltet hast. <a href="#" id="ltUlTx">Texttrainer öffnen</a></p>'; }
+    h += sec('📝 Liedtexte', b, 'Noch keine Liedtexte.');
+  }
+  if (show('ls') && window.BAND) {
+    let b = '';
+    ownPacks().forEach(p => (p.akkorde || []).forEach(a => { b += row(esc(a.titel), 'Leadsheet · Paket „' + esc(p.name) + '“', del('data-ltdak', p.id + '|' + a.id)); }));
+    recv.forEach(x => (x.akkorde || []).forEach(a => { b += row(esc(a.titel), 'Leadsheet · erhalten: „' + esc(x.name) + '“', del('data-ltdakx', x.id + '|' + a.id)); }));
+    h += sec('🎸 Leadsheets', b, 'Noch keine Leadsheets.');
+  }
+  if (show('audio') && window.BAND && window.BAND.songs) h += `<div class="panel"><h2>🎧 Audios (Band-Songs und Aufnahmen)</h2><div id="ltDelAudio"><p class="meta" style="margin:0">Lade …</p></div></div>`;
+  if (show('audio') && LIEDER_URL) { const ct = chorTitles();
+    h += sec('🎵 Unsere Lieder – Mitsingen', ct ? ct.map(x => row(isHidden('chor', x.id) ? `<s>${esc(x.title)}</s>` : esc(x.title), (Array.isArray(x.voices) ? x.voices.length + ' Stimmen · ' : '') + 'wird ausgeblendet, nicht gelöscht', ltHideBtn('chor', x.id))).join('') : '', ct ? 'Noch keine Chorstücke.' : 'Lade Chorstücke …'); }
+  if (show('pk')) h += sec('📦 Ganze Pakete', lk.pakete.filter(p => !p.tmp).map(p => row(`<b>${esc(p.name)}</b>`, `${p.stuecke.length} ${p.stuecke.length === 1 ? 'Stück' : 'Stücke'}${p.texte && p.texte.length ? ' · ' + p.texte.length + ' Liedtext' + (p.texte.length === 1 ? '' : 'e') : ''}${p.akkorde && p.akkorde.length ? ' · ' + p.akkorde.length + ' Leadsheet' + (p.akkorde.length === 1 ? '' : 's') : ''}${p.code ? ' · Klassen-Code ' + esc(p.code) : ''}`, del('data-ltdpk', p.id, '🗑️ Paket löschen'))).join('') + recv.map(x => row(`<b>${esc(x.name)}</b>`, 'erhalten' + (x.zeit ? ' am ' + esc(x.zeit.split('-').reverse().join('.')) : '') + ' · nur auf diesem Gerät', del('data-ltdrx', x.id, '🗑️ Entfernen'))).join(''), 'Noch kein Paket.');
+  return h;
+}
+function ltHideBtn(kind, id) { return isHidden(kind, id) ? (ausList().includes(kind + ':' + id) ? `<button class="btn small" data-ltshow="${esc(kind)}|${esc(id)}" type="button">👁️ Wieder zeigen</button>` : '<small class="meta">ausgeblendet (Paket)</small>') : `<button class="btn small ghost" data-lthide="${esc(kind)}|${esc(id)}" type="button">🗑️ Ausblenden</button>`; }
+async function fillAudio() {
+  const box = $('#ltDelAudio'); if (!box) return;
+  let list = []; try { list = await window.BAND.songs(); } catch (e) {}
+  if (!$('#ltDelAudio')) return;
+  box.innerHTML = list.length ? list.map(s => `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(s.titel)}<br><small class="meta">${s.area === 'sing' ? '🎙️ Aufnahme zum Mitsingen' : '🎸 Band-Song'} · ${s.stems.length} Spuren · ${(s.stems.reduce((a, x) => a + x.blob.size, 0) / 1e6).toFixed(1)} MB</small></span><button class="btn small ghost" data-ltdau="${esc(s.id)}" type="button">🗑️ Löschen</button></div>`).join('') + '<p class="meta" style="margin:8px 0 0">Song-Dateien, die du schon weitergegeben hast, bleiben bei den Schülern.</p>' : '<p class="meta" style="margin:0">Noch keine Audios auf diesem Gerät.</p>';
+  box.querySelectorAll('[data-ltdau]').forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; return; } try { await window.BAND.delSong(b.dataset.ltdau); MT.toast('Gelöscht.'); } catch (e) { MT.toast('Das hat nicht geklappt.'); } fillAudio(); });
+}
+/* Verwaltung */
+function ltAdminHTML() {
+  const lk = LK(), link = location.origin + location.pathname.replace(/index\.html$/, '') + '#lehrkraft';
+  return `<div class="panel" style="border-color:#6d4bb8"><h2>👥 Klassen &amp; Gruppen</h2>
+      <p class="lead" style="margin:0 0 10px">Jede Klasse oder Gruppe bekommt ein eigenes <b>Übungspaket</b> mit eigenem <b>Klassen-Code</b> (z. B. <b>6b_blas</b>, <b>chor_sopran</b>). Die Schüler tippen den Code einmal ein – Änderungen am Paket bekommen sie danach automatisch.</p>
+      <div class="row"><input type="text" id="ltNewName" maxlength="60" placeholder="Name, z. B. 6b Bläser" style="max-width:280px"><button class="btn primary" id="ltNew">+ Neue Klasse/Gruppe</button></div>
+      <div class="plist" style="margin-top:10px">${ownPacks().map(p => `<div class="cust"><div><b>${esc(p.name)}</b><div class="meta">${p.code ? 'Klassen-Code <b>' + esc(p.code) + '</b> · ' : 'noch kein Klassen-Code · '}${p.stuecke.length} ${p.stuecke.length === 1 ? 'Stück' : 'Stücke'}${p.texte && p.texte.length ? ' · ' + p.texte.length + (p.texte.length === 1 ? ' Liedtext' : ' Liedtexte') : ''}${p.akkorde && p.akkorde.length ? ' · ' + p.akkorde.length + ' Leadsheet' + (p.akkorde.length === 1 ? '' : 's') : ''}</div></div><div class="row"><button class="btn small primary" data-ltopen="${esc(p.id)}">Bearbeiten &amp; teilen</button></div></div>`).join('') || '<p class="lead" style="margin:0">Noch keine Klasse/Gruppe.</p>'}</div>
+      <div class="row" style="margin-top:12px"><label class="btn small ghost" for="ltImport" tabindex="0">Paket-Datei zum Bearbeiten öffnen</label><input type="file" id="ltImport" accept=".json,application/json" hidden></div>
+      <p class="meta" style="margin:8px 0 0">Pakete liegen nur auf diesem Gerät. Tipp: im Paket mit „Datei speichern“ in deinem ByCS Drive sichern.</p></div>
+    ${chorPwHTML().replace('🔑 Passwort für „Unsere Lieder“', '🔑 Schüler-Passwort für „Unsere Lieder“ und Band')}
+    <div class="panel" style="border-color:#e9a514"><h2>🔐 Mein Lehrkräfte-Passwort</h2>
+      <p class="lead" style="margin:0 0 8px">Gilt nur für den Lehrkräfte-Bereich auf diesem Gerät.</p>
+      <div class="form"><label>Bisheriges Passwort <input type="password" id="ltPwOld" autocomplete="current-password"></label><label>Neues Passwort (mind. 6 Zeichen) <input type="password" id="ltPwNew" autocomplete="new-password"></label><label>Neues Passwort noch einmal <input type="password" id="ltPwNew2" autocomplete="new-password"></label>
+      <p class="ferr" id="ltPwChgErr" hidden></p><div class="row"><button class="btn primary" id="ltPwChg" type="button">Passwort ändern</button><button class="btn small ghost" id="ltRecNew" type="button">Neuen Wiederherstellungscode erzeugen</button></div></div></div>
+    <div class="panel"><h2>🧑‍🏫 Weitere Lehrkräfte</h2>
+      <p class="lead" style="margin:0 0 10px">Es gibt keine Benutzerkonten und keinen Server mit Namen. Jede Lehrkraft öffnet diesen Link auf ihrem eigenen Gerät und legt dort ihr eigenes Passwort fest – du musst nichts verwalten.</p>
+      <div class="row" style="align-items:center"><input type="text" readonly value="${esc(link)}" id="ltLkLink" style="flex:1;min-width:200px;max-width:360px"><button class="btn small" id="ltLkCopy" type="button">Link kopieren</button></div></div>
+    <div class="panel"><h2>🧑‍🎓 Schüler</h2>
+      <p class="lead" style="margin:0">Schüler brauchen kein Konto und – außer für „Unsere Lieder“ und Band – kein Passwort. Ihr Profil und Fortschritt bleiben auf ihrem eigenen Gerät. Beim Gerätewechsel: <b>Erfolge → Fortschritt übertragen</b> (QR-Code oder Datei). Auf Leihgeräten wird nichts gespeichert.</p></div>
+    <div class="row" style="margin-top:12px"><button class="btn small ghost" id="ltLock">🔒 Sperren</button></div>`;
+}
+function bindLevels() {
+  const on = (id, f) => { const e = $('#' + id); if (e) e.onclick = f; };
+  const top = () => window.scrollTo(0, 0);
+  document.querySelectorAll('[data-ltsec]').forEach(b => b.onclick = () => { T.sec = b.dataset.ltsec; T.area = null; renderTeacher(); top(); });
+  document.querySelectorAll('[data-ltarea]').forEach(b => b.onclick = () => { T.area = b.dataset.ltarea; renderTeacher(); top(); });
+  document.querySelectorAll('[data-ltdelf]').forEach(b => b.onclick = () => { T.delF = b.dataset.ltdelf; renderTeacher(); });
+  on('ltLsNew', () => { if (window.BAND) window.BAND.editLs({}); });
+  const sel = $('#ltPickPack'); if (sel) sel.onchange = () => { $('#ltPickName').hidden = !!sel.value; };
+  const pick = mode => { const lk = LK(); let p = sel.value && lk.pakete.find(x => x.id === sel.value);
+    if (!p) { const name = ($('#ltPickName').value || '').trim() || 'Übungspaket ' + (lk.pakete.length + 1); p = { id: rid(), name, stuecke: [] }; lk.pakete.push(p); MT.save(); }
+    T.open = p.id; T.draft = null; T.preArea = T.area;
+    if (mode === 'write') { startEdit(); setTimeout(() => { const e = $('#ltEditor'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 300); return; }
+    if (mode === 'ki') { T.draft = { kind: 'ki', wish: '', answer: '' }; renderTeacher(); return; }
+    renderTeacher(); const fi = $('#ltFile'); if (fi) fi.click(); };
+  on('ltPickFile', () => pick('file')); on('ltPickWrite', async () => { try { await loadScript('noteneditor.js'); } catch (e) {} pick('write'); }); on('ltPickKI', () => pick('ki'));
+  const confirm2 = (b, fn) => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; return; } fn(); renderTeacher(); MT.toast('Gelöscht.'); };
+  document.querySelectorAll('[data-ltdst]').forEach(b => b.onclick = () => confirm2(b, () => { const [pid, sid] = b.dataset.ltdst.split('|'), p = LK().pakete.find(x => x.id === pid); if (!p) return;
+    if (p.auto) return removeFromModules(pid, sid);
+    p.stuecke = p.stuecke.filter(st => st.id !== sid); MT.save(); pushChanged(); }));
+  document.querySelectorAll('[data-ltdak]').forEach(b => b.onclick = () => confirm2(b, () => { const [pid, id] = b.dataset.ltdak.split('|'); window.LK.akkorde.remove(pid, id); }));
+  document.querySelectorAll('[data-ltdakx]').forEach(b => b.onclick = () => confirm2(b, () => { const [pid, id] = b.dataset.ltdakx.split('|'), x = LK().erhalten.find(y => y.id === pid); if (x && x.akkorde) { x.akkorde = x.akkorde.filter(a => a.id !== id); MT.save(); } }));
+  document.querySelectorAll('[data-ltdpk]').forEach(b => b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich? (vorher als Datei sichern)'; return; }
+    const lk = LK(), p = lk.pakete.find(x => x.id === b.dataset.ltdpk); if (!p) return; lk.pakete = lk.pakete.filter(x => x !== p); if (p.auto) removePackage(p.id); dropCode(p); MT.save(); renderTeacher(); MT.toast('Paket gelöscht.'); });
+  document.querySelectorAll('[data-ltdrx]').forEach(b => b.onclick = () => confirm2(b, () => removePackage(b.dataset.ltdrx)));
+  if ($('#ltDelAudio')) fillAudio();
+  on('ltLkCopy', async () => { try { await navigator.clipboard.writeText($('#ltLkLink').value); MT.toast('Link kopiert.'); } catch (e) { $('#ltLkLink').select(); MT.toast('Link markiert – bitte kopieren.'); } });
+  on('ltPwChg', async () => {
+    const rec = pwRec(), er = $('#ltPwChgErr'), err = m => { er.textContent = m; er.hidden = false; }, o = $('#ltPwOld').value, n = $('#ltPwNew').value;
+    if (!rec || await pwHash(o, rec.salt) !== rec.hash) return err('Das bisherige Passwort stimmt nicht.');
+    if (n.length < 6) return err('Bitte mindestens 6 Zeichen.');
+    if (n !== $('#ltPwNew2').value) return err('Die beiden neuen Passwörter sind nicht gleich.');
+    rec.salt = rid() + rid(); rec.hash = await pwHash(n, rec.salt);
+    try { localStorage.setItem(PWKEY, JSON.stringify(rec)); } catch (e) { return err('Auf diesem Gerät kann nichts gespeichert werden.'); }
+    MT.toast('Neues Passwort gespeichert – dein Wiederherstellungscode gilt weiter.'); renderTeacher();
+  });
+  on('ltRecNew', async e => { const b = e.target; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich? Der alte Code gilt dann nicht mehr'; return; }
+    const rec = pwRec(); if (!rec) return; const code = newCode(); rec.rsalt = rid() + rid(); rec.rhash = await pwHash(code, rec.rsalt);
+    try { localStorage.setItem(PWKEY, JSON.stringify(rec)); } catch (er) { return MT.toast('Auf diesem Gerät kann nichts gespeichert werden.'); }
+    T.showCode = code; renderTeacher(); top(); });
+}
 function renderTeacher() {
   if (unlocked()) pushChanged();
   const v = $('#v-lkt'), lk = LK();
-  let h = `<button class="btn small ghost back" id="lktBack">← ${T.open ? 'Alle Pakete' : (MT.P() ? 'Menü' : 'Zurück')}</button><h1>Für Lehrkräfte</h1>`;
+  let h = `<button class="btn small ghost back" id="lktBack">← ${!unlocked() ? (MT.P() ? 'Menü' : 'Zurück') : T.open ? 'Zurück' : T.sec === 'add' && T.area ? 'Bereich wählen' : T.sec ? 'Für Lehrkräfte' : (MT.P() ? 'Menü' : 'Zurück')}</button><h1>Für Lehrkräfte</h1>`;
   if (!unlocked()) {
     const rec = pwRec();
     h += `<p class="lead">In drei Schritten zum Übungspaket für deine Klasse:</p>${stepsHTML()}`;
@@ -474,19 +588,8 @@ function renderTeacher() {
       <div class="row" style="margin-top:10px"><button class="btn small" id="ltCodeCopy" type="button">Code kopieren</button><button class="btn small primary" id="ltCodeOk" type="button">Ich habe ihn notiert</button></div></div>`;
   }
   if (!T.open) {
-    h += `${stepsHTML()}
-      <div class="panel" style="border-color:#c2410c"><h2>🎵 Notenspieler</h2><p class="lead" style="margin:0 0 10px">Noten öffnen und anhören: Takt antippen und ab dort spielen, Stimmen einzeln oder zusammen, Tempo und Klang wählen, als MIDI oder MusicXML speichern.</p><div class="row"><button class="btn primary" id="ltPlayer" type="button">Notenspieler öffnen</button><button class="btn" id="ltScan" type="button">📷 Foto oder Scan erkennen</button></div></div>
-      <div class="panel" style="border-color:#0e7c86"><h2>✏️ Noten schreiben</h2><p class="lead" style="margin:0 0 10px">Noten selbst setzen wie in einem Notensatzprogramm – mit Finger, Apple Pencil oder auf der Klaviatur. Danach wählst du, ob sie zum Singen oder für ein Blasinstrument sind.</p><button class="btn primary" id="ltWriteNew" type="button" style="background:#0e7c86;border-color:#0e7c86">🎹 Noten schreiben</button></div>
-      <div class="panel" style="border-color:#7c3aed"><h2>📝 Texttrainer</h2><p class="lead" style="margin:0 0 10px">Noten-PDF oder MusicXML hochladen – die App holt den Liedtext für jede Stimme heraus. Die Schüler lernen ihn dann Zeile für Zeile auswendig (unter „Unsere Lieder“ → „Texttrainer“).</p><button class="btn primary" id="ltTxNew" type="button" style="background:#7c3aed;border-color:#7c3aed">📝 Liedtext hinzufügen</button></div>
-      <div class="panel" style="border-color:#8b3fd1"><h2>🎸 Band</h2><p class="lead" style="margin:0 0 10px">Songs für den Band-Bereich: MP3 oder WAV hochladen – die App trennt Gesang, Schlagzeug, Bass, Gitarre, Klavier und Rest in eigene Spuren. Dazu Leadsheets mit Akkorden aus Foto oder PDF, die die Schüler transponieren können,.</p><div class="row"><button class="btn primary" id="ltBand" type="button" style="background:#8b3fd1;border-color:#8b3fd1">🎸 Band-Songs &amp; Leadsheets</button></div></div>
-      ${chorPwHTML()}
-      ${liederHTML()}
-      ${modulesHTML()}
-      <div class="row" style="margin-top:14px"><input type="text" id="ltNewName" maxlength="60" placeholder="Name, z. B. 6b Bläser – Advent" style="max-width:280px"><button class="btn primary" id="ltNew">+ Neues Paket</button></div>
-      <div class="panel"><h2>Meine Übungspakete</h2><div class="plist">${lk.pakete.map(p => `<div class="cust"><div><b>${esc(p.name)}</b><div class="meta">${p.stuecke.length} ${p.stuecke.length === 1 ? 'Stück' : 'Stücke'}${p.texte && p.texte.length ? ' · ' + p.texte.length + (p.texte.length === 1 ? ' Liedtext' : ' Liedtexte') : ''}${p.akkorde && p.akkorde.length ? ' · ' + p.akkorde.length + ' Leadsheet' + (p.akkorde.length === 1 ? '' : 's') : ''}</div></div><div class="row"><button class="btn small primary" data-ltopen="${esc(p.id)}">Bearbeiten &amp; teilen</button></div></div>`).join('') || '<p class="lead" style="margin:0">Noch kein Paket.</p>'}</div>
-        <div class="row" style="margin-top:12px"><label class="btn small ghost" for="ltImport" tabindex="0">Paket-Datei zum Bearbeiten öffnen</label><input type="file" id="ltImport" accept=".json,application/json" hidden></div>
-        <p class="lead" style="margin:8px 0 0;font-size:14px">Pakete bleiben nur auf diesem Gerät. Tipp: mit „Datei speichern“ in deinem ByCS Drive sichern.</p></div>
-      <div class="row" style="margin-top:12px"><button class="btn small ghost" id="ltLock">🔒 Sperren</button></div>`;
+    h = h.replace('<h1>Für Lehrkräfte</h1>', T.sec === 'add' ? (T.area ? `<p class="meta" style="margin:8px 0 -6px;font-weight:800">➕ Musik hinzufügen</p><h1>${esc((LT_AREAS.find(x => x[0] === T.area) || [, , ''])[2])}</h1>` : '<h1>➕ Musik hinzufügen</h1>') : T.sec === 'del' ? '<h1>🗑️ Musik löschen</h1>' : T.sec === 'admin' ? '<h1>⚙️ Verwaltung</h1>' : '<h1>Für Lehrkräfte</h1>');
+    h += T.sec === 'add' ? ltAddHTML() : T.sec === 'del' ? ltDelHTML() : T.sec === 'admin' ? ltAdminHTML() : ltStartHTML();
   } else {
     const p = pack(T.open);
     if (p.tmp) h += '<h2 style="margin:10px 0 0">✏️ Noten schreiben</h2>';
@@ -652,7 +755,7 @@ function kiBind() {
     const mel = MT.parseMel(text || '');
     if (mel.error) return err('Die Antwort passt noch nicht: ' + mel.error + ' Tipp: Die KI bitten, sich genau an das Format zu halten, oder die Stelle hier im Feld korrigieren.');
     const ed = window.NotenEditor.fromText(text, k);
-    T.draft = { kind: 'edit', step: 'write', titel: titel || (dr.wish || '').slice(0, 40), ed, replace: null, bereiche: ['sing', 'blas', 'allg'], modul: 'noten', ki: true };
+    T.draft = { kind: 'edit', step: 'write', titel: titel || (dr.wish || '').slice(0, 40), ed, replace: null, bereiche: T.preArea && AREA_NAME[T.preArea] ? [T.preArea] : ['sing', 'blas', 'allg'], modul: 'noten', ki: true };
     renderTeacher(); MT.toast('Noten übernommen – bitte anhören und prüfen, dann weiter zu Schritt 2.');
   };
 }
@@ -665,16 +768,17 @@ function startEdit(st, idx) {
     const m = st.melodien[0], ed = window.NotenEditor ? window.NotenEditor.fromText(m.s, m.k) : null;
     T.draft = { kind: 'edit', step: 'write', titel: st.titel, ed, src: m.s, srcK: m.k, replace: idx, bereiche: st.bereiche.slice(), modul: st.modul };
   } else T.draft = { kind: 'edit', step: 'write', titel: '', ed: null, replace: null, bereiche: ['sing', 'blas', 'allg'], modul: 'noten' };
-  if (T.ziel) { if (!st) T.draft.bereiche = [T.ziel]; T.ziel = null; }
+  if (T.ziel) { if (!st) { T.draft.bereiche = [T.ziel]; if (T.open === TMP.id && ZIEL[T.ziel]) T.draft.ziel = T.ziel; } T.ziel = null; }
+  else if (!st && T.preArea && T.draft.replace == null && T.open !== TMP.id) T.draft.bereiche = [T.preArea];
   renderTeacher();
 }
 function bindTeacher() {
   const on = (id, f, ev = 'onclick') => { const e = $('#' + id); if (e) e[ev] = f; };
   const lk = LK(), p = T.open && pack(T.open);
-  on('lktBack', () => { if (T.open) { T.open = null; T.draft = null; renderTeacher(); } else MT.show(MT.P() ? 'home' : 'start'); });
+  on('lktBack', () => { if (T.open) { T.open = null; T.draft = null; T.preArea = null; renderTeacher(); } else if (T.sec === 'add' && T.area) { T.area = null; renderTeacher(); } else if (T.sec) { T.sec = null; T.area = null; renderTeacher(); } else MT.show(MT.P() ? 'home' : 'start'); window.scrollTo(0, 0); });
   on('ltCodeCopy', async () => { try { await navigator.clipboard.writeText(T.showCode); MT.toast('Code kopiert – z. B. in deine Notizen oder eine Mail an dich selbst einfügen.'); } catch (e) { MT.toast('Bitte den Code abschreiben oder abfotografieren.'); } });
   on('ltCodeOk', () => { T.showCode = null; renderTeacher(); });
-  on('ltLock', () => { sessionOpen = false; try { sessionStorage.removeItem('mtLehrkraftOffen'); } catch (e) {} T.open = null; MT.show(MT.P() ? 'home' : 'start'); });
+  on('ltLock', () => { T.sec = null; T.area = null; sessionOpen = false; try { sessionStorage.removeItem('mtLehrkraftOffen'); } catch (e) {} T.open = null; MT.show(MT.P() ? 'home' : 'start'); });
   on('ltPlayer', () => { MT.show('np'); window.scrollTo(0, 0); });
   on('ltTxNew', () => { if (window.TEXTT) window.TEXTT.edit({}); window.scrollTo(0, 0); });
   on('ltTxAdd', () => { if (window.TEXTT) window.TEXTT.edit({ pid: p.id }); window.scrollTo(0, 0); });
@@ -685,9 +789,9 @@ function bindTeacher() {
   document.querySelectorAll('[data-lttxed]').forEach(b => b.onclick = () => { const t = p.texte[+b.dataset.lttxed]; if (t && window.TEXTT) window.TEXTT.edit({ pid: p.id, text: t }); window.scrollTo(0, 0); });
   document.querySelectorAll('[data-lttxrm]').forEach(b => b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich entfernen?'; return; } p.texte.splice(+b.dataset.lttxrm, 1); MT.save(); renderTeacher(); });
   on('ltScan', () => { if (window.NOTENSPIELER) window.NOTENSPIELER.scanStart = true; MT.show('np'); window.scrollTo(0, 0); });
-  on('ltWriteNew', async () => { try { await loadScript('noteneditor.js'); } catch (e) {} T.open = TMP.id; startEdit();
+  on('ltWriteNew', async () => { try { await loadScript('noteneditor.js'); } catch (e) {} T.open = TMP.id; if (T.area === 'sing' || T.area === 'blas') T.ziel = T.area; startEdit();
     setTimeout(() => { const e = $('#ltEditor'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 300); });
-  bindLieder(); bindChorPw();
+  bindLieder(); bindChorPw(); if (!T.open) bindLevels();
   document.querySelectorAll('[data-ltmdel]').forEach(b => b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; return; }
     const [pid, sid] = b.dataset.ltmdel.split('|'); removeFromModules(pid, sid || null); renderTeacher(); MT.toast('Gelöscht.'); });
   on('ltNew', () => { const name = ($('#ltNewName').value || '').trim() || 'Übungspaket ' + (lk.pakete.length + 1); const np = { id: rid(), name, stuecke: [] }; lk.pakete.push(np); MT.save(); T.open = np.id; renderTeacher(); });
@@ -701,7 +805,7 @@ function bindTeacher() {
     const f = e.target.files[0]; if (!f) return;
     T.file = /\.(pdf|musicxml|xml|mxl)$/i.test(f.name) || f.type === 'application/pdf' ? f : null;
     T.busy = 'Noten werden gelesen …'; renderTeacher();
-    try { const r = await recognize(f); T.draft = { score: r.score, file: r.file, titel: (r.score.title || r.file).slice(0, 60), stimmen: null, bereiche: ['sing', 'blas', 'allg'], modul: 'noten' }; T.busy = ''; renderTeacher(); }
+    try { const r = await recognize(f); T.draft = { score: r.score, file: r.file, titel: (r.score.title || r.file).slice(0, 60), stimmen: null, bereiche: T.preArea && AREA_NAME[T.preArea] ? [T.preArea] : ['sing', 'blas', 'allg'], modul: 'noten' }; T.busy = ''; renderTeacher(); }
     catch (err) {
       T.busy = ''; renderTeacher(); const el = $('#ltErr'); el.textContent = err.message; el.hidden = false;
       // Noten nicht lesbar (z. B. Scan)? Den Liedtext gibt es vielleicht trotzdem

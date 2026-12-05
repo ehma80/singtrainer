@@ -539,7 +539,9 @@ window.BAND = {
     if (v === 'bandlk') renderTeacher();
     if (v === 'home') homeInfo();
   },
-  editLs
+  editLs,
+  songs: listSongs,
+  delSong: id => delSong(id).then(() => homeInfo())
 };
 async function homeInfo() {
   const a = $('#homeBandN'), b = $('#homeAkN');
