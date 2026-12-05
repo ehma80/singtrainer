@@ -572,7 +572,7 @@ function renderLsEditor() {
   const v = $('#v-bandlk'), E = LT.ed, A = window.AKKORDE, L = window.LK.akkorde, packs = L.packs();
   v.innerHTML = `<button class="btn small ghost back" id="leBack">← Zurück</button><h1>🎼 Leadsheet</h1>
     <div class="panel"><div class="row"><label class="btn primary" for="leFile" tabindex="0" style="background:#8b3fd1;border-color:#8b3fd1">📷 Fotos, Bildschirmfotos oder PDF wählen</label><input type="file" id="leFile" accept="image/*,.pdf,application/pdf,.txt,.cho,.chopro" multiple hidden></div>
-      ${E.busy ? `<p class="lead"><b>${esc(E.busy)}</b></p>` : ''}<p class="meta" style="margin:6px 0 0">Mehrere Bilder auf einmal wählen geht auch, z. B. Bildschirmfotos einer Akkord-App: Sie werden der Reihe nach zusammengesetzt, doppelte Stellen nur einmal übernommen. Oder Text mit Akkorden unten einfügen (z. B. kopiert von einer Liederseite) – Akkorde über dem Text werden automatisch umgewandelt.</p><p class="ferr" id="leErr" hidden></p></div>
+      ${E.busy ? `<p class="lead"><b>${esc(E.busy)}</b></p>` : ''}<p class="meta" style="margin:6px 0 0">Mehrere Bilder auf einmal wählen geht auch, z. B. Bildschirmfotos einer Akkord-App: Sie werden der Reihe nach zusammengesetzt, doppelte Stellen nur einmal übernommen. Oder Text mit Akkorden unten einfügen: z. B. bei Ultimate Guitar den Song öffnen, Text mit Akkorden markieren, kopieren und hier einfügen – die Akkorde über dem Text werden automatisch übernommen. (Einen Link kann die App nicht selbst öffnen.)</p><p class="ferr" id="leErr" hidden></p></div>
     <div class="form"><label>Titel <input type="text" id="leTitle" maxlength="60" value="${esc(E.titel)}" placeholder="z. B. Imagine"></label>
       <label>Wohin? <select id="lePack">${SCH() && SCH().on() && SCH().bandOpen() ? `<option value="__schul"${E.pid === '__schul' ? ' selected' : ''}>🎸 Unsere Band-Songs – alle Schüler, ohne Klassen-Code</option>` : ''}${packs.map(p => `<option value="${esc(p.id)}"${p.id === E.pid ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}<option value=""${!E.pid ? ' selected' : ''}>${packs.some(p => p.name === 'Band – Leadsheets') ? 'Band – Leadsheets' : '+ Neues Paket „Band – Leadsheets“'}</option></select></label>
       <label>Text mit Akkorden <span class="meta">– Akkorde stehen in eckigen Klammern vor der Silbe, z. B. <code>[Am]Hallo [G]Welt</code>. Abschnitte als eigene Zeile, z. B. <code>[Refrain]</code>.</span>
@@ -586,6 +586,8 @@ function renderLsEditor() {
   const prev = () => { const t = $('#bdEdTxt').value; $('#lePrev').innerHTML = t.trim() ? A.render(t, { de: A.guessDe(t), shift: E.shift }) : '<p class="meta">Noch kein Text.</p>'; };
   prev();
   $('#bdEdTxt').oninput = () => { E.text = $('#bdEdTxt').value; prev(); };
+  // Eingefügt von einer Liederseite (Akkorde über dem Text): gleich ins Klammer-Format umwandeln
+  $('#bdEdTxt').onpaste = () => setTimeout(() => { const ta = $('#bdEdTxt'), v = ta.value, c = A.fromPlain(v); if (c && c !== v.trim() && /\[[^\]]+\]/.test(c)) { ta.value = E.text = c; prev(); MT.toast('Akkorde über dem Text wurden übernommen – bitte kurz prüfen.'); } }, 0);
   $('#leTitle').oninput = e => { E.titel = e.target.value; };
   $('#lePack').onchange = e => { E.pid = e.target.value; };
   $('#leDn').onclick = () => { E.shift--; $('#leSh').textContent = E.shift; prev(); };

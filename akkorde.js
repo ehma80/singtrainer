@@ -210,7 +210,7 @@ function linesToText(lines, de) {
         const chars = []; let last = null; const mw = medW(nx);
         nx.chars.forEach(ch => { if (last != null && ch.c !== ' ' && gapSp(nx, ch.x0 - last, mw) && chars.length && chars[chars.length - 1].c !== ' ') chars.push({ c: ' ', x0: last, x1: ch.x0 }); if (ch.c === ' ' && chars.length && chars[chars.length - 1].c === ' ') return; chars.push(ch); last = ch.x1; });
         while (chars.length && chars[0].c === ' ') chars.shift();
-        const ins = cs.map(c => { let k = chars.findIndex(ch => (ch.x0 + ch.x1) / 2 >= c.x - 1); if (k < 0) k = chars.length; return { k, c: c.c }; });
+        const ins = cs.map(c => { let k = chars.findIndex(ch => (ch.x0 + ch.x1) / 2 >= c.x - mw * 0.3); if (k < 0) k = chars.length; return { k, c: c.c }; });
         let s = chars.map(ch => ch.c);
         const tail = [];
         ins.slice().reverse().forEach(({ k, c }) => { if (k >= s.length) tail.unshift('[' + c + ']'); else s.splice(k, 0, '[' + c + ']'); });
@@ -231,7 +231,10 @@ function linesToText(lines, de) {
 }
 /* Eingefügter Text: Akkorde über dem Text (Leerzeichen-Spalten) oder schon im Klammer-Format */
 function fromPlain(text) {
-  if (/\[[A-H][^\]]{0,10}\]/.test(text)) return text.trim();
+  // Von Liederseiten kopiert (z. B. Ultimate Guitar): [ch]D[/ch] und [tab]…[/tab] entfernen
+  text = String(text || '').replace(/\[\/?tab\]/gi, '').replace(/\[ch\]([^\[]*)\[\/ch\]/gi, '$1');
+  // schon im Klammer-Format? (nur echte Akkorde zählen, nicht [Chorus] oder [Bridge])
+  if ((text.match(/\[([^\]\n]{1,12})\]/g) || []).some(m => isChord(m.slice(1, -1), /\[H/.test(text)))) return text.trim();
   const de = /(^|\s)H(m|7|\s|$)/m.test(text);
   const lines = text.replace(/\r/g, '').replace(/\t/g, '    ').split('\n').map((s, n) => ({ y: n * 10, h: 10, chars: [...s].map((c, k) => ({ c, x0: k, x1: k + 1 })) }));
   return linesToText(lines.filter((L, k) => L.chars.length || (lines[k - 1] && lines[k - 1].chars.length)).map(L => L.chars.length ? L : { y: L.y, h: 10, chars: [] }), de);
