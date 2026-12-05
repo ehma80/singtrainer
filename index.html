@@ -658,6 +658,7 @@ body.noprog #areaHi+.lead,body.noprog .pill[data-go=win],body.noprog .pall,body.
     <div class="form">
       <label>Titel <input type="text" id="cTitle" maxlength="60" placeholder="z. B. Lied für die 6b"></label>
       <label>Noten <textarea id="cSrc" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="c'4 d' e' f' | g'2 g' | a'4 a' a' a' | g'1"></textarea></label>
+      <div id="cMidi"></div>
       <details class="help"><summary>So schreibst du Noten</summary>
         <ul>
           <li><b>Tonnamen:</b> c d e f g a h · erhöht: cis dis fis gis ais · erniedrigt: b es as des ges</li>
@@ -731,6 +732,7 @@ body.noprog #areaHi+.lead,body.noprog .pill[data-go=win],body.noprog .pall,body.
     <label class="chk"><input type="checkbox" id="ntOct" checked> Mit Oktave (g, g', g'' …)</label>
     <label class="chk"><input type="checkbox" id="ntSound" checked> Ton vorspielen</label>
   </div>
+  <div id="ntMidi"></div>
 </section>
 
 <!-- VON MEINER LEHRKRAFT / FÜR LEHRKRÄFTE (Inhalt aus lehrkraft.js) -->
@@ -773,6 +775,7 @@ body.noprog #areaHi+.lead,body.noprog .pill[data-go=win],body.noprog .pall,body.
 <div class="row"><button class="btn primary" id="mtOk">Fertig – Aufnahme nutzen</button><button class="btn small ghost" id="mtSpk">Lautsprecher testen</button><button class="btn small ghost" id="mtNo">Abbrechen</button></div></div></div>
 <div class="leave" id="leaveDlg" hidden role="dialog" aria-modal="true" aria-labelledby="leaveT"><div class="box"><h2 id="leaveT">Möchtest du die Seite wirklich verlassen?</h2><p>Du hast im Browser auf „Zurück“ getippt.</p><div class="row"><button class="btn primary" id="leaveStay">Hierbleiben</button><button class="btn ghost" id="leaveGo">Verlassen</button></div></div></div>
 <script src="einstellungen.js"></script>
+<script src="midi.js"></script>
 <script>
 {
 /* Einstellungen der Schule (einstellungen.js): fehlt die Datei, gelten diese Werte */
@@ -1590,6 +1593,9 @@ function cPreview(){const src=$('#cSrc').value.trim(),err=$('#cErr'),svg=$('#cPr
   const mel=parseMel(src);if(mel.error){err.textContent=mel.error;err.hidden=false;return null}err.hidden=true;
   const ms=mel.notes.filter(n=>!n.rest).map(n=>n.m),avg=ms.reduce((a,b)=>a+b,0)/ms.length;drawSheet(svg,mel.notes,mel.beats,avg<57?'bass':'treble',{ts:mel.ts,names:true,hl:cHL});return mel}
 $('#cSrc').addEventListener('input',cPreview);
+/* MIDI-Keyboard: gespielte Taste wird als Tonname an der Schreibmarke eingefügt (Länge gilt wie davor) */
+if(window.MIDI){MIDI.use($('#cEditor'),{down:(m)=>{const ta=$('#cSrc'),v=ta.value,a=ta.selectionStart??v.length,b=ta.selectionEnd??v.length,pre=v.slice(0,a),ins=(pre&&!/\s$/.test(pre)?' ':'')+midiName(m)+' ';
+  ta.value=pre+ins+v.slice(b);const c=a+ins.length;try{ta.setSelectionRange(c,c)}catch(e){}try{piano(m,ac().currentTime+0.02,0.6)}catch(e){}cPreview()}});MIDI.hint($('#cMidi'))}
 $('#cNew').onclick=()=>openEditor(null);
 $('#cCancel').onclick=()=>{$('#cEditor').hidden=true;cEditId=null};
 $('#cPlay').onclick=()=>{const mel=cPreview();if(!mel)return;playNotes(mel.notes,i=>{cHL=i;cPreview()},60/P.bpm)};
@@ -1681,6 +1687,14 @@ const ntAdv=()=>$('#ntLvl').value==='adv';
 const CLEF_D = "M441 -245c-23 -4 -48 -6 -76 -6c-59 0 -102 7 -130 20c-88 42 -150 93 -187 154c-26 44 -43 103 -48 176c0 6 -1 13 -1 19c0 54 15 111 45 170c29 57 65 106 110 148s96 85 153 127c-3 16 -8 46 -13 92c-4 43 -5 73 -5 89c0 117 16 172 69 257c34 54 64 82 89 82 c21 0 43 -30 69 -92s39 -115 41 -159v-15c0 -109 -21 -162 -67 -241c-13 -20 -63 -90 -98 -118c-13 -9 -25 -19 -37 -29l31 -181c8 1 18 2 28 2c58 0 102 -12 133 -35c59 -43 92 -104 98 -184c1 -7 1 -15 1 -22c0 -123 -87 -209 -181 -248c8 -57 17 -110 25 -162 c5 -31 6 -58 6 -80c0 -30 -5 -53 -14 -70c-35 -64 -88 -99 -158 -103c-5 0 -11 -1 -16 -1c-37 0 -72 10 -108 27c-50 24 -77 59 -80 105v11c0 29 7 55 20 76c18 28 45 42 79 44h6c49 0 93 -42 97 -87v-9c0 -51 -34 -86 -105 -106c17 -24 51 -36 102 -36c62 0 116 43 140 85 c9 16 13 41 13 74c0 20 -1 42 -5 67c-8 53 -18 106 -26 159zM461 939c-95 0 -135 -175 -135 -286c0 -24 2 -48 5 -71c50 39 92 82 127 128c40 53 60 100 60 140v8c-4 53 -22 81 -55 81h-2zM406 119l54 -326c73 25 110 78 110 161c0 7 0 15 -1 23c-7 95 -57 142 -151 142h-12 zM382 117c-72 -2 -128 -47 -128 -120v-7c2 -46 43 -99 75 -115c-3 -2 -7 -5 -10 -10c-70 33 -116 88 -123 172v11c0 68 44 126 88 159c23 17 49 29 78 36l-29 170c-21 -13 -52 -37 -92 -73c-50 -44 -86 -84 -109 -119c-45 -69 -67 -130 -67 -182v-13c5 -68 35 -127 93 -176 s125 -73 203 -73c25 0 50 3 75 9c-19 111 -36 221 -54 331z";
 function ntTone(m){if(!$('#ntSound').checked)return;try{piano(m,ac().currentTime+0.03,1.3)}catch(e){}}
 function ntData(){P.nt=P.nt||{};return P.nt}
+/* MIDI-Keyboard: Taste spielen = antworten (beim Einzeichnen und Benennen zählt die gespielte Tonhöhe) */
+function ntMidiIn(m){if(NT.done||!NT.cur)return;const{kind,d,a}=NT.cur,t=ntMidi(d,a);
+  if(kind==='keys')return ntCheck({pc:m%12});
+  const oct=$('#ntOct').checked;if(oct?m===t:m%12===t%12){ntTone(m);return ntCheck({d,a})}
+  let w=null;for(const a2 of [0,1,-1]){for(let d2=NT_LO;d2<=NT_HI;d2++)if(ntMidi(d2,a2)===m){w={d:d2,a:a2};break}if(w)break}
+  if(!w&&!oct)for(const a2 of [0,1,-1]){for(let d2=28;d2<=34;d2++)if(ntMidi(d2,a2)%12===m%12){w={d:d2,a:a2};break}if(w)break}
+  if(!w){toast('Dieser Ton liegt außerhalb der Übung (g bis e\'\'\').');return}ntTone(m);ntCheck(w)}
+if(window.MIDI){MIDI.use($('#ntBox'),{down:ntMidiIn});MIDI.hint($('#ntMidi'))}
 function ntOpen(){try{const l=localStorage.getItem('ntLvl');if(l)$('#ntLvl').value=l}catch(e){}ac();ntStart(NT.mode)}
 $$('#ntModes button').forEach(b=>b.onclick=()=>ntStart(b.dataset.m));
 $('#ntOct').onchange=()=>ntStart(NT.mode);

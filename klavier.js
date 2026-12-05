@@ -78,7 +78,11 @@ function create(el, opt) {
   kb.addEventListener('contextmenu', e => e.preventDefault());
   const center = m => { const k = kb.querySelector(`[data-m="${m}"]`), w = el.querySelector('.kl-wrap'); if (k && w) w.scrollLeft = k.offsetLeft - w.clientWidth / 2 + o.keyW / 2; };
   requestAnimationFrame(() => center(o.center || 60));
-  return { center, el };
+  // Von außen spielen (MIDI-Keyboard): Taste leuchtet, onDown/onUp wie beim Antippen
+  const extKey = m => kb.querySelector(`[data-m="${m}"]`);
+  const down = (m, vel) => { const k = extKey(m), id = 'midi' + m; if (k) { release(id); held.set(id, k); k.classList.add('on'); } o.onDown && o.onDown(m, vel == null ? 0.7 : vel); };
+  const up = m => { const id = 'midi' + m; if (held.has(id)) release(id); else o.onUp && o.onUp(m); };
+  return { center, el, down, up };
 }
 
 /* ---------- Mein Klavier ---------- */
@@ -95,12 +99,13 @@ function renderKlav() {
     <div class="kl-bar"><button class="btn primary" id="klRec" type="button">● Aufnehmen</button><button class="btn" id="klPlay" type="button">▶ Anhören</button><button class="btn ghost" id="klClear" type="button">Löschen</button>
       <span class="kl-oct"><button class="btn small ghost" id="klL" type="button" aria-label="tiefer">◀</button><span>Lage</span><button class="btn small ghost" id="klR" type="button" aria-label="höher">▶</button></span></div>
     <p id="klMsg" class="msg" aria-live="polite" style="margin:0 0 8px"></p>
-    <div id="klKeys"></div>
+    <div id="klKeys"></div><div id="klMidi"></div>
     <p style="font-size:14px;color:var(--mut);margin:10px 0 0;line-height:1.45">Der Ton klingt, solange du die Taste hältst. <b>Lauter oder leiser:</b> Tippst du weiter unten auf die Taste, klingt sie lauter und heller, weiter oben leiser und weicher. Mit dem <b>Apple Pencil</b>: je fester, desto lauter.<br><span id="klGr"></span><br><small>Flügelklang: Salamander Grand Piano von Alexander Holm, Lizenz CC BY 3.0.</small></p>`;
   $('#klBack').onclick = () => { stopAll(); MT.show('home'); };
   const kb = create($('#klKeys'), { from: 36, to: 96, keyW: innerWidth < 600 ? 40 : 48, height: innerWidth < 600 ? 190 : 230, center: 66,
     onDown: (m, vel) => { const old = VOX.get(m); if (old) old.stop(); VOX.set(m, grand(m, vel)); if (REC.on) { const t = performance.now() - REC.t0; REC.ev.push({ m, t, d: 0.4, v: vel }); REC.open.set(m, REC.ev.length - 1); } },
     onUp: m => { const vx = VOX.get(m); if (vx) { vx.stop(); VOX.delete(m); } if (REC.on && REC.open.has(m)) { const e = REC.ev[REC.open.get(m)]; e.d = Math.max(0.12, (performance.now() - REC.t0 - e.t) / 1000); REC.open.delete(m); } } });
+  if (window.MIDI) { MIDI.use(v, { down: kb.down, up: kb.up }); MIDI.hint($('#klMidi')); }
   const gr = $('#klGr'); if (GR.state !== 'ready') { gr.textContent = 'Flügelklang wird geladen …'; grandLoad().then(() => { if (gr.isConnected) gr.textContent = GR.state === 'ready' ? 'Flügelklang ist bereit.' : 'Flügelklang konnte nicht geladen werden – es klingt das einfache Klavier.'; }); }
   let mid = 66; $('#klL').onclick = () => { mid = Math.max(42, mid - 12); kb.center(mid); }; $('#klR').onclick = () => { mid = Math.min(90, mid + 12); kb.center(mid); };
   const msg = t => { $('#klMsg').textContent = t; };
