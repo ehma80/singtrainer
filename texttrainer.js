@@ -214,6 +214,7 @@ function renderAufnahme(v) {
 }
 function aufStop() { if (AUF.el) AUF.el.pause(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) aufStop(); });
+window.addEventListener('mt-hush', aufStop);
 function renderLieder() {
   const v = $('#v-lieder'); if (!v) return;
   const L = LV.song ? lieder().find(x => x.id === LV.song) : null;

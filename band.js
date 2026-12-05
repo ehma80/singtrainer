@@ -640,6 +640,8 @@ async function homeInfo() {
   if (b) { const n = akList().length; b.textContent = n ? n + ' Leadsheet' + (n === 1 ? '' : 's') : 'Noch kein Leadsheet'; }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (REC.on) recStop(); plPause(); PL.c = null; } });
+// Ansicht gewechselt / anderes Abspielen gestartet: Band sofort anhalten (Ausgang wird dabei neu aufgebaut)
+window.addEventListener('mt-hush', () => { if (REC.on) recStop(); if (playing()) plPause(); PL.c = null; });
 setup();
 if (MT.view && MT.view() === 'home') homeInfo();
 })();

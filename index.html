@@ -55,6 +55,7 @@ h2{font-size:19px;margin:0 0 8px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .btn{border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:14px;padding:10px 18px;font:800 16px Nunito,sans-serif;min-height:48px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
 .btn svg{width:18px;height:18px;fill:currentColor}
+.btn.pbstop,.ne-b.pbstop{border-color:var(--acc);color:var(--acc)}
 .btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}
 .btn.go{background:var(--ok);border-color:var(--ok);color:#fff}
 .btn.ghost{border-color:var(--line)}
@@ -1004,8 +1005,8 @@ function soundTest(){unlock();const c=ac(),t=c.currentTime+0.08;[60,64,67,72].fo
   setTimeout(()=>{if(c.state!=='running')toast('Der Browser blockiert den Ton. Öffne die Datei direkt in Safari oder Chrome und tippe nochmal.');
     else toast('Hörst du nichts? Lautstärke hochdrehen, am iPhone den Stumm-Schalter ausschalten, Bluetooth prüfen.')},700)}
 /* Gesamtlautstärke: alles läuft über einen Verstärker mit Begrenzer – lauter, ohne zu übersteuern */
-let masterBus=null;
-function OUT(){const c=ac();if(!masterBus){const comp=c.createDynamicsCompressor();comp.threshold.value=-8;comp.knee.value=4;comp.ratio.value=14;comp.attack.value=0.002;comp.release.value=0.12;
+let masterBus=null,masterComp=null;
+function OUT(){const c=ac();if(!masterBus){const comp=masterComp=c.createDynamicsCompressor();comp.threshold.value=-8;comp.knee.value=4;comp.ratio.value=14;comp.attack.value=0.002;comp.release.value=0.12;
   masterBus=c.createGain();masterBus.gain.value=2.4;masterBus.connect(comp);comp.connect(c.destination)}return masterBus}
 function piano(m,t,dur,vol=0.32){const c=ac(),f=440*2**((m-69)/12),out=c.createGain(),lp=c.createBiquadFilter();
   lp.type='lowpass';lp.frequency.value=Math.min(9000,f*8);out.gain.value=vol;lp.connect(out);out.connect(OUT());
@@ -1098,7 +1099,26 @@ function releaseMic(){try{if(SES.kind)stopSession()}catch(e){}try{recStop()}catc
 function audioOff(){try{if(silentEl){silentEl.pause();silentEl.removeAttribute('src');silentEl.load()}}catch(e){}silentEl=null;unlocked=false;
   try{if(navigator.mediaSession){navigator.mediaSession.metadata=null;navigator.mediaSession.playbackState='none'}}catch(e){}
   if(ctx){const c=ctx;ctx=null;masterBus=null;noiseBuf=null;try{c.close().catch(()=>{})}catch(e){}}setSession('auto')}
-function leaveApp(){releaseMic();audioOff()}
+/* ================= Abspielen stoppen =================
+   Jeder Anhören-/Vorspielen-Knopf wird während der Wiedergabe zu „Stopp“.
+   Beim Wechsel der Ansicht, bei Zurück und beim Verlassen der App verstummt alles sofort. */
+const PB={t:[],btn:null,html:'',end:null,busy:false};let pbClickBtn=null;
+const STOPSVG='<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.target.closest('button'):null;
+  if(b&&b===PB.btn){e.preventDefault();e.stopImmediatePropagation();hush();return}
+  pbClickBtn=b;setTimeout(()=>{if(pbClickBtn===b)pbClickBtn=null},0)},true);
+function pbLabel(b,on){if(on){PB.html=b.innerHTML;b.classList.add('pbstop');b.innerHTML=b.querySelector('svg')?STOPSVG+'Stopp':b.querySelector('small')?'■<small>&nbsp;Stopp</small>':'■ Stopp'}else{b.innerHTML=PB.html;b.classList.remove('pbstop')}}
+/* Wiedergabe beginnt: Vorheriges stoppen, der gerade getippte Knopf zeigt „Stopp“ */
+function pbStart(onEnd){hush();PB.end=onEnd||null;const b=pbClickBtn;if(b&&b.isConnected){PB.btn=b;pbLabel(b,true)}}
+function pbTimer(fn,ms){const id=setTimeout(()=>{PB.t=PB.t.filter(x=>x!==id);fn()},ms);PB.t.push(id);return id}
+/* Wiedergabe ist von selbst zu Ende */
+function pbDone(){const b=PB.btn;PB.btn=null;PB.end=null;PB.t.forEach(clearTimeout);PB.t=[];if(b)pbLabel(b,false)}
+function hush(){if(PB.busy)return;PB.busy=true;try{const end=PB.end;pbDone();if(end)try{end()}catch(e){}
+  /* Alle schon eingeplanten Töne hängen am Ausgang – den abklemmen, der nächste Ton bekommt einen neuen */
+  if(masterBus){const b=masterBus,cp=masterComp;masterBus=null;masterComp=null;try{b.gain.value=0;b.disconnect()}catch(e){}try{cp&&cp.disconnect()}catch(e){}}
+  document.querySelectorAll('audio,video').forEach(a=>{try{a.pause()}catch(e){}});
+  try{window.dispatchEvent(new Event('mt-hush'))}catch(e){}}finally{PB.busy=false}}
+function leaveApp(){hush();releaseMic();audioOff()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)leaveApp()});window.addEventListener('pagehide',leaveApp);
 let loopFn=null,lastTick=0;
 function loop(t){if(!loopFn)return;loopFn(t);requestAnimationFrame(loop)}
@@ -1111,7 +1131,7 @@ function micOffSoon(){clearTimeout(micOffT);micOffT=setTimeout(()=>{if(loopFn||m
 
 /* ================= Navigation ================= */
 let VIEW='start';
-function show(v){setTimeout(()=>{try{mixBar()}catch(e){}},0);try{progApply()}catch(e){}stopSession();recStop();try{BL.stop()}catch(e){}stopLoop();if(TEST&&!TEST.nav)testAbort(true);if(v!=='start'&&v!=='lkt'&&v!=='bandlk'&&v!=='np'&&v!=='ttx'&&v!=='text'&&v!=='area'&&!P)v='start';if(v==='area'&&VIEW!=='area')AST=AST_FORCE?AST_FORCE:(!VIEW||VIEW==='start'||VIEW==='area'||!(SCHOOL||DB.device))?'dev':'area';if(v!=='start')editing=false;if((v==='mel'||v==='har'||v==='mem')&&!P.voice)v='voice';if(v==='bl'&&!P.inst)v='inst';VIEW=v;try{brand()}catch(e){}
+function show(v){hush();setTimeout(()=>{try{mixBar()}catch(e){}},0);try{progApply()}catch(e){}stopSession();recStop();try{BL.stop()}catch(e){}stopLoop();if(TEST&&!TEST.nav)testAbort(true);if(v!=='start'&&v!=='lkt'&&v!=='bandlk'&&v!=='np'&&v!=='ttx'&&v!=='text'&&v!=='area'&&!P)v='start';if(v==='area'&&VIEW!=='area')AST=AST_FORCE?AST_FORCE:(!VIEW||VIEW==='start'||VIEW==='area'||!(SCHOOL||DB.device))?'dev':'area';if(v!=='start')editing=false;if((v==='mel'||v==='har'||v==='mem')&&!P.voice)v='voice';if(v==='bl'&&!P.inst)v='inst';VIEW=v;try{brand()}catch(e){}
   $$('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
   $('#stats').hidden=!P||(v==='start'&&!editing);$('#hHome').hidden=true;
   if(v==='home')renderHome();if(v==='test'){$('#testIntro').hidden=false;$('#testRes').hidden=true}
@@ -1231,7 +1251,7 @@ function renderVoice(){const r=recommend(P);let why='';
   else if(P.gender==='m')why=' Vor dem Stimmbruch singen Jungen meist genauso hoch wie Mädchen.';
   $('#recoText').textContent=`Hallo ${pName()}! Für dich empfehlen wir „${VOICES[r].name}“.${why} Tipp auf „Anhören“ und sing leise mit – wenn alle Töne bequem gehen, passt es.`;
   $('#cards').innerHTML=Object.entries(VOICES).map(([id,v])=>`<div class="card" data-id="${id}" style="--vc:${v.col}" aria-pressed="${P.voice===id}">${id===r?'<span class="reco">Empfohlen</span>':''}<div class="bar"></div><h3>${v.name}</h3><p>${v.desc}</p><p>Bereich: <span class="rng">${midiName(dnMidi(v.lo))} bis ${midiName(dnMidi(v.hi))}</span></p><div class="row"><button class="btn small ghost" data-hear="${id}">Anhören</button><button class="btn small primary" data-pick="${id}">Das bin ich</button></div></div>`).join('');
-  $$('[data-hear]').forEach(b=>b.onclick=()=>{const v=VOICES[b.dataset.hear],t=ac().currentTime+0.05;let i=0;for(let d=v.lo;d<=v.hi;d++,i++)tone(dnMidi(d),t+i*0.32,0.3)});
+  $$('[data-hear]').forEach(b=>b.onclick=()=>{pbStart();const v=VOICES[b.dataset.hear],t=ac().currentTime+0.05;let i=0;for(let d=v.lo;d<=v.hi;d++,i++)tone(dnMidi(d),t+i*0.32,0.3);pbTimer(pbDone,(0.1+i*0.32)*1000)});
   $$('[data-pick]').forEach(b=>b.onclick=()=>{P.voice=b.dataset.pick;save();header();show('home')})}
 $('#chkBtn').onclick=async()=>{if(!await startMic())return;const vals=[],end=performance.now()+4000;hist=[];$('#chkOut').textContent='';$('#chkBtn').disabled=true;
   startLoop(now=>{if(now-lastTick<40)return;lastTick=now;const m=readPitch();if(m!=null)vals.push(m);
@@ -1317,9 +1337,9 @@ function renderMel(){if(!P||!P.voice||VIEW!=='mel')return;const v=V(),notes=curM
   notes.forEach((n,i)=>{let cls=act?SES.st[i]||'':'';if((act&&SES.idx===i)||mHL===i)cls='cur';const x=100+i*gap;
     s+=noteSVG(x,n.dn,bottom,yB,n.d,cls);if(P.names)s+=`<text class="nl" x="${x}" y="${H-6}" text-anchor="middle">${midiName(dnMidi(n.dn))}</text>`});
   fitSvg($('#mStaff'),W,H);$('#mStaff').innerHTML=s}
-$('#mPlay').onclick=()=>{setHeard('m');const c=ac(),beat=60/P.bpm,t0=c.currentTime+0.1,notes=curMel();let t=0;
-  notes.forEach((n,i)=>{tone(dnMidi(n.dn),t0+t*beat,n.d*beat*0.92);setTimeout(()=>{mHL=i;renderMel()},(0.1+t*beat)*1000);t+=n.d});
-  setTimeout(()=>{mHL=-1;renderMel()},(0.1+t*beat)*1000);if(SES.kind==='mel')SES.pause=performance.now()+(0.4+t*beat)*1000};
+$('#mPlay').onclick=()=>{setHeard('m');pbStart(()=>{mHL=-1;renderMel();if(SES.kind==='mel')SES.pause=performance.now()+300});const c=ac(),beat=60/P.bpm,t0=c.currentTime+0.1,notes=curMel();let t=0;
+  notes.forEach((n,i)=>{tone(dnMidi(n.dn),t0+t*beat,n.d*beat*0.92);pbTimer(()=>{mHL=i;renderMel()},(0.1+t*beat)*1000);t+=n.d});
+  pbTimer(()=>{mHL=-1;renderMel();pbDone()},(0.1+t*beat)*1000);if(SES.kind==='mel')SES.pause=performance.now()+(0.4+t*beat)*1000};
 $('#mSing').onclick=()=>startSession('mel');
 
 /* ================= Eigene Melodien: Notenschrift ================= */
@@ -1420,9 +1440,9 @@ function drawSheet(svg,notes,beats,clef,o={}){const bottom=clef==='bass'?18:30,b
     s+=noteSVG(x,n.dn,bottom,yB,n.vd||n.d,o.hl===i?'cur':cls,0,n.tied?0:n.acc);if(o.names&&!n.tied)s+=`<text class="nl" x="${x}" y="${yB+44}" text-anchor="middle" style="font-size:13px">${esc(n.label)}</text>`});
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.maxWidth=Math.round(W*1.5)+'px';svg.style.maxHeight=Math.round(systems*135+10)+'px';svg.style.minWidth='';svg.innerHTML=s}
 /* Abspielen mit Haltebögen */
-function playNotes(notes,onHL,beat,snd=tone){const c=ac(),t0=c.currentTime+0.1;let t=0;
-  notes.forEach((n,i)=>{if(!n.rest&&!n.tied){let d=n.d;for(let j=i+1;j<notes.length&&notes[j].tied;j++)d+=notes[j].d;snd(n.m,t0+t*beat,d*beat*0.92)}setTimeout(()=>onHL(i),(0.1+t*beat)*1000);t+=n.d});
-  setTimeout(()=>onHL(-1),(0.1+t*beat)*1000)}
+function playNotes(notes,onHL,beat,snd=tone){pbStart(()=>onHL(-1));const c=ac(),t0=c.currentTime+0.1;let t=0;
+  notes.forEach((n,i)=>{if(!n.rest&&!n.tied){let d=n.d;for(let j=i+1;j<notes.length&&notes[j].tied;j++)d+=notes[j].d;snd(n.m,t0+t*beat,d*beat*0.92)}pbTimer(()=>onHL(i),(0.1+t*beat)*1000);t+=n.d});
+  pbTimer(()=>{onHL(-1);pbDone()},(0.1+t*beat)*1000)}
 
 /* ================= Auswendig ================= */
 let MEMSRC=null;
@@ -1460,9 +1480,9 @@ function renderHar(){if(!P||!P.voice||VIEW!=='har')return;const v=V(),e=curHar()
   s+=`<text x="178" y="${yB-18}" text-anchor="middle" style="font:800 26px Nunito,sans-serif;fill:var(--mut)">+</text>`+noteSVG(236,e.t,bottom,yB,4,st==='hit'?'hit':'tgt');
   s+=`<text class="nl" x="128" y="${H-6}" text-anchor="middle">${P.names?sorted.map(d=>midiName(dnMidi(d))).join(' '):'Klavier'}</text><text class="nl" x="236" y="${H-6}" text-anchor="middle" style="fill:var(--acc)">${P.names?'du: '+midiName(dnMidi(e.t)):'du singst'}</text>`;
   fitSvg($('#hStaff'),W,H);$('#hStaff').innerHTML=s}
-$('#hPlay').onclick=()=>{if(P.hMode==='hear')setHeard('h');const c=ac(),e=curHar(),t0=c.currentTime+0.05;e.g.forEach(dn=>tone(dnMidi(dn),t0,1.6,0.26));let end=2;
-  if(P.hMode==='hear'){tone(dnMidi(e.t),t0+2,1.4);setTimeout(()=>{hHL=true;renderHar()},2050);setTimeout(()=>{hHL=false;renderHar()},3500);end=3.6}
-  if(SES.kind==='har')SES.pause=performance.now()+end*1000+300};
+$('#hPlay').onclick=()=>{if(P.hMode==='hear')setHeard('h');pbStart(()=>{if(hHL){hHL=false;renderHar()}if(SES.kind==='har')SES.pause=performance.now()+300});const c=ac(),e=curHar(),t0=c.currentTime+0.05;e.g.forEach(dn=>tone(dnMidi(dn),t0,1.6,0.26));let end=2;
+  if(P.hMode==='hear'){tone(dnMidi(e.t),t0+2,1.4);pbTimer(()=>{hHL=true;renderHar()},2050);pbTimer(()=>{hHL=false;renderHar()},3500);end=3.6}
+  pbTimer(pbDone,end*1000);if(SES.kind==='har')SES.pause=performance.now()+end*1000+300};
 $('#hSing').onclick=()=>{recStop();$('#hRecRes').hidden=true;startSession('har')};
 /* Harmonie aufnehmen: 1 Takt Vorgabe hören, 1 Takt den eigenen Ton im Tempo singen */
 $('#hRec').onclick=async()=>{if(REC){recStop();return}stopSession();const e=curHar(),tm=dnMidi(e.t);$('#hRecRes').hidden=true;tunerShow('#hTuner',true);
@@ -1645,7 +1665,7 @@ function drawRhy(svg,R,hl){const fine=R.events.some(e=>e.d<0.4),u=fine?76:60,X0=
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.maxWidth=Math.round(W*1.5)+'px';svg.style.minWidth='';svg.innerHTML=s}
 const onsets=()=>R.events.filter(e=>!isRest(e));
 const PADTXT='Hier klopfen<small>Tippen oder Leertaste – nach dem Einzählen „1 2 3 4“</small>';
-function runRhythm(student){if(R.mode!=='idle')return;const c=ac(),beat=60/P.bpm,t0=c.currentTime+0.25,start=t0+4*beat,total=R.bars*4*beat,pad=$('#pad');
+function runRhythm(student){if(R.mode!=='idle')return;const pad0=$('#pad'),setTimeout=student?window.setTimeout:pbTimer;if(student)hush();else pbStart(()=>{R.mode='idle';R.hl=-1;pad0.classList.remove('rec');pad0.innerHTML=PADTXT;renderRhythm()});const c=ac(),beat=60/P.bpm,t0=c.currentTime+0.25,start=t0+4*beat,total=R.bars*4*beat,pad=$('#pad');
   R.events.forEach(e=>delete e.res);R.hl=-1;renderRhythm();$('#rRes').hidden=true;
   for(let i=0;i<4;i++){click(t0+i*beat,i===0);setTimeout(()=>{pad.innerHTML=`<span class="cd">${i+1}</span><small>einzählen …</small>`},(t0+i*beat-c.currentTime)*1000)}
   if(P.metro)for(let k=0;k<R.bars*4;k++)click(start+k*beat,k%4===0,student?0.45:0.25);
@@ -1653,7 +1673,7 @@ function runRhythm(student){if(R.mode!=='idle')return;const c=ac(),beat=60/P.bpm
   if(!student)R.events.forEach((e,i)=>{if(!isRest(e))wood(start+e.abs*beat);setTimeout(()=>{R.hl=i;renderRhythm()},(start+e.abs*beat-c.currentTime)*1000)});
   setTimeout(()=>{pad.classList.toggle('rec',student);pad.innerHTML=student?'Jetzt klopfen!<small>Tippen oder Leertaste</small>':'Hör genau zu …<small>Danach: „Ich bin dran“</small>'},(start-c.currentTime)*1000);
   if(student){R.taps=[];R.start=start;R.lat=c.outputLatency||c.baseLatency||0}
-  setTimeout(()=>{const was=R.mode;R.mode='idle';R.hl=-1;pad.classList.remove('rec');pad.innerHTML=PADTXT;if(was==='rec')evaluate();else renderRhythm()},(start+total+beat*0.6-c.currentTime)*1000)}
+  setTimeout(()=>{const was=R.mode;R.mode='idle';R.hl=-1;pad.classList.remove('rec');pad.innerHTML=PADTXT;if(was==='rec')evaluate();else{renderRhythm();pbDone()}},(start+total+beat*0.6-c.currentTime)*1000)}
 function tap(){const pad=$('#pad');pad.classList.add('flash');setTimeout(()=>pad.classList.remove('flash'),90);if(R.mode==='rec')R.taps.push(ac().currentTime-R.lat-R.start)}
 function evaluate(){const beat=60/P.bpm,os=onsets(),used=new Set(),match={};let ok=0,ea=0,la=0,mi=0,gap=4;
   for(let i=1;i<os.length;i++)gap=Math.min(gap,os[i].abs-os[i-1].abs);const minGap=gap*beat,win=Math.min(0.22,Math.max(0.06,minGap*0.6)),okTol=Math.min(0.07,minGap*0.4);
@@ -2132,7 +2152,7 @@ function bindInstBox(root){root.querySelectorAll('[data-goinst]').forEach(b=>b.o
 function renderInst(){const ki=$('#instKeep');ki.hidden=!P.inst;if(P.inst){ki.innerHTML=`<button class="btn primary" type="button" id="instGo">Weiter mit ${esc(INST[P.inst].name)} →</button>`;$('#instGo').onclick=()=>afterSetup(()=>show('home'))}
   $('#instStep').textContent=VIEW==='inst'?'Letzter Schritt':'';$('#icards').innerHTML=Object.entries(INST).map(([id,v])=>{
   return `<div class="icard" style="--ic:${v.col}" aria-pressed="${P.inst===id}"><div class="bar"></div><div class="ipic big" style="color:${v.col}">${ISVG[id]}</div><h3>${v.name}</h3><span class="stim">${v.stim}</span><p>${esc(v.desc)}</p><div class="row" style="margin-top:auto"><button class="btn small ghost" data-ihear="${id}">Anhören</button><button class="btn small primary" data-ipick="${id}">Das spiele ich</button></div></div>`}).join('');
-  $$('[data-ihear]').forEach(b=>b.onclick=()=>{const k=b.dataset.ihear,v=INST[k],t=ac().currentTime+0.05;[0,1,2,3,4].forEach((d,i)=>{const dn=v.tonic+d,m=dnMidi(dn)+(KEYS[v.key][dn%7]||0)-v.trans;wind(m,t+i*0.4,0.36,0.22,k)})});
+  $$('[data-ihear]').forEach(b=>b.onclick=()=>{pbStart();const k=b.dataset.ihear,v=INST[k],t=ac().currentTime+0.05;[0,1,2,3,4].forEach((d,i)=>{const dn=v.tonic+d,m=dnMidi(dn)+(KEYS[v.key][dn%7]||0)-v.trans;wind(m,t+i*0.4,0.36,0.22,k)});pbTimer(pbDone,2200)});
   $$('[data-ipick]').forEach(b=>b.onclick=()=>{P.inst=b.dataset.ipick;save();header();toast(`${I().name} ${I().stim} – alle Noten sind jetzt für dein Instrument geschrieben.`);afterSetup(()=>show('home'))})}
 
 /* ================= Übungsauswahl ================= */
@@ -2160,7 +2180,7 @@ function renderPicker(){const mode=BP().mode,lv=LVS[mode],start=lvStart(mode),do
 function selectEx(i){if(!isOpen(i))return;stopSession();recStop();$('#exRecRes').hidden=true;HEARD=false;C()[BP().mode]=i;pickL=levelOf(i);save();renderPicker();drawEx();resetTuner();$('#exMsg').textContent=''}
 $('#exNext').onclick=()=>selectEx(C()[BP().mode]+1);
 
-function renderEx(){const mode=CUST?'m':BP().mode;pickL=null;HEARD=false;stopPlay();recStop();$('#exRecRes').hidden=true;tunerShow('#v-bl .btuner',true);$('#exRec').hidden=mode==='a';$('#exInfo').hidden=mode==='a';$('#exInfo').innerHTML=mode==='h'?'<b>Ich spiele:</b> Du spielst jeden Ton in Ruhe – die Anzeige zeigt dir sofort, ob er passt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen erklingt jeweils einen Takt lang die Begleitung, dann spielst du deinen Ton einen Takt lang im Tempo. Danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren. <button type="button" class="btn small ghost" data-howto style="margin-top:6px;padding:4px 10px;font-size:13px">Anleitung zur Aufnahme</button> <button type="button" class="btn small ghost" data-mictest style="margin-top:6px;padding:4px 10px;font-size:13px">Mikrofon testen</button>':'<b>Ich spiele:</b> Ton für Ton in deinem Tempo – die Anzeige zeigt dir sofort, ob der Ton passt, und es geht erst weiter, wenn er stimmt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen spielst du die ganze Melodie am Stück im Tempo. Danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren. <button type="button" class="btn small ghost" data-howto style="margin-top:6px;padding:4px 10px;font-size:13px">Anleitung zur Aufnahme</button> <button type="button" class="btn small ghost" data-mictest style="margin-top:6px;padding:4px 10px;font-size:13px">Mikrofon testen</button>';$('#exH').textContent=CUST?'Eigene Melodie':MODE[mode].name;
+function renderEx(){const mode=CUST?'m':BP().mode;pickL=null;HEARD=false;stopPlay();hush();recStop();$('#exRecRes').hidden=true;tunerShow('#v-bl .btuner',true);$('#exRec').hidden=mode==='a';$('#exInfo').hidden=mode==='a';$('#exInfo').innerHTML=mode==='h'?'<b>Ich spiele:</b> Du spielst jeden Ton in Ruhe – die Anzeige zeigt dir sofort, ob er passt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen erklingt jeweils einen Takt lang die Begleitung, dann spielst du deinen Ton einen Takt lang im Tempo. Danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren. <button type="button" class="btn small ghost" data-howto style="margin-top:6px;padding:4px 10px;font-size:13px">Anleitung zur Aufnahme</button> <button type="button" class="btn small ghost" data-mictest style="margin-top:6px;padding:4px 10px;font-size:13px">Mikrofon testen</button>':'<b>Ich spiele:</b> Ton für Ton in deinem Tempo – die Anzeige zeigt dir sofort, ob der Ton passt, und es geht erst weiter, wenn er stimmt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen spielst du die ganze Melodie am Stück im Tempo. Danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren. <button type="button" class="btn small ghost" data-howto style="margin-top:6px;padding:4px 10px;font-size:13px">Anleitung zur Aufnahme</button> <button type="button" class="btn small ghost" data-mictest style="margin-top:6px;padding:4px 10px;font-size:13px">Mikrofon testen</button>';$('#exH').textContent=CUST?'Eigene Melodie':MODE[mode].name;
   $('#bModes').hidden=!!CUST;$('#exPick').hidden=!!CUST;$('#exNext').hidden=!!CUST;$('#exInst').textContent=`${I().name} ${I().stim} · Noten in deiner Stimmung`;
   $$('#bModes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.bmode===mode));$('#exLead').textContent=LEADS[mode];
   $('#exTip').textContent=mode==='a'?'Tipp: '+I().tip:mode==='h'?'Tipp: Mit Kopfhörern kannst du unten die Begleitung weiterklingen lassen.':'Tipp: Gleiche Töne hintereinander jeweils neu mit der Zunge anstoßen („tu“).';
@@ -2213,12 +2233,12 @@ function drawEx(){if(!P||!P.inst||VIEW!=='bl')return;const ex=curEx(),svg=$('#ex
 /* ================= Vorspielen ================= */
 let playT=[];
 function stopPlay(){playT.forEach(clearTimeout);playT=[];HL=-1}
-$('#exPlay').onclick=()=>{stopSession();stopPlay();unlock();HEARD=true;if(CUST){const sp=$('#exTitle .sp');if(sp){sp.className='sp heard';sp.textContent='Gehört – zählt 1 Punkt'}}else renderPicker();const ex=curEx(),c=ac(),t0=c.currentTime+0.1,beat=60/P.bpm;
+$('#exPlay').onclick=()=>{stopSession();stopPlay();pbStart(()=>{stopPlay();drawEx()});unlock();HEARD=true;if(CUST){const sp=$('#exTitle .sp');if(sp){sp.className='sp heard';sp.textContent='Gehört – zählt 1 Punkt'}}else renderPicker();const ex=curEx(),c=ac(),t0=c.currentTime+0.1,beat=60/P.bpm;
   if(BP().mode==='h'&&!CUST){let t=0;ex.steps.forEach((st,i)=>{st.g.forEach(g=>piano(cMidi(g),t0+t,1.6,0.24));tone(cMidi(st.t),t0+t+0.9,1.2);playT.push(setTimeout(()=>{HL=i;drawEx()},(0.1+t)*1000));t+=2.4});
-    playT.push(setTimeout(()=>{HL=-1;drawEx()},(0.1+t)*1000));return}
+    playT.push(setTimeout(()=>{HL=-1;drawEx();pbDone()},(0.1+t)*1000));return}
   let t=0,ni=-1;const k=BP().mode==='a'&&!CUST?Math.max(1,ex.hold/1000/(4*beat)):1;
   ex.notes.forEach((n,i)=>{const d=n.d*beat*k;if(!n.rest&&!n.tied){let dd=d;for(let j2=i+1;j2<ex.notes.length&&ex.notes[j2].tied;j2++)dd+=ex.notes[j2].d*beat*k;ni++;const j=ni;tone(cMidi(n),t0+t,dd*0.92);playT.push(setTimeout(()=>{HL=j;drawEx()},(0.1+t)*1000))}t+=d});
-  playT.push(setTimeout(()=>{HL=-1;drawEx()},(0.1+t)*1000))};
+  playT.push(setTimeout(()=>{HL=-1;drawEx();pbDone()},(0.1+t)*1000))};
 
 /* ================= Spielen + Auswerten ================= */
 const S={on:false};
@@ -2365,7 +2385,7 @@ window.addEventListener('beforeunload',e=>{if(leaving)return;if(SES&&SES.kind||R
 ['touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,armBack,{capture:true,passive:true}));
 window.addEventListener('pageshow',e=>{if(e.persisted){$('#leaveDlg').hidden=true;leaving=false}});
 /* Brücke für lehrkraft.js (Lehrkräfte-Upload und „Von meiner Lehrkraft“) */
-window.MT={songChips:()=>renderSongChips(),songList:()=>songList(),db:()=>DB,P:()=>P,mix:()=>MIX,save,show,toast,esc,area,parseMel,musicXmlToText,drawSheet,playNotes,noteSVG,restSVG,clefSVG,tripMark,now:()=>ac().currentTime,ctx:()=>ac(),out:()=>OUT(),wake:()=>unlock({type:'click'}),playTone:(m,d,pi)=>(pi?piano:tone)(m,ac().currentTime+0.03,d||0.45),piano:(m,t,d)=>piano(m,t,d),shareLink,canShareLinks,unzipMxl,view:()=>VIEW,school:()=>SCHOOL,click:(t,a,v)=>click(t,a,v),parseRhy,drawRhy,gain:gainPts,daily:dailyHit,
+window.MT={hush,songChips:()=>renderSongChips(),songList:()=>songList(),db:()=>DB,P:()=>P,mix:()=>MIX,save,show,toast,esc,area,parseMel,musicXmlToText,drawSheet,playNotes,noteSVG,restSVG,clefSVG,tripMark,now:()=>ac().currentTime,ctx:()=>ac(),out:()=>OUT(),wake:()=>unlock({type:'click'}),playTone:(m,d,pi)=>(pi?piano:tone)(m,ac().currentTime+0.03,d||0.45),piano:(m,t,d)=>piano(m,t,d),shareLink,canShareLinks,unzipMxl,view:()=>VIEW,school:()=>SCHOOL,click:(t,a,v)=>click(t,a,v),parseRhy,drawRhy,gain:gainPts,daily:dailyHit,
   practice(id){if(area()==='blas')return BL.custom(id);if(!P.voice)return show('voice');HEARD.a=false;MEMSRC=id;memListens=0;SES.lastMem=null;show('mem')},
   done:id=>P&&P.done&&P.done.c?P.done.c[id]:0};
 /* Beim Öffnen immer zuerst die Auswahl „Mein Musiktrainer“ */
