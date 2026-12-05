@@ -496,7 +496,7 @@ function renderTeacher() {
       h += `<div class="form" style="margin-top:10px"><label>Titel <input type="text" id="ltEdTitle" maxlength="60" value="${esc(T.draft.titel)}" placeholder="z. B. O wie wohl ist mir am Abend"></label></div>
         <div id="ltEditor" style="margin-top:8px"></div><details id="ltKl" style="margin-top:10px;position:sticky;bottom:0;z-index:5;background:var(--bg);padding:6px 0 8px;border-top:1px solid var(--line)" ${localStorage.getItem('mtLtKl') === '0' ? '' : 'open'}><summary style="font-weight:700;cursor:pointer">🎹 Mit der Klaviatur schreiben</summary>
           <p class="meta" style="margin:4px 0 6px">Notenwert oben wählen, dann Taste antippen – die Note wird an der Einfügemarke gesetzt.</p>
-          <div class="row" style="margin:0 0 8px"><button class="btn small ghost" type="button" id="ltRest">Pause einfügen</button></div><div id="ltKeys"></div></details><p class="ferr" id="ltErr" hidden></p>
+          <div class="row" style="margin:0 0 8px"><button class="btn small ghost" type="button" id="ltRest">Pause einfügen</button></div><div id="ltKeys"></div><div id="ltMidi"></div></details><p class="ferr" id="ltErr" hidden></p>
         <div class="row" style="margin-top:10px"><button class="btn primary" id="ltEdNext" type="button">Fertig – weiter zu Schritt 2</button><button class="btn ghost" id="ltCancel" type="button">Abbrechen</button></div>`;
     } else if (!T.draft) {
       h += `<div class="form" style="margin-top:10px"><div class="row"><label class="btn primary" for="ltFile" tabindex="0">📄 Noten-Datei wählen</label><button class="btn" id="ltWrite" type="button">✏️ Noten selbst schreiben</button><button class="btn" id="ltKI" type="button">✨ Mit KI erstellen</button></div><input type="file" id="ltFile" accept=".pdf,.musicxml,.xml,.mxl,application/pdf" hidden>
@@ -552,8 +552,9 @@ async function openEditor() {
   try { await loadScript('klavier.js'); } catch (e) { return; }
   if (!$('#ltKeys')) return;
   const bass = EDI.state && EDI.state.clef === 'bass';
-  window.Klavier.create($('#ltKeys'), { from: 36, to: 91, keyW: innerWidth < 600 ? 38 : 44, height: 170, center: bass ? 50 : 67,
+  const ltKb = window.Klavier.create($('#ltKeys'), { from: 36, to: 91, keyW: innerWidth < 600 ? 38 : 44, height: 170, center: bass ? 50 : 67,
     onDown: (m, vel) => { window.Klavier.grand(m, vel, 0, 0.8); if (EDI) EDI.addMidi(m); } });
+  if (window.MIDI) { MIDI.use($('#ltEditor'), { down: ltKb.down, up: ltKb.up }); MIDI.hint($('#ltMidi')); }
   window.Klavier.grandLoad();
   const r = $('#ltRest'); if (r) r.onclick = () => { if (EDI) EDI.addRest(); };
 }
@@ -805,7 +806,7 @@ async function renderKomp() {
     <div id="koEd" style="margin-top:8px"><p class="lead">Wird geladen …</p></div>
     <details id="koKl" style="margin-top:10px;position:sticky;bottom:0;z-index:5;background:var(--bg);padding:6px 0 8px;border-top:1px solid var(--line)" ${localStorage.getItem('mtKoKl') === '0' ? '' : 'open'}><summary style="font-weight:700;cursor:pointer">🎹 Mit der Klaviatur schreiben</summary>
       <p class="lead" style="margin:6px 0">Notenwert oben wählen, dann eine Taste antippen – die Note erscheint an der Einfügemarke. Ist eine Note ausgewählt, ändert die Taste ihre Tonhöhe.</p>
-      <div class="row" style="margin:0 0 8px"><button class="btn small ghost" type="button" id="koRest">Pause einfügen</button></div><div id="koKeys"></div></details>
+      <div class="row" style="margin:0 0 8px"><button class="btn small ghost" type="button" id="koRest">Pause einfügen</button></div><div id="koKeys"></div><div id="koMidi"></div></details>
     <div class="row" style="margin-top:8px"><button class="btn primary" id="koNew" type="button">+ Neue Melodie</button></div>
     ${list.length ? `<div class="panel"><h2>Meine Melodien</h2><div class="plist">${list.map(k => `<div class="row" style="justify-content:space-between;align-items:center;gap:8px"><span><b>${esc(k.t || 'Ohne Titel')}</b>${k.id === KO.id ? ' <small class="meta">(gerade offen)</small>' : ''}</span><span class="row"><button class="btn small" data-koopen="${esc(k.id)}">Öffnen</button><button class="btn small ghost" data-kodel="${esc(k.id)}">Löschen</button></span></div>`).join('')}</div></div>` : ''}`;
   $('#koBack').onclick = () => MT.show('home');
@@ -832,8 +833,9 @@ async function renderKomp() {
   $('#koKl').ontoggle = () => { try { localStorage.setItem('mtKoKl', $('#koKl').open ? '1' : '0'); } catch (e) {} };
   try { await loadScript('klavier.js'); } catch (e) { return; }
   if (MT.view() !== 'komp' || !$('#koKeys')) return;
-  window.Klavier.create($('#koKeys'), { from: 43, to: 91, keyW: innerWidth < 600 ? 38 : 44, height: 170, center: 67,
+  const koKb = window.Klavier.create($('#koKeys'), { from: 43, to: 91, keyW: innerWidth < 600 ? 38 : 44, height: 170, center: 67,
     onDown: (m, vel) => { window.Klavier.grand(m, vel, 0, 0.8); if (KED) KED.addMidi(m); } });
+  if (window.MIDI) { MIDI.use($('#koEd'), { down: koKb.down, up: koKb.up }); MIDI.hint($('#koMidi')); }
   window.Klavier.grandLoad();
   $('#koRest').onclick = () => { if (KED) KED.addRest(); };
 }
