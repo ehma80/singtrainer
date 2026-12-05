@@ -497,6 +497,9 @@ window.TEXTT = {
   // Lehrkräfte-Bereich: Passwort prüfen (und dabei den Texttrainer auf diesem Gerät freischalten)
   async checkPw(pw) { try { await chorUnlock(pw); CH.list = null; CH.state = 'idle'; chorLoad(true).then(chorRefresh); return true; } catch (e) { if (/stimmt nicht/.test(e.message)) return false; throw e; } },
   setPw: (alt, neu) => zugangSetzen(alt, neu),
+  // Band-Bereich nutzt dasselbe Passwort wie „Unsere Lieder“
+  hasPw: () => !!CHOR_URL,
+  unlocked: () => { if (CH.key) return true; try { return !!localStorage.getItem(CH_KEY); } catch (e) { return false; } },
   canSetPw: () => !!ZG_URL && !!CHOR_URL,
   chorFull: () => CH.list ? JSON.parse(JSON.stringify(CH.list)) : null,
   chorList: () => CH.list ? CH.list.map(t => ({ id: t.id, titel: t.titel, stimmen: t.stimmen.map(x => x.name) })) : null,
