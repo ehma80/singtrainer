@@ -267,11 +267,34 @@ function renderPlayerKeep() {
   $$('[data-solo]').forEach(b => b.setAttribute('aria-pressed', PL.solo === b.dataset.solo));
 }
 
+/* ---------- Passwort wie bei „Unsere Lieder“ (gleiches Passwort, von der Lehrkraft festgelegt) ---------- */
+function needPw() {
+  const T = window.TEXTT; if (!T || !T.hasPw || !T.hasPw() || T.unlocked()) return false;
+  try { if (sessionStorage.getItem('mtLehrkraftOffen') === '1') return false; } catch (e) {}
+  return true;
+}
+function pwGate(v, title, again) {
+  v.innerHTML = `<button class="btn small ghost back" id="pgHome">← Menü</button><h1>${title}</h1>
+    <div class="panel"><h2>🔒 Mit Passwort</h2><p class="lead" style="margin:0 0 10px">Hier ist dasselbe Passwort nötig wie bei „Unsere Lieder“. Du bekommst es von deiner Lehrkraft.</p>
+      <div class="form"><label>Passwort <input type="password" id="pgPw" autocomplete="off"></label><p class="ferr" id="pgErr" hidden></p>
+      <div class="row"><button class="btn primary" id="pgGo" type="button">Öffnen</button></div></div></div>`;
+  $('#pgHome').onclick = () => MT.show('home');
+  const go = async () => {
+    const pw = $('#pgPw').value, b = $('#pgGo'), er = $('#pgErr'); if (!pw) return;
+    b.disabled = true; b.textContent = 'Prüfe …'; er.hidden = true;
+    let ok = false; try { ok = await window.TEXTT.checkPw(pw); } catch (e) { er.textContent = 'Das Passwort lässt sich gerade nicht prüfen. Bitte Internet prüfen.'; er.hidden = false; b.disabled = false; b.textContent = 'Öffnen'; return; }
+    if (!ok) { er.textContent = 'Das Passwort stimmt nicht. Es ist dasselbe wie bei „Unsere Lieder“ – frag sonst deine Lehrkraft.'; er.hidden = false; b.disabled = false; b.textContent = 'Öffnen'; return; }
+    MT.toast('Freigeschaltet!'); again();
+  };
+  $('#pgGo').onclick = go; $('#pgPw').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+
 /* ---------- Song-Liste (Schüler und Lehrkraft) ---------- */
 const B = { view: 'list' };
 async function renderBand() {
   setup(); const v = $('#v-band'), sing = MT.area() === 'sing';
   if (B.view === 'player' && PL.song) return renderPlayer();
+  if (needPw()) return pwGate(v, sing ? '🎙️ Mitsingen mit Aufnahmen' : '🎸 Band-Songs', renderBand);
   const list = (await listSongs()).filter(s => (s.area || 'band') === (sing ? 'sing' : 'band'));
   v.innerHTML = `<button class="btn small ghost back" id="bdHome">← Menü</button><h1>${sing ? '🎙️ Mitsingen mit Aufnahmen' : '🎸 Band-Songs'}</h1>
     <p class="lead">${sing ? 'Aufnahmen unserer Lieder, jede Stimme einzeln: Blende deine Stimme aus, sing sie selbst und nimm dich auf.' : 'Songs von deiner Lehrkraft: jede Spur einzeln lauter, leiser oder aus – dann selbst mitspielen oder mitsingen und dich aufnehmen.'}</p>
@@ -290,6 +313,7 @@ const akList = () => { const L = window.LK && window.LK.akkorde; return L ? L.re
 function akStopScroll() { cancelAnimationFrame(AK.scrollT); AK.scrollT = 0; AK.scroll = 0; }
 function renderChords() {
   setup(); const v = $('#v-chords'), list = akList(), A = window.AKKORDE;
+  if (needPw()) return pwGate(v, '🎼 Akkorde &amp; Leadsheets', renderChords);
   const it = AK.key && list.find(x => x.key === AK.key);
   if (!it) {
     akStopScroll();
@@ -522,6 +546,7 @@ window.BAND = {
 };
 async function homeInfo() {
   const a = $('#homeBandN'), b = $('#homeAkN');
+  if (needPw()) { [a, b, $('#homeSingRecN')].forEach(e => { if (e) e.textContent = '🔒 Mit Passwort'; }); return; }
   if (a) { const n = (await listSongs()).filter(s => (s.area || 'band') === 'band').length; a.textContent = n ? n + (n === 1 ? ' Song' : ' Songs') : 'Noch kein Song'; }
   const c = $('#homeSingRecN'); if (c) { const n = (await listSongs()).filter(s => s.area === 'sing').length; c.textContent = n ? n + (n === 1 ? ' Aufnahme' : ' Aufnahmen') : 'Noch keine Aufnahme'; }
   if (b) { const n = akList().length; b.textContent = n ? n + ' Leadsheet' + (n === 1 ? '' : 's') : 'Noch kein Leadsheet'; }
