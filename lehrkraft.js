@@ -469,9 +469,9 @@ async function attachAudio(f, p, sid, titel, onp) {
 }
 const AUP = {}; // wartende Dateien ohne passende Noten
 function audioPanelHTML() {
-  let h = '<div class="panel" style="border-color:#2563c9"><h2>🎧 Audio hinzufügen</h2><p class="lead" style="margin:0 0 10px">Einfach Aufnahmen wählen (MP3, M4A oder WAV, auch mehrere auf einmal). <b>Heißt die Datei wie ein Stück in deinen Noten</b> – z. B. „Bruder Jakob.mp3“ –, hängt die App sie automatisch dort an. Die Schüler hören sie unter „Von meiner Lehrkraft“ beim Stück, auch langsamer.</p>';
+  let h = '<div class="panel" style="border-color:#2563c9"><h2>🎧 Audio hinzufügen</h2><p class="lead" style="margin:0 0 10px">Einfach Aufnahmen wählen (MP3, M4A, WAV – oder ein Video, dann holt die App den Ton heraus; auch mehrere auf einmal). <b>Heißt die Datei wie ein Stück in deinen Noten</b> – z. B. „Bruder Jakob.mp3“ –, hängt die App sie automatisch dort an. Die Schüler hören sie unter „Von meiner Lehrkraft“ beim Stück, auch langsamer.</p>';
   if (!SYNC) return h + '<p class="meta" style="margin:0">Dafür braucht die App einen eigenen Webspace für Klassen-Codes (Einstellung „syncAdresse“).</p></div>';
-  h += `<div class="row"><label class="btn primary" for="ltAuFile" tabindex="0" style="background:#2563c9;border-color:#2563c9">🎧 Audios wählen</label><input type="file" id="ltAuFile" accept="audio/*,.mp3,.m4a,.wav,.ogg" multiple hidden></div><p class="lead" id="ltAuMsg" style="margin:8px 0 0" hidden></p>`;
+  h += `<div class="row"><label class="btn primary" for="ltAuFile" tabindex="0" style="background:#2563c9;border-color:#2563c9">🎧 Audios wählen</label><input type="file" id="ltAuFile" accept="audio/*,video/*,.mp3,.m4a,.wav,.ogg,.mp4,.mov" multiple hidden></div><p class="lead" id="ltAuMsg" style="margin:8px 0 0" hidden></p>`;
   const res = T.auRes || [];
   if (res.length) {
     const opts = LK().pakete.filter(p => !p.tmp).map(p => p.stuecke.map(st => `<option value="${esc(p.id)}|${esc(st.id)}">${esc(st.titel)} (${esc(p.name)})</option>`).join('') + (p.auto ? '' : `<option value="${esc(p.id)}|">Nur die Aufnahme, ins Paket „${esc(p.name)}“</option>`)).join('');
@@ -480,6 +480,45 @@ function audioPanelHTML() {
   }
   h += '<details class="help" style="margin-top:10px"><summary>Warum steht da ein Klassen-Code?</summary><p class="meta" style="margin:6px 0 0">Audios sind zu groß für Link oder QR-Code. Darum liegt die Aufnahme auf dem Webspace der Schule. Die App deiner Schüler findet sie über den Klassen-Code des Pakets, in dem die Noten liegen. Hat das Paket noch keinen Code, legt die App selbst einen an. Den gibst du deinen Schülern einmal – danach kommen neue Aufnahmen und Noten von allein.</p></details></div>';
   return h;
+}
+const auSay = t => { const m = $('#ltAuMsg'); if (m) { m.hidden = !t; m.textContent = t || ''; } };
+async function auDoOne(f, p, st, titel) {
+  const neu = await attachAudio(f, p, st ? st.id : '', titel, pct => auSay(`„${titel}“ wird hochgeladen … ${pct} %`));
+  return (st ? `hängt jetzt an den Noten „${st.titel}“` : 'ist als Aufnahme') + ` im Paket „${p.name}“ (Klassen-Code ${p.code})` + (neu ? ' – den Code hat die App gerade angelegt, gib ihn deinen Schülern.' : '.');
+}
+const isVideo = f => /^video\//.test(f.type) || /\.(mp4|mov|m4v|webm|3gp)$/i.test(f.name);
+async function processAudio(files) {
+  T.auRes = []; const res = T.auRes;
+  for (let f of files) {
+    const name = f.name;
+    if (isVideo(f)) { try { f = await videoToMp3(f, pct => auSay(`Ton aus „${name}“ wird herausgeholt … ${pct} %`)); } catch (err) { res.push({ name, text: err.message }); continue; } }
+    const titel = audFileTitle(f.name) || 'Aufnahme';
+    if (f.size > 25e6) { res.push({ name, text: 'Größer als 25 MB. Bitte als MP3 speichern.' }); continue; }
+    const m = audMatches(titel);
+    if (!m.length) { const key = rid(); AUP[key] = { f, titel }; const ct = (chorTitles() || []).some(x => audNorm(x.title) === audNorm(titel));
+      res.push({ name, key, wait: true, text: ct ? `„${titel}“ ist ein Lied aus „Unsere Lieder“ – dessen Aufnahme kommt über die Chor-Seite. Wenn sie zu deinen eigenen Noten gehört, hier wählen:` : `Keine Noten mit dem Titel „${titel}“ gefunden. Zu welchen Noten gehört die Aufnahme?` }); continue; }
+    for (const { p, st } of m) { try { res.push({ name, ok: true, text: await auDoOne(f, p, st, st.titel) }); } catch (err) { res.push({ name, text: err.message }); } }
+  }
+  auSay(''); renderTeacher();
+}
+// Video (z. B. Bildschirmaufnahme) → MP3, alles im Browser
+async function videoToMp3(file, onp) {
+  if (file.size > 600e6) throw new Error('Das Video ist zu groß (über 600 MB). Bitte vorher kürzen.');
+  onp && onp(0);
+  const ab = await file.arrayBuffer(), c = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 44100, 44100);
+  let buf; try { buf = await new Promise((ok, no) => { const p = c.decodeAudioData(ab, ok, no); if (p && p.then) p.then(ok, no); }); }
+  catch (e) { throw new Error('Aus diesem Video kann der Browser keinen Ton lesen. MP4 oder MOV (z. B. Bildschirmaufnahme vom iPad) gehen meistens – hat das Video überhaupt Ton?'); }
+  if (buf.duration > 20 * 60) throw new Error('Das Video ist länger als 20 Minuten. Bitte vorher kürzen.');
+  await loadScript('lib/band/WasmMediaEncoder.min.js');
+  const enc = await window.WasmMediaEncoder.createEncoder('audio/mpeg', 'lib/band/mp3.wasm');
+  enc.configure({ sampleRate: 44100, channels: 2, bitrate: 128 });
+  const L = buf.getChannelData(0), R = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L, out = [], step = 1152 * 200;
+  for (let i = 0; i < L.length; i += step) {
+    out.push(enc.encode([L.subarray(i, i + step), R.subarray(i, i + step)]).slice());
+    onp && onp(Math.min(99, Math.round(i / L.length * 100))); await new Promise(r => setTimeout(r, 0));
+  }
+  out.push(enc.finalize().slice());
+  return new File(out, file.name.replace(/\.[a-z0-9]+$/i, '') + '.mp3', { type: 'audio/mpeg' });
 }
 function bindAudioPanel() {
   const msg = $('#ltAuMsg'), say = t => { if (msg) { msg.hidden = !t; msg.textContent = t || ''; } };
@@ -490,29 +529,27 @@ function bindAudioPanel() {
   };
   const af = $('#ltAuFile'); if (af) af.onchange = async e => {
     const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
-    T.auRes = []; $('label[for=ltAuFile]').style.pointerEvents = 'none';
-    for (const f of files) {
-      const titel = audFileTitle(f.name) || 'Aufnahme', name = f.name;
-      if (f.size > 25e6) { res().push({ name, text: 'Größer als 25 MB. Bitte als MP3 speichern.' }); continue; }
-      const m = audMatches(titel);
-      if (!m.length) { const key = rid(); AUP[key] = { f, titel }; const ct = (chorTitles() || []).some(x => audNorm(x.title) === audNorm(titel));
-        res().push({ name, key, wait: true, text: ct ? `„${titel}“ ist ein Lied aus „Unsere Lieder“ – dessen Aufnahme kommt über die Chor-Seite. Wenn sie zu deinen eigenen Noten gehört, hier wählen:` : `Keine Noten mit dem Titel „${titel}“ gefunden. Zu welchen Noten gehört die Aufnahme?` }); continue; }
-      for (const { p, st } of m) { try { res().push({ name, ok: true, text: await doOne(f, p, st, st.titel) }); } catch (err) { res().push({ name, text: err.message }); } }
-    }
-    say(''); renderTeacher();
+    $('label[for=ltAuFile]').style.pointerEvents = 'none'; await processAudio(files);
   };
   document.querySelectorAll('[data-augo]').forEach(b => b.onclick = async () => {
     const key = b.dataset.augo, w = AUP[key], [pid, sid] = document.querySelector(`[data-auwhere="${key}"]`).value.split('|'), p = LK().pakete.find(x => x.id === pid); if (!w || !p) return;
     const st = p.stuecke.find(x => x.id === sid); b.disabled = true;
     const i = res().findIndex(r => r.key === key);
-    try { res()[i] = { name: res()[i].name, ok: true, text: await doOne(w.f, p, st, st ? st.titel : w.titel) }; delete AUP[key]; }
+    try { res()[i] = { name: res()[i].name, ok: true, text: await auDoOne(w.f, p, st, st ? st.titel : w.titel) }; delete AUP[key]; }
     catch (err) { res()[i].text = err.message; }
     say(''); renderTeacher();
   });
   document.querySelectorAll('[data-auskip]').forEach(b => b.onclick = () => { delete AUP[b.dataset.auskip]; T.auRes = res().filter(r => r.key !== b.dataset.auskip); renderTeacher(); });
 }
+function videoPanelHTML() {
+  const v = T.vid;
+  let h = '<div class="panel" style="border-color:#0f766e;margin-top:16px"><h2>🎬 Video in Audio umwandeln</h2><p class="lead" style="margin:0 0 10px">Kein Audio, aber ein Video – z. B. eine Bildschirmaufnahme? Die App holt den Ton als MP3 heraus, alles auf diesem Gerät. Danach wählst du, wohin er soll.</p>';
+  if (!v) return h + '<div class="row"><label class="btn primary" for="ltVidFile" tabindex="0" style="background:#0f766e;border-color:#0f766e">🎬 Video wählen</label><input type="file" id="ltVidFile" accept="video/*,.mp4,.mov,.m4v,.webm" hidden></div><p class="lead" id="ltVidMsg" style="margin:8px 0 0" hidden></p><p class="ferr" id="ltVidErr" hidden></p></div>';
+  return h + `<p style="margin:0 0 8px">✅ <b>${esc(v.file.name)}</b> <small class="meta">${(v.file.size / 1e6).toFixed(1)} MB</small></p><p style="margin:0 0 8px"><b>Wohin soll das Audio?</b></p>
+    <div class="row"><button class="btn primary" type="button" id="ltVidSing" style="background:#e5484d;border-color:#e5484d">🎤 Singen – zu den Noten</button>${window.BAND ? '<button class="btn primary" type="button" id="ltVidBand" style="background:#8b3fd1;border-color:#8b3fd1">🎸 Band – Spuren trennen</button>' : ''}<button class="btn" type="button" id="ltVidSave">💾 Nur als MP3 speichern</button><button class="btn ghost" type="button" id="ltVidX">Abbrechen</button></div></div>`;
+}
 function ltAddHTML() {
-  if (!T.area) return `<p class="lead" style="margin:0 0 10px">Für welchen Bereich?</p><div class="areas" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">${LT_AREAS.filter(a => a[0] !== 'band' || window.BAND).map(([k, cls, t, d]) => `<button type="button" class="${cls}" data-ltarea="${k}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>`;
+  if (!T.area) return `<p class="lead" style="margin:0 0 10px">Für welchen Bereich?</p><div class="areas" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">${LT_AREAS.filter(a => a[0] !== 'band' || window.BAND).map(([k, cls, t, d]) => `<button type="button" class="${cls}" data-ltarea="${k}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>` + videoPanelHTML();
   const ar = T.area, zn = ar === 'sing' ? 'Singen' : 'Blasinstrument';
   let h = '';
   if (ar === 'sing' || ar === 'blas') {
@@ -521,7 +558,7 @@ function ltAddHTML() {
   }
   if (ar === 'sing') h += ltPanel('#7c3aed', '📝 Liedtext für den Texttrainer', 'Noten-PDF oder MusicXML hochladen – die App holt den Liedtext für jede Stimme heraus. Die Schüler lernen ihn Zeile für Zeile auswendig (unter „Unsere Lieder“ → „Texttrainer“).', ltBtn('ltTxNew', '📝 Liedtext hinzufügen', '#7c3aed')) + audioPanelHTML() + chorPackHTML();
   if (ar === 'band') {
-    h += ltPanel('#2563c9', '🎧 Audio hinzufügen', 'MP3, M4A oder WAV wählen – die App trennt den Song auf diesem Gerät in 6 Spuren (Gesang, Schlagzeug, Bass, Gitarre, Klavier, Rest). Er kommt zu deinen Band-Songs. Mehrere Songs wählen die Schüler im Band-Bereich aus einer Liste.', '<label class="btn primary" for="ltBandAud" tabindex="0" style="background:#2563c9;border-color:#2563c9">🎧 Audio wählen und trennen</label><input type="file" id="ltBandAud" accept="audio/*,.mp3,.m4a,.wav,.aac,.aif,.aiff,.flac" hidden>');
+    h += ltPanel('#2563c9', '🎧 Audio hinzufügen', 'MP3, M4A, WAV oder ein Video wählen – die App trennt den Song auf diesem Gerät in 6 Spuren (Gesang, Schlagzeug, Bass, Gitarre, Klavier, Rest). Er kommt zu deinen Band-Songs. Mehrere Songs wählen die Schüler im Band-Bereich aus einer Liste.', '<label class="btn primary" for="ltBandAud" tabindex="0" style="background:#2563c9;border-color:#2563c9">🎧 Audio wählen und trennen</label><input type="file" id="ltBandAud" accept="audio/*,video/*,.mp3,.m4a,.wav,.aac,.aif,.aiff,.flac,.mp4,.mov" hidden>');
     h += ltPanel('#8b3fd1', '🎸 Meine Band-Songs', 'Fertig getrennte Songs anhören, umbenennen und als Song-Datei an die Schüler weitergeben.', ltBtn('ltBand', '🎸 Band-Songs öffnen', '#8b3fd1'));
     h += ltPanel('#8b3fd1', '🎼 Leadsheet mit Akkorden', 'Foto, PDF oder Text mit Akkorden – die App erkennt Text und Akkorde, die Schüler können transponieren. Leadsheets reisen in deinen Klassen-Paketen.', ltBtn('ltLsNew', '+ Leadsheet hinzufügen', '#8b3fd1'));
   } else h += ltPanel('#6d4bb8', '📦 Noten für eine Klasse oder Gruppe', `Noten in ein Klassen-Paket legen – sie erscheinen bei deinen Schülern im Bereich <b>${esc(AREA_NAME[ar])}</b> unter „Von meiner Lehrkraft“.`, packPickHTML(ar));
@@ -627,6 +664,14 @@ function bindLevels() {
     p.audios = (p.audios || []).filter(a => a.id !== aid); MT.save(); pushChanged(); }));
   const ba = $('#ltBandAud'); if (ba) ba.onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f && window.BAND && window.BAND.addAudio) window.BAND.addAudio(f); };
   bindAudioPanel();
+  const vf = $('#ltVidFile'); if (vf) vf.onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    const m = $('#ltVidMsg'), er = $('#ltVidErr'); er.hidden = true; m.hidden = false; $('label[for=ltVidFile]').style.pointerEvents = 'none';
+    try { T.vid = { file: await videoToMp3(f, p => { m.textContent = 'Ton wird herausgeholt … ' + p + ' %'; }) }; renderTeacher(); }
+    catch (err) { m.hidden = true; er.textContent = err.message; er.hidden = false; $('label[for=ltVidFile]').style.pointerEvents = ''; } };
+  on('ltVidX', () => { T.vid = null; renderTeacher(); });
+  on('ltVidSave', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(T.vid.file); a.download = T.vid.file.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); });
+  on('ltVidBand', () => { const f = T.vid.file; T.vid = null; if (window.BAND && window.BAND.addAudio) window.BAND.addAudio(f); });
+  on('ltVidSing', async () => { const f = T.vid.file; T.vid = null; T.area = 'sing'; renderTeacher(); setTimeout(() => { const l = $('label[for=ltAuFile]'); if (l) l.scrollIntoView({ block: 'center' }); }, 100); await processAudio([f]); setTimeout(() => { const l = $('label[for=ltAuFile]'); if (l) l.scrollIntoView({ block: 'center' }); }, 100); });
   bindAud(document.getElementById('v-lkt'));
   on('ltLkCopy', async () => { try { await navigator.clipboard.writeText($('#ltLkLink').value); MT.toast('Link kopiert.'); } catch (e) { $('#ltLkLink').select(); MT.toast('Link markiert – bitte kopieren.'); } });
   on('ltPwChg', async () => {
