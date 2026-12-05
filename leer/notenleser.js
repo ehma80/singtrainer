@@ -405,7 +405,8 @@ async function renderPages(bytes, opt = {}) {
     const pix = page.toPixmap(mupdf.Matrix.scale(z, z), mupdf.ColorSpace.DeviceGray, false);
     out.push(pix.asJPEG(90).slice()); pix.destroy && pix.destroy();
   }
-  return { pages: out, total: doc.countPages() };
+  const total = doc.countPages(); doc.destroy && doc.destroy(); // Speicher sofort freigeben (iPhone)
+  return { pages: out, total };
 }
 window.Notenleser = { read, readMusicXML, toMelodies, voiceToText, renderPages };
 })();
