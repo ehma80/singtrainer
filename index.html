@@ -436,8 +436,7 @@ body.noprog #areaHi+.lead,body.noprog .pill[data-go=win],body.noprog .pall,body.
   <div class="panel" id="daily" hidden><b>☀️ Deine 5-Minuten-Übung für heute</b><span id="dailySub"></span><div id="dailyList"></div></div>
   <button type="button" class="mixgo" id="mixGo" data-areas="sing blas allg"><span class="pl"><svg viewBox="0 0 24 24"><path fill="#e0457b" d="M6 3.5v17a1 1 0 0 0 1.5.9l13.6-8.5a1 1 0 0 0 0-1.8L7.5 2.6A1 1 0 0 0 6 3.5z"/></svg></span><span><b>Mix-Training</b><span id="mixSub">4 Module gemischt – je eine Übung, die App führt dich durch</span></span></button>
   <div class="home">
-    <button class="tbtn tb-k" data-go="band" data-areas="band" style="background:#8b3fd1"><b>Band-Songs</b><span>Spuren einzeln lauter, leiser oder aus – mitspielen, mitsingen und dich aufnehmen</span><small id="homeBandN">Noch kein Song</small><svg viewBox="0 0 24 24"><g fill="#fff"><rect x="3" y="4" width="3" height="16" rx="1.5"/><rect x="8.5" y="8" width="3" height="12" rx="1.5"/><rect x="14" y="6" width="3" height="14" rx="1.5"/><rect x="19.5" y="10" width="2" height="10" rx="1"/></g></svg></button>
-    <button class="tbtn tb-k" data-go="chords" data-areas="band" style="background:#0e7c86"><b>Akkorde &amp; Leadsheets</b><span>Lieder mit Akkorden selbst spielen – in jede Tonart transponieren, mit Griffbildern</span><small id="homeAkN">Noch kein Leadsheet</small><svg viewBox="0 0 24 24"><g fill="none" stroke="#fff" stroke-width="1.6"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8.5 3v18M12 3v18M15.5 3v18M5 7.5h14M5 12h14M5 16.5h14"/></g><circle cx="10.2" cy="9.7" r="1.5" fill="#fff"/><circle cx="13.8" cy="14.2" r="1.5" fill="#fff"/></svg></button>
+    <button class="tbtn tb-k" data-go="band" data-areas="band" style="background:#8b3fd1"><b>Unsere Band-Songs</b><span>Songs mit Spuren zum Mitspielen und Leadsheets mit Akkorden – in jede Tonart transponierbar</span><small id="homeBandN">Noch kein Song</small><svg viewBox="0 0 24 24"><g fill="#fff"><rect x="3" y="4" width="3" height="16" rx="1.5"/><rect x="8.5" y="8" width="3" height="12" rx="1.5"/><rect x="14" y="6" width="3" height="14" rx="1.5"/><rect x="19.5" y="10" width="2" height="10" rx="1"/></g></svg></button>
     <button class="tbtn tb-ans" data-bl="a" data-areas="blas"><b>Ansatz&shy;trainer</b><span>Lange Töne, Bindungen und Tonumfang</span><small id="homeBA"></small><svg viewBox="0 0 24 24"><path fill="#fff" d="M3 12c3-6 6 6 9 0s6 6 9 0v3c-3 6-6-6-9 0s-6-6-9 0z"/></svg></button>
     <button class="tbtn tb-mel" data-bl="m" data-areas="blas"><b>Melodie&shy;trainer</b><span>Melodien von 1 bis 16 Takten vom Blatt spielen</span><small id="homeBM"></small><svg viewBox="0 0 24 24"><path d="M9 18.5a3 3 0 1 1-2-2.8V4l12-2v13.5a3 3 0 1 1-2-2.8V6.3l-8 1.4z" fill="#fff"/></svg></button>
     <button class="tbtn tb-har" data-bl="h" data-areas="blas"><b>Harmonie&shy;trainer</b><span>Intervalle, Akkordtöne und eine zweite Stimme zur Begleitung spielen</span><small id="homeBH"></small><svg viewBox="0 0 24 24"><g fill="#fff"><ellipse cx="8" cy="18" rx="4" ry="3"/><ellipse cx="8" cy="11" rx="4" ry="3"/><ellipse cx="16" cy="6" rx="4" ry="3"/></g></svg></button>
@@ -1442,7 +1441,7 @@ function renderMem(){if(!P||!P.voice||VIEW!=='mem')return;const v=V(),mm=memMel(
   else cov.hidden=true;
   $('#aPlay').disabled=mode==='see'||act;$('#aSingVis').disabled=act||memCD>0;
   $('#aCount').textContent=(mode==='see'?'Nur ansehen: Lies die Noten und stell dir die Melodie vor. ':memListens?`Angehört: ${memListens}× · `:'')+`${cnt} ${cnt===1?'Ton':'Töne'} · ${bars} ${bars===1?'Takt':'Takte'}`;
-  const cust=!!MEMSRC;$('#aPick').hidden=cust;$('#aNext').hidden=cust;$('#v-mem .back').textContent=cust?(custBack(MEMSRC)==='lk'?'← Von meiner Lehrkraft':'← Eigene Melodien'):'← Menü';
+  const cust=!!MEMSRC;$('#aPick').hidden=cust;$('#aNext').hidden=cust;$('#v-mem .back').textContent=cust?({lk:'← Von meiner Lehrkraft',lieder:'← Unsere Lieder'}[custBack(MEMSRC)]||'← Eigene Melodien'):'← Menü';
   if(cust){const d=P.done.c[MEMSRC];$('#aTitle').innerHTML=`<span><span class="lv lv2">Eigene Melodie</span><strong>${esc(mm.title)}</strong>${sightPill('a')}</span>${d?`<span style="color:var(--ok);font-weight:800">✓ ${d}× geschafft</span>`:''}`}}
 $('#aPlay').onclick=()=>{setHeard('a');SES.lastMem=null;memListens++;playNotes(curMem(),i=>{aHL=i;renderMem()},60/P.bpm);renderMem()};
 $('#aSing').onclick=async()=>{if(!P.voice)return show('voice');if(!await startMic())return;stopSession();SES.lastMem=null;memCD=3;focusSing('mem',true);renderMem();$('#aSing').disabled=true;$('#aMsg').textContent='';
@@ -1575,7 +1574,7 @@ $('#testGo').onclick=testStart;$('#testLater').onclick=()=>{P.testDone='later';s
 
 /* ================= Eigene Melodien: Ansicht ================= */
 let cEditId=null,cHL=-1;
-const custBack=id=>{const c=DB.custom.find(x=>x.id===id);return c&&c.lk?'lk':'cust'};
+const custBack=id=>{const c=DB.custom.find(x=>x.id===id);return c&&c.lk==='schul'?'lieder':c&&c.lk?'lk':'cust'};
 const ownCust=()=>DB.custom.filter(c=>!c.lk);
 function renderCust(){const L=$('#cList');
   if(!ownCust().length){L.innerHTML='<p class="lead" style="margin:0">Noch keine eigenen Melodien. Tippe eine ein oder lade eine MusicXML-Datei hoch – oder öffne den Link deiner Lehrkraft.</p>'}
@@ -2381,6 +2380,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
 <script src="gehoer.js"></script>
 <script src="notenspieler.js"></script>
 <script src="texttrainer.js"></script>
+<script src="schule.js"></script>
 <script src="akkorde.js"></script>
 <script src="band.js"></script>
 </body>
