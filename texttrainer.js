@@ -199,6 +199,9 @@ function renderAufnahme(v) {
   else if (AUF.err) h += '<div class="panel"><p class="ferr" style="margin:0">' + esc(AUF.err) + '</p></div>';
   else h += `<div class="panel"><div id="tlAudioBox"></div>
     <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center"><span class="meta">Tempo:</span>${[0.7, 0.8, 0.9, 1].map(r => `<button class="btn small${AUF.rate === r ? ' primary' : ''}" data-tlrate="${r}" type="button">${Math.round(r * 100)} %</button>`).join('')}</div></div>`;
+  // Zuhören und in den Noten mitlesen: Chor-Seite öffnet das Lied gleich mit der Aufnahme, die Noten laufen mit
+  const mit = CHOR_URL && (L.noten ? encodeURIComponent(L.id) : schulNoten(L) ? 'schul_' + encodeURIComponent(L.schul.id) : '');
+  if (mit) h += `<a class="tt-sec" style="text-decoration:none;color:inherit;border-color:#0e9f6e;margin-top:10px" href="${esc(CHOR_URL + '#' + mit + '&modus=orig&k=' + keyU())}"><div><b>📖 Zuhören und in den Noten mitlesen</b><div class="tt-dots">Die Aufnahme läuft, die Noten blättern automatisch mit.</div></div><span class="btn small primary" style="flex-shrink:0">Öffnen</span></a>`;
   if (L.noten || L.text || schulNoten(L) || schulText(L)) h += '<p style="margin-top:14px"><a href="#" id="tlAufSong">Mehr zu „' + esc(L.title) + '“: Noten und Texttrainer</a></p>';
   v.innerHTML = h;
   $('#tlAufBack').onclick = () => { aufStop(); LV.play = ''; renderLieder(); window.scrollTo(0, 0); };
@@ -272,7 +275,10 @@ function renderLieder() {
 }
 // Von der Chor-Seite: Musiktrainer-Adresse/#chorkey=… (Schlüssel nur im Fragment) → kein zweites Passwort im Texttrainer
 async function takeHashKey() {
-  const m = location.hash.match(/^#chorkey=([A-Za-z0-9_-]{20,})$/); if (!m) return;
+  // #ziel=lieder (Zurück-Knopf der Chor-Seite): gleich zu „Unsere Lieder“
+  const zl = location.hash.match(/(?:^#|&)ziel=lieder\b/), goLieder = () => { if (MT.P()) { LV.song = ''; LV.play = ''; MT.show('lieder'); window.scrollTo(0, 0); } };
+  const m = location.hash.match(/^#chorkey=([A-Za-z0-9_-]{20,})(?:&|$)/);
+  if (!m) { if (zl) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} goLieder(); } return; }
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   if (!CHOR_URL) return;
   try {
@@ -280,7 +286,7 @@ async function takeHashKey() {
     await chorOpen(b64d(c.check), raw);
     CH.key = raw; if (!MT.school()) try { localStorage.setItem(CH_KEY, b64e(raw)); } catch (e) {}
     CH.list = null; CH.state = 'idle'; await chorLoad(true);
-    if (MT.P()) { TT.preview = null; TT.view = 'list'; MT.show('text'); } else chorRefresh();
+    if (zl) goLieder(); else if (MT.P()) { TT.preview = null; TT.view = 'list'; MT.show('text'); } else chorRefresh();
   } catch (e) { console.warn(e); }
 }
 
