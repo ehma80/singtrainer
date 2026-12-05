@@ -382,6 +382,7 @@ async function take(ziel) {
 
 /* ---------- Foto-Scan: Erkennung mit homr im Hintergrund (../lib/omr/omr-worker.js) ---------- */
 let W = null, wId = 0, wDone = null;
+const NOMEM = 'Für die Foto-Erkennung reicht der Speicher auf diesem Gerät gerade nicht. So klappt es meist: andere Apps und Safari-Tabs schließen, die Seite neu laden und es noch einmal versuchen. Lange PDFs am besten Seite für Seite erkennen. Geht es weiterhin nicht, die Noten am iPad oder Computer erkennen und dann per Klassen-Code oder Link weitergeben.';
 function scanBusyHTML() {
   const p = S.scanning;
   return `<div class="npScan"><h2>📷 ${esc(p.head)}</h2><p>${esc(p.text)}</p>${p.pct != null ? `<div class="npProg"><i style="width:${p.pct}%"></i></div>` : ''}
@@ -390,11 +391,14 @@ function scanBusyHTML() {
 function scanSay(upd) { if (!S.scanning) return; Object.assign(S.scanning, upd); const box = document.querySelector('#v-np .npScan'); if (box && !S.xml) box.outerHTML = scanBusyHTML(); }
 function omrRun(bytes, onProg) {
   return new Promise((ok, no) => {
-    if (!W) { W = new Worker('../lib/omr/omr-worker.js', { type: 'module' }); W.onerror = e => { e.preventDefault && e.preventDefault(); W = null; if (wDone) wDone.no(new Error('Die Erkennung läuft auf diesem Gerät leider nicht (Browser zu alt?).')); }; }
+    if (!W) { W = new Worker('../lib/omr/omr-worker.js', { type: 'module' }); W.onerror = e => { e.preventDefault && e.preventDefault(); W = null; if (wDone) wDone.no(new Error(/memory/i.test(e.message || '') ? NOMEM : 'Die Erkennung läuft auf diesem Gerät leider nicht (Browser zu alt?).')); }; }
     const id = ++wId; wDone = { no };
     W.onmessage = e => { const m = e.data; if (m.id !== id) return;
       if (m.type === 'progress') return onProg(m.text);
-      wDone = null; if (m.type === 'done') ok({ xml: m.xml, ocr: m.ocr }); else no(new Error(m.msg === 'nostaff' ? 'nostaff' : 'Bei der Erkennung ist ein Fehler aufgetreten: ' + m.msg)); };
+      wDone = null; if (m.type === 'done') return ok({ xml: m.xml, ocr: m.ocr });
+      // Zu wenig Speicher: Hintergrund-Erkennung beenden, damit der nächste Versuch frisch startet
+      if (m.msg === 'nomem') { W.terminate(); W = null; return no(new Error(NOMEM)); }
+      no(new Error(m.msg === 'nostaff' ? 'nostaff' : 'Bei der Erkennung ist ein Fehler aufgetreten: ' + m.msg)); };
     W.postMessage({ type: 'run', id, bytes }, [bytes.buffer]);
   });
 }

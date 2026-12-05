@@ -45,7 +45,7 @@ for chunk in re.split(r"(?<=\])\s*(?=\[)", sys.stdin.read().strip() or "[]"):
     for x in json.loads(chunk or "[]"): print(x.get("title") or x.get("titel") or "")' 2>/dev/null || true)"
   if [ -z "$TITEL" ]; then echo "Hinweis: Titelliste der Chor-Seite nicht erreichbar, Titelprüfung übersprungen" >&2; fi
   while IFS= read -r t; do [ ${#t} -ge 4 ] || continue
-    if grep -rIilF -- "$t" "$PKG" --exclude=ANLEITUNG.pdf; then echo "FEHLER: Titel „$t“ aus Unsere Lieder steht im Paket (siehe oben)" >&2; exit 1; fi
+    if grep -rIilF --exclude=ANLEITUNG.pdf -- "$t" "$PKG"; then echo "FEHLER: Titel „$t“ aus Unsere Lieder steht im Paket (siehe oben)" >&2; exit 1; fi
   done <<< "$TITEL"
 fi
 N=$(find "$PKG" -type f | wc -l); [ "$N" -le 100 ] || { echo "FEHLER: $N Dateien – GitHub-Upload im Browser schafft nur 100" >&2; exit 1; }

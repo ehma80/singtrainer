@@ -17,9 +17,23 @@ rm -rf leer; mkdir leer
 
 # lib/ aus dem Hauptordner nutzen
 sed -i -E "s#(['\"\`(])lib/#\1../lib/#g" leer/*.js leer/index.html
-# Service Worker: eigener Cache, lib/ liegt eine Ebene höher
-sed -i -e "s/'musiktrainer-v/'leer-v/" -e "s/k.startsWith('musiktrainer-')/k.startsWith('leer-')/" \
-       -e "s#if (path.startsWith('../lib/'))#if (u.pathname.includes('/lib/'))#" leer/sw.js
+# Service Worker: eigener Cache, lib/ liegt eine Ebene höher (Pfad also an der vollen Adresse erkennen)
+python3 - leer/sw.js <<'PY'
+import sys
+p = sys.argv[1]; s = open(p, encoding='utf-8').read()
+ersatz = [
+  ("'musiktrainer-v", "'leer-v"),
+  ("k.startsWith('musiktrainer-')", "k.startsWith('leer-')"),
+  ("path.startsWith('../lib/')", "u.pathname.includes('/lib/')"),
+  ("/^lib\\/omr\\/", "/\\/lib\\/omr\\/"),
+  (".test(path);", ".test(u.pathname);"),
+]
+for alt, neu in ersatz:
+    if alt not in s:
+        sys.exit("FEHLER: sw.js hat sich geändert – leer.sh anpassen (nicht gefunden: " + alt + ")")
+    s = s.replace(alt, neu)
+open(p, 'w', encoding='utf-8').write(s)
+PY
 grep -q "'leer-v" leer/sw.js && grep -q "startsWith('leer-')" leer/sw.js && grep -q "u.pathname.includes('/lib/')" leer/sw.js \
   || { echo "FEHLER: sw.js hat sich geändert – leer.sh anpassen" >&2; exit 1; }
 # App-Name auf dem Home-Bildschirm
