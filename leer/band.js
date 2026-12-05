@@ -278,7 +278,7 @@ function pwGate(v, title, again) {
     <div class="panel"><h2>🔒 Mit Passwort</h2><p class="lead" style="margin:0 0 10px">Hier ist dasselbe Passwort nötig wie bei „Unsere Lieder“. Du bekommst es von deiner Lehrkraft.</p>
       <div class="form"><label>Passwort <input type="password" id="pgPw" autocomplete="off"></label><p class="ferr" id="pgErr" hidden></p>
       <div class="row"><button class="btn primary" id="pgGo" type="button">Öffnen</button></div></div></div>`;
-  $('#pgHome').onclick = () => MT.show('home');
+  $('#pgHome').onclick = () => MT.show(MT.area() === 'sing' ? 'lieder' : 'home');
   const go = async () => {
     const pw = $('#pgPw').value, b = $('#pgGo'), er = $('#pgErr'); if (!pw) return;
     b.disabled = true; b.textContent = 'Prüfe …'; er.hidden = true;
@@ -294,14 +294,14 @@ const B = { view: 'list' };
 async function renderBand() {
   setup(); const v = $('#v-band'), sing = MT.area() === 'sing';
   if (B.view === 'player' && PL.song) return renderPlayer();
-  if (needPw()) return pwGate(v, sing ? '🎙️ Mitsingen mit Aufnahmen' : '🎸 Band-Songs', renderBand);
+  if (needPw()) return pwGate(v, sing ? '🎙️ Üben mit Aufnahme' : '🎸 Band-Songs', renderBand);
   const list = (await listSongs()).filter(s => (s.area || 'band') === (sing ? 'sing' : 'band'));
-  v.innerHTML = `<button class="btn small ghost back" id="bdHome">← Menü</button><h1>${sing ? '🎙️ Mitsingen mit Aufnahmen' : '🎸 Band-Songs'}</h1>
+  v.innerHTML = `<button class="btn small ghost back" id="bdHome">${sing ? '← Unsere Lieder' : '← Menü'}</button><h1>${sing ? '🎙️ Üben mit Aufnahme' : '🎸 Band-Songs'}</h1>
     <p class="lead">${sing ? 'Aufnahmen unserer Lieder, jede Stimme einzeln: Blende deine Stimme aus, sing sie selbst und nimm dich auf.' : 'Songs von deiner Lehrkraft: jede Spur einzeln lauter, leiser oder aus – dann selbst mitspielen oder mitsingen und dich aufnehmen.'}</p>
     <div class="plist">${list.map(s => `<div class="cust"><div><b>${esc(s.titel)}</b><div class="meta">${s.stems.map(x => esc(x.label || stemInfo(x.k)[0])).join(', ')}</div></div><div class="row"><button class="btn small primary" data-bdopen="${esc(s.id)}">▶ Üben</button><button class="btn small ghost" data-bddel="${esc(s.id)}">🗑️</button></div></div>`).join('') || `<p class="lead" style="margin:0">${sing ? 'Noch keine Aufnahme' : 'Noch kein Song'} auf diesem Gerät.</p>`}</div>
     <div class="panel" style="margin-top:14px"><h2>${sing ? 'Aufnahme' : 'Song'} von der Lehrkraft öffnen</h2><p class="lead" style="margin:0 0 10px">Deine Lehrkraft schickt dir eine Datei (endet auf <b>.mtband</b>), z. B. über ByCS Drive, AirDrop oder mebis. Lade sie herunter und wähle sie hier aus.</p>
       <label class="btn primary" for="bdFile" tabindex="0">📂 Datei öffnen</label><input type="file" id="bdFile" hidden><p class="ferr" id="bdErr" hidden></p></div>`;
-  $('#bdHome').onclick = () => MT.show('home');
+  $('#bdHome').onclick = () => MT.show(sing ? 'lieder' : 'home');
   $('#bdFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const s = await importFile(f); if ((s.area || 'band') !== (sing ? 'sing' : 'band')) MT.toast(s.area === 'sing' ? 'Diese Aufnahme gehört zu „Ich singe“ – sie ist trotzdem gespeichert.' : 'Dieser Song gehört zum Band-Bereich – er ist trotzdem gespeichert.'); openSong(s.id); } catch (er) { const el = $('#bdErr'); el.textContent = er.message || 'Das hat nicht geklappt.'; el.hidden = false; } };
   $$('[data-bdopen]').forEach(b => b.onclick = () => openSong(b.dataset.bdopen));
   $$('[data-bddel]').forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; return; } await delSong(b.dataset.bddel); renderBand(); });
@@ -380,7 +380,7 @@ async function renderTeacher() {
       <details class="help" style="margin-top:8px"><summary>Urheberrecht – was darf ich?</summary><p class="meta">Für den eigenen Unterricht dürfen kurze Werke (Musik bis etwa 5 Minuten) nur der eigenen Klasse zugänglich gemacht werden (§ 60a UrhG) – also z. B. im ByCS-Drive-Ordner der Klasse, nicht öffentlich. Unproblematisch sind eigene Aufnahmen, Playbacks mit Schullizenz und freie Musik. Keine Rechtsberatung.</p></details>
     </div>
     <div class="panel" style="border-color:#e5484d"><h2>🎙️ Chorstimmen für „Ich singe“</h2>
-      <p class="lead" style="margin:0 0 10px">Für A-cappella-Stücke: Je Stimme eine Aufnahme hochladen (z. B. „Sopran.mp3“, „Alt.mp3“, „Tenor.mp3“, „Bass.mp3“ – am besten alle gleich lang und zum selben Klick eingesungen). Die Schüler finden sie unter <b>Ich singe → Mitsingen mit Aufnahmen</b>, blenden ihre Stimme aus und singen selbst.</p>
+      <p class="lead" style="margin:0 0 10px">Für A-cappella-Stücke: Je Stimme eine Aufnahme hochladen (z. B. „Sopran.mp3“, „Alt.mp3“, „Tenor.mp3“, „Bass.mp3“ – am besten alle gleich lang und zum selben Klick eingesungen). Die Schüler finden sie unter <b>Ich singe → Unsere Lieder → Üben mit Aufnahme</b>, blenden ihre Stimme aus und singen selbst.</p>
       <label class="btn primary" for="btlVoices" tabindex="0" style="background:#e5484d;border-color:#e5484d">🎤 Stimmen-Aufnahmen wählen</label><input type="file" id="btlVoices" accept="audio/*" multiple hidden></div>
     <div class="panel"><h2>2. Songs weitergeben</h2>
       <div class="plist">${list.map(s => `<div class="cust"><div><b>${esc(s.titel)}</b><div class="meta">${s.area === 'sing' ? '🎙️ Ich singe · ' : '🎸 Band · '}${s.stems.map(x => esc(x.label || stemInfo(x.k)[0])).join(', ')} · ${(s.stems.reduce((a, x) => a + x.blob.size, 0) / 1e6).toFixed(1)} MB</div></div>

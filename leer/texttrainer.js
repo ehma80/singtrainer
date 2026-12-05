@@ -165,14 +165,16 @@ function renderLieder() {
   } else {
     const k = keyU(), tile = (id, color, title, text, href) => (href ? `<a class="tt-sec" style="text-decoration:none;color:inherit;border-color:${color}" href="${esc(href)}">` : `<button class="tt-sec" id="${id}" type="button" style="text-align:left;background:transparent;color:inherit;font:inherit;border-color:${color};width:100%">`) + `<div><b>${title}</b><div class="tt-dots">${text}</div></div><span class="btn small primary" style="flex-shrink:0">Öffnen</span>` + (href ? '</a>' : '</button>');
     const noten = '🎵 Üben mit Noten', ntxt = 'Jede Stimme mit Text vorgesungen, „Ich singe“ zum Mitsingen, Tempo langsamer stellen.', ttxt = 'Den Liedtext deiner Stimme auswendig lernen: Zeile für Zeile, Strophe für Strophe.';
+    const auf = window.BAND ? tile('tlAuf', '#c2410c', '🎙️ Üben mit Aufnahme', 'Jede Stimme als eigene Aufnahme: deine ausblenden, selbst singen und dich aufnehmen.') : '';
     h += '<p class="lead">Wähle, wie du üben möchtest.</p><div class="plist">';
     if (L) {
       if (L.noten) h += tile('', '#0e9f6e', noten, ntxt, CHOR_URL + '#' + encodeURIComponent(L.id) + '&k=' + k);
       if (L.text) h += tile('tlText', '#7c3aed', '📝 Texttrainer', ttxt);
+      h += auf;
       h += '</div><p style="margin-top:14px"><a href="#" id="tlAll">Alle Lieder</a></p>';
     } else {
       const ls = lieder();
-      h += tile('', '#0e9f6e', noten, ntxt, CHOR_URL + '#k=' + k) + tile('tlText', '#7c3aed', '📝 Texttrainer', ttxt) + '</div>';
+      h += tile('', '#0e9f6e', noten, ntxt, CHOR_URL + '#k=' + k) + tile('tlText', '#7c3aed', '📝 Texttrainer', ttxt) + auf + '</div>';
       if (ls.length) h += '<h2 style="margin-top:16px">Lieder</h2><div class="row" style="flex-wrap:wrap;gap:6px">' + ls.map(x => `<button class="btn small" data-tllied="${esc(x.id)}" type="button">${esc(x.title)}</button>`).join('') + '</div>';
     }
   }
@@ -185,6 +187,7 @@ function renderLieder() {
     catch (err) { LV.err = err.message || 'Das hat nicht geklappt. Bitte Internet prüfen.'; renderLieder(); }
   };
   const t = $('#tlText'); if (t) t.onclick = () => { if (L && L.text) openChorText(L.text); else { TT.preview = null; TT.view = 'list'; MT.show('text'); window.scrollTo(0, 0); } };
+  const au = $('#tlAuf'); if (au) au.onclick = () => { MT.show('band'); window.scrollTo(0, 0); };
   const a = $('#tlAll'); if (a) a.onclick = e => { e.preventDefault(); LV.song = ''; renderLieder(); };
   v.querySelectorAll('[data-tllied]').forEach(b => b.onclick = () => { LV.song = b.dataset.tllied; renderLieder(); window.scrollTo(0, 0); });
 }
