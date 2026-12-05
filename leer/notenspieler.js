@@ -657,6 +657,7 @@ function countIn(at) {
 }
 function play() {
   if (S.playing) return;
+  MT.hush && MT.hush();
   MT.wake && MT.wake();
   S.playing = true; S.follow = true; clearOn();
   const c = MT.ctx(); if (c.state === 'suspended') c.resume();
@@ -672,6 +673,7 @@ function stop(keep) {
   if (keep) S.from = S.measures[measureAt(t)] ? S.measures[measureAt(t)].t : t;
   const b = $('#npPlay'); if (b) { b.innerHTML = ICON.play; b.setAttribute('aria-label', 'Abspielen'); }
 }
+window.addEventListener('mt-hush', () => { if (S.playing) stop(true); });
 function restart() { if (!S.playing) return; const t = nowScore(); stop(); S.from = Math.max(0, t); play(); }
 
 /* ---------- Bedienung ---------- */

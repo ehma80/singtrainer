@@ -144,11 +144,28 @@ const keyU = () => CH.key ? b64e(CH.key).replace(/\+/g, '-').replace(/\//g, '_')
 const fromU = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return b64d(s); };
 function loadKey() { if (!CH.key) try { const k = localStorage.getItem(CH_KEY); if (k) CH.key = b64d(k); } catch (e) {} return !!CH.key; }
 const LV = { err: '', song: '' };
-const lieder = () => (MT.songList ? MT.songList() : []);
+const SC = () => window.SCHUL || null;
+const nT = s => (SC() ? SC().norm(s) : String(s || '').toLowerCase());
+// Unsere Lieder = Lieder der Chor-Seite + Schul-Bibliothek (Uploads aus der Lehrerverwaltung, gleicher Titel = gleiches Lied)
+function lieder() {
+  const out = (MT.songList ? MT.songList() : []).map(x => Object.assign({}, x)), sc = SC();
+  if (!sc || !loadKey()) return out;
+  sc.lieder().forEach(L => {
+    if (!((L.melodien && L.melodien.length) || (L.text && L.text.length) || L.audio)) return;
+    let o = out.find(x => nT(x.title) === nT(L.titel));
+    if (!o) { o = { id: 's_' + L.id, title: L.titel, noten: false, text: '' }; out.push(o); }
+    o.schul = L;
+    if (L.audio && !o.aufnahme) { o.aufnahme = 's:' + L.audio.id; o.aufTyp = L.audio.typ; }
+  });
+  return out;
+}
+const schulNoten = L => !!(L && L.schul && L.schul.melodien && L.schul.melodien.length);
+const schulText = L => !!(L && L.schul && L.schul.text && L.schul.text.length);
+function schulLoad(force) { const sc = SC(); if (!sc || !loadKey()) return Promise.resolve(); return sc.load('lieder', force).then(() => { if (MT.view() === 'lieder') renderLieder(); if (MT.view() === 'text' && TT.view === 'list') render(); homeChip(); }).catch(e => console.warn(e)); }
 // Texttrainer direkt bei einem Chorlied öffnen
-async function openChorText(id) {
-  if (!CH.list) await chorLoad(true);
-  const s = chorSongs().find(x => x.key === 'chor_' + id);
+async function openChorText(id, key) {
+  if (!key && !CH.list) await chorLoad(true);
+  const s = songs().find(x => x.key === (key || 'chor_' + id));
   TT.preview = null;
   if (!s) { TT.view = 'list'; MT.show('text'); return; }
   TT.key = s.key; const p = prog(TT.key);
@@ -162,10 +179,14 @@ async function aufLoad(L) {
   if (AUF.url) URL.revokeObjectURL(AUF.url);
   Object.assign(AUF, { url: '', id: L.aufnahme, err: '', busy: true });
   try {
-    const r = await fetch(CHOR_URL + 'aufnahmen/' + encodeURIComponent(L.aufnahme) + '.bin', { cache: 'no-cache' });
-    if (!r.ok) throw new Error('Die Aufnahme ist noch nicht da. Bitte später noch einmal versuchen.');
-    const raw = await chorOpen(new Uint8Array(await r.arrayBuffer()), CH.key);
-    if (AUF.id === L.aufnahme) AUF.url = URL.createObjectURL(new Blob([raw], { type: L.aufTyp || 'audio/mpeg' }));
+    let blob;
+    if (L.aufnahme.startsWith('s:')) blob = await SC().getAudio('lieder', L.aufnahme.slice(2), L.aufTyp);
+    else {
+      const r = await fetch(CHOR_URL + 'aufnahmen/' + encodeURIComponent(L.aufnahme) + '.bin', { cache: 'no-cache' });
+      if (!r.ok) throw new Error('Die Aufnahme ist noch nicht da. Bitte später noch einmal versuchen.');
+      blob = new Blob([await chorOpen(new Uint8Array(await r.arrayBuffer()), CH.key)], { type: L.aufTyp || 'audio/mpeg' });
+    }
+    if (AUF.id === L.aufnahme) AUF.url = URL.createObjectURL(blob);
   } catch (e) { AUF.err = e && e.name === 'OperationError' ? 'Die Aufnahme passt nicht zum Passwort. Bitte das Passwort neu eingeben.' : (e.message || 'Das hat nicht geklappt. Bitte Internet prüfen.'); }
   AUF.busy = false;
   if (MT.view() === 'lieder' && LV.play === L.id) renderLieder();
@@ -178,7 +199,7 @@ function renderAufnahme(v) {
   else if (AUF.err) h += '<div class="panel"><p class="ferr" style="margin:0">' + esc(AUF.err) + '</p></div>';
   else h += `<div class="panel"><div id="tlAudioBox"></div>
     <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center"><span class="meta">Tempo:</span>${[0.7, 0.8, 0.9, 1].map(r => `<button class="btn small${AUF.rate === r ? ' primary' : ''}" data-tlrate="${r}" type="button">${Math.round(r * 100)} %</button>`).join('')}</div></div>`;
-  if (L.noten || L.text) h += '<p style="margin-top:14px"><a href="#" id="tlAufSong">Mehr zu „' + esc(L.title) + '“: Noten und Texttrainer</a></p>';
+  if (L.noten || L.text || schulNoten(L) || schulText(L)) h += '<p style="margin-top:14px"><a href="#" id="tlAufSong">Mehr zu „' + esc(L.title) + '“: Noten und Texttrainer</a></p>';
   v.innerHTML = h;
   $('#tlAufBack').onclick = () => { aufStop(); LV.play = ''; renderLieder(); window.scrollTo(0, 0); };
   const sg = $('#tlAufSong'); if (sg) sg.onclick = e => { e.preventDefault(); aufStop(); LV.song = L.id; LV.play = ''; renderLieder(); window.scrollTo(0, 0); };
@@ -193,9 +214,16 @@ function renderAufnahme(v) {
 }
 function aufStop() { if (AUF.el) AUF.el.pause(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) aufStop(); });
+window.addEventListener('mt-hush', aufStop);
 function renderLieder() {
   const v = $('#v-lieder'); if (!v) return;
   const L = LV.song ? lieder().find(x => x.id === LV.song) : null;
+  const KT = window.KONTO;
+  if (KT && KT.aktiv() && !KT.sichtbar('lieder')) {
+    v.innerHTML = '<button class="btn small ghost back" id="tlBack" type="button">← Menü</button><h1>🎵 Unsere Lieder</h1><p class="lead">Unsere Chorstücke gibt es nur mit Anmeldung. Deinen Benutzernamen und Code bekommst du von deiner Lehrkraft.</p>' + KT.loginHTML();
+    $('#tlBack').onclick = () => { MT.show('home'); window.scrollTo(0, 0); };
+    KT.bindLogin(v, () => { renderLieder(); schulLoad(true); }); return;
+  }
   if (LV.play && loadKey()) return renderAufnahme(v);
   let h = '<button class="btn small ghost back" id="tlBack" type="button">← Menü</button><h1>🎵 ' + (L ? esc(L.title) : 'Unsere Lieder') + '</h1>';
   if (!loadKey()) {
@@ -209,9 +237,12 @@ function renderLieder() {
     h += '<p class="lead">Wähle, wie du üben möchtest.</p><div class="plist">';
     if (L) {
       if (L.noten) h += tile('', '#0e9f6e', noten, ntxt, CHOR_URL + '#' + encodeURIComponent(L.id) + '&k=' + k);
-      if (L.text) h += tile('tlText', '#7c3aed', '📝 Texttrainer', ttxt);
+      else if (schulNoten(L)) h += CHOR_URL ? tile('', '#0e9f6e', noten, ntxt, CHOR_URL + '#schul_' + encodeURIComponent(L.schul.id) + '&k=' + k) : tile('tlSNoten', '#0e9f6e', noten, 'Die Melodie hören, mitsingen und dich aufnehmen.');
+      if (L.text || schulText(L)) h += tile('tlText', '#7c3aed', '📝 Texttrainer', ttxt);
       h += auf;
-      h += '</div><p style="margin-top:14px"><a href="#" id="tlAll">Alle Lieder</a></p>';
+      h += '</div>';
+      if (LV.voices && schulNoten(L) && L.schul.melodien.length > 1) h += '<div class="panel" id="tlSnPick" style="margin-top:10px"><b>Welche Stimme?</b><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">' + L.schul.melodien.map((m, i) => `<button class="btn small" data-tlsn="${i}" type="button">${esc(m.stimme || m.t || 'Stimme ' + (i + 1))}</button>`).join('') + '</div></div>';
+      h += '<p style="margin-top:14px"><a href="#" id="tlAll">Alle Lieder</a></p>';
     } else {
       const ls = lieder();
       h += tile('', '#0e9f6e', noten, ntxt, CHOR_URL + '#k=' + k) + tile('tlText', '#7c3aed', '📝 Texttrainer', ttxt) + auf + '</div>';
@@ -224,10 +255,12 @@ function renderLieder() {
   const f = $('#tlForm'); if (f) f.onsubmit = async e => {
     e.preventDefault(); const b = $('#tlGo'), pw = $('#tlPw').value; if (!pw) return;
     b.disabled = true; b.textContent = 'Prüfe …';
-    try { await chorUnlock(pw); LV.err = ''; CH.err = ''; CH.state = 'idle'; CH.list = null; renderLieder(); chorLoad(true).then(() => { chorRefresh(); if (MT.view() === 'lieder') renderLieder(); }); }
+    try { await chorUnlock(pw); LV.err = ''; CH.err = ''; CH.state = 'idle'; CH.list = null; renderLieder(); chorLoad(true).then(() => { chorRefresh(); if (MT.view() === 'lieder') renderLieder(); }); schulLoad(true); }
     catch (err) { LV.err = err.message || 'Das hat nicht geklappt. Bitte Internet prüfen.'; renderLieder(); }
   };
-  const t = $('#tlText'); if (t) t.onclick = () => { if (L && L.text) openChorText(L.text); else { TT.preview = null; TT.view = 'list'; MT.show('text'); window.scrollTo(0, 0); } };
+  const sn = $('#tlSNoten'); if (sn) sn.onclick = () => { if (L.schul.melodien.length === 1) return MT.practice('schul_' + L.schul.id + '_0'); LV.voices = !LV.voices; renderLieder(); };
+  v.querySelectorAll('[data-tlsn]').forEach(b => b.onclick = () => { LV.voices = false; MT.practice('schul_' + L.schul.id + '_' + b.dataset.tlsn); });
+  const t = $('#tlText'); if (t) t.onclick = () => { if (L && L.text) openChorText(L.text); else if (schulText(L)) openChorText('', 'schul_' + L.schul.id); else { TT.preview = null; TT.view = 'list'; MT.show('text'); window.scrollTo(0, 0); } };
   const au = $('#tlAuf'); if (au) au.onclick = () => {
     const ls = lieder().filter(x => x.aufnahme);
     if (L || ls.length === 1) { LV.play = (L || ls[0]).id; renderLieder(); window.scrollTo(0, 0); return; }
@@ -256,6 +289,7 @@ function songs() {
   const out = [], x = LKX();
   if (TT.preview) out.push(Object.assign({ key: 'vorschau', paket: 'Vorschau' }, TT.preview));
   if (!TT.preview) chorSongs().forEach(t => out.push(t));
+  if (!TT.preview && MT.area() === 'sing' && SC() && loadKey()) SC().lieder().forEach(L => { if (L.text && L.text.length && !out.some(o => o.chor && nT(o.titel) === nT(L.titel))) out.push({ key: 'schul_' + L.id, titel: L.titel, stimmen: L.text, chor: true }); });
   if (x) x.received().filter(t => !out.some(o => o.chor && o.titel === t.titel)).forEach(t => out.push(t));
   return out;
 }
@@ -474,6 +508,7 @@ async function loadFile(f, titel) {
   catch (err) { console.warn(err); TX.err = err.message || 'Das hat nicht geklappt.'; }
   TX.busy = ''; if (MT.view() === 'ttx') renderEditor();
 }
+const schulOk = () => !!(SC() && SC().on() && SC().rawKey('lieder'));
 function renderEditor() {
   const v = $('#v-ttx'); if (!v) return;
   if (!teacherOpen()) { v.innerHTML = '<p class="lead">Bitte zuerst den Lehrkräfte-Bereich öffnen.</p><button class="btn primary" id="txLk" type="button">Zum Lehrkräfte-Bereich</button>'; $('#txLk').onclick = () => MT.show('lkt'); return; }
@@ -500,7 +535,7 @@ function renderEditor() {
     <textarea class="tt-ed" id="txText" spellcheck="true" lang="de">${esc(cur.text)}</textarea>
     <div class="row" style="margin-top:8px">${t.stimmen.length > 1 ? `<label class="tt-chip meta">Text übernehmen von <select id="txCopy"><option value="">–</option>${t.stimmen.map((s, i) => i === TX.voice ? '' : `<option value="${i}">${esc(s.name)}</option>`).join('')}</select></label><button class="btn small ghost" id="txDel" type="button">Stimme löschen</button>` : ''}</div>
     <p class="meta" id="txInfo" style="margin:6px 0 0"></p></div>
-    <div class="panel"><h2>Speichern</h2><div class="form"><label>In welches Übungspaket? <select id="txPack">${packs.map(p => `<option value="${esc(p.id)}"${p.id === TX.pid ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}<option value=""${!TX.pid ? ' selected' : ''}>Neues Paket anlegen</option></select></label></div>
+    <div class="panel"><h2>Speichern</h2><div class="form"><label>Wohin? <select id="txPack">${schulOk() ? `<option value="__schul"${!TX.pid ? ' selected' : ''}>🎵 Unsere Lieder – alle Schüler, ohne Klassen-Code</option>` : ''}${packs.map(p => `<option value="${esc(p.id)}"${p.id === TX.pid ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}<option value=""${!TX.pid && !schulOk() ? ' selected' : ''}>Neues Paket anlegen</option></select></label></div>
     <p class="meta" style="margin:4px 0 10px">Das Paket teilst du danach wie gewohnt mit Klassen-Code, Link, QR-Code oder Datei. Die Schüler finden den Text unter „Unsere Lieder“ → „Texttrainer“.</p>
     <div class="row"><button class="btn primary" id="txSave" type="button">Speichern</button><button class="btn" id="txTry" type="button">▶ Als Schüler ausprobieren</button><button class="btn ghost" id="txCancel" type="button">Verwerfen</button></div></div>`;
   v.innerHTML = h;
@@ -520,6 +555,9 @@ function renderEditor() {
   };
   $('#txSave').onclick = () => {
     if (!check()) return;
+    if ($('#txPack').value === '__schul') { const b = $('#txSave'); b.disabled = true; b.textContent = 'Speichere …';
+      SC().setText(t.titel, t.stimmen.map(s => ({ name: s.name.slice(0, 40), text: s.text.slice(0, 12000) }))).then(() => { MT.toast('Gespeichert – die Schüler finden den Text jetzt unter „Unsere Lieder“.'); TX.t = null; TX.hinweise = []; MT.show('lkt'); })
+        .catch(e => { MT.toast(e.message); b.disabled = false; b.textContent = 'Speichern'; }); return; }
     try { const pid = x.save($('#txPack').value, { id: t.id, titel: t.titel, stimmen: t.stimmen.map(s => ({ name: s.name.slice(0, 40), text: s.text.slice(0, 12000) })) }); MT.toast('Gespeichert – jetzt das Paket teilen.'); TX.t = null; TX.hinweise = []; x.openPack(pid); }
     catch (e) { MT.toast(e.message); }
   };
@@ -539,14 +577,19 @@ window.TEXTT = {
     if (v === 'text') { if (!TT.preview || TT.key !== 'vorschau') { if (TT.view !== 'list' && !song()) TT.view = 'list'; } render(); if (!CH.list && CH.state !== 'loading') chorLoad().then(chorRefresh); }
     else if (TT.preview && v !== 'ttx') { TT.preview = null; if (MT.P() && MT.P().tt) delete MT.P().tt.vorschau; if (TT.key === 'vorschau') { TT.key = null; TT.view = 'list'; } }
     if (v === 'ttx') renderEditor();
-    if (v === 'lieder') { LV.err = ''; renderLieder(); if (CH.key && !CH.list) chorLoad().then(() => { if (MT.view() === 'lieder') renderLieder(); }); }
+    if (v === 'lieder') { LV.err = ''; LV.voices = false; renderLieder(); schulLoad(); if (CH.key && !CH.list) chorLoad().then(() => { if (MT.view() === 'lieder') renderLieder(); }); }
     if (v === 'home') { homeChip(); if (!CH.list && MT.area() === 'sing') chorLoad().then(chorRefresh); }
   },
   // für den Lehrkräfte-Bereich: fest eingebaute Chorlieder im Texttrainer (null = noch nicht freigeschaltet)
   openLied(id) { LV.song = id || ''; LV.play = ''; MT.show('lieder'); window.scrollTo(0, 0); },
   // Lehrkräfte-Bereich: Passwort prüfen (und dabei den Texttrainer auf diesem Gerät freischalten)
-  async checkPw(pw) { try { await chorUnlock(pw); CH.list = null; CH.state = 'idle'; chorLoad(true).then(chorRefresh); return true; } catch (e) { if (/stimmt nicht/.test(e.message)) return false; throw e; } },
+  async checkPw(pw) { try { await chorUnlock(pw); CH.list = null; CH.state = 'idle'; chorLoad(true).then(chorRefresh); schulLoad(true); return true; } catch (e) { if (/stimmt nicht/.test(e.message)) return false; throw e; } },
   setPw: (alt, neu) => zugangSetzen(alt, neu),
+  // Schul-Bibliothek (schule.js): Schlüssel von „Unsere Lieder“
+  rawKey: () => (loadKey() ? CH.key : null),
+  // Anmeldung (konten.js): Schlüssel aus dem persönlichen Zugang setzen bzw. beim Abmelden vergessen
+  setKey(raw) { CH.key = raw; if (!MT.school()) try { localStorage.setItem(CH_KEY, b64e(raw)); } catch (e) {} CH.list = null; CH.state = 'idle'; chorLoad(true).then(chorRefresh); },
+  forgetKey() { CH.key = null; CH.list = null; CH.state = 'locked'; try { localStorage.removeItem(CH_KEY); localStorage.removeItem(CH_BLOB); } catch (e) {} },
   // Band-Bereich nutzt dasselbe Passwort wie „Unsere Lieder“
   hasPw: () => !!CHOR_URL,
   unlocked: () => { if (CH.key) return true; try { return !!localStorage.getItem(CH_KEY); } catch (e) { return false; } },
