@@ -569,6 +569,11 @@ function renderEditor() {
 function homeChip() {
   const ar = MT.area(), n = songs().filter(s => s.key !== 'vorschau').length;
 document.querySelectorAll('.ttChip').forEach(el => { el.hidden = ar !== 'sing'; const sm = el.querySelector('small'); if (sm) sm.textContent = n ? n + (n === 1 ? ' Liedtext' : ' Liedtexte') : 'Liedtext lernen'; });
+  // Kachel „Unsere Lieder“: angemeldet oder schon freigeschaltet → kein Passwort-Hinweis mehr
+  const K = window.KONTO && window.KONTO.aktiv() ? window.KONTO : null, open = !!CH.key || (K && K.sichtbar('lieder') && !!K.me());
+  const lock = document.getElementById('songsLock'), tx = document.getElementById('songsTxt');
+  if (lock) { lock.hidden = open; lock.textContent = K ? '🔑 Mit Anmeldung' : 'Mit Passwort'; }
+  if (tx) tx.textContent = 'Unsere Chorstücke: tippe auf ein Lied. ' + (open ? 'Dann wählst du' : K ? 'Nach der Anmeldung wählst du' : 'Nach dem Passwort wählst du') + ': mit Noten üben (jede Stimme vorgesungen, zum Mitsingen), im Texttrainer den Liedtext auswendig lernen oder die Aufnahme anhören.';
 }
 window.TEXTT = {
   show(v) {
