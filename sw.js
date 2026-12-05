@@ -1,6 +1,7 @@
 /* Musiktrainer offline: Die App wird beim ersten Öffnen auf dem Gerät gespeichert und läuft danach auch ohne WLAN.
    App-Dateien: zuerst aus dem Netz (damit Neuerungen sofort ankommen), ohne Netz aus dem Speicher.
-   Dateien in lib/ (Flügelklang, QR-Code, PDF-Leser) ändern sich nie: direkt aus dem Speicher, sobald einmal geladen. */
+   Dateien in lib/ (Flügelklang, QR-Code, PDF-Leser, KI-Modelle) ändern sich nie: direkt aus dem Speicher, sobald einmal geladen.
+   Ausnahme: der Programmcode der Foto-Erkennung (lib/omr/*.js, *.mjs) – zuerst aus dem Netz. */
 const CACHE = 'musiktrainer-v6';
 const CORE = ['./', 'index.html', 'einstellungen.js', 'lehrkraft.js', 'klavier.js', 'gehoer.js', 'notenspieler.js', 'texttrainer.js', 'textauszug.js', 'noteneditor.js', 'notenleser.js', 'liedtext.js', 'akkorde.js', 'band.js',
   'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'lib/qrcode/qrcode.js'];
@@ -49,6 +50,8 @@ self.addEventListener('fetch', e => {
     if (path === '' || path === 'index.html') e.respondWith(netFirst(req, true));
     return;
   }
-  if (path.startsWith('lib/')) { if (!req.headers.has('range')) e.respondWith(cacheFirst(req)); return; }
-  if (/\.(js|png|webmanifest|json)$/.test(path)) e.respondWith(netFirst(req, false));
+  // Programmteile der Foto-Erkennung (lib/omr/*.js, *.mjs) bekommen Verbesserungen: zuerst aus dem Netz
+  const omrCode = /^lib\/omr\/[^/]+\.m?js$/.test(path);
+  if (path.startsWith('lib/') && !omrCode) { if (!req.headers.has('range')) e.respondWith(cacheFirst(req)); return; }
+  if (omrCode || /\.(js|png|webmanifest|json)$/.test(path)) e.respondWith(netFirst(req, false));
 });
