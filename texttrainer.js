@@ -79,15 +79,44 @@ async function chorOpen(blob, raw) {
   const k = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
   return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: blob.slice(21, 33) }, k, blob.slice(33)));
 }
-async function chorUnlock(pw) {
-  const c = await (await fetch(CHOR_URL + 'crypto.json', { cache: 'no-cache' })).json();
+/* Passwort für Schüler, das eine Lehrkraft im Lehrkräfte-Bereich festlegt (ohne GitHub):
+   Auf dem eigenen Webspace (syncAdresse) liegt unter dem Code „unsere_lieder“ der Chor-Schlüssel, verschlüsselt mit diesem Passwort.
+   Der Schlüssel selbst ändert sich nie – wer schon freigeschaltet ist, bleibt es. Das ursprüngliche Passwort der Chor-Seite gilt weiter. */
+const ZG_URL = String((window.EINSTELLUNGEN || {}).syncAdresse || '').trim(), ZG_CODE = 'unsere_lieder';
+async function pwAes(pw, salt, iter) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter || 150000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function zugangHolen() {
+  if (!ZG_URL) return null;
+  try { const r = await fetch(ZG_URL + '?code=' + ZG_CODE + '&t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return null; const j = await r.json(); const z = j && j.paket && j.paket.zugang; return z && z.wrap ? z : null; } catch (e) { return null; }
+}
+async function chorRaw(pw, c) { // Schlüssel zum Passwort oder null
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
   const raw = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: b64d(c.salt), iterations: c.iter || 150000, hash: 'SHA-256' }, base, 256));
-  try { await chorOpen(b64d(c.check), raw); } catch (e) {
-    if (pw !== pw.trim()) return chorUnlock(pw.trim()); // Leerzeichen am Ende (z. B. vom Einfügen)
-    throw new Error('Das Passwort stimmt nicht. Es ist dasselbe wie auf der Seite „Unsere Lieder“ – bitte nicht das Lehrkräfte-Passwort.');
-  }
+  try { await chorOpen(b64d(c.check), raw); return raw; } catch (e) {}
+  const z = await zugangHolen(); if (!z) return null;
+  try { const k = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(z.iv) }, await pwAes(pw, b64d(z.salt), z.iter), b64d(z.wrap))); await chorOpen(b64d(c.check), k); return k; } catch (e) { return null; }
+}
+async function chorUnlock(pw) {
+  const c = await (await fetch(CHOR_URL + 'crypto.json', { cache: 'no-cache' })).json();
+  let raw = await chorRaw(pw, c);
+  if (!raw && pw !== pw.trim()) raw = await chorRaw(pw.trim(), c); // Leerzeichen am Ende (z. B. vom Einfügen)
+  if (!raw) throw new Error('Das Passwort stimmt nicht. Es ist dasselbe wie auf der Seite „Unsere Lieder“ – bitte nicht das Lehrkräfte-Passwort.');
   CH.key = raw; if (!MT.school()) try { localStorage.setItem(CH_KEY, b64e(raw)); } catch (e) {}
+  return raw;
+}
+// Lehrkräfte-Bereich: neues Schüler-Passwort festlegen. altPw = jedes gültige Passwort (bisheriges oder ursprüngliches)
+async function zugangSetzen(altPw, neuPw) {
+  if (!ZG_URL) throw new Error('Keine Adresse für den Speicherplatz eingestellt.');
+  const raw = await chorUnlock(altPw);
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), iter = 150000;
+  const wrap = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await pwAes(neuPw, salt, iter), raw));
+  // Schreibschlüssel für den Webspace: aus dem Chor-Schlüssel abgeleitet – jede Lehrkraft, die ein gültiges Passwort kennt, darf ändern
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array([...new TextEncoder().encode('mt-zugang:'), ...raw])));
+  const key = [...h].map(b => b.toString(16).padStart(2, '0')).join('');
+  const r = await fetch(ZG_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: ZG_CODE, key, paket: { stuecke: [], zugang: { v: 1, salt: b64e(salt), iv: b64e(iv), iter, wrap: b64e(wrap) } } }) });
+  if (!r.ok) throw new Error(r.status === 409 ? 'Der Speicherplatz gehört zu einem anderen Schlüssel.' : 'Speichern hat nicht geklappt. Bitte Internet prüfen.');
 }
 const chorHidden = id => !!(window.LK && window.LK.hidden && window.LK.hidden('ctext', id));
 async function chorLoad(force) {
@@ -467,6 +496,8 @@ window.TEXTT = {
   openLied(id) { LV.song = id || ''; MT.show('lieder'); window.scrollTo(0, 0); },
   // Lehrkräfte-Bereich: Passwort prüfen (und dabei den Texttrainer auf diesem Gerät freischalten)
   async checkPw(pw) { try { await chorUnlock(pw); CH.list = null; CH.state = 'idle'; chorLoad(true).then(chorRefresh); return true; } catch (e) { if (/stimmt nicht/.test(e.message)) return false; throw e; } },
+  setPw: (alt, neu) => zugangSetzen(alt, neu),
+  canSetPw: () => !!ZG_URL && !!CHOR_URL,
   chorFull: () => CH.list ? JSON.parse(JSON.stringify(CH.list)) : null,
   chorList: () => CH.list ? CH.list.map(t => ({ id: t.id, titel: t.titel, stimmen: t.stimmen.map(x => x.name) })) : null,
   chorLoad: () => chorLoad(),
