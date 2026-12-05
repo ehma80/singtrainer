@@ -463,6 +463,13 @@ function saveCsv(list) {
 }
 
 /* ---------- Ansicht in der Lehrerverwaltung ---------- */
+// Zugang vergessen? Auf dem Gerät, auf dem die Zugänge angelegt wurden, liegen sie in der Liste (geschützt durch das Lehrkräfte-Passwort dieses Geräts)
+function ownTeacherHTML() {
+  const L = db().liste.filter(x => x.r === 'l');
+  if (!L.length) return '';
+  return `<div class="panel" style="border-color:#0e9f6e"><h2>🔑 Lehrkräfte-Zugänge auf diesem Gerät</h2><p class="lead" style="margin:0 0 8px">Diese Zugänge wurden auf diesem Gerät angelegt. Tippe auf „Damit anmelden“.</p>
+    <div class="plist">${L.map(x => `<div class="cust"><div><b>${esc(x.name)}</b><div class="meta"><span style="font-family:ui-monospace,Menlo,monospace">${esc(x.user)}</span> · ${x.pwSet ? '🔒 eigenes Passwort' : `${x.p ? 'Start-Code' : 'Code'} <b style="font-family:ui-monospace,Menlo,monospace">${esc(x.code)}</b>`}</div></div>${x.pwSet ? '' : `<button class="btn small primary" type="button" data-ktown="${esc(x.id)}">Damit anmelden</button>`}</div>`).join('')}</div></div>`;
+}
 function adminHTML() {
   if (!SYNC) return '<div class="panel"><p class="lead" style="margin:0">Für die Benutzerverwaltung braucht die App einen Webspace (Einstellung „syncAdresse“).</p></div>';
   if (school()) return '<div class="panel"><p class="lead" style="margin:0">Die Benutzerverwaltung geht nur auf deinem eigenen Gerät – die Namensliste wird dort gespeichert, auf einem Leihgerät ginge sie verloren.</p></div>';
@@ -474,7 +481,7 @@ function adminHTML() {
       <p class="lead" id="ktBusy" style="margin:8px 0 0" ${V.busy ? '' : 'hidden'}>${esc(V.busy)}</p><p class="ferr" id="ktErr" ${V.err ? '' : 'hidden'}>${esc(V.err)}</p></div>`;
   }
   if (isDemo()) return `<div class="panel" style="border-color:#e9a514"><h2>👥 Benutzerverwaltung</h2>${intro}<p class="lead" style="margin:0">🎭 Du bist mit dem <b>Demo-Zugang</b> angemeldet. Hier legen Lehrkräfte die Zugänge an – im Demo-Zugang ist das gesperrt.</p></div>`;
-  if (!ADMIN) return `<div class="panel" style="border-color:#2563c9"><h2>👥 Benutzerverwaltung</h2>${intro}<p class="lead" style="margin:0 0 6px">Die Benutzerverwaltung ist eingerichtet. Melde dich mit deinem <b>Lehrkräfte-Zugang</b> an – den bekommst du von der Lehrkraft, die sie eingerichtet hat.</p></div>` + loginHTML('🔑 Als Lehrkraft anmelden', 'Mit deinem Lehrkräfte-Zugang (Benutzername und Code).');
+  if (!ADMIN) return `<div class="panel" style="border-color:#2563c9"><h2>👥 Benutzerverwaltung</h2>${intro}<p class="lead" style="margin:0 0 6px">Die Benutzerverwaltung ist eingerichtet. Melde dich mit deinem <b>Lehrkräfte-Zugang</b> an – den bekommst du von der Lehrkraft, die sie eingerichtet hat.</p></div>` + ownTeacherHTML() + loginHTML('🔑 Als Lehrkraft anmelden', 'Mit deinem Lehrkräfte-Zugang (Benutzername und Code).');
   const L = db().liste, q = V.filter.toLowerCase();
   const shown = L.filter(x => !q || x.name.toLowerCase().includes(q) || x.user.includes(q));
   const grp = x => x.r === 'l' ? '🎓 Lehrkraft' : x.g.map(g => g === 'band' ? '🎸 Band' : '🎵 Chor').join(' + ');
@@ -503,6 +510,14 @@ function bindAdmin(root, rerender) {
   const say = t => { V.busy = t; const b = root.querySelector('#ktBusy'); if (b) { b.hidden = !t; b.textContent = t; } };
   const fail = m => { V.busy = ''; V.err = m; rerender(); };
   bindLogin(root, () => rerender());
+  root.querySelectorAll('[data-ktown]').forEach(b => b.onclick = async () => {
+    const x = db().liste.find(y => y.id === b.dataset.ktown); if (!x) return; b.disabled = true; b.textContent = 'Prüfe …';
+    try { const me = await login(x.user, x.code); MT.toast(`Hallo ${me.vorname}! Du bist als Lehrkraft angemeldet.`); rerender(); }
+    catch (er) {
+      if (er.neu) { const f = root.querySelector('[data-ktform]'); if (f) { choosePw(f, er.neu, () => rerender()); f.scrollIntoView({ block: 'center' }); return; } }
+      MT.toast(er.message); b.disabled = false; b.textContent = 'Damit anmelden';
+    }
+  });
   const sf = root.querySelector('#ktSetup'); if (sf) sf.onsubmit = async e => {
     e.preventDefault(); const n = root.querySelector('#ktSetupName').value.trim().replace(/\s+/g, ' ');
     if (n.split(' ').length < 2) return fail('Bitte Vor- und Nachname eintragen.');
