@@ -236,7 +236,7 @@ function renderLieder() {
     h += '<p class="lead">Wähle, wie du üben möchtest.</p><div class="plist">';
     if (L) {
       if (L.noten) h += tile('', '#0e9f6e', noten, ntxt, CHOR_URL + '#' + encodeURIComponent(L.id) + '&k=' + k);
-      else if (schulNoten(L)) h += tile('tlSNoten', '#0e9f6e', noten, 'Die Melodie hören, mitsingen und dich aufnehmen.');
+      else if (schulNoten(L)) h += CHOR_URL ? tile('', '#0e9f6e', noten, ntxt, CHOR_URL + '#schul_' + encodeURIComponent(L.schul.id) + '&k=' + k) : tile('tlSNoten', '#0e9f6e', noten, 'Die Melodie hören, mitsingen und dich aufnehmen.');
       if (L.text || schulText(L)) h += tile('tlText', '#7c3aed', '📝 Texttrainer', ttxt);
       h += auf;
       h += '</div>';
