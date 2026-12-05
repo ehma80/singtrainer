@@ -50,3 +50,6 @@ ANMELDUNG (Benutzerverwaltung)
 Unter dem Code schul_konten liegen die Zugänge für Chor, Band und Lehrkräfte:
 je Zugang nur ein Prüfwert des Benutzernamens und verschlüsselte Schlüssel –
 keine Namen, keine Codes. Die Namensliste bleibt auf dem Gerät der Lehrkraft.
+Wählt jemand beim ersten Anmelden ein eigenes Passwort (Lehrkräfte immer,
+Schüler auf Wunsch), liegt sein Zugang zusätzlich unter einem Code „kp_…“,
+verschlüsselt mit diesem Passwort. Der Start-Code gilt dann nicht mehr.
