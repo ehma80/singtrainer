@@ -1,0 +1,500 @@
+/* Musiktrainer – Bereich „Band“ (band.js)
+   1) Band-Songs: Spuren-Player (Gesang, Schlagzeug, Bass, Rest … einzeln lauter/leiser/aus), Tempo, Schleife,
+      Mitspielen/Mitsingen mit Aufnahme und Anhören. Die Lehrkraft lädt eine MP3/WAV hoch, die App trennt sie mit KI
+      (lib/band/band-worker.js) oder nimmt fertige Einzelspuren. Songs liegen nur auf dem Gerät (IndexedDB) und werden
+      als Datei (.mtband) weitergegeben, z. B. über ByCS Drive oder AirDrop – kein Server.
+   2) Leadsheets mit Akkorden (akkorde.js): kommen in den Übungspaketen der Lehrkraft (Link, QR, Klassen-Code). */
+(function () {
+'use strict';
+if (!window.MT) return;
+const MT = window.MT, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], esc = MT.esc;
+const STEM = {
+  vocals: ['Gesang', '🎤', '#e5484d'], drums: ['Schlagzeug', '🥁', '#d08a00'], bass: ['Bass', '🎸', '#2f7d4f'],
+  guitar: ['Gitarre', '🎸', '#b4532a'], piano: ['Klavier / Keys', '🎹', '#2563c9'], other: ['Rest (Bläser, Streicher, Synth …)', '🎶', '#6d4bb8']
+};
+const ORDER = ['vocals', 'drums', 'bass', 'guitar', 'piano', 'other'];
+const stemInfo = k => STEM[k] || [k, '🎵', '#555'];
+const rid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+const fmt = s => { s = Math.max(0, s || 0); return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
+const safeName = s => String(s || 'Song').replace(/[\\/:*?"<>|]+/g, '').trim().slice(0, 60) || 'Song';
+
+/* ---------- Speicher (IndexedDB) ---------- */
+let dbp = null;
+function idb() {
+  if (dbp) return dbp;
+  dbp = new Promise((ok, no) => { const r = indexedDB.open('mt-band' + (/\/leer\//.test(location.pathname) ? '-leer' : ''), 1); r.onupgradeneeded = () => r.result.createObjectStore('songs', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  return dbp;
+}
+async function tx(mode, fn) { const d = await idb(); return new Promise((ok, no) => { const t = d.transaction('songs', mode), st = t.objectStore('songs'); let res; Promise.resolve(fn(st)).then(v => res = v); t.oncomplete = () => ok(res); t.onerror = () => no(t.error); t.onabort = () => no(t.error || new Error('Speichern abgebrochen – ist genug Speicherplatz frei?')); }); }
+const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const listSongs = () => tx('readonly', st => req(st.getAll())).then(a => (a || []).sort((x, y) => (y.zeit || 0) - (x.zeit || 0))).catch(() => []);
+const getSong = id => tx('readonly', st => req(st.get(id)));
+const putSong = s => tx('readwrite', st => req(st.put(s)));
+const delSong = id => tx('readwrite', st => req(st.delete(id)));
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+
+/* ---------- Song-Datei (.mtband): Kennung, Länge der Beschreibung, Beschreibung (JSON), Audiodaten ---------- */
+const MAGIC = 'MTBAND01';
+async function packSong(s) {
+  const meta = { v: 1, id: s.id, titel: s.titel, zeit: s.zeit, stems: s.stems.map(x => ({ k: x.k, label: x.label || '', type: x.blob.type || 'audio/mpeg', size: x.blob.size })) };
+  const js = new TextEncoder().encode(JSON.stringify(meta)), head = new Uint8Array(12);
+  head.set(new TextEncoder().encode(MAGIC), 0); new DataView(head.buffer).setUint32(8, js.length, true);
+  return new Blob([head, js].concat(s.stems.map(x => x.blob)), { type: 'application/octet-stream' });
+}
+async function unpackSong(file) {
+  const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  if (new TextDecoder().decode(head.slice(0, 8)) !== MAGIC) throw new Error('Das ist keine Band-Song-Datei des Musiktrainers (.mtband).');
+  const n = new DataView(head.buffer).getUint32(8, true); if (n > 1e6) throw new Error('Die Datei ist beschädigt.');
+  const meta = JSON.parse(new TextDecoder().decode(await file.slice(12, 12 + n).arrayBuffer()));
+  let o = 12 + n; const stems = [];
+  (meta.stems || []).slice(0, 8).forEach(x => { const size = +x.size || 0; stems.push({ k: String(x.k).slice(0, 20), label: String(x.label || '').slice(0, 40), blob: file.slice(o, o + size, String(x.type || 'audio/mpeg')) }); o += size; });
+  if (!stems.length || o > file.size + 1) throw new Error('Die Datei ist beschädigt.');
+  // Blob aus der Datei in eigene Blobs kopieren (die Originaldatei kann sonst wegfallen)
+  for (const x of stems) x.blob = new Blob([await x.blob.arrayBuffer()], { type: x.blob.type });
+  return { id: String(meta.id || rid()).replace(/[^a-z0-9]/gi, '').slice(0, 24) || rid(), titel: String(meta.titel || 'Song').slice(0, 60), zeit: Date.now(), stems, src: 'datei' };
+}
+async function shareSong(s) {
+  const blob = await packSong(s), name = safeName(s.titel) + '.mtband', file = new File([blob], name, { type: 'application/octet-stream' });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: s.titel }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+async function importFile(f) {
+  const s = await unpackSong(f), old = await getSong(s.id).catch(() => null);
+  await putSong(s); MT.toast(old ? `„${s.titel}“ wurde aktualisiert.` : `„${s.titel}“ ist da – viel Spaß!`); return s;
+}
+
+/* ---------- Ansichten anlegen ---------- */
+const CSS = `
+.bd-row{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--card,#fff);border:1px solid var(--line,#ddd);margin:6px 0}
+.bd-row .ic{font-size:22px;text-align:center}.bd-row b{display:block;font-size:15px}.bd-row input[type=range]{width:100%;accent-color:var(--sc)}
+.bd-row .bt{display:flex;gap:4px}.bd-row .bt button{min-width:40px;padding:6px 8px;border-radius:10px;border:1px solid var(--line,#ccc);background:transparent;font-weight:800;color:inherit}
+.bd-row .bt button[aria-pressed=true].m{background:#555;color:#fff}.bd-row .bt button[aria-pressed=true].s{background:#f59e0b;color:#000}
+.bd-row.off{opacity:.45}
+.bd-tp{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}.bd-tp .big{width:64px;height:64px;border-radius:50%;font-size:28px;padding:0;background:#8b3fd1;color:#fff;border:0}
+.bd-seek{width:100%;accent-color:#8b3fd1}.bd-time{display:flex;justify-content:space-between;font:700 14px ui-monospace,Menlo,monospace;color:var(--mut)}
+.bd-chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.bd-chips button{border-radius:999px;padding:7px 12px;border:1px solid var(--line,#ccc);background:transparent;font-weight:700;color:inherit}
+.bd-chips button[aria-pressed=true]{background:#8b3fd1;color:#fff;border-color:#8b3fd1}
+.bd-rec{background:#e5484d!important;color:#fff!important;border-color:#e5484d!important}
+.bd-bar{height:12px;border-radius:6px;background:var(--line,#ddd);overflow:hidden}.bd-bar i{display:block;height:100%;background:#8b3fd1;width:0;transition:width .3s}
+.ak-view{font-size:var(--akf,18px);line-height:1.25;overflow-wrap:anywhere}.ak-line{display:flex;flex-wrap:wrap;margin:0 0 .35em}.ak-seg{display:inline-flex;flex-direction:column}
+.ak-ch{color:#8b3fd1;font-weight:800;min-height:1.2em;padding-right:.35em;cursor:pointer;white-space:nowrap}.ak-none{cursor:default}.ak-tx{white-space:pre}
+.ak-only .ak-tx{display:none}.ak-only .ak-ch{padding-right:1em}.ak-sec{font-weight:800;margin:.9em 0 .3em;color:var(--mut);text-transform:uppercase;font-size:.75em;letter-spacing:.06em}.ak-gap{height:.6em}
+.ak-dias{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.ak-dia{width:84px;height:auto;background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:10px;color:var(--ink,#222)}
+.ak-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;position:sticky;top:0;z-index:4;background:var(--bg,#fff);padding:6px 0;border-bottom:1px solid var(--line,#ddd)}
+.ak-tools .btn{padding:6px 10px}.ak-pop{position:fixed;z-index:60;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--bg,#fff);border:2px solid #8b3fd1;border-radius:14px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.ak-pop .ak-dia{width:160px}
+#bdEdTxt{width:100%;min-height:260px;font:15px/1.4 ui-monospace,Menlo,monospace}
+`;
+function setup() {
+  if ($('#v-band')) return;
+  const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+  const home = $('#v-home');
+  ['band', 'chords', 'bandlk'].forEach(v => { const s = document.createElement('section'); s.id = 'v-' + v; s.className = 'view'; s.hidden = true; home.parentNode.insertBefore(s, home.nextSibling); });
+}
+
+/* ================= Spuren-Player ================= */
+const PL = { song: null, els: [], nodes: [], c: null, vol: {}, mute: {}, solo: null, rate: 1, loopA: null, loopB: null, syncT: 0, urls: [], take: null, takeEl: null, takeNode: null, recLat: null, mineOnly: false };
+function plStopSync() { clearInterval(PL.syncT); PL.syncT = 0; }
+function plTeardown(keepRec) {
+  plStopSync(); if (!keepRec) recCancel();
+  PL.els.forEach(e => { try { e.pause(); e.removeAttribute('src'); e.load(); } catch (er) {} });
+  PL.nodes.forEach(n => { try { n.src.disconnect(); n.g.disconnect(); } catch (er) {} });
+  if (PL.takeEl) { try { PL.takeEl.pause(); } catch (e) {} } if (PL.takeNode) { try { PL.takeNode.src.disconnect(); } catch (e) {} }
+  PL.els = []; PL.nodes = []; PL.c = null; PL.takeEl = null; PL.takeNode = null;
+}
+function plBuild() {
+  // Audio-Elemente (Tempo ohne Tonhöhenänderung) über Web Audio (Lautstärke je Spur, auch auf iPad)
+  const c = MT.ctx(); if (PL.c === c && PL.els.length) return;
+  const pos = PL.els.length ? PL.els[0].currentTime : 0;
+  plTeardown(true); PL.c = c;
+  PL.song.stems.forEach((x, i) => {
+    const e = new Audio(); e.preload = 'auto'; e.setAttribute('playsinline', ''); e.crossOrigin = 'anonymous';
+    e.src = PL.urls[i]; e.preservesPitch = true; e.mozPreservesPitch = true; e.webkitPreservesPitch = true;
+    const src = c.createMediaElementSource(e), g = c.createGain(); src.connect(g); g.connect(MT.out());
+    PL.els.push(e); PL.nodes.push({ src, g });
+    try { e.currentTime = pos; } catch (er) {}
+  });
+  if (PL.take) {
+    const e = new Audio(); e.setAttribute('playsinline', ''); e.src = PL.take.url; e.preservesPitch = true; e.webkitPreservesPitch = true;
+    const src = c.createMediaElementSource(e), g = c.createGain(); g.gain.value = 1.4; src.connect(g); g.connect(MT.out());
+    PL.takeEl = e; PL.takeNode = { src, g };
+  }
+  plGains(); plRate();
+  PL.els[0].addEventListener('ended', () => { plPause(); plSeek(PL.loopA != null ? PL.loopA : 0); });
+}
+function audible(k) { return PL.solo ? PL.solo === k : !PL.mute[k]; }
+function plGains() {
+  PL.song && PL.song.stems.forEach((x, i) => { const n = PL.nodes[i]; const v = PL.mineOnly ? 0 : audible(x.k) ? (PL.vol[x.k] == null ? 1 : PL.vol[x.k]) : 0; if (n) n.g.gain.setTargetAtTime(v, PL.c.currentTime, 0.03); const row = $(`.bd-row[data-k="${x.k}"]`); if (row) row.classList.toggle('off', !audible(x.k)); });
+}
+function plRate() { PL.els.concat(PL.takeEl ? [PL.takeEl] : []).forEach(e => { e.playbackRate = PL.rate; e.defaultPlaybackRate = PL.rate; }); }
+const playing = () => PL.els.length && !PL.els[0].paused;
+const pos = () => PL.els.length ? PL.els[0].currentTime : 0;
+const dur = () => { const d = PL.els.length ? PL.els[0].duration : 0; return isFinite(d) ? d : 0; };
+function takeOffset() { return PL.take ? PL.take.start - PL.take.lat : 0; }
+async function plPlay() {
+  MT.wake(); plBuild();
+  const t = pos();
+  PL.els.forEach(e => { if (Math.abs(e.currentTime - t) > 0.02) e.currentTime = t; });
+  if (PL.takeEl) { const tt = (t - takeOffset()) / 1; if (tt >= 0 && tt < (PL.takeEl.duration || 1e9)) PL.takeEl.currentTime = tt * 1; }
+  try { await Promise.all(PL.els.map(e => e.play())); if (PL.takeEl && pos() >= takeOffset()) PL.takeEl.play().catch(() => {}); } catch (e) { MT.toast('Abspielen ging nicht – bitte noch einmal tippen.'); }
+  plStopSync();
+  PL.syncT = setInterval(plTick, 200); plUi();
+}
+function plPause() { plStopSync(); PL.els.forEach(e => e.pause()); if (PL.takeEl) PL.takeEl.pause(); plUi(); }
+function plSeek(t) {
+  t = Math.max(0, Math.min(dur() || 0, t)); PL.els.forEach(e => { try { e.currentTime = t; } catch (er) {} });
+  if (PL.takeEl) { const tt = t - takeOffset(); if (tt >= 0) { try { PL.takeEl.currentTime = tt; } catch (e) {} if (playing()) PL.takeEl.play().catch(() => {}); } else PL.takeEl.pause(); }
+  plUi();
+}
+function plTick() {
+  if (!PL.els.length) return;
+  const m = PL.els[0], t = m.currentTime;
+  // Spuren zusammenhalten
+  for (let i = 1; i < PL.els.length; i++) { const e = PL.els[i]; if (Math.abs(e.currentTime - t) > 0.07) e.currentTime = t; if (e.paused && !m.paused) e.play().catch(() => {}); }
+  if (PL.takeEl && !m.paused) {
+    const tt = t - takeOffset();
+    if (tt >= 0 && tt < (PL.takeEl.duration || 1e9)) { if (PL.takeEl.paused) { PL.takeEl.currentTime = tt; PL.takeEl.play().catch(() => {}); } else if (Math.abs(PL.takeEl.currentTime - tt) > 0.08) PL.takeEl.currentTime = tt; }
+    else if (!PL.takeEl.paused && tt >= (PL.takeEl.duration || 1e9)) PL.takeEl.pause();
+  }
+  if (PL.loopA != null && PL.loopB != null && t >= PL.loopB) plSeek(PL.loopA);
+  if (REC.on && REC.stopAt && t >= REC.stopAt) recStop();
+  plUi(true);
+}
+function plUi(light) {
+  const s = $('#bdSeek'); if (!s) return;
+  if (!s.matches(':active')) { s.max = Math.max(1, dur()); s.value = pos(); }
+  $('#bdT0').textContent = fmt(pos()); $('#bdT1').textContent = fmt(dur());
+  if (light) return;
+  $('#bdPlay').textContent = playing() ? '❚❚' : '▶';
+  $('#bdPlay').setAttribute('aria-label', playing() ? 'Pause' : 'Abspielen');
+  const la = $('#bdLoopA'), lb = $('#bdLoopB');
+  la.textContent = PL.loopA != null ? 'A ' + fmt(PL.loopA) : 'A setzen'; lb.textContent = PL.loopB != null ? 'B ' + fmt(PL.loopB) : 'B setzen';
+  la.setAttribute('aria-pressed', PL.loopA != null); lb.setAttribute('aria-pressed', PL.loopB != null); $('#bdLoopX').hidden = PL.loopA == null && PL.loopB == null;
+}
+
+/* ---------- Aufnahme ---------- */
+const REC = { on: false, stream: null, mr: null, chunks: [], start: 0, stopAt: 0 };
+function recCancel() { if (REC.mr && REC.mr.state !== 'inactive') { REC.cancel = true; try { REC.mr.stop(); } catch (e) {} } recRelease(); REC.on = false; }
+function recRelease() { if (REC.stream) REC.stream.getTracks().forEach(t => t.stop()); REC.stream = null; }
+async function recStart() {
+  if (!window.MediaRecorder || !navigator.mediaDevices) { MT.toast('Aufnehmen geht in diesem Browser leider nicht.'); return; }
+  try {
+    REC.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  } catch (e) { MT.toast('Ohne Mikrofon geht die Aufnahme nicht. Bitte das Mikrofon erlauben.'); return; }
+  const types = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', ''], type = types.find(t => !t || (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)));
+  REC.mr = new MediaRecorder(REC.stream, type ? { mimeType: type } : undefined); REC.chunks = []; REC.cancel = false;
+  REC.mr.ondataavailable = e => { if (e.data && e.data.size) REC.chunks.push(e.data); };
+  REC.mr.onstop = () => {
+    recRelease(); const was = REC.cancel; REC.on = false; if (was) return;
+    const blob = new Blob(REC.chunks, { type: REC.mr.mimeType || 'audio/mp4' });
+    if (PL.take) URL.revokeObjectURL(PL.take.url);
+    const c = PL.c || MT.ctx(), lat = (PL.recLat != null ? PL.recLat : ((c.outputLatency || 0) + (c.baseLatency || 0) + 0.06));
+    PL.take = { blob, url: URL.createObjectURL(blob), start: REC.start, lat, rate: PL.rate };
+    if (PL.takeEl) { try { PL.takeEl.pause(); } catch (e) {} } PL.takeEl = null; PL.els.forEach(e => e.pause()); PL.c = null; // neu aufbauen mit Aufnahme
+    plPause(); plSeek(REC.start); renderPlayer(); MT.toast('Aufnahme fertig – jetzt anhören!');
+  };
+  // Erst Aufnahme starten, dann die Band (gleicher Startpunkt)
+  REC.start = PL.loopA != null && PL.loopB != null ? PL.loopA : pos();
+  REC.stopAt = PL.loopA != null && PL.loopB != null ? PL.loopB : 0;
+  PL.loopSave = [PL.loopA, PL.loopB]; PL.loopA = PL.loopB = null; // Schleife bei der Aufnahme nicht wiederholen
+  MT.wake(); plBuild(); plSeek(REC.start); REC.mr.start(); REC.on = true; await plPlay(); renderRecUi();
+}
+function recStop() { if (!REC.on) return; if (PL.loopSave) { PL.loopA = PL.loopSave[0]; PL.loopB = PL.loopSave[1]; PL.loopSave = null; } try { REC.mr.stop(); } catch (e) {} plPause(); renderRecUi(); }
+function renderRecUi() { const b = $('#bdRec'); if (!b) return; b.textContent = REC.on ? '⏹ Aufnahme stoppen' : '⏺ Aufnehmen'; b.classList.toggle('bd-rec', REC.on); }
+
+/* ---------- Player-Ansicht ---------- */
+async function openSong(id) {
+  plTeardown(); PL.urls.forEach(u => URL.revokeObjectURL(u)); PL.urls = [];
+  if (PL.take) { URL.revokeObjectURL(PL.take.url); PL.take = null; }
+  const s = await getSong(id); if (!s) { MT.toast('Song nicht gefunden.'); return; }
+  s.stems.sort((a, b) => (ORDER.indexOf(a.k) + 1 || 99) - (ORDER.indexOf(b.k) + 1 || 99));
+  PL.song = s; PL.urls = s.stems.map(x => URL.createObjectURL(x.blob)); PL.vol = {}; PL.mute = {}; PL.solo = null; PL.rate = 1; PL.loopA = PL.loopB = null; PL.mineOnly = false;
+  B.view = 'player'; renderBand();
+}
+function presetBtns() {
+  const ks = PL.song.stems.map(x => x.k), out = [['', 'Alle Spuren']];
+  if (ks.includes('vocals')) out.push(['vocals', '🎤 Ich singe (ohne Gesang)']);
+  ks.filter(k => k !== 'vocals').forEach(k => out.push([k, stemInfo(k)[1] + ' Ich spiele ' + (k === 'other' ? (ks.includes('guitar') ? 'etwas anderes (ohne Rest)' : 'Keys/Gitarre (ohne Rest)') : stemInfo(k)[0])]));
+  return out;
+}
+function renderPlayer() {
+  const v = $('#v-band'), s = PL.song, cur = Object.keys(PL.mute).filter(k => PL.mute[k]);
+  const preset = !PL.solo && cur.length === 1 ? cur[0] : !PL.solo && !cur.length ? '' : null;
+  v.innerHTML = `<button class="btn small ghost back" id="bdBack">← Alle Songs</button>
+    <h1 style="margin-bottom:4px">${esc(s.titel)}</h1><p class="lead" style="margin:0 0 6px">Spuren einzeln lauter, leiser oder aus. Tipp: Mit Kopfhörern hörst du alles am besten – und beim Aufnehmen kommt die Band nicht mit aufs Mikrofon.</p>
+    <div class="bd-chips" id="bdPre">${presetBtns().map(([k, t]) => `<button type="button" data-pre="${esc(k)}" aria-pressed="${preset === k}">${esc(t)}</button>`).join('')}</div>
+    <div id="bdRows">${s.stems.map(x => { const [n0, ic, col] = stemInfo(x.k), n = x.k === 'other' && !s.stems.some(y => y.k === 'guitar') ? 'Rest (Keys, Gitarre, Bläser …)' : n0; return `<div class="bd-row${audible(x.k) ? '' : ' off'}" data-k="${esc(x.k)}" style="--sc:${col}"><span class="ic">${ic}</span><div><b>${esc(x.label || n)}</b><input type="range" min="0" max="150" value="${Math.round((PL.vol[x.k] == null ? 1 : PL.vol[x.k]) * 100)}" data-vol="${esc(x.k)}" aria-label="Lautstärke ${esc(x.label || n)}"></div><div class="bt"><button type="button" class="m" data-mute="${esc(x.k)}" aria-pressed="${!!PL.mute[x.k]}" title="Stumm">M</button><button type="button" class="s" data-solo="${esc(x.k)}" aria-pressed="${PL.solo === x.k}" title="Nur diese Spur">S</button></div></div>`; }).join('')}</div>
+    <input type="range" class="bd-seek" id="bdSeek" min="0" max="1" step="0.1" value="0" aria-label="Position"><div class="bd-time"><span id="bdT0">0:00</span><span id="bdT1">0:00</span></div>
+    <div class="bd-tp"><button type="button" class="btn ghost" id="bdBk" aria-label="10 Sekunden zurück">−10 s</button><button type="button" class="big" id="bdPlay">▶</button><button type="button" class="btn ghost" id="bdFw" aria-label="10 Sekunden vor">+10 s</button>
+      <label style="display:flex;gap:6px;align-items:center;font-weight:700">Tempo <select id="bdRate">${[0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1, 1.1].map(r => `<option value="${r}"${r === PL.rate ? ' selected' : ''}>${Math.round(r * 100)} %</option>`).join('')}</select></label></div>
+    <div class="row" style="gap:6px"><b style="align-self:center">Schleife:</b><button type="button" class="btn small ghost" id="bdLoopA">A setzen</button><button type="button" class="btn small ghost" id="bdLoopB">B setzen</button><button type="button" class="btn small ghost" id="bdLoopX" hidden>✕ Schleife aus</button></div>
+    <div class="panel" style="margin-top:14px;border-color:#e5484d"><h2>🎙️ Mitspielen und aufnehmen</h2>
+      <p class="lead" style="margin:0 0 10px">Stell oben ein, was du selbst spielst oder singst (z. B. „Ich singe“), dann auf Aufnehmen. Die Band startet mit – bei gesetzter Schleife genau von A bis B.</p>
+      <div class="row"><button type="button" class="btn primary" id="bdRec">⏺ Aufnehmen</button></div>
+      ${PL.take ? `<div style="margin-top:12px"><b>Deine Aufnahme</b> <span class="meta">ab ${fmt(PL.take.start)}${PL.take.rate !== 1 ? ' · Tempo ' + Math.round(PL.take.rate * 100) + ' %' : ''}</span>
+        <div class="row" style="margin-top:6px"><button type="button" class="btn small" id="bdTakePlay">▶ Mit Band anhören</button><button type="button" class="btn small ghost" id="bdTakeMine" aria-pressed="${PL.mineOnly}">${PL.mineOnly ? '🔊 Band wieder an' : '🎧 Nur meine Aufnahme'}</button><button type="button" class="btn small ghost" id="bdTakeSave">💾 Speichern</button><button type="button" class="btn small ghost" id="bdTakeDel">🗑️ Verwerfen</button></div>
+        <details style="margin-top:8px"><summary class="meta">Aufnahme klingt zu spät oder zu früh?</summary><label class="meta" style="display:flex;gap:8px;align-items:center;margin-top:6px">Versatz <input type="range" id="bdLat" min="-200" max="500" step="10" value="${Math.round(PL.take.lat * 1000)}" style="flex:1"> <span id="bdLatV">${Math.round(PL.take.lat * 1000)} ms</span></label></details></div>` : ''}
+    </div>`;
+  const on = (id, f) => { const e = $('#' + id); if (e) e.onclick = f; };
+  on('bdBack', () => { plPause(); plTeardown(); B.view = 'list'; renderBand(); });
+  on('bdPlay', () => playing() ? (REC.on ? recStop() : plPause()) : plPlay());
+  on('bdBk', () => plSeek(pos() - 10)); on('bdFw', () => plSeek(pos() + 10));
+  on('bdLoopA', () => { PL.loopA = pos(); if (PL.loopB != null && PL.loopB <= PL.loopA) PL.loopB = null; plUi(); });
+  on('bdLoopB', () => { const t = pos(); if (PL.loopA == null) PL.loopA = Math.max(0, t - 8); if (t > PL.loopA + 0.5) { PL.loopB = t; plSeek(PL.loopA); } else MT.toast('B muss nach A liegen.'); plUi(); });
+  on('bdLoopX', () => { PL.loopA = PL.loopB = null; plUi(); });
+  on('bdRec', () => REC.on ? recStop() : recStart());
+  on('bdTakePlay', () => { plPause(); plSeek(PL.take.start); plPlay(); });
+  on('bdTakeMine', () => { PL.mineOnly = !PL.mineOnly; plGains(); renderPlayer(); });
+  on('bdTakeSave', () => { const ext = /mp4/.test(PL.take.blob.type) ? 'm4a' : 'webm', a = document.createElement('a'); a.href = PL.take.url; a.download = safeName(s.titel) + ' – meine Aufnahme.' + ext; document.body.appendChild(a); a.click(); a.remove(); });
+  on('bdTakeDel', () => { plPause(); URL.revokeObjectURL(PL.take.url); PL.take = null; if (PL.takeEl) PL.takeEl.pause(); PL.c = null; PL.mineOnly = false; renderPlayer(); });
+  const lat = $('#bdLat'); if (lat) lat.oninput = () => { PL.take.lat = PL.recLat = lat.value / 1000; $('#bdLatV').textContent = lat.value + ' ms'; };
+  $('#bdSeek').oninput = e => plSeek(+e.target.value);
+  $('#bdRate').onchange = e => { PL.rate = +e.target.value; plRate(); };
+  $$('[data-vol]').forEach(r => r.oninput = () => { PL.vol[r.dataset.vol] = r.value / 100; plGains(); });
+  $$('[data-mute]').forEach(b => b.onclick = () => { const k = b.dataset.mute; PL.mute[k] = !PL.mute[k]; PL.solo = null; plGains(); renderPlayerKeep(); });
+  $$('[data-solo]').forEach(b => b.onclick = () => { const k = b.dataset.solo; PL.solo = PL.solo === k ? null : k; plGains(); renderPlayerKeep(); });
+  $$('[data-pre]').forEach(b => b.onclick = () => { PL.mute = {}; PL.solo = null; if (b.dataset.pre) PL.mute[b.dataset.pre] = true; plGains(); renderPlayerKeep(); });
+  plUi(); renderRecUi();
+}
+function renderPlayerKeep() {
+  const cur = Object.keys(PL.mute).filter(k => PL.mute[k]), preset = !PL.solo && cur.length === 1 ? cur[0] : !PL.solo && !cur.length ? '' : null;
+  $$('[data-pre]').forEach(b => b.setAttribute('aria-pressed', preset === b.dataset.pre));
+  $$('[data-mute]').forEach(b => b.setAttribute('aria-pressed', !!PL.mute[b.dataset.mute]));
+  $$('[data-solo]').forEach(b => b.setAttribute('aria-pressed', PL.solo === b.dataset.solo));
+}
+
+/* ---------- Song-Liste (Schüler und Lehrkraft) ---------- */
+const B = { view: 'list' };
+async function renderBand() {
+  setup(); const v = $('#v-band');
+  if (B.view === 'player' && PL.song) return renderPlayer();
+  const list = await listSongs();
+  v.innerHTML = `<button class="btn small ghost back" id="bdHome">← Menü</button><h1>🎸 Band-Songs</h1>
+    <p class="lead">Songs von deiner Lehrkraft: jede Spur einzeln lauter, leiser oder aus – dann selbst mitspielen oder mitsingen und dich aufnehmen.</p>
+    <div class="plist">${list.map(s => `<div class="cust"><div><b>${esc(s.titel)}</b><div class="meta">${s.stems.map(x => stemInfo(x.k)[1]).join(' ')} · ${s.stems.length} Spuren</div></div><div class="row"><button class="btn small primary" data-bdopen="${esc(s.id)}">▶ Üben</button><button class="btn small ghost" data-bddel="${esc(s.id)}">🗑️</button></div></div>`).join('') || '<p class="lead" style="margin:0">Noch kein Song auf diesem Gerät.</p>'}</div>
+    <div class="panel" style="margin-top:14px"><h2>Song von der Lehrkraft öffnen</h2><p class="lead" style="margin:0 0 10px">Deine Lehrkraft schickt dir eine Song-Datei (endet auf <b>.mtband</b>), z. B. über ByCS Drive, AirDrop oder mebis. Lade sie herunter und wähle sie hier aus.</p>
+      <label class="btn primary" for="bdFile" tabindex="0">📂 Song-Datei öffnen</label><input type="file" id="bdFile" hidden><p class="ferr" id="bdErr" hidden></p></div>`;
+  $('#bdHome').onclick = () => MT.show('home');
+  $('#bdFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const s = await importFile(f); openSong(s.id); } catch (er) { const el = $('#bdErr'); el.textContent = er.message || 'Das hat nicht geklappt.'; el.hidden = false; } };
+  $$('[data-bdopen]').forEach(b => b.onclick = () => openSong(b.dataset.bdopen));
+  $$('[data-bddel]').forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; return; } await delSong(b.dataset.bddel); renderBand(); });
+}
+
+/* ================= Leadsheets (Schüler) ================= */
+const AK = { key: null, shift: 0, capo: 0, flats: null, de: null, inst: localStorage.getItem('mtAkInst') || 'gitarre', size: +localStorage.getItem('mtAkSize') || 19, scroll: 0, scrollT: 0 };
+const akList = () => { const L = window.LK && window.LK.akkorde; return L ? L.received().concat(L.own()) : []; };
+function akStopScroll() { cancelAnimationFrame(AK.scrollT); AK.scrollT = 0; AK.scroll = 0; }
+function renderChords() {
+  setup(); const v = $('#v-chords'), list = akList(), A = window.AKKORDE;
+  const it = AK.key && list.find(x => x.key === AK.key);
+  if (!it) {
+    akStopScroll();
+    v.innerHTML = `<button class="btn small ghost back" id="akHome">← Menü</button><h1>🎼 Akkorde &amp; Leadsheets</h1>
+      <p class="lead">Lieder mit Akkorden zum Selbstspielen – mit Gitarre, Ukulele, Klavier oder Keyboard. Du kannst sie in jede Tonart transponieren.</p>
+      <div class="plist">${list.map(x => `<div class="cust"><div><b>${esc(x.titel)}</b><div class="meta">${x.own ? 'aus deinem Paket' : 'von deiner Lehrkraft'} „${esc(x.paket)}“</div></div><div class="row"><button class="btn small primary" data-akopen="${esc(x.key)}">Öffnen</button></div></div>`).join('') || '<p class="lead" style="margin:0">Noch keine Leadsheets. Deine Lehrkraft schickt sie dir als Übungspaket (Link, QR-Code oder Klassen-Code unter „Von meiner Lehrkraft“).</p>'}</div>
+      <div class="row" style="margin-top:12px"><button class="btn ghost" id="akLk">🎓 Paket oder Klassen-Code eingeben</button></div>`;
+    $('#akHome').onclick = () => MT.show('home'); $('#akLk').onclick = () => MT.show('lk');
+    $$('[data-akopen]').forEach(b => b.onclick = () => { AK.key = b.dataset.akopen; AK.shift = 0; AK.capo = 0; AK.flats = null; AK.de = null; renderChords(); });
+    return;
+  }
+  if (AK.de == null) AK.de = A.guessDe(it.text);
+  const k = A.keyOf(it.text, AK.de), sh = AK.shift - AK.capo;
+  const keyName = k ? A.noteName(k.pc + AK.shift, AK.flats == null ? null : AK.flats, AK.de) + (k.minor ? '-Moll' : '-Dur') : '';
+  const opt = { de: AK.de, shift: sh, flats: AK.flats };
+  const used = A.usedNames(it.text, opt);
+  v.innerHTML = `<button class="btn small ghost back" id="akBack">← Alle Leadsheets</button><h1 style="margin-bottom:2px">${esc(it.titel)}</h1>
+    <p class="meta" style="margin:0 0 6px">${k ? 'Tonart: <b>' + esc(keyName.replace(/^([A-H])♭/, '$1♭')) + '</b>' : ''}${AK.capo ? ' · Capo im ' + AK.capo + '. Bund (Griffe unten passen dazu)' : ''}</p>
+    <div class="ak-tools"><button class="btn small" id="akDn" aria-label="Halbton tiefer">−½</button><b style="min-width:58px;text-align:center">${AK.shift > 0 ? '+' : ''}${AK.shift}</b><button class="btn small" id="akUp" aria-label="Halbton höher">+½</button>
+      <button class="btn small ghost" id="akAcc">${AK.flats === true ? '♭' : AK.flats === false ? '♯' : '♯/♭ auto'}</button><button class="btn small ghost" id="akDe">${AK.de ? 'H (deutsch)' : 'B (englisch)'}</button>
+      <label class="meta" style="display:flex;gap:4px;align-items:center">Capo <select id="akCapo">${[0, 1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}"${n === AK.capo ? ' selected' : ''}>${n || 'aus'}</option>`).join('')}</select></label>
+      <select id="akInst" aria-label="Griffbilder">${[['gitarre', '🎸 Gitarre'], ['ukulele', 'Ukulele'], ['klavier', '🎹 Klavier'], ['aus', 'keine Griffe']].map(([a, b]) => `<option value="${a}"${AK.inst === a ? ' selected' : ''}>${b}</option>`).join('')}</select>
+      <button class="btn small ghost" id="akSm" aria-label="Schrift kleiner">A−</button><button class="btn small ghost" id="akLg" aria-label="Schrift größer">A+</button>
+      <button class="btn small ghost" id="akScroll">${AK.scroll ? '⏸ Scrollen' : '⏬ Scrollen'}</button>${AK.scroll ? `<select id="akSpeed">${[1, 2, 3, 4, 5].map(n => `<option value="${n}"${n === AK.scroll ? ' selected' : ''}>Tempo ${n}</option>`).join('')}</select>` : ''}</div>
+    ${AK.inst !== 'aus' ? `<div class="ak-dias">${[...used].map(([n, c]) => A.diagramSVG(AK.inst, n, c)).join('')}</div>` : ''}
+    <div class="ak-view" id="akView" style="--akf:${AK.size}px">${A.render(it.text, opt)}</div>`;
+  const on = (id, f) => { const e = $('#' + id); if (e) e.onclick = f; };
+  on('akBack', () => { AK.key = null; renderChords(); });
+  on('akDn', () => { AK.shift = AK.shift - 1 <= -12 ? 0 : AK.shift - 1; renderChords(); });
+  on('akUp', () => { AK.shift = AK.shift + 1 >= 12 ? 0 : AK.shift + 1; renderChords(); });
+  on('akAcc', () => { AK.flats = AK.flats == null ? false : AK.flats === false ? true : null; renderChords(); });
+  on('akDe', () => { AK.de = !AK.de; renderChords(); });
+  on('akSm', () => { AK.size = Math.max(13, AK.size - 2); localStorage.setItem('mtAkSize', AK.size); $('#akView').style.setProperty('--akf', AK.size + 'px'); });
+  on('akLg', () => { AK.size = Math.min(40, AK.size + 2); localStorage.setItem('mtAkSize', AK.size); $('#akView').style.setProperty('--akf', AK.size + 'px'); });
+  on('akScroll', () => { if (AK.scroll) akStopScroll(); else { AK.scroll = 2; akScrollRun(); } renderChords(); });
+  const sp = $('#akSpeed'); if (sp) sp.onchange = () => { AK.scroll = +sp.value; };
+  $('#akCapo').onchange = e => { AK.capo = +e.target.value; renderChords(); };
+  $('#akInst').onchange = e => { AK.inst = e.target.value; localStorage.setItem('mtAkInst', AK.inst); renderChords(); };
+  $('#akView').onclick = e => { const b = e.target.closest('.ak-ch[data-ch]'); if (!b || AK.inst === 'aus') return; const c = used.get(b.dataset.ch); if (!c) return; akPop(A.diagramSVG(AK.inst, b.dataset.ch, c)); };
+}
+function akScrollRun() {
+  let last = performance.now(), acc = 0;
+  const step = t => { if (!AK.scroll || MT.view() !== 'chords') return akStopScroll(); acc += (t - last) * AK.scroll * 0.012; last = t; if (acc >= 1) { window.scrollBy(0, Math.floor(acc)); acc -= Math.floor(acc); } AK.scrollT = requestAnimationFrame(step); };
+  AK.scrollT = requestAnimationFrame(step);
+}
+function akPop(svg) { let p = $('#akPop'); if (p) p.remove(); p = document.createElement('div'); p.id = 'akPop'; p.className = 'ak-pop'; p.innerHTML = svg + '<div style="text-align:center;margin-top:6px"><button class="btn small" type="button">Schließen</button></div>'; document.body.appendChild(p); p.onclick = () => p.remove(); }
+
+/* ================= Lehrkraft: Songs trennen, Leadsheets ================= */
+const LT = { busy: null, worker: null, ed: null };
+function teacherOk() { return sessionStorage.getItem('mtLehrkraftOffen') === '1'; }
+async function renderTeacher() {
+  setup(); const v = $('#v-bandlk');
+  if (!teacherOk()) { v.innerHTML = '<p class="lead">Bitte zuerst den Lehrkräfte-Bereich öffnen.</p><button class="btn" id="btlBack">← Zurück</button>'; $('#btlBack').onclick = () => MT.show('lkt'); return; }
+  if (LT.ed) return renderLsEditor();
+  const list = await listSongs(), L = window.LK && window.LK.akkorde, ls = L ? L.own() : [];
+  v.innerHTML = `<button class="btn small ghost back" id="btlBack">← Lehrkräfte-Bereich</button><h1>🎸 Band-Songs &amp; Leadsheets</h1>
+    <div class="panel" style="border-color:#8b3fd1"><h2>1. Song in Spuren trennen</h2>
+      <p class="lead" style="margin:0 0 10px">MP3, M4A oder WAV wählen – die KI trennt den Song auf diesem Gerät in <b>6 Spuren: Gesang, Schlagzeug, Bass, Gitarre, Klavier und Rest</b> (Bläser, Streicher …). Nichts wird hochgeladen. Beim ersten Mal lädt die App das KI-Modell (ca. 150 MB, danach gespeichert).</p>
+      ${LT.busy ? `<div class="panel" style="margin:0 0 10px;padding:12px"><b id="btlPh">${esc(LT.busy.phase)}</b><div class="bd-bar" style="margin:8px 0"><i id="btlBar" style="width:${LT.busy.pct || 0}%"></i></div><span class="meta" id="btlEta">${esc(LT.busy.eta || '')}</span>
+        <p class="meta" style="margin:6px 0 0">Bitte die App geöffnet lassen und das Gerät nicht sperren. Ein 4-Minuten-Song dauert je nach Gerät etwa 5 bis 15 Minuten.</p><button class="btn small ghost" id="btlCancel" type="button" style="margin-top:6px">Abbrechen</button></div>` :
+      `<div class="row"><label class="btn primary" for="btlFile" tabindex="0" style="background:#8b3fd1;border-color:#8b3fd1">🎵 Song wählen und trennen</label><label class="btn" for="btlStems" tabindex="0">Ich habe schon Einzelspuren</label></div>
+      <input type="file" id="btlFile" accept="audio/*,.mp3,.m4a,.wav,.aac,.aif,.aiff,.flac" hidden><input type="file" id="btlStems" accept="audio/*" multiple hidden>`}
+      <p class="ferr" id="btlErr" hidden></p>
+      <details class="help" style="margin-top:8px"><summary>Urheberrecht – was darf ich?</summary><p class="meta">Für den eigenen Unterricht dürfen kurze Werke (Musik bis etwa 5 Minuten) nur der eigenen Klasse zugänglich gemacht werden (§ 60a UrhG) – also z. B. im ByCS-Drive-Ordner der Klasse, nicht öffentlich. Unproblematisch sind eigene Aufnahmen, Playbacks mit Schullizenz und freie Musik. Keine Rechtsberatung.</p></details>
+    </div>
+    <div class="panel"><h2>2. Songs weitergeben</h2>
+      <div class="plist">${list.map(s => `<div class="cust"><div><b>${esc(s.titel)}</b><div class="meta">${s.stems.map(x => esc(x.label || stemInfo(x.k)[0])).join(', ')} · ${(s.stems.reduce((a, x) => a + x.blob.size, 0) / 1e6).toFixed(1)} MB</div></div>
+        <div class="row"><button class="btn small primary" data-btlshare="${esc(s.id)}">📤 Datei teilen</button><button class="btn small ghost" data-btlplay="${esc(s.id)}">▶ Anhören</button><button class="btn small ghost" data-btlren="${esc(s.id)}">✏️ Name</button><button class="btn small ghost" data-btldel="${esc(s.id)}">🗑️</button></div></div>`).join('') || '<p class="lead" style="margin:0">Noch kein Song.</p>'}</div>
+      <p class="lead" style="margin:10px 0 0;font-size:15px">„Datei teilen“ speichert den Song als <b>.mtband</b>-Datei – leg sie z. B. in den ByCS-Drive-Ordner deiner Klasse oder schick sie per AirDrop. Die Schüler öffnen sie im Bereich <b>Band → Band-Songs → Song-Datei öffnen</b>. (Für Link, QR-Code oder Klassen-Code sind Audiodateien zu groß.)</p>
+      <div class="row" style="margin-top:8px"><label class="btn small ghost" for="btlImp" tabindex="0">📂 Song-Datei öffnen</label><input type="file" id="btlImp" hidden></div>
+    </div>
+    <div class="panel" style="border-color:#8b3fd1"><h2>3. Leadsheets mit Akkorden</h2>
+      <p class="lead" style="margin:0 0 10px">Foto, Scan, PDF oder Text mit Akkorden hochladen – die App erkennt Text und Akkorde. Du prüfst kurz, die Schüler können danach transponieren. Leadsheets reisen in deinen Übungspaketen (Link, QR-Code, Klassen-Code).</p>
+      <div class="plist">${ls.map(a => `<div class="cust"><div><b>${esc(a.titel)}</b><div class="meta">Paket „${esc(a.paket)}“</div></div><div class="row"><button class="btn small ghost" data-btlls="${esc(a.key)}">✏️ Bearbeiten</button><button class="btn small ghost" data-btlpk="${esc(a.pid)}">📤 Paket teilen</button></div></div>`).join('') || ''}</div>
+      <div class="row" style="margin-top:8px"><button class="btn primary" id="btlLsNew" type="button" style="background:#8b3fd1;border-color:#8b3fd1">+ Leadsheet hinzufügen</button></div></div>`;
+  const on = (id, f) => { const e = $('#' + id); if (e) e.onclick = f; };
+  on('btlBack', () => MT.show('lkt'));
+  on('btlCancel', () => { if (LT.worker) LT.worker.terminate(); LT.worker = null; LT.busy = null; wakeOff(); renderTeacher(); });
+  on('btlLsNew', () => editLs({}));
+  const err = m => { const e = $('#btlErr'); if (e) { e.textContent = m; e.hidden = false; } };
+  const f1 = $('#btlFile'); if (f1) f1.onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) separateFile(f).catch(er => { LT.busy = null; wakeOff(); renderTeacher().then(() => err(er.message || String(er))); }); };
+  const f2 = $('#btlStems'); if (f2) f2.onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; try { await fromStems(fs); } catch (er) { err(er.message || String(er)); } };
+  $('#btlImp').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { await importFile(f); renderTeacher(); } catch (er) { err(er.message); } };
+  $$('[data-btlshare]').forEach(b => b.onclick = async () => { const s = await getSong(b.dataset.btlshare); if (s) shareSong(s).catch(er => err(er.message)); });
+  $$('[data-btlplay]').forEach(b => b.onclick = () => { MT.show('band'); openSong(b.dataset.btlplay); });
+  $$('[data-btlren]').forEach(b => b.onclick = async () => { const s = await getSong(b.dataset.btlren); const n = s && prompt('Name des Songs', s.titel); if (n && n.trim()) { s.titel = n.trim().slice(0, 60); await putSong(s); renderTeacher(); } });
+  $$('[data-btldel]').forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; return; } await delSong(b.dataset.btldel); renderTeacher(); });
+  $$('[data-btlls]').forEach(b => b.onclick = () => { const a = ls.find(x => x.key === b.dataset.btlls); if (a) editLs({ pid: a.pid, ls: { id: a.id, titel: a.titel, text: a.text } }); });
+  $$('[data-btlpk]').forEach(b => b.onclick = () => window.LK.akkorde.openPack(b.dataset.btlpk));
+}
+let wakeLock = null;
+async function wakeOn() { try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
+function wakeOff() { try { if (wakeLock) wakeLock.release(); } catch (e) {} wakeLock = null; }
+function guessStem(name) {
+  const n = name.toLowerCase();
+  if (/voc|gesang|vox|sing|stimme|lead/.test(n)) return 'vocals';
+  if (/drum|schlag|perc|beat/.test(n)) return 'drums';
+  if (/bass/.test(n)) return 'bass';
+  if (/guit|gitar|gtr/.test(n)) return 'guitar';
+  if (/piano|klavier|key|synth|orgel|organ/.test(n)) return 'piano';
+  return 'other';
+}
+async function fromStems(files) {
+  if (files.length < 2) throw new Error('Bitte mindestens zwei Spuren gleichzeitig auswählen (z. B. Gesang und Playback).');
+  const used = {}, stems = files.slice(0, 8).map(f => { let k = guessStem(f.name); if (used[k]) k = k + '_' + (used[k] + 1); used[k.split('_')[0]] = (used[k.split('_')[0]] || 0) + 1;
+    return { k, label: f.name.replace(/\.[a-z0-9]+$/i, '').slice(0, 40), blob: new Blob([f], { type: f.type || 'audio/mpeg' }) }; });
+  const titel = (prompt('Name des Songs', 'Neuer Song') || 'Neuer Song').trim().slice(0, 60);
+  await putSong({ id: rid(), titel, zeit: Date.now(), stems, src: 'lehrkraft' }); renderTeacher();
+}
+async function decodeFile(f) {
+  const ab = await f.arrayBuffer(), c = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 44100, 44100);
+  const buf = await new Promise((ok, no) => { const p = c.decodeAudioData(ab, ok, no); if (p && p.then) p.then(ok, no); });
+  if (buf.duration > 9 * 60) throw new Error('Der Song ist länger als 9 Minuten – bitte kürzen.');
+  const L = new Float32Array(buf.getChannelData(0)), R = new Float32Array(buf.numberOfChannels > 1 ? buf.getChannelData(1) : buf.getChannelData(0));
+  return { ch: [L, R], secs: buf.duration };
+}
+function separateFile(f) {
+  return new Promise(async (resolve, reject) => {
+    const titel = f.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_]+/g, ' ').trim().slice(0, 60) || 'Neuer Song';
+    LT.busy = { phase: 'Song wird gelesen …', pct: 0 }; await renderTeacher(); wakeOn();
+    let d; try { d = await decodeFile(f); } catch (e) { return reject(e.message ? e : new Error('Diese Audiodatei kann der Browser nicht lesen. Bitte MP3 oder WAV nehmen.')); }
+    const w = LT.worker || new Worker('lib/band/band-worker.js', { type: 'module' }); LT.worker = w;
+    const t0 = Date.now(); let tSplit = 0;
+    w.onmessage = async e => {
+      const m = e.data;
+      if (m.type === 'progress') {
+        if (m.phase === 'load') { LT.busy.phase = 'KI-Modell wird geladen … ' + m.pct + ' %'; LT.busy.pct = m.pct; LT.busy.eta = ''; }
+        else { if (!tSplit) tSplit = Date.now(); LT.busy.phase = 'Spuren werden getrennt … ' + m.pct + ' %'; LT.busy.pct = m.pct; const el = (Date.now() - tSplit) / 1000; LT.busy.eta = m.pct > 3 ? 'noch etwa ' + Math.max(1, Math.round(el / m.pct * (100 - m.pct) / 60)) + ' Min.' + (m.backend === 'webgpu' ? ' (Grafikchip)' : '') : ''; }
+        const ph = $('#btlPh'), bar = $('#btlBar'), eta = $('#btlEta'); if (ph) ph.textContent = LT.busy.phase; if (bar) bar.style.width = LT.busy.pct + '%'; if (eta) eta.textContent = LT.busy.eta;
+      } else if (m.type === 'done') {
+        const stems = Object.entries(m.stems).map(([k, u]) => ({ k, label: '', blob: new Blob([u], { type: 'audio/mpeg' }) }));
+        try { await putSong({ id: rid(), titel, zeit: Date.now(), stems, src: 'lehrkraft' }); } catch (er) { LT.busy = null; wakeOff(); return reject(er); }
+        LT.busy = null; wakeOff(); MT.toast(`Fertig in ${Math.round((Date.now() - t0) / 60000) || 1} Min.: „${titel}“ hat jetzt ${stems.length} Spuren.`); renderTeacher(); resolve();
+      } else if (m.type === 'error') { LT.worker = null; try { w.terminate(); } catch (er) {} reject(new Error('Die Trennung hat nicht geklappt: ' + m.msg)); }
+    };
+    w.onerror = ev => { LT.worker = null; reject(new Error('Die KI konnte nicht starten' + (ev && ev.message ? ': ' + ev.message : '.') + ' Vielleicht ist zu wenig Speicher frei – andere Apps schließen und noch einmal versuchen.')); };
+    w.postMessage({ type: 'run', id: 1, ch: d.ch, kbps: 128 }, d.ch.map(a => a.buffer));
+  });
+}
+
+/* ---------- Leadsheet-Editor (Lehrkraft) ---------- */
+function editLs(o) {
+  LT.ed = { pid: o.pid || '', id: o.ls ? o.ls.id : rid(), titel: o.ls ? o.ls.titel : '', text: o.ls ? o.ls.text : '', busy: '', back: MT.view() === 'lkt' ? 'lkt' : 'bandlk', shift: 0 };
+  if (MT.view() !== 'bandlk') MT.show('bandlk'); else renderTeacher();
+  window.scrollTo(0, 0);
+}
+function renderLsEditor() {
+  const v = $('#v-bandlk'), E = LT.ed, A = window.AKKORDE, L = window.LK.akkorde, packs = L.packs();
+  v.innerHTML = `<button class="btn small ghost back" id="leBack">← Zurück</button><h1>🎼 Leadsheet</h1>
+    <div class="panel"><div class="row"><label class="btn primary" for="leFile" tabindex="0" style="background:#8b3fd1;border-color:#8b3fd1">📷 Foto, Scan oder PDF wählen</label><input type="file" id="leFile" accept="image/*,.pdf,application/pdf,.txt,.cho,.chopro" hidden></div>
+      ${E.busy ? `<p class="lead"><b>${esc(E.busy)}</b></p>` : ''}<p class="meta" style="margin:6px 0 0">Oder Text mit Akkorden unten einfügen (z. B. kopiert von einer Liederseite) – Akkorde über dem Text werden automatisch umgewandelt.</p><p class="ferr" id="leErr" hidden></p></div>
+    <div class="form"><label>Titel <input type="text" id="leTitle" maxlength="60" value="${esc(E.titel)}" placeholder="z. B. Imagine"></label>
+      <label>Paket <select id="lePack">${packs.map(p => `<option value="${esc(p.id)}"${p.id === E.pid ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}<option value=""${!E.pid ? ' selected' : ''}>${packs.some(p => p.name === 'Band – Leadsheets') ? 'Band – Leadsheets' : '+ Neues Paket „Band – Leadsheets“'}</option></select></label>
+      <label>Text mit Akkorden <span class="meta">– Akkorde stehen in eckigen Klammern vor der Silbe, z. B. <code>[Am]Hallo [G]Welt</code>. Abschnitte als eigene Zeile, z. B. <code>[Refrain]</code>.</span>
+        <textarea id="bdEdTxt" spellcheck="false" placeholder="[Strophe 1]&#10;[C]Hier steht der [G]Text mit [Am]Akkorden">${esc(E.text)}</textarea></label>
+      <div class="row"><button class="btn small ghost" id="leConv" type="button">Akkorde über dem Text umwandeln</button></div>
+      <h2 style="margin:12px 0 4px">Vorschau</h2><p class="meta" style="margin:0 0 6px">Tippe zum Prüfen auf Transponieren – stimmen die Akkorde, ist alles richtig erkannt.</p>
+      <div class="ak-tools"><button class="btn small" id="leDn">−½</button><b id="leSh" style="min-width:40px;text-align:center">${E.shift}</b><button class="btn small" id="leUp">+½</button></div>
+      <div class="ak-view" id="lePrev" style="--akf:17px"></div>
+      <p class="ferr" id="leErr2" hidden></p>
+      <div class="row" style="margin-top:12px"><button class="btn primary" id="leSave" type="button">Speichern</button><button class="btn ghost" id="leCancel" type="button">Abbrechen</button></div></div>`;
+  const prev = () => { const t = $('#bdEdTxt').value; $('#lePrev').innerHTML = t.trim() ? A.render(t, { de: A.guessDe(t), shift: E.shift }) : '<p class="meta">Noch kein Text.</p>'; };
+  prev();
+  $('#bdEdTxt').oninput = () => { E.text = $('#bdEdTxt').value; prev(); };
+  $('#leTitle').oninput = e => { E.titel = e.target.value; };
+  $('#lePack').onchange = e => { E.pid = e.target.value; };
+  $('#leDn').onclick = () => { E.shift--; $('#leSh').textContent = E.shift; prev(); };
+  $('#leUp').onclick = () => { E.shift++; $('#leSh').textContent = E.shift; prev(); };
+  $('#leConv').onclick = () => { const t = A.fromPlain($('#bdEdTxt').value); $('#bdEdTxt').value = E.text = t; prev(); };
+  const back = () => { const b = E.back, pid = E.pid; LT.ed = null; if (b === 'lkt' && pid) window.LK.akkorde.openPack(pid); else renderTeacher(); };
+  $('#leBack').onclick = back; $('#leCancel').onclick = back;
+  $('#leFile').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    E.busy = 'Text und Akkorde werden erkannt …'; renderLsEditor();
+    try {
+      const r = await A.recognize(f, p => { const b = $('#v-bandlk b'); E.busy = 'Text und Akkorde werden erkannt … ' + p + ' %'; });
+      E.text = r.text; if (!E.titel) E.titel = r.titel; E.busy = '';
+      renderLsEditor();
+      if (!r.akkorde) { const el = $('#leErr'); el.textContent = 'Es wurden keine Akkorde gefunden. Prüfe den Text und setze sie in eckige Klammern, z. B. [Am].'; el.hidden = false; }
+      else MT.toast(r.akkorde + ' Akkorde erkannt – bitte kurz prüfen.');
+    } catch (er) { E.busy = ''; renderLsEditor(); const el = $('#leErr'); el.textContent = er.message || 'Das hat nicht geklappt.'; el.hidden = false; }
+  };
+  $('#leSave').onclick = () => {
+    const t = $('#bdEdTxt').value.trim(), ti = $('#leTitle').value.trim();
+    const er = $('#leErr2'); if (!t) { er.textContent = 'Bitte zuerst Text mit Akkorden einfügen.'; er.hidden = false; return; }
+    if (!A.parse(t, A.guessDe(t)).some(l => l.type === 'line' && l.parts.some(p => p.c && p.c.root != null))) { er.textContent = 'Im Text sind keine Akkorde in eckigen Klammern, z. B. [Am].'; er.hidden = false; return; }
+    try { const r = L.save(E.pid, { id: E.id, titel: ti || 'Leadsheet', text: t }); E.pid = r.pid; MT.toast(`Gespeichert im Paket „${r.name}“. Teilen kannst du es dort.`); back(); }
+    catch (x) { er.textContent = x.message; er.hidden = false; }
+  };
+}
+
+/* ---------- Einbindung ---------- */
+window.BAND = {
+  show(v) {
+    if (v !== 'band' && (PL.els.length || REC.on)) { plPause(); recCancel(); }
+    if (v !== 'chords') akStopScroll();
+    if (v === 'band') renderBand();
+    if (v === 'chords') renderChords();
+    if (v === 'bandlk') renderTeacher();
+    if (v === 'home') homeInfo();
+  },
+  editLs
+};
+async function homeInfo() {
+  const a = $('#homeBandN'), b = $('#homeAkN');
+  if (a) { const n = (await listSongs()).length; a.textContent = n ? n + (n === 1 ? ' Song' : ' Songs') : 'Noch kein Song'; }
+  if (b) { const n = akList().length; b.textContent = n ? n + ' Leadsheet' + (n === 1 ? '' : 's') : 'Noch kein Leadsheet'; }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (REC.on) recStop(); plPause(); PL.c = null; } });
+setup();
+if (MT.view && MT.view() === 'home') homeInfo();
+})();
