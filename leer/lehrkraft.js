@@ -382,7 +382,7 @@ const ltPanel = (color, title, text, btns) => `<div class="panel" style="border-
 const ltBtn = (id, label, color) => `<button class="btn primary" id="${id}" type="button"${color ? ` style="background:${color};border-color:${color}"` : ''}>${label}</button>`;
 const ownPacks = () => LK().pakete.filter(p => !p.auto && !p.tmp);
 function ltStartHTML() {
-  return `<p class="lead" style="margin:0 0 10px">Was möchtest du tun?</p><div class="areas" style="grid-template-columns:minmax(0,1fr)">
+  return `<div class="areas" style="grid-template-columns:minmax(0,1fr)">
     <button type="button" style="background:#1f7a52" data-ltsec="add"><b>➕ Musik hinzufügen</b><span>Noten, Fotos, Liedtexte, Songs und Leadsheets – für Singen, Blasinstrument, Band oder Musik allgemein</span></button>
     <button type="button" style="background:#b42318" data-ltsec="del"><b>🗑️ Musik löschen</b><span>Alles, was du hochgeladen hast, in einer Liste: Noten, Liedtexte, Leadsheets, Audios und Pakete</span></button>
     <button type="button" style="background:#2f3340" data-ltsec="admin"><b>⚙️ Verwaltung</b><span>Klassen &amp; Gruppen mit Klassen-Codes, Passwörter für dich und deine Schüler, weitere Lehrkräfte</span></button></div>
@@ -528,7 +528,7 @@ function bindLevels() {
 function renderTeacher() {
   if (unlocked()) pushChanged();
   const v = $('#v-lkt'), lk = LK();
-  let h = `<button class="btn small ghost back" id="lktBack">← ${!unlocked() ? (MT.P() ? 'Menü' : 'Zurück') : T.open ? 'Zurück' : T.sec === 'add' && T.area ? 'Bereich wählen' : T.sec ? 'Für Lehrkräfte' : (MT.P() ? 'Menü' : 'Zurück')}</button><h1>Für Lehrkräfte</h1>`;
+  let h = `<button class="btn small ghost back" id="lktBack">← ${!unlocked() ? (MT.P() ? 'Menü' : 'Zurück') : T.open ? 'Zurück' : T.sec === 'add' && T.area ? 'Bereich wählen' : T.sec ? 'Übersicht' : (MT.P() ? 'Menü' : 'Zurück')}</button><h1>Für Lehrkräfte</h1>`;
   if (!unlocked()) {
     const rec = pwRec();
     h += `<p class="lead">In drei Schritten zum Übungspaket für deine Klasse:</p>${stepsHTML()}`;
@@ -588,7 +588,7 @@ function renderTeacher() {
       <div class="row" style="margin-top:10px"><button class="btn small" id="ltCodeCopy" type="button">Code kopieren</button><button class="btn small primary" id="ltCodeOk" type="button">Ich habe ihn notiert</button></div></div>`;
   }
   if (!T.open) {
-    h = h.replace('<h1>Für Lehrkräfte</h1>', T.sec === 'add' ? (T.area ? `<p class="meta" style="margin:8px 0 -6px;font-weight:800">➕ Musik hinzufügen</p><h1>${esc((LT_AREAS.find(x => x[0] === T.area) || [, , ''])[2])}</h1>` : '<h1>➕ Musik hinzufügen</h1>') : T.sec === 'del' ? '<h1>🗑️ Musik löschen</h1>' : T.sec === 'admin' ? '<h1>⚙️ Verwaltung</h1>' : '<h1>Für Lehrkräfte</h1>');
+    h = h.replace('<h1>Für Lehrkräfte</h1>', T.sec === 'add' ? (T.area ? `<p class="meta" style="margin:8px 0 -6px;font-weight:800">➕ Musik hinzufügen</p><h1>${esc((LT_AREAS.find(x => x[0] === T.area) || [, , ''])[2])}</h1>` : '<h1>➕ Musik hinzufügen</h1>') : T.sec === 'del' ? '<h1>🗑️ Musik löschen</h1>' : T.sec === 'admin' ? '<h1>⚙️ Verwaltung</h1>' : '<h1>Was möchtest du tun?</h1>');
     h += T.sec === 'add' ? ltAddHTML() : T.sec === 'del' ? ltDelHTML() : T.sec === 'admin' ? ltAdminHTML() : ltStartHTML();
   } else {
     const p = pack(T.open);

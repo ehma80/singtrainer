@@ -293,6 +293,7 @@ body.mixon{padding-bottom:96px}body.mixon .toast{bottom:96px}
 .sheet .kz{font:700 21px Georgia,serif;fill:var(--ink)}
 .tipbox{font-size:14px;color:var(--mut);margin:6px 0 0}
 .instx{font-size:14px;color:var(--mut);font-weight:700}
+.lkhide{display:none!important}
 .areas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 @media(max-width:640px){.areas{grid-template-columns:minmax(0,1fr)}}
 .areas button{display:grid;gap:4px;text-align:left;border:0;border-radius:18px;padding:16px;min-height:96px;color:#fff;cursor:pointer;font:inherit;box-shadow:0 4px 0 rgba(0,0,0,.18)}
@@ -930,7 +931,8 @@ const AREA_Q={saenger:'sing',sänger:'sing',singen:'sing',blaeser:'blas',bläser
 let fArea=(()=>{const q=(new URLSearchParams(location.search).get('bereich')||'').toLowerCase();return AREA_Q[q]||(AREAS[q]?q:null)})()||(location.hostname.startsWith('blaesertrainer')?'blas':null);
 const URL_AREA=fArea;
 const area=()=>P?(P.area||'sing'):(fArea||'allg');
-function brand(){const n=AREAS[area()],t=(VIEW==='area'||VIEW==='start')?'Mein Musiktrainer':n;$('#brandT').textContent=t;document.title=t;$('#heroT').textContent='Willkommen beim '+n+'!'}
+const LK_VIEWS=['lkt','bandlk','np','ttx'];
+function brand(){const n=AREAS[area()],t=LK_VIEWS.includes(VIEW)?'Lehrerverwaltung':(VIEW==='area'||VIEW==='start')?'Mein Musiktrainer':n;$('#stats').classList.toggle('lkhide',LK_VIEWS.includes(VIEW));$('#brandT').textContent=t;document.title=t;$('#heroT').textContent='Willkommen beim '+n+'!'}
 let P=null;
 function newProfile(name,age,gender){return{unlockAll:SCHOOL||(typeof progPref==='function'&&progPref()===false),id:Date.now().toString(36),name,age,gender,voice:null,bpm:80,tol:30,oct:true,names:true,metro:true,hMode:'hear',drone:false,sound:'piano',
   cur:{m:0,h:0,r:0,a:0},done:{m:{},h:{},r:{},a:{},c:{}},memMode:'both',solved:0,flames:0,days:{},weeks:{},crowns:0,best:0}}
@@ -1117,7 +1119,7 @@ function micOffSoon(){clearTimeout(micOffT);micOffT=setTimeout(()=>{if(loopFn||m
 
 /* ================= Navigation ================= */
 let VIEW='start';
-function show(v){setTimeout(()=>{try{mixBar()}catch(e){}},0);try{progApply()}catch(e){}stopSession();recStop();try{BL.stop()}catch(e){}stopLoop();if(TEST&&!TEST.nav)testAbort(true);if(v!=='start'&&v!=='lkt'&&v!=='bandlk'&&v!=='np'&&v!=='ttx'&&v!=='text'&&v!=='area'&&!P)v='start';if(v==='area'&&VIEW!=='area')AST=AST_FORCE?AST_FORCE:(!VIEW||VIEW==='start'||VIEW==='area'||!(SCHOOL||DB.device))?'dev':'area';if(v!=='start')editing=false;if((v==='mel'||v==='har'||v==='mem')&&!P.voice)v='voice';if(v==='bl'&&!P.inst)v='inst';VIEW=v;
+function show(v){setTimeout(()=>{try{mixBar()}catch(e){}},0);try{progApply()}catch(e){}stopSession();recStop();try{BL.stop()}catch(e){}stopLoop();if(TEST&&!TEST.nav)testAbort(true);if(v!=='start'&&v!=='lkt'&&v!=='bandlk'&&v!=='np'&&v!=='ttx'&&v!=='text'&&v!=='area'&&!P)v='start';if(v==='area'&&VIEW!=='area')AST=AST_FORCE?AST_FORCE:(!VIEW||VIEW==='start'||VIEW==='area'||!(SCHOOL||DB.device))?'dev':'area';if(v!=='start')editing=false;if((v==='mel'||v==='har'||v==='mem')&&!P.voice)v='voice';if(v==='bl'&&!P.inst)v='inst';VIEW=v;try{brand()}catch(e){}
   $$('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
   $('#stats').hidden=!P||(v==='start'&&!editing);$('#hHome').hidden=true;
   if(v==='home')renderHome();if(v==='test'){$('#testIntro').hidden=false;$('#testRes').hidden=true}
