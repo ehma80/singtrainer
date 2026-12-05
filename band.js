@@ -10,7 +10,7 @@ if (!window.MT) return;
 const MT = window.MT, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], esc = MT.esc;
 const STEM = {
   vocals: ['Gesang', '🎤', '#e5484d'], drums: ['Schlagzeug', '🥁', '#d08a00'], bass: ['Bass', '🎸', '#2f7d4f'],
-  guitar: ['Gitarre', '🎸', '#b4532a'], piano: ['Klavier / Keys', '🎹', '#2563c9'], other: ['Rest (Keys, Gitarre, Bläser …)', '🎶', '#6d4bb8']
+  guitar: ['Gitarre', '🎸', '#b4532a'], piano: ['Klavier / Keys', '🎹', '#2563c9'], other: ['Rest (Bläser, Streicher, Synth …)', '🎶', '#6d4bb8']
 };
 const ORDER = ['vocals', 'drums', 'bass', 'guitar', 'piano', 'other'];
 const stemInfo = k => STEM[k] || [k, '🎵', '#555'];
@@ -214,7 +214,7 @@ async function openSong(id) {
 function presetBtns() {
   const ks = PL.song.stems.map(x => x.k), out = [['', 'Alle Spuren']];
   if (ks.includes('vocals')) out.push(['vocals', '🎤 Ich singe (ohne Gesang)']);
-  ks.filter(k => k !== 'vocals').forEach(k => out.push([k, stemInfo(k)[1] + ' Ich spiele ' + (k === 'other' ? 'Keys/Gitarre (ohne Rest)' : stemInfo(k)[0])]));
+  ks.filter(k => k !== 'vocals').forEach(k => out.push([k, stemInfo(k)[1] + ' Ich spiele ' + (k === 'other' ? (ks.includes('guitar') ? 'etwas anderes (ohne Rest)' : 'Keys/Gitarre (ohne Rest)') : stemInfo(k)[0])]));
   return out;
 }
 function renderPlayer() {
@@ -223,7 +223,7 @@ function renderPlayer() {
   v.innerHTML = `<button class="btn small ghost back" id="bdBack">← Alle Songs</button>
     <h1 style="margin-bottom:4px">${esc(s.titel)}</h1><p class="lead" style="margin:0 0 6px">Spuren einzeln lauter, leiser oder aus. Tipp: Mit Kopfhörern hörst du alles am besten – und beim Aufnehmen kommt die Band nicht mit aufs Mikrofon.</p>
     <div class="bd-chips" id="bdPre">${presetBtns().map(([k, t]) => `<button type="button" data-pre="${esc(k)}" aria-pressed="${preset === k}">${esc(t)}</button>`).join('')}</div>
-    <div id="bdRows">${s.stems.map(x => { const [n, ic, col] = stemInfo(x.k); return `<div class="bd-row${audible(x.k) ? '' : ' off'}" data-k="${esc(x.k)}" style="--sc:${col}"><span class="ic">${ic}</span><div><b>${esc(x.label || n)}</b><input type="range" min="0" max="150" value="${Math.round((PL.vol[x.k] == null ? 1 : PL.vol[x.k]) * 100)}" data-vol="${esc(x.k)}" aria-label="Lautstärke ${esc(x.label || n)}"></div><div class="bt"><button type="button" class="m" data-mute="${esc(x.k)}" aria-pressed="${!!PL.mute[x.k]}" title="Stumm">M</button><button type="button" class="s" data-solo="${esc(x.k)}" aria-pressed="${PL.solo === x.k}" title="Nur diese Spur">S</button></div></div>`; }).join('')}</div>
+    <div id="bdRows">${s.stems.map(x => { const [n0, ic, col] = stemInfo(x.k), n = x.k === 'other' && !s.stems.some(y => y.k === 'guitar') ? 'Rest (Keys, Gitarre, Bläser …)' : n0; return `<div class="bd-row${audible(x.k) ? '' : ' off'}" data-k="${esc(x.k)}" style="--sc:${col}"><span class="ic">${ic}</span><div><b>${esc(x.label || n)}</b><input type="range" min="0" max="150" value="${Math.round((PL.vol[x.k] == null ? 1 : PL.vol[x.k]) * 100)}" data-vol="${esc(x.k)}" aria-label="Lautstärke ${esc(x.label || n)}"></div><div class="bt"><button type="button" class="m" data-mute="${esc(x.k)}" aria-pressed="${!!PL.mute[x.k]}" title="Stumm">M</button><button type="button" class="s" data-solo="${esc(x.k)}" aria-pressed="${PL.solo === x.k}" title="Nur diese Spur">S</button></div></div>`; }).join('')}</div>
     <input type="range" class="bd-seek" id="bdSeek" min="0" max="1" step="0.1" value="0" aria-label="Position"><div class="bd-time"><span id="bdT0">0:00</span><span id="bdT1">0:00</span></div>
     <div class="bd-tp"><button type="button" class="btn ghost" id="bdBk" aria-label="10 Sekunden zurück">−10 s</button><button type="button" class="big" id="bdPlay">▶</button><button type="button" class="btn ghost" id="bdFw" aria-label="10 Sekunden vor">+10 s</button>
       <label style="display:flex;gap:6px;align-items:center;font-weight:700">Tempo <select id="bdRate">${[0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1, 1.1].map(r => `<option value="${r}"${r === PL.rate ? ' selected' : ''}>${Math.round(r * 100)} %</option>`).join('')}</select></label></div>
@@ -343,9 +343,9 @@ async function renderTeacher() {
   const list = await listSongs(), L = window.LK && window.LK.akkorde, ls = L ? L.own() : [];
   v.innerHTML = `<button class="btn small ghost back" id="btlBack">← Lehrkräfte-Bereich</button><h1>🎸 Band-Songs &amp; Leadsheets</h1>
     <div class="panel" style="border-color:#8b3fd1"><h2>1. Song in Spuren trennen</h2>
-      <p class="lead" style="margin:0 0 10px">MP3, M4A oder WAV wählen – die KI trennt den Song auf diesem Gerät in <b>Gesang, Schlagzeug, Bass und Rest</b> (Keys, Gitarre, Bläser). Nichts wird hochgeladen. Beim ersten Mal lädt die App das KI-Modell (ca. 110 MB, danach gespeichert).</p>
+      <p class="lead" style="margin:0 0 10px">MP3, M4A oder WAV wählen – die KI trennt den Song auf diesem Gerät in <b>6 Spuren: Gesang, Schlagzeug, Bass, Gitarre, Klavier und Rest</b> (Bläser, Streicher …). Nichts wird hochgeladen. Beim ersten Mal lädt die App das KI-Modell (ca. 150 MB, danach gespeichert).</p>
       ${LT.busy ? `<div class="panel" style="margin:0 0 10px;padding:12px"><b id="btlPh">${esc(LT.busy.phase)}</b><div class="bd-bar" style="margin:8px 0"><i id="btlBar" style="width:${LT.busy.pct || 0}%"></i></div><span class="meta" id="btlEta">${esc(LT.busy.eta || '')}</span>
-        <p class="meta" style="margin:6px 0 0">Bitte die App geöffnet lassen und das Gerät nicht sperren. Ein 4-Minuten-Song dauert je nach Gerät etwa 3 bis 12 Minuten.</p><button class="btn small ghost" id="btlCancel" type="button" style="margin-top:6px">Abbrechen</button></div>` :
+        <p class="meta" style="margin:6px 0 0">Bitte die App geöffnet lassen und das Gerät nicht sperren. Ein 4-Minuten-Song dauert je nach Gerät etwa 5 bis 15 Minuten.</p><button class="btn small ghost" id="btlCancel" type="button" style="margin-top:6px">Abbrechen</button></div>` :
       `<div class="row"><label class="btn primary" for="btlFile" tabindex="0" style="background:#8b3fd1;border-color:#8b3fd1">🎵 Song wählen und trennen</label><label class="btn" for="btlStems" tabindex="0">Ich habe schon Einzelspuren</label></div>
       <input type="file" id="btlFile" accept="audio/*,.mp3,.m4a,.wav,.aac,.aif,.aiff,.flac" hidden><input type="file" id="btlStems" accept="audio/*" multiple hidden>`}
       <p class="ferr" id="btlErr" hidden></p>
