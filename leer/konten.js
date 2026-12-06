@@ -143,8 +143,8 @@ async function register(name, regCode, pw) {
 /* Master-Zugang (Martin 6.12.): selbst gewählter Benutzername + Passwort, gilt auf jedem Gerät, Rolle Lehrkraft mit allen Schlüsseln.
    Das Passwort tippt die Lehrkraft in der App ein – es steht nirgends im Code. Es gibt höchstens einen Master; andere Lehrkräfte
    können ihn in der Liste nicht sperren oder zurücksetzen. */
-async function setMaster(user, pw) {
-  if (!ADMIN || isTest()) throw new Error('Bitte mit deinem Lehrkräfte-Zugang anmelden.');
+async function setMaster(user, pw, setup) {
+  if (!ADMIN || (isTest() && !setup)) throw new Error('Bitte mit deinem Lehrkräfte-Zugang anmelden.');
   user = normUser(user); pw = String(pw || '').trim();
   if (user.length < 3) throw new Error('Der Benutzername braucht mindestens 3 Zeichen.');
   if (pw.length < 8) throw new Error('Das Master-Passwort braucht mindestens 8 Zeichen.');
@@ -265,10 +265,82 @@ function mailBoxHTML() {
     <form class="row" data-ktmail style="align-items:center;margin-top:6px"><input type="text" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" data-ktm value="${esc(cur)}" placeholder="name@beispiel.de" style="flex:1;min-width:200px;max-width:320px"><button class="btn small" type="submit">Speichern</button></form>
     <p class="meta" style="margin:6px 0 0">Wenn du deinen Zugang vergisst, schickt dir der Musiktrainer deinen Benutzernamen und einen Link für ein neues Passwort. Die Adresse liegt nur auf dem Webspace der Schule.${ME.rolle === 's' ? ' Du kannst auch die Adresse deiner Eltern nehmen.' : ''} Leer lassen und speichern = Adresse löschen.</p></details>`;
 }
+/* Master-Zugang ohne bestehenden Zugang einrichten (Martin 6.12.): Wer den Webspace verwaltet, legt dort im Ordner „daten“
+   die Datei master.txt mit einem selbst gewählten Wort an. Die App sucht den Lehrkräfte-Schlüssel (dieses Gerät, hier
+   angelegte Lehrkräfte-Zugänge, Test-Zugang). Findet sie ihn, bleibt alles erhalten (auch die Namensliste). Sonst erzeugt
+   sie einen neuen Schlüssel und verschlüsselt die Schul-Codes mit dem Wort aus master.txt neu. */
+async function masterPost(body) {
+  const r = await fetch(SYNC, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) });
+  let j = {}; try { j = await r.json(); } catch (e) {} return { r, j };
+}
+async function findAdmin(k) {
+  const tries = [], keys = {};
+  const take = d => { if (d && d.k) { if (d.k.lieder && !keys.lieder) keys.lieder = d.k.lieder; if (d.k.band && !keys.band) keys.band = d.k.band; if (d.k.admin) tries.push(d.k.admin); } };
+  if (ADMIN) tries.push(b64e(ADMIN));
+  const a = lsGet(ADM); if (a) tries.push(a);
+  if (LAST && LAST.d) take(LAST.d);
+  for (const x of db().liste.filter(y => y.r === 'l' && y.code)) { const e = k[x.id]; if (e && e.w) { try { take(await openEntry(e, normCode(x.code))); } catch (er) {} } }
+  if (DEMO && DEMO.user && DEMO.code) {
+    const e = k[await idOf(DEMO.user)]; if (e && e.w) { try { take(await openEntry(e, normCode(DEMO.code))); } catch (er) {} }
+    const p = await fetchDemo().catch(() => null); if (p && p.demo && p.demo.e) { try { take(await openEntry(p.demo.e, normCode(DEMO.code))); } catch (er) {} }
+  }
+  return { tries: [...new Set(tries)], keys };
+}
+async function masterSetup(wort, user, pw, liederPw, bandPw) {
+  if (!SYNC) throw new Error('Dafür braucht die App einen Webspace.');
+  user = normUser(user); pw = String(pw || '').trim();
+  if (user.length < 3) throw new Error('Der Benutzername braucht mindestens 3 Zeichen.');
+  if (pw.length < 8) throw new Error('Das Master-Passwort braucht mindestens 8 Zeichen.');
+  const t = await masterPost({ aktion: 'masterPruefen', wort });
+  if (t.r.status === 404) throw new Error('Auf dem Webspace liegt keine Datei master.txt im Ordner „daten“ (oder die sync.php ist noch alt).');
+  if (t.r.status === 400) throw new Error('Bitte zuerst die neue sync.php auf den Webspace laden.');
+  if (!t.r.ok) throw new Error('Das Wort stimmt nicht mit der Datei master.txt überein.');
+  const f = await fetchKonten(), p = f.paket && f.paket.konten ? f.paket : null, k = (p && p.konten) || {};
+  const { tries, keys } = await findAdmin(k), S = window.SCHUL, T = window.TEXTT;
+  // Schlüssel für Unsere Lieder / Band-Songs auf dieses Gerät holen (aus gefundenen Zugängen oder aus den alten Passwörtern)
+  if (keys.lieder && T && T.setKey && !T.rawKey()) T.setKey(b64d(keys.lieder));
+  if (keys.band && S && S.setBandKey && !S.rawKey('band')) S.setBandKey(b64d(keys.band));
+  if (T && !T.rawKey() && String(liederPw || '').trim()) { if (!(await T.checkPw(liederPw).catch(() => false))) throw new Error('Das Passwort von „Unsere Lieder“ stimmt nicht.'); }
+  if (S && !S.rawKey('band') && String(bandPw || '').trim()) { try { await S.bandUnlock(bandPw); } catch (e) { throw new Error(e.message); } }
+  // 1) Lehrkräfte-Schlüssel gefunden → alles bleibt erhalten
+  for (const a of tries) {
+    const prev = ADMIN; ADMIN = b64d(a);
+    try { await setMaster(user, pw, true); await login(user, pw); return { neu: false }; } catch (e) { ADMIN = prev; if (!/passt nicht/.test(e.message)) throw e; }
+  }
+  // 2) Kein Schlüssel → neuer Lehrkräfte-Schlüssel, Schul-Codes mit dem Wort aus master.txt neu verschlüsseln
+  const lk = T && T.rawKey() ? b64e(T.rawKey()) : '', bk = S && S.rawKey('band') ? b64e(S.rawKey('band')) : '';
+  ADMIN = crypto.getRandomValues(new Uint8Array(32));
+  const g = ['chor', 'band'], kk = { admin: b64e(ADMIN) }; if (lk) kk.lieder = lk; if (bk) kk.band = bk;
+  const dd = { r: 'l', g, k: kk, ps: rndHex(16), m: 1 }, id = await idOf(user);
+  const entry = Object.assign(await makeEntryRaw(pw, dd), { o: 1, m: 1 });
+  const np = p || { stuecke: [], v: 1, konten: {} }; delete np.liste; delete np.reg;
+  Object.keys(np.konten).forEach(i => { if (np.konten[i] && np.konten[i].m) delete np.konten[i]; }); np.konten[id] = entry;
+  let w = await masterPost({ code: CODE, key: await adminWrite(CODE), paket: np, masterwort: wort });
+  if (!w.r.ok || !w.j.ok) { ADMIN = null; throw new Error('Speichern auf dem Webspace hat nicht geklappt' + (w.j.fehler ? ' (' + w.j.fehler + ')' : '') + '.'); }
+  for (const room of ['lieder', 'band']) {
+    const nk = await adminWrite('schul_' + room);
+    w = await masterPost({ code: 'schul_' + room, key: nk, neuKey: nk, masterwort: wort });   // 400 = Raum gibt es noch nicht
+  }
+  const d0 = db(); d0.liste = d0.liste.filter(x => !x.m); d0.liste.push({ name: '👑 Master-Zugang', user, code: '', g, r: 'l', id, zeit: Date.now(), upd: Date.now(), pwSet: 1, o: 1, m: 1 }); MT.save();
+  switched = true; KONTEN = np.konten; setAktiv(true);
+  await apply(dd, user, { typ: 'o' });
+  return { neu: true, lieder: !!lk, band: !!bk };
+}
+function masterSetupHTML() {
+  return `<details class="kt-master" style="margin-top:8px"><summary class="meta" style="cursor:pointer">👑 Master-Zugang einrichten (für die Person, die den Webspace verwaltet)</summary>
+    <p class="meta" style="margin:6px 0">So geht's: Lege auf dem Webspace im Ordner <b>musiktrainer/daten</b> (neben der sync.php) eine Textdatei <b>master.txt</b> an und schreibe ein Wort mit mindestens 6 Zeichen hinein. Trage das Wort hier ein, dazu Benutzername und Passwort für deinen Master-Zugang. Danach die Datei master.txt wieder löschen.</p>
+    <form class="form" data-ktmaster autocomplete="off"><input type="text" class="pwdots" data-kmw autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Wort aus master.txt" style="max-width:340px"><input type="text" data-kmu autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Benutzername für den Master-Zugang" style="max-width:340px"><input type="text" class="pwdots" data-kmp autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Master-Passwort (mind. 8 Zeichen)" style="max-width:340px"><input type="text" class="pwdots" data-kmp2 autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Passwort wiederholen" style="max-width:340px"><p class="meta" style="margin:4px 0 0">Falls die App deinen bisherigen Lehrkräfte-Zugang nicht findet, braucht sie zusätzlich die alten gemeinsamen Passwörter, damit du „Unsere Lieder“ und „Unsere Band-Songs“ weiter öffnen kannst:</p><input type="text" class="pwdots" data-kml autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Lieder-Passwort (falls bekannt)" style="max-width:340px"><input type="text" class="pwdots" data-kmb autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Band-Passwort (falls bekannt)" style="max-width:340px"><div class="row"><button class="btn" type="submit">👑 Master-Zugang einrichten</button></div><p class="ferr" data-kmerr hidden></p></form></details>`;
+}
 function forgotHTML() {
   return `<details class="kt-forgot" style="margin-top:10px"><summary><b style="font-size:15px">🔑 Passwort oder Benutzername vergessen?</b></summary><form class="row" data-ktfg style="align-items:center;margin-top:6px"><input type="text" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" data-ktfm placeholder="Deine hinterlegte E-Mail-Adresse" style="flex:1;min-width:200px;max-width:320px"><button class="btn small" type="submit">Mail schicken</button></form><p class="meta" data-ktfmsg style="margin:6px 0 0">Klappt nur, wenn du vorher eine E-Mail hinterlegt hast. Sonst hilft dir deine Lehrkraft.</p></details>`;
 }
 function bindMail(root) {
+  (root || document).querySelectorAll('[data-ktmaster]').forEach(f => f.onsubmit = async e => { e.preventDefault(); const q = s => f.querySelector(s), er = q('[data-kmerr]'), b = q('button'); er.hidden = true;
+    if (q('[data-kmp]').value.trim() !== q('[data-kmp2]').value.trim()) { er.textContent = 'Die beiden Passwörter sind nicht gleich.'; er.hidden = false; return; }
+    b.disabled = true; b.textContent = 'Einen Moment …';
+    try { const r = await masterSetup(q('[data-kmw]').value, q('[data-kmu]').value, q('[data-kmp]').value, q('[data-kml]').value, q('[data-kmb]').value); MODE = ''; setSkip(false);
+      MT.toast(r.neu ? 'Master-Zugang eingerichtet. Neuer Lehrkräfte-Schlüssel: Bisherige Lehrkräfte-Zugänge gelten nicht mehr, Schüler-Zugänge bleiben.' + (r.lieder ? '' : ' Für „Unsere Lieder“ fehlt noch das alte Passwort – bitte nochmal mit dem Passwort einrichten.') : 'Master-Zugang eingerichtet – alle bisherigen Zugänge bleiben erhalten. Bitte jetzt master.txt löschen.'); refresh();
+    } catch (x) { er.textContent = x.message; er.hidden = false; b.disabled = false; b.textContent = '👑 Master-Zugang einrichten'; } });
   (root || document).querySelectorAll('[data-ktmail]').forEach(f => f.onsubmit = async e => { e.preventDefault(); const b = f.querySelector('button'); b.disabled = true; try { const v = f.querySelector('[data-ktm]').value; await setMail(v); MT.toast(v.trim() ? 'E-Mail gespeichert.' : 'E-Mail gelöscht.'); fillBoxes(); } catch (x) { MT.toast(x.message); b.disabled = false; } });
   (root || document).querySelectorAll('[data-ktfg]').forEach(f => f.onsubmit = async e => { e.preventDefault(); const b = f.querySelector('button'), msg = f.parentNode.querySelector('[data-ktfmsg]'); b.disabled = true; try { await forgot(f.querySelector('[data-ktfm]').value); msg.textContent = 'Wenn diese Adresse hinterlegt ist, kommt gleich eine Mail mit deinem Benutzernamen und einem Link (auch im Spam-Ordner nachsehen).'; } catch (x) { msg.textContent = x.message; } b.disabled = false; });
 }
@@ -316,7 +388,7 @@ function loginHTML(title, text) {
   return `<div class="panel kt-login" style="border-color:#2563c9">${title === '' ? '' : `<h2>${title || '🔑 Anmelden'}</h2>`}<p class="lead" style="margin:0 0 10px">${text || 'Mit deinem Benutzernamen und deinem Code von deiner Lehrkraft.'}${school() ? ' Auf diesem Leihgerät meldest du dich jedes Mal neu an.' : ' Auf deinem eigenen Gerät nur einmal.'}</p>
     <form class="form" data-ktform="${n}" autocomplete="off"><label>Benutzername <input type="text" data-ktu autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="vorname.nachname.12"></label>
     <label>Code oder Passwort <input type="text" data-ktc class="pwdots" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Start-Code (ABCD-1234) oder dein Passwort"></label>
-    <p class="ferr" data-kterr hidden></p><div class="row"><button class="btn primary" type="submit">Anmelden</button></div></form>${SYNC ? forgotHTML() : ''}</div>`;
+    <p class="ferr" data-kterr hidden></p><div class="row"><button class="btn primary" type="submit">Anmelden</button></div></form>${SYNC ? forgotHTML() + masterSetupHTML() : ''}</div>`;
 }
 function bindLogin(root, after) {
   bindMail(root);
@@ -809,7 +881,7 @@ function bindAdmin(root, rerender) {
 
 window.KONTO = {
   aktiv: () => !!(SYNC && AKTIV), me: () => ME, lehrer: () => !!(ME && ME.rolle === 'l' && ADMIN), demo: isDemo, adminKey: () => ADMIN, adminWrite,
-  sichtbar, login, logout, check, loginHTML, bindLogin, refresh, regHTML, bindReg, regOn: () => !!REG, register,
+  sichtbar, login, logout, check, loginHTML, bindLogin, refresh, regHTML, bindReg, regOn: () => !!REG, register, masterSetup,
   adminHTML, bindAdmin, namesFromRows, linesToNames, rowsFromFile,
   show(v) { if (v === 'area' || v === 'start' || v === 'home') refresh(); demoStyle(); }
 };
