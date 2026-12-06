@@ -504,7 +504,7 @@ function start(src) {
   };
   if (src === 'midi' || src === 'test' || midiOn()) { go(false); return; }
   MT.mic.ready(ok => { if (!ok) { $('#ktSay').textContent = 'Ohne Mikrofon geht es nur mit einem MIDI-Keyboard (oder zum Ausprobieren mit den Tasten am Bildschirm).'; return; }
-    MT.mic.start().then(ok2 => { if (!ok2) { $('#ktSay').textContent = 'Kein Zugriff aufs Mikrofon – bitte erlauben.'; return; } go(true); }); });
+    MT.mic.start().then(ok2 => { if (!ok2) { $('#ktSay').textContent = 'Kein Zugriff aufs Mikrofon – bitte erlauben.'; return; } go(true); }); }, 'klav');
 }
 function countIn() {
   const bpm = S.e.bpm, beat = 60000 / bpm, n = Math.ceil(S.e.beats >= 2 ? S.e.beats : 3), c0 = MT.now() + 0.15, p0 = performance.now() + 150;
@@ -647,6 +647,8 @@ function render() {
   if (S.view === 'frei') { if (!S.e || !S.e.free) load(freeEx()); }
   else if (!S.e || S.e.free) load(ex(Math.min(250, D.cur || 1)));
   nav(); renderEx(); midiHint(); midiAuto();
+  // Mikrofontest fürs Klavier: einmal pro Sitzung, bevor es losgeht (Martin 6.12.) – nicht nötig mit MIDI-Keyboard
+  if (MT.mic && MT.mic.done && !MT.mic.done('klav')) setTimeout(() => { if (MT.view() === 'kt' && !midiOn() && !MT.mic.done('klav')) MT.mic.ready(() => {}, 'klav'); }, 400);
   if (window.Klavier && Klavier.grandLoad) Klavier.grandLoad();
 }
 function nav() {
