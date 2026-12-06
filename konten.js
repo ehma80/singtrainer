@@ -141,7 +141,7 @@ function regHTML() {
     <label>Kollegiums-Code <input type="text" data-krc class="pwdots" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
     <label>Dein eigenes Passwort (mind. 6 Zeichen) <input type="text" data-krp1 class="pwdots" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
     <label>Passwort noch einmal <input type="text" data-krp2 class="pwdots" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
-    <label>E-Mail für „Passwort vergessen“ (empfohlen) <input type="email" data-krm autocomplete="off" placeholder="name@schule.de"></label>
+    <label>E-Mail für „Passwort vergessen“ (empfohlen) <input type="text" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" data-krm autocomplete="off" placeholder="name@schule.de"></label>
     <p class="ferr" data-krerr hidden></p><div class="row"><button class="btn primary" type="submit">Registrieren</button></div></form>`;
 }
 function bindReg(root, after) {
@@ -232,11 +232,11 @@ function mailBoxHTML() {
   if (!mailOk()) return '';
   const cur = lsGet(KK + 'M') || '';
   return `<details style="margin-top:8px"><summary class="meta">✉️ ${cur ? 'E-Mail für „Passwort vergessen“: ' + esc(cur) : 'E-Mail für „Passwort vergessen“ hinterlegen (freiwillig)'}</summary>
-    <form class="row" data-ktmail style="align-items:center;margin-top:6px"><input type="email" data-ktm value="${esc(cur)}" placeholder="name@beispiel.de" style="flex:1;min-width:200px;max-width:320px"><button class="btn small" type="submit">Speichern</button></form>
+    <form class="row" data-ktmail style="align-items:center;margin-top:6px"><input type="text" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" data-ktm value="${esc(cur)}" placeholder="name@beispiel.de" style="flex:1;min-width:200px;max-width:320px"><button class="btn small" type="submit">Speichern</button></form>
     <p class="meta" style="margin:6px 0 0">Wenn du deinen Zugang vergisst, schickt dir der Musiktrainer deinen Benutzernamen und einen Link für ein neues Passwort. Die Adresse liegt nur auf dem Webspace der Schule.${ME.rolle === 's' ? ' Du kannst auch die Adresse deiner Eltern nehmen.' : ''} Leer lassen und speichern = Adresse löschen.</p></details>`;
 }
 function forgotHTML() {
-  return `<details class="kt-forgot" style="margin-top:10px"><summary><b style="font-size:15px">🔑 Passwort oder Benutzername vergessen?</b></summary><form class="row" data-ktfg style="align-items:center;margin-top:6px"><input type="email" data-ktfm placeholder="Deine hinterlegte E-Mail-Adresse" style="flex:1;min-width:200px;max-width:320px"><button class="btn small" type="submit">Mail schicken</button></form><p class="meta" data-ktfmsg style="margin:6px 0 0">Klappt nur, wenn du vorher eine E-Mail hinterlegt hast. Sonst hilft dir deine Lehrkraft.</p></details>`;
+  return `<details class="kt-forgot" style="margin-top:10px"><summary><b style="font-size:15px">🔑 Passwort oder Benutzername vergessen?</b></summary><form class="row" data-ktfg style="align-items:center;margin-top:6px"><input type="text" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" data-ktfm placeholder="Deine hinterlegte E-Mail-Adresse" style="flex:1;min-width:200px;max-width:320px"><button class="btn small" type="submit">Mail schicken</button></form><p class="meta" data-ktfmsg style="margin:6px 0 0">Klappt nur, wenn du vorher eine E-Mail hinterlegt hast. Sonst hilft dir deine Lehrkraft.</p></details>`;
 }
 function bindMail(root) {
   (root || document).querySelectorAll('[data-ktmail]').forEach(f => f.onsubmit = async e => { e.preventDefault(); const b = f.querySelector('button'); b.disabled = true; try { const v = f.querySelector('[data-ktm]').value; await setMail(v); MT.toast(v.trim() ? 'E-Mail gespeichert.' : 'E-Mail gelöscht.'); fillBoxes(); } catch (x) { MT.toast(x.message); b.disabled = false; } });
