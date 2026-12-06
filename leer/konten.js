@@ -73,6 +73,7 @@ async function check() {
     if (wasReg !== REG && was === AKTIV) { const v = MT.view(); if (v === 'lkt' && window.LK && window.LK.rerender && !document.activeElement?.closest?.('form')) window.LK.rerender(); }
     if (was !== AKTIV) { const v = MT.view(); if (v === 'lkt' && window.LK && window.LK.rerender) window.LK.rerender(); else if (v === 'lieder' || v === 'band' || v === 'chords') MT.show(v); }
     if (ME && k && !k[await idOf(ME.user)]) { logout(); MT.toast('Dein Zugang gilt nicht mehr. Frag deine Lehrkraft nach einem neuen.'); }
+    if (k) ensureDemo2().catch(e => console.warn(e));
     if (ADMIN && k) ensureSwitched().then(ensureDemo).then(sweepPw).then(syncListe).catch(e => console.warn(e));
     refresh();
   } catch (e) { /* ohne Netz: wie zuletzt */ }
@@ -84,6 +85,10 @@ async function login(user, code) {
   user = normUser(user); const raw = String(code || '').trim(), c = normCode(code);
   if (!user || !raw) throw new Error('Bitte Benutzername und Code eingeben.');
   const f = await fetchKonten(), k = f.paket && f.paket.konten;
+  if (DEMO && DEMO.user && user === normUser(DEMO.user) && !(k && k[await idOf(user)])) {
+    const p = await fetchDemo().catch(() => null), id = await idOf(user);
+    if (p && p.demo && p.demo.id === id) { let d; try { d = await openEntry(p.demo.e, c); } catch (x) { throw new Error('Benutzername oder Code stimmt nicht.'); } if (k) { setAktiv(true); KONTEN = k; } await apply(d, user); return ME; }
+  }
   if (!k) throw new Error('Die Anmeldung ist an dieser Schule noch nicht eingerichtet.');
   setAktiv(true); KONTEN = k;
   const e = k[await idOf(user)];
@@ -259,7 +264,7 @@ async function apply(d, user, extra) {
   if (ME.rolle === 'd') try { sessionStorage.setItem('mtLehrkraftOffen', '1'); } catch (e) {}
   if (ME.rolle === 'l' && d.k && d.k.admin) { ADMIN = b64d(d.k.admin); lsSet(ADM, d.k.admin); try { sessionStorage.setItem('mtLehrkraftOffen', '1'); } catch (e) {} }
   if (ADMIN) setTimeout(() => syncListe(), 0);
-  refresh();
+  refresh(); if (d.r !== 'd') setTimeout(() => ensureDemo2().catch(() => {}), 0);
   if (window.SCHUL) { if (window.SCHUL.rawKey('lieder')) window.SCHUL.load('lieder', true).catch(() => {}); if (window.SCHUL.bandOpen()) window.SCHUL.load('band', true).catch(() => {}); }
 }
 function logout() {
@@ -489,6 +494,32 @@ async function ensureSwitched() {
 const isDemo = () => !!(ME && ME.rolle === 'd');
 const demoId = () => DEMO && DEMO.user ? idOf(DEMO.user) : null;
 const demoSig = () => { const k = keysFor(['chor', 'band'], 'd'); return [DEMO.user, DEMO.code, k.lieder || '', k.band || ''].join('|'); };
+/* Demo-Zugang ohne Lehrkräfte-Gerät: Jedes Gerät, das den Schlüssel von „Unsere Lieder“ hat (Lehrkraft, angemeldete Schüler,
+   altes Lieder-Passwort), legt den Demo-Eintrag unter dem Code „schul_demo“ an, falls er fehlt. Schreiben darf dort nur,
+   wer den Lieder-Schlüssel kennt. Der Eintrag enthält nur Lese-Schlüssel, nie den Lehrkräfte-Schlüssel. */
+const DEMO_CODE = 'schul_demo';
+async function fetchDemo() { const r = await fetch(SYNC + '?code=' + DEMO_CODE + '&t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return null; const j = await r.json(); return j.paket || null; }
+async function demoWrite() { const lk = window.TEXTT && window.TEXTT.rawKey ? window.TEXTT.rawKey() : null; return lk ? hex(await sha('mt-demo:', lk)) : null; }
+let demo2Run = false;
+async function ensureDemo2(force) {
+  if (!SYNC || !DEMO || !DEMO.user || !DEMO.code || isDemo() || (demo2Run && !force)) return;
+  const key = await demoWrite(); if (!key) return; demo2Run = true;
+  const k = keysFor(['chor', 'band'], 'd'), sig = hex(await sha([DEMO.user, DEMO.code, k.lieder || '', k.band || ''].join('|'))).slice(0, 24);
+  const p = await fetchDemo().catch(() => null);
+  if (p && p.aus) return;
+  const have = p && p.demo && p.sig;
+  if (have && p.sig === sig) return;
+  if (have && p.nk >= (k.band ? 2 : 1) && !force) return; // jemand mit mehr Schlüsseln hat ihn schon angelegt
+  const entry = await makeEntry(DEMO.code, { r: 'd', g: ['chor', 'band'], k });
+  await fetch(SYNC, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ code: DEMO_CODE, key, paket: { stuecke: [], v: 1, sig, nk: k.band ? 2 : 1, demo: { id: await idOf(DEMO.user), e: entry } } }) }).catch(() => {});
+}
+async function demoAusSetzen(aus) {
+  const key = await demoWrite(); if (!key) return;
+  const p = (await fetchDemo().catch(() => null)) || { stuecke: [], v: 1 };
+  if (aus) { p.aus = 1; delete p.demo; delete p.sig; } else delete p.aus;
+  await fetch(SYNC, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ code: DEMO_CODE, key, paket: p }) }).catch(() => {});
+  if (!aus) await ensureDemo2(true);
+}
 async function ensureDemo() {
   if (!DEMO || !DEMO.user || !DEMO.code || !ADMIN || school()) return;
   const d = db(); if (d.demoAus) return;
@@ -513,6 +544,7 @@ async function sweepPw() {
 }
 async function demoOnOff(on) {
   const d = db(); d.demoAus = !on; d.demoSig = ''; MT.save();
+  await demoAusSetzen(!on);
   if (on) await ensureDemo(); else { const id = await demoId(); await saveKonten(k => { delete k[id]; }); }
 }
 const DEMO_MSG = 'Demo-Zugang: Hier kannst du nur ansehen – Hochladen, Ändern und Löschen geht nicht.';
