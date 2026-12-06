@@ -50,6 +50,7 @@ async function wipePw(x) { if (!x || !x.p || !x.n || !x.ps) return; const code =
 const adminWrite = async (code, admin) => hex(await sha('mt-admin:' + code + ':', admin || ADMIN));
 
 /* ---------- Zustand ---------- */
+let LAST = null; try { LAST = JSON.parse(lsGet(KK + 'D') || 'null'); } catch (e) {}
 let ME = null, ADMIN = null, AKTIV = lsGet(AK) === '1', KONTEN = null;
 try { const j = JSON.parse(lsGet(KK) || 'null'); if (j && j.user) ME = j; } catch (e) {}
 try { const a = lsGet(ADM); if (a && ME && ME.rolle === 'l') ADMIN = b64d(a); } catch (e) {}
@@ -91,14 +92,14 @@ async function login(user, code) {
   const id = await idOf(user);
   if (e.n && e.p) {
     const rec = await fetchPw(pwCode(id, e.n));
-    if (rec) { let d; try { d = await openEntry(rec, raw); } catch (x) { throw new Error('Benutzername oder Passwort stimmt nicht. Passwort vergessen? Deine Lehrkraft kann dir einen neuen Start-Code geben.'); } await apply(d, user); return ME; }
+    if (rec) { let d; try { d = await openEntry(rec, raw); } catch (x) { throw new Error('Benutzername oder Passwort stimmt nicht. Passwort vergessen? Tippe auf „Zugang vergessen?“ oder frag deine Lehrkraft nach einem neuen Start-Code.'); } await apply(d, user, { typ: 'p', n: e.n }); return ME; }
     if (e.x) throw wrong;
   }
-  if (e.o) { let d; try { d = await openEntry(e, raw); } catch (x) { throw new Error('Benutzername oder Passwort stimmt nicht.'); } await apply(d, user); return ME; }
+  if (e.o) { let d; try { d = await openEntry(e, raw); } catch (x) { throw new Error('Benutzername oder Passwort stimmt nicht. Passwort vergessen? Tippe auf „Zugang vergessen?“.'); } await apply(d, user, { typ: 'o' }); return ME; }
   if (c.length < 4) throw wrong;
   let d; try { d = await openEntry(e, c); } catch (x) { throw wrong; }
   if (e.n && e.p) { const x = new Error('Bitte wähle dein eigenes Passwort.'); x.neu = { d, user, id, n: e.n }; throw x; }
-  await apply(d, user);
+  await apply(d, user, { typ: 'c', code: c });
   return ME;
 }
 /* Selbst als Lehrkraft registrieren (Martin 6.12.): mit dem Kollegiums-Code, den eine Lehrkraft einmal festlegt.
@@ -126,10 +127,10 @@ async function register(name, regCode, pw) {
   const prev = ADMIN; ADMIN = b64d(d.k.admin); KONTEN = p.konten;
   try {
     const user = await userFor(name, new Set(db().liste.map(x => x.user))), id = await idOf(user), g = d.g || ['chor', 'band'];
-    const entry = Object.assign(await makeEntryRaw(String(pw).trim(), { r: 'l', g, k: d.k }), { o: 1 });
+    const dd = { r: 'l', g, k: d.k, ps: rndHex(16) }, entry = Object.assign(await makeEntryRaw(String(pw).trim(), dd), { o: 1 });
     await saveKonten(k => { k[id] = entry; });
     NEWUSER = user;
-    await apply({ r: 'l', g, k: d.k }, user);
+    await apply(dd, user, { typ: 'o' });
     db().liste.push({ name, user, code: '', g, r: 'l', id, zeit: Date.now(), pwSet: 1, o: 1 }); MT.save(); syncListe();
     return user;
   } catch (e) { if (!ME || ME.rolle !== 'l') ADMIN = prev; throw e; }
@@ -140,6 +141,7 @@ function regHTML() {
     <label>Kollegiums-Code <input type="text" data-krc class="pwdots" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
     <label>Dein eigenes Passwort (mind. 6 Zeichen) <input type="text" data-krp1 class="pwdots" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
     <label>Passwort noch einmal <input type="text" data-krp2 class="pwdots" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+    <label>E-Mail für „Zugang vergessen“ (empfohlen) <input type="email" data-krm autocomplete="off" placeholder="name@schule.de"></label>
     <p class="ferr" data-krerr hidden></p><div class="row"><button class="btn primary" type="submit">Registrieren</button></div></form>`;
 }
 function bindReg(root, after) {
@@ -150,19 +152,105 @@ function bindReg(root, after) {
     er.hidden = true; b.disabled = true; b.textContent = 'Registriere …';
     try {
       const user = await register(v('[data-krn]'), v('[data-krc]'), v('[data-krp1]'));
+      const em = (f.querySelector('[data-krm]') || {}).value || ''; if (em.trim()) await setMail(em).catch(x => MT.toast('E-Mail: ' + x.message));
       f.innerHTML = `<div class="panel" style="border-color:#0e9f6e;margin:0"><h3 style="margin:0 0 6px">✅ Du bist als Lehrkraft registriert</h3><p class="lead" style="margin:0">Dein Benutzername: <b style="font-family:ui-monospace,Menlo,monospace">${esc(user)}</b><br>Bitte notieren – damit und mit deinem Passwort meldest du dich auf weiteren Geräten an.</p></div>`;
       MT.toast('Registriert! Dein Benutzername: ' + user); if (after) after(user);
     } catch (x) { bad(x.message || 'Das hat nicht geklappt. Bitte Internet prüfen.'); }
   });
+}
+/* ---------- „Zugang vergessen?“ per E-Mail ----------
+   Die E-Mail-Adresse liegt nur in der sync.php auf dem eigenen Webspace, zusammen mit einem Wiederherstellungs-Datensatz.
+   Die Mail enthält den Benutzernamen und einen Link (1 Stunde gültig), über den man ein neues Passwort festlegt. */
+const mailOk = () => !!(SYNC && ME && ME.rolle !== 'd' && LAST && LAST.d && LAST.d.ps && LAST.user === ME.user);
+const mailKey = async () => hex(await sha('mt-mail:' + (await idOf(LAST.user)) + ':' + LAST.d.ps));
+const appUrl0 = () => location.origin + location.pathname;
+async function aesR(r) { return crypto.subtle.importKey('raw', await sha('mt-reset:' + r), 'AES-GCM', false, ['encrypt', 'decrypt']); }
+async function setMail(email) {
+  if (!mailOk()) throw new Error('Bitte melde dich einmal neu an, dann kannst du eine E-Mail hinterlegen.');
+  email = String(email || '').trim();
+  const r = rndHex(16), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aesR(r), te.encode(JSON.stringify(LAST))));
+  const res = await fetch(SYNC, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ code: 'mail', aktion: email ? 'mailSetzen' : 'mailLoeschen', id: await idOf(LAST.user), key: await mailKey(), email, user: LAST.user, app: appUrl0(), blob: b64e(iv) + '.' + b64e(ct), r }) });
+  let j = {}; try { j = await res.json(); } catch (e) {}
+  if (!res.ok || !j.ok) throw new Error(j.fehler === 'email' ? 'Das ist keine gültige E-Mail-Adresse.' : j.fehler === 'aktion' || res.status === 400 && !j.fehler ? 'Bitte die neue sync.php auf den Webspace laden.' : 'Speichern hat nicht geklappt' + (j.fehler ? ' (' + j.fehler + ')' : '') + '.');
+  if (email) lsSet(KK + 'M', email); else lsDel(KK + 'M');
+}
+async function forgot(email) {
+  const res = await fetch(SYNC, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ code: 'mail', aktion: 'vergessen', email: String(email || '').trim() }) });
+  let j = {}; try { j = await res.json(); } catch (e) {}
+  if (j.fehler === 'email') throw new Error('Das ist keine gültige E-Mail-Adresse.');
+  if (!res.ok || !j.ok) throw new Error('Das hat nicht geklappt. Bitte Internet prüfen.');
+}
+// Link aus der Mail: #neupw=…
+let RESET = null;
+async function redeem(tok) {
+  const res = await fetch(SYNC, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ code: 'mail', aktion: 'einloesen', token: tok }) });
+  let j = {}; try { j = await res.json(); } catch (e) {}
+  if (res.status === 410) throw new Error('Der Link ist abgelaufen. Bitte noch einmal „Zugang vergessen?“ antippen.');
+  if (!res.ok || !j.ok) throw new Error('Der Link gilt nicht mehr. Bitte noch einmal „Zugang vergessen?“ antippen.');
+  const [iv, ct] = j.blob.split('.');
+  return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(iv) }, await aesR(j.r), b64d(ct))));
+}
+async function resetPw(L, pw) {
+  const id = await idOf(L.user);
+  if (L.typ === 'p') return setOwnPw({ d: L.d, user: L.user, id, n: L.n }, pw);
+  if (L.typ === 'o') {
+    const prev = ADMIN; ADMIN = b64d(L.d.k.admin);
+    try { const entry = Object.assign(await makeEntryRaw(pw, L.d), { o: 1 }); await saveKonten(k => { if (!k[id]) throw new Error('Dein Zugang wurde gesperrt.'); k[id] = entry; }); }
+    catch (e) { ADMIN = prev; throw e; }
+    await apply(L.d, L.user, { typ: 'o' }); return ME;
+  }
+  throw new Error('Für diesen Zugang gibt es kein eigenes Passwort.');
+}
+function resetHTML() {
+  if (!RESET) return '';
+  if (RESET.err) return `<div class="panel" style="margin:0 0 16px;border-color:#c81e1e"><h2 style="margin:0 0 6px">🔑 Zugang wiederherstellen</h2><p class="ferr" style="margin:0">${esc(RESET.err)}</p></div>`;
+  const L = RESET.L;
+  if (L.typ === 'c') return `<div class="panel" style="margin:0 0 16px;border-color:#0e9f6e"><h2 style="margin:0 0 6px">🔑 Dein Zugang</h2><p class="lead" style="margin:0 0 8px">Benutzername: <b style="font-family:ui-monospace,Menlo,monospace">${esc(L.user)}</b><br>Code: <b style="font-family:ui-monospace,Menlo,monospace">${esc(L.code || '')}</b></p><button class="btn primary" type="button" data-ktrsc>Damit anmelden</button></div>`;
+  return `<div class="panel" style="margin:0 0 16px;border-color:#0e9f6e"><h2 style="margin:0 0 6px">🔑 Neues Passwort festlegen</h2><p class="lead" style="margin:0 0 8px">Dein Benutzername: <b style="font-family:ui-monospace,Menlo,monospace">${esc(L.user)}</b></p>
+    <form class="form" data-ktrs autocomplete="off"><label>Neues Passwort (mind. 6 Zeichen) <input type="text" data-ktr1 class="pwdots" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label><label>Noch einmal <input type="text" data-ktr2 class="pwdots" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label><p class="ferr" data-ktrerr hidden></p><div class="row"><button class="btn primary" type="submit">Passwort speichern</button></div></form></div>`;
+}
+function bindReset(el) {
+  const c = el.querySelector('[data-ktrsc]'); if (c) c.onclick = async () => { try { const me = await login(RESET.L.user, RESET.L.code); RESET = null; MT.toast(`Hallo ${me.vorname}! Du bist angemeldet.`); refresh(); } catch (x) { MT.toast(x.message); } };
+  const f = el.querySelector('[data-ktrs]'); if (f) f.onsubmit = async e => {
+    e.preventDefault(); const er = f.querySelector('[data-ktrerr]'), b = f.querySelector('button[type=submit]'), a = f.querySelector('[data-ktr1]').value.trim();
+    const bad = m => { er.textContent = m; er.hidden = false; b.disabled = false; b.textContent = 'Passwort speichern'; };
+    if (a.length < 6) return bad('Bitte mindestens 6 Zeichen.');
+    if (a !== f.querySelector('[data-ktr2]').value.trim()) return bad('Die beiden Passwörter sind nicht gleich.');
+    b.disabled = true; b.textContent = 'Speichere …';
+    try { await resetPw(RESET.L, a); RESET = null; MT.toast('Neues Passwort gespeichert – du bist angemeldet.'); refresh(); } catch (x) { bad(x.message); }
+  };
+}
+async function checkResetHash() {
+  const m = /[#&]neupw=([a-f0-9]{32})/.exec(location.hash); if (!m || !SYNC) return;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  try { RESET = { L: await redeem(m[1]) }; } catch (x) { RESET = { err: x.message }; }
+  const v = MT.view(); if (v !== 'area' && v !== 'start') { try { MT.show('area'); } catch (e) {} }
+  refresh(); window.scrollTo(0, 0);
+}
+function mailBoxHTML() {
+  if (!mailOk()) return '';
+  const cur = lsGet(KK + 'M') || '';
+  return `<details style="margin-top:8px"><summary class="meta">✉️ ${cur ? 'E-Mail für „Zugang vergessen“: ' + esc(cur) : 'E-Mail für „Zugang vergessen“ hinterlegen (freiwillig)'}</summary>
+    <form class="row" data-ktmail style="align-items:center;margin-top:6px"><input type="email" data-ktm value="${esc(cur)}" placeholder="name@beispiel.de" style="flex:1;min-width:200px;max-width:320px"><button class="btn small" type="submit">Speichern</button></form>
+    <p class="meta" style="margin:6px 0 0">Wenn du deinen Zugang vergisst, schickt dir der Musiktrainer deinen Benutzernamen und einen Link für ein neues Passwort. Die Adresse liegt nur auf dem Webspace der Schule.${ME.rolle === 's' ? ' Du kannst auch die Adresse deiner Eltern nehmen.' : ''} Leer lassen und speichern = Adresse löschen.</p></details>`;
+}
+function forgotHTML() {
+  return `<details class="kt-forgot" style="margin-top:10px"><summary class="meta">Zugang vergessen?</summary><form class="row" data-ktfg style="align-items:center;margin-top:6px"><input type="email" data-ktfm placeholder="Deine hinterlegte E-Mail-Adresse" style="flex:1;min-width:200px;max-width:320px"><button class="btn small" type="submit">Mail schicken</button></form><p class="meta" data-ktfmsg style="margin:6px 0 0">Klappt nur, wenn du vorher eine E-Mail hinterlegt hast. Sonst hilft dir deine Lehrkraft.</p></details>`;
+}
+function bindMail(root) {
+  (root || document).querySelectorAll('[data-ktmail]').forEach(f => f.onsubmit = async e => { e.preventDefault(); const b = f.querySelector('button'); b.disabled = true; try { const v = f.querySelector('[data-ktm]').value; await setMail(v); MT.toast(v.trim() ? 'E-Mail gespeichert.' : 'E-Mail gelöscht.'); fillBoxes(); } catch (x) { MT.toast(x.message); b.disabled = false; } });
+  (root || document).querySelectorAll('[data-ktfg]').forEach(f => f.onsubmit = async e => { e.preventDefault(); const b = f.querySelector('button'), msg = f.parentNode.querySelector('[data-ktfmsg]'); b.disabled = true; try { await forgot(f.querySelector('[data-ktfm]').value); msg.textContent = 'Wenn diese Adresse hinterlegt ist, kommt gleich eine Mail mit deinem Benutzernamen und einem Link (auch im Spam-Ordner nachsehen).'; } catch (x) { msg.textContent = x.message; } b.disabled = false; });
 }
 async function setOwnPw(neu, pw) {
   const code = pwCode(neu.id, neu.n), entry = await makeEntryRaw(pw, neu.d);
   const r = await fetch(SYNC, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ code, key: await pwWrite(code, neu.d.ps || ''), paket: { stuecke: [], v: 1, pw: entry } }) });
   let j = {}; try { j = await r.json(); } catch (e) {}
   if (!r.ok || !j.ok) throw new Error('Das Passwort konnte nicht gespeichert werden' + (j.fehler ? ' (' + j.fehler + ')' : '') + '. Bitte Internet prüfen.');
-  await apply(neu.d, neu.user); return ME;
+  await apply(neu.d, neu.user, { typ: 'p', n: neu.n }); return ME;
 }
-async function apply(d, user) {
+async function apply(d, user, extra) {
+  if (d.r !== 'd') { LAST = Object.assign({ d, user }, extra || {}); lsSet(KK + 'D', JSON.stringify(LAST)); }
   const first = user.split('.')[0] || user;
   ME = { user, vorname: first.charAt(0).toUpperCase() + first.slice(1), rolle: d.r === 'l' ? 'l' : d.r === 'd' ? 'd' : 's', g: Array.isArray(d.g) ? d.g : [] };
   lsSet(KK, JSON.stringify(ME));
@@ -176,7 +264,7 @@ async function apply(d, user) {
 }
 function logout() {
   const wasL = ME && (ME.rolle === 'l' || ME.rolle === 'd');
-  ME = null; ADMIN = null; lsDel(KK); lsDel(ADM);
+  ME = null; ADMIN = null; LAST = null; lsDel(KK); lsDel(ADM); lsDel(KK + 'D'); lsDel(KK + 'M');
   if (window.TEXTT && window.TEXTT.forgetKey) window.TEXTT.forgetKey();
   if (window.SCHUL && window.SCHUL.bandForget) window.SCHUL.bandForget();
   if (wasL) try { sessionStorage.removeItem('mtLehrkraftOffen'); } catch (e) {}
@@ -198,9 +286,10 @@ function loginHTML(title, text) {
   return `<div class="panel kt-login" style="border-color:#2563c9">${title === '' ? '' : `<h2>${title || '🔑 Anmelden'}</h2>`}<p class="lead" style="margin:0 0 10px">${text || 'Mit deinem Benutzernamen und deinem Code von deiner Lehrkraft.'}${school() ? ' Auf diesem Leihgerät meldest du dich jedes Mal neu an.' : ' Auf deinem eigenen Gerät nur einmal.'}</p>
     <form class="form" data-ktform="${n}" autocomplete="off"><label>Benutzername <input type="text" data-ktu autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="vorname.nachname.12"></label>
     <label>Code oder Passwort <input type="text" data-ktc class="pwdots" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Start-Code (ABCD-1234) oder dein Passwort"></label>
-    <p class="ferr" data-kterr hidden></p><div class="row"><button class="btn primary" type="submit">Anmelden</button></div></form></div>`;
+    <p class="ferr" data-kterr hidden></p><div class="row"><button class="btn primary" type="submit">Anmelden</button></div></form>${SYNC ? forgotHTML() : ''}</div>`;
 }
 function bindLogin(root, after) {
+  bindMail(root);
   (root || document).querySelectorAll('[data-ktform]').forEach(f => f.onsubmit = async e => {
     e.preventDefault(); const b = f.querySelector('button[type=submit]'), er = f.querySelector('[data-kterr]');
     er.hidden = true; b.disabled = true; b.textContent = 'Prüfe …';
@@ -238,8 +327,9 @@ const setSkip = on => { try { const st = school() ? sessionStorage : localStorag
 let MODE = '';
 const SHOW_ALWAYS = !!(window.EINSTELLUNGEN || {}).anmeldungZeigen; // sonst erst, wenn die Benutzerverwaltung eingerichtet ist
 function boxHTML() {
+  if (RESET) return resetHTML();
   if (!SYNC || (!AKTIV && !ME && !SHOW_ALWAYS)) return '';
-  if (ME) return `<div class="panel" style="margin:0 0 16px;border-color:#0e9f6e">${NEWUSER === ME.user ? `<p class="lead" style="margin:0 0 8px">🎉 Du bist als Lehrkraft registriert. <b>Bitte notiere deinen Benutzernamen:</b> <b style="font-family:ui-monospace,Menlo,monospace">${esc(ME.user)}</b> – damit und mit deinem Passwort meldest du dich auf weiteren Geräten an.</p>` : ''}<div class="row" style="justify-content:space-between;align-items:center"><span>✅ Angemeldet als <b>${esc(ME.user)}</b>${ME.rolle === 'l' ? ' (Lehrkraft)' : ME.rolle === 'd' ? ' (Demo – nur ansehen)' : ME.g.length ? ' · ' + ME.g.map(g => g === 'band' ? 'Band' : 'Chor').join(' + ') : ''}</span><button class="btn small ghost" type="button" data-ktout>Abmelden</button></div></div>`;
+  if (ME) return `<div class="panel" style="margin:0 0 16px;border-color:#0e9f6e">${NEWUSER === ME.user ? `<p class="lead" style="margin:0 0 8px">🎉 Du bist als Lehrkraft registriert. <b>Bitte notiere deinen Benutzernamen:</b> <b style="font-family:ui-monospace,Menlo,monospace">${esc(ME.user)}</b> – damit und mit deinem Passwort meldest du dich auf weiteren Geräten an.</p>` : ''}<div class="row" style="justify-content:space-between;align-items:center"><span>✅ Angemeldet als <b>${esc(ME.user)}</b>${ME.rolle === 'l' ? ' (Lehrkraft)' : ME.rolle === 'd' ? ' (Demo – nur ansehen)' : ME.g.length ? ' · ' + ME.g.map(g => g === 'band' ? 'Band' : 'Chor').join(' + ') : ''}</span><button class="btn small ghost" type="button" data-ktout>Abmelden</button></div>${mailBoxHTML()}</div>`;
   if (skipped() && !MODE) return `<div class="row" style="margin:0 0 12px;justify-content:flex-end"><span class="meta">Ohne Anmeldung ·</span><button class="btn small ghost" type="button" data-ktmode="login">🔑 Anmelden</button></div>`;
   const btn = (m, t) => `<button type="button" class="btn${MODE === m ? ' primary' : ''}" data-ktmode="${m}">${t}</button>`;
   let h = `<div class="panel" style="margin:0 0 16px;border-color:#2563c9"><h2 style="margin:0 0 6px">🔑 Anmelden</h2><p class="lead" style="margin:0 0 10px">Mit deinem Zugang siehst du auch die Musik deiner Lehrkraft (Chor oder Band). Alles andere kannst du auch ohne Anmeldung üben.</p>
@@ -250,12 +340,12 @@ function boxHTML() {
 }
 function fillBoxes() {
   document.querySelectorAll('.ktBox').forEach(el => {
-    el.innerHTML = boxHTML();
+    el.innerHTML = boxHTML(); if (RESET) bindReset(el);
     el.querySelectorAll('[data-ktmode]').forEach(b => b.onclick = () => { MODE = MODE === b.dataset.ktmode && !skipped() ? '' : b.dataset.ktmode; fillBoxes(); const u = el.querySelector('[data-ktu]'); if (u) u.focus(); });
     const sk = el.querySelector('[data-ktskip]'); if (sk) sk.onclick = () => { setSkip(true); MODE = ''; fillBoxes(); };
     const lk = el.querySelector('[data-ktlk]'); if (lk) lk.onclick = () => { MODE = ''; if (window.LK && window.LK.openUsers) window.LK.openUsers(); else MT.show('lkt'); };
     const o = el.querySelector('[data-ktout]'); if (o) o.onclick = () => { if (!o.dataset.sure) { o.dataset.sure = 1; o.textContent = 'Wirklich abmelden?'; return; } logout(); MT.toast('Abgemeldet.'); };
-    bindLogin(el, () => { MODE = ''; setSkip(false); refresh(); });
+    bindLogin(el, () => { MODE = ''; setSkip(false); refresh(); }); bindMail(el);
     bindReg(el, () => { setSkip(false); MODE = ''; refresh(); });
   });
 }
@@ -379,7 +469,7 @@ async function setup(name) {
   try { [x] = await addPeople([name], ['chor', 'band'].filter(g => g === 'chor' ? LIEDER_ON : !!window.BAND), 'l'); }
   catch (e) { ADMIN = null; throw e; }
   // gleich selbst anmelden
-  await apply({ r: 'l', g: x.g, k: keysFor(x.g, 'l') }, x.user);
+  await apply({ r: 'l', g: x.g, k: keysFor(x.g, 'l'), ps: x.ps }, x.user, { typ: 'p', n: x.n });
   await ensureSwitched();
   await ensureDemo().catch(e => console.warn(e));
   return x;
@@ -662,5 +752,7 @@ window.KONTO = {
 ['#v-area #areaDev', '#v-start #devPanel'].forEach(sel => { const el = $(sel); if (el && !el.previousElementSibling?.classList.contains('ktBox')) { const d = document.createElement('div'); d.className = 'ktBox'; el.parentNode.insertBefore(d, el); } });
 refresh();
 setTimeout(check, 800);
+checkResetHash();
+window.addEventListener('hashchange', checkResetHash);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
 })();

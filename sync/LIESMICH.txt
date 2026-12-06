@@ -53,3 +53,13 @@ keine Namen, keine Codes. Die Namensliste bleibt auf dem Gerät der Lehrkraft.
 Wählt jemand beim ersten Anmelden ein eigenes Passwort (Lehrkräfte immer,
 Schüler auf Wunsch), liegt sein Zugang zusätzlich unter einem Code „kp_…“,
 verschlüsselt mit diesem Passwort. Der Start-Code gilt dann nicht mehr.
+
+„ZUGANG VERGESSEN?“ PER E-MAIL (freiwillig)
+Wer angemeldet ist, kann eine E-Mail-Adresse hinterlegen (Schüler freiwillig,
+z. B. auch die der Eltern). Bei „Zugang vergessen?“ verschickt sync.php mit der
+PHP-Funktion mail() den Benutzernamen und einen Link für ein neues Passwort
+(1 Stunde gültig, höchstens alle 5 Minuten). Gespeichert werden je Zugang:
+E-Mail-Adresse, Benutzername und ein Wiederherstellungs-Datensatz – als
+Dateien *.mail im geschützten Ordner „daten“. Bitte im Datenschutzhinweis
+erwähnen. Kommt keine Mail an: im Kundenmenü des Anbieters prüfen, ob PHP-Mails
+erlaubt sind (bei den meisten Paketen ja).
