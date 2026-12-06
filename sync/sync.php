@@ -102,8 +102,23 @@ if (!is_array($in)) antwort(400, ['fehler' => 'json']);
    Einlösen:     POST {"aktion":"einloesen","token":"…"}        → {"user","blob","r"} (nur einmal)
    Entfernen:    POST {"aktion":"mailLoeschen","id":"…","key":"…"}
    Gespeichert wird je Zugang: E-Mail-Adresse, Benutzername, Adresse der App und ein verschlüsselter Wiederherstellungs-Datensatz. */
+/* Master-Zugang einrichten (ohne bestehenden Lehrkräfte-Zugang): Wer den Webspace verwaltet, legt im Ordner „daten“
+   eine Datei master.txt mit einem selbst gewählten Wort an. Mit diesem Wort darf die App die Schul-Codes (schul_…)
+   neu verschlüsseln und den Master-Zugang anlegen. Der Ordner „daten“ ist von außen nicht lesbar. Danach master.txt löschen. */
+$masterwort_ok = function ($w) use ($dir) {
+  $mf = $dir . '/master.txt';
+  if (!is_string($w) || !is_file($mf)) return false;
+  $soll = trim((string)file_get_contents($mf)); $w = trim($w);
+  if (strlen($soll) < 6 || !hash_equals($soll, $w)) { sleep(2); return false; }
+  return true;
+};
 if (isset($in['aktion'])) {
   $a = (string)$in['aktion'];
+  if ($a === 'masterPruefen') {
+    if (!is_file($dir . '/master.txt')) antwort(404, ['fehler' => 'keine_datei']);
+    if (!$masterwort_ok(isset($in['wort']) ? $in['wort'] : '')) antwort(403, ['fehler' => 'wort']);
+    antwort(200, ['ok' => true]);
+  }
   $mdatei = function ($id) use ($dir) { return $dir . '/' . hash('sha256', 'mtmail|' . $id) . '.mail'; };
   $id_ok = function ($i) { return is_string($i) && preg_match('/^[a-f0-9]{32}$/', $i); };
   if ($a === 'mailSetzen' || $a === 'mailLoeschen') {
@@ -159,7 +174,9 @@ if (strlen($roh) > MAX_BYTES && strpos($code, 'schul_') !== 0) antwort(413, ['fe
 if (strlen($key) < 16 || strlen($key) > 100) antwort(400, ['fehler' => 'key']);
 $f = $datei($code);
 $alt = is_file($f) ? json_decode(file_get_contents($f), true) : null;
-if ($alt && !password_verify($key, $alt['key'])) antwort(409, ['fehler' => 'vergeben']);
+$master = strpos($code, 'schul_') === 0 && isset($in['masterwort']) && $masterwort_ok($in['masterwort']);
+if ($alt && !$master && !password_verify($key, $alt['key'])) antwort(409, ['fehler' => 'vergeben']);
+if ($alt && $master) $alt['key'] = password_hash($key, PASSWORD_DEFAULT);   // Master-Einrichtung: neuer Schreibschlüssel
 
 // Schreibschlüssel wechseln (Schul-Bibliothek: ab der Benutzerverwaltung dürfen nur Lehrkräfte schreiben)
 if (isset($in['neuKey'])) {

@@ -63,3 +63,11 @@ E-Mail-Adresse, Benutzername und ein Wiederherstellungs-Datensatz – als
 Dateien *.mail im geschützten Ordner „daten“. Bitte im Datenschutzhinweis
 erwähnen. Kommt keine Mail an: im Kundenmenü des Anbieters prüfen, ob PHP-Mails
 erlaubt sind (bei den meisten Paketen ja).
+
+MASTER-ZUGANG EINRICHTEN (ohne bestehenden Lehrkräfte-Zugang)
+Wer den Webspace verwaltet, kann sich jederzeit einen Master-Zugang anlegen – auch wenn alle Lehrkräfte-Zugänge vergessen sind:
+1. Im Ordner „daten“ (neben sync.php) eine Textdatei master.txt anlegen und ein Wort mit mindestens 6 Zeichen hineinschreiben.
+2. In der App: Startseite → Anmelden → „👑 Master-Zugang einrichten“ → Wort, Benutzername und Passwort eintragen.
+3. master.txt wieder löschen.
+Der Ordner „daten“ ist von außen nicht lesbar. Findet die App einen bisherigen Lehrkräfte-Schlüssel (auf dem Gerät oder im Test-Zugang),
+bleibt alles erhalten. Sonst erzeugt sie einen neuen: Schüler-Zugänge bleiben gültig, bisherige Lehrkräfte-Zugänge und die Namensliste nicht.
