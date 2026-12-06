@@ -95,6 +95,63 @@ $roh = file_get_contents('php://input', false, null, 0, MAX_BYTES_SCHULE + 1);
 if (strlen($roh) > MAX_BYTES_SCHULE) antwort(413, ['fehler' => 'zu_gross']);
 $in = json_decode($roh, true);
 if (!is_array($in)) antwort(400, ['fehler' => 'json']);
+
+/* ---------- „Zugang vergessen?“ per E-Mail (freiwillig) ----------
+   Hinterlegen:  POST {"aktion":"mailSetzen","id":"…","key":"…","email":"…","user":"…","app":"…","blob":"…","r":"…"}
+   Vergessen:    POST {"aktion":"vergessen","email":"…"}       → schickt je Zugang eine Mail mit Benutzername + Link (1 Stunde gültig)
+   Einlösen:     POST {"aktion":"einloesen","token":"…"}        → {"user","blob","r"} (nur einmal)
+   Entfernen:    POST {"aktion":"mailLoeschen","id":"…","key":"…"}
+   Gespeichert wird je Zugang: E-Mail-Adresse, Benutzername, Adresse der App und ein verschlüsselter Wiederherstellungs-Datensatz. */
+if (isset($in['aktion'])) {
+  $a = (string)$in['aktion'];
+  $mdatei = function ($id) use ($dir) { return $dir . '/' . hash('sha256', 'mtmail|' . $id) . '.mail'; };
+  $id_ok = function ($i) { return is_string($i) && preg_match('/^[a-f0-9]{32}$/', $i); };
+  if ($a === 'mailSetzen' || $a === 'mailLoeschen') {
+    $id = isset($in['id']) ? (string)$in['id'] : ''; $k = isset($in['key']) ? (string)$in['key'] : '';
+    if (!$id_ok($id) || strlen($k) < 16 || strlen($k) > 100) antwort(400, ['fehler' => 'key']);
+    $mf = $mdatei($id); $m = is_file($mf) ? json_decode(file_get_contents($mf), true) : null;
+    if ($m && !password_verify($k, $m['key'])) antwort(409, ['fehler' => 'vergeben']);
+    if ($a === 'mailLoeschen') { @unlink($mf); antwort(200, ['ok' => true]); }
+    $email = isset($in['email']) ? strtolower(trim((string)$in['email'])) : '';
+    $app = isset($in['app']) ? (string)$in['app'] : '';
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 120) antwort(400, ['fehler' => 'email']);
+    if (!preg_match('#^https?://[^\s<>"]{3,200}$#', $app)) antwort(400, ['fehler' => 'app']);
+    $user = isset($in['user']) ? (string)$in['user'] : ''; $blob = isset($in['blob']) ? (string)$in['blob'] : ''; $r = isset($in['r']) ? (string)$in['r'] : '';
+    if (!preg_match('/^[a-z0-9.\-]{2,80}$/', $user) || strlen($blob) > 20000 || strlen($r) > 200) antwort(400, ['fehler' => 'daten']);
+    $neu = ['key' => $m ? $m['key'] : password_hash($k, PASSWORD_DEFAULT), 'email' => $email, 'user' => $user, 'app' => $app, 'blob' => $blob, 'r' => $r, 'zeit' => time()];
+    if (file_put_contents($mf, json_encode($neu, JSON_UNESCAPED_UNICODE)) === false) antwort(500, ['fehler' => 'speichern']);
+    antwort(200, ['ok' => true]);
+  }
+  if ($a === 'vergessen') {
+    $email = isset($in['email']) ? strtolower(trim((string)$in['email'])) : '';
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) antwort(400, ['fehler' => 'email']);
+    foreach (glob($dir . '/*.mail') as $mf) {
+      $m = json_decode(file_get_contents($mf), true); if (!$m || $m['email'] !== $email) continue;
+      if (!empty($m['gesendet']) && time() - $m['gesendet'] < 300) continue;   // höchstens alle 5 Minuten
+      $tok = bin2hex(random_bytes(16));
+      $m['tok'] = hash('sha256', $tok); $m['bis'] = time() + 3600; $m['gesendet'] = time();
+      file_put_contents($mf, json_encode($m, JSON_UNESCAPED_UNICODE));
+      $link = $m['app'] . '#neupw=' . $tok;
+      $host = preg_replace(['/^www\./', '/:\d+$/'], '', $_SERVER['HTTP_HOST'] ?? 'localhost');
+      $text = "Hallo,\n\ndu hast im Musiktrainer „Passwort oder Benutzername vergessen?“ angetippt.\n\nDein Benutzername: " . $m['user'] . "\n\nNeues Passwort festlegen (eine Stunde gültig):\n" . $link . "\n\nWenn du das nicht warst, kannst du diese Mail einfach ignorieren.\n";
+      @mail($email, '=?UTF-8?B?' . base64_encode('Musiktrainer – dein Zugang') . '?=', $text, "From: Musiktrainer <musiktrainer@" . $host . ">\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit");
+    }
+    antwort(200, ['ok' => true]);   // immer gleich – verrät nicht, ob es die Adresse gibt
+  }
+  if ($a === 'einloesen') {
+    $tok = isset($in['token']) ? (string)$in['token'] : '';
+    if (!preg_match('/^[a-f0-9]{32}$/', $tok)) antwort(400, ['fehler' => 'token']);
+    $h = hash('sha256', $tok);
+    foreach (glob($dir . '/*.mail') as $mf) {
+      $m = json_decode(file_get_contents($mf), true); if (!$m || empty($m['tok']) || !hash_equals($m['tok'], $h)) continue;
+      if (time() > $m['bis']) antwort(410, ['fehler' => 'abgelaufen']);
+      unset($m['tok'], $m['bis']); file_put_contents($mf, json_encode($m, JSON_UNESCAPED_UNICODE));
+      antwort(200, ['ok' => true, 'user' => $m['user'], 'blob' => $m['blob'], 'r' => $m['r']]);
+    }
+    antwort(404, ['fehler' => 'unbekannt']);
+  }
+  antwort(400, ['fehler' => 'aktion']);
+}
 $code = isset($in['code']) ? strtolower(trim($in['code'])) : '';
 $key = isset($in['key']) ? (string)$in['key'] : '';
 if (!code_ok($code)) antwort(400, ['fehler' => 'code']);
