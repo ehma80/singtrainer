@@ -24,15 +24,21 @@ const safeName = s => String(s || 'Song').replace(/[\\/:*?"<>|]+/g, '').trim().s
 let dbp = null;
 function idb() {
   if (dbp) return dbp;
-  dbp = new Promise((ok, no) => { const r = indexedDB.open('mt-band' + (/\/leer\//.test(location.pathname) ? '-leer' : ''), 1); r.onupgradeneeded = () => r.result.createObjectStore('songs', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  dbp = new Promise((ok, no) => { const r = indexedDB.open('mt-band' + (/\/leer\//.test(location.pathname) ? '-leer' : ''), 2); r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('songs')) d.createObjectStore('songs', { keyPath: 'id' }); if (!d.objectStoreNames.contains('job')) d.createObjectStore('job', { keyPath: 'id' }); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
   return dbp;
 }
-async function tx(mode, fn) { const d = await idb(); return new Promise((ok, no) => { const t = d.transaction('songs', mode), st = t.objectStore('songs'); let res; Promise.resolve(fn(st)).then(v => res = v); t.oncomplete = () => ok(res); t.onerror = () => no(t.error); t.onabort = () => no(t.error || new Error('Speichern abgebrochen – ist genug Speicherplatz frei?')); }); }
+async function tx(mode, fn, store) { store = store || 'songs'; const d = await idb(); return new Promise((ok, no) => { const t = d.transaction(store, mode), st = t.objectStore(store); let res; Promise.resolve(fn(st)).then(v => res = v); t.oncomplete = () => ok(res); t.onerror = () => no(t.error); t.onabort = () => no(t.error || new Error('Speichern abgebrochen – ist genug Speicherplatz frei?')); }); }
 const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 const listSongs = () => tx('readonly', st => req(st.getAll())).then(a => (a || []).sort((x, y) => (y.zeit || 0) - (x.zeit || 0))).catch(() => []);
 const getSong = id => tx('readonly', st => req(st.get(id)));
 const putSong = s => tx('readwrite', st => req(st.put(s)));
 const delSong = id => tx('readwrite', st => req(st.delete(id)));
+/* Laufende Spurentrennung (Zwischenstand, damit es nach einer Unterbrechung an derselben Stelle weitergeht):
+   'file' = Originaldatei, 'meta' = Titel/Abschnitt/Ueberlapp, 'p<k>' = fertige MP3-Stuecke je Spur bis Abschnitt k */
+const jobGet = id => tx('readonly', st => req(st.get(id)), 'job').catch(() => null);
+const jobAll = () => tx('readonly', st => req(st.getAll()), 'job').catch(() => []);
+const jobPut = (...recs) => tx('readwrite', st => Promise.all(recs.map(r => req(st.put(r)))), 'job');
+const jobClear = () => tx('readwrite', st => req(st.clear()), 'job').catch(() => {});
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
 
 /* ---------- Song-Datei (.mtband): Kennung, Länge der Beschreibung, Beschreibung (JSON), Audiodaten ---------- */
@@ -451,7 +457,7 @@ async function renderTeacher() {
     <div class="panel" style="border-color:#8b3fd1"><h2>1. Song in Spuren trennen</h2>
       <p class="lead" style="margin:0 0 10px">MP3, M4A oder WAV wählen – die KI trennt den Song auf diesem Gerät in <b>6 Spuren: Gesang, Schlagzeug, Bass, Gitarre, Klavier und Rest</b> (Bläser, Streicher …). Nichts wird hochgeladen. Beim ersten Mal lädt die App das KI-Modell (ca. 150 MB, danach gespeichert).</p>
       ${LT.busy ? `<div class="panel" style="margin:0 0 10px;padding:12px"><b id="btlPh">${esc(LT.busy.phase)}</b><div class="bd-bar" style="margin:8px 0"><i id="btlBar" style="width:${LT.busy.pct || 0}%"></i></div><span class="meta" id="btlEta">${esc(LT.busy.eta || '')}</span>
-        <p class="meta" style="margin:6px 0 0">Bitte die App geöffnet lassen und das Gerät nicht sperren. Ein 4-Minuten-Song dauert je nach Gerät etwa 5 bis 15 Minuten.</p><button class="btn small ghost" id="btlCancel" type="button" style="margin-top:6px">Abbrechen</button></div>` :
+        <p class="meta" style="margin:6px 0 0">Ein 4-Minuten-Song dauert je nach Gerät etwa 5 bis 15 Minuten. Der Bildschirm bleibt dabei von selbst an, am schnellsten geht es mit der App im Vordergrund. Wird sie doch unterbrochen (anderes Programm, Gerät gesperrt, App geschlossen), macht sie beim nächsten Öffnen von „Band-Songs &amp; Leadsheets“ an derselben Stelle weiter.</p><button class="btn small ghost" id="btlCancel" type="button" style="margin-top:6px">Abbrechen</button></div>` :
       `<div class="row"><label class="btn primary" for="btlFile" tabindex="0" style="background:#8b3fd1;border-color:#8b3fd1">🎵 Song wählen und trennen</label><label class="btn" for="btlStems" tabindex="0">Ich habe schon Einzelspuren</label></div>
       <input type="file" id="btlFile" accept="audio/*,.mp3,.m4a,.wav,.aac,.aif,.aiff,.flac" hidden><input type="file" id="btlStems" accept="audio/*" multiple hidden>`}
       <p class="ferr" id="btlErr" hidden></p>
@@ -469,7 +475,7 @@ async function renderTeacher() {
       <div class="row" style="margin-top:8px"><button class="btn primary" id="btlLsNew" type="button" style="background:#8b3fd1;border-color:#8b3fd1">+ Leadsheet hinzufügen</button></div></div>`;
   const on = (id, f) => { const e = $('#' + id); if (e) e.onclick = f; };
   on('btlBack', () => MT.show('lkt'));
-  on('btlCancel', () => { if (LT.worker) LT.worker.terminate(); LT.worker = null; LT.busy = null; wakeOff(); renderTeacher(); });
+  on('btlCancel', () => { if (LT.worker) LT.worker.terminate(); LT.worker = null; LT.busy = null; wakeOff(); jobClear(); renderTeacher(); });
   on('btlLsNew', () => editLs({}));
   const err = m => { const e = $('#btlErr'); if (e) { e.textContent = m; e.hidden = false; } };
   const f1 = $('#btlFile'); if (f1) f1.onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) separateFile(f).catch(er => { LT.busy = null; wakeOff(); renderTeacher().then(() => err(er.message || String(er))); }); };
@@ -487,10 +493,14 @@ async function renderTeacher() {
   $$('[data-btlrls]').forEach(b => b.onclick = () => { const a = rd && rd.ls.find(x => x.id === b.dataset.btlrls); if (a) editLs({ pid: '__schul', ls: { id: a.id, titel: a.titel, text: a.text } }); });
   $$('[data-btlls]').forEach(b => b.onclick = () => { const a = ls.find(x => x.key === b.dataset.btlls); if (a) editLs({ pid: a.pid, ls: { id: a.id, titel: a.titel, text: a.text } }); });
   $$('[data-btlpk]').forEach(b => b.onclick = () => window.LK.akkorde.openPack(b.dataset.btlpk));
+  if (!LT.busy && !LT.resumed) { LT.resumed = true; resumeJob(err); }
 }
-let wakeLock = null;
-async function wakeOn() { try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
-function wakeOff() { try { if (wakeLock) wakeLock.release(); } catch (e) {} wakeLock = null; }
+/* Bildschirm bleibt an, solange das Modell laedt oder die Spuren getrennt werden (Screen Wake Lock; aeltere Geraete: ohne) */
+let wakeLock = null, wakeWant = false;
+async function wakeOn() { wakeWant = true; try { if (navigator.wakeLock && !wakeLock && !document.hidden) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); if (!wakeWant) wakeOff(); } } catch (e) { wakeLock = null; } }
+function wakeOff() { wakeWant = false; try { if (wakeLock) wakeLock.release(); } catch (e) {} wakeLock = null; }
+// Beim Wegwechseln gibt das System die Sperre frei - beim Zurueckkommen wieder holen
+document.addEventListener('visibilitychange', () => { if (!document.hidden && wakeWant && LT.busy) wakeOn(); });
 function guessStem(name) {
   const n = name.toLowerCase();
   if (/voc|gesang|vox|sing|stimme|lead/.test(n)) return 'vocals';
@@ -537,29 +547,91 @@ async function decodeFile(f) {
   const L = new Float32Array(buf.getChannelData(0)), R = new Float32Array(buf.numberOfChannels > 1 ? buf.getChannelData(1) : buf.getChannelData(0));
   return { ch: [L, R], secs: buf.duration };
 }
-function separateFile(f) {
+/* MP3 (MPEG Layer III) Rahmen für Rahmen durchgehen: beim Fortsetzen wird die bisherige Datei auf vollständige Rahmen gekürzt,
+   der neue Kodierer setzt genau dort an; Info-Rahmen mitten in der Datei fallen weg */
+function mp3Clean(u, maxAudio) {
+  const BR1 = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], BR2 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160], SR = [44100, 48000, 32000];
+  const hdr = j => {
+    if (j + 4 > u.length || u[j] !== 0xFF || (u[j + 1] & 0xE0) !== 0xE0) return 0;
+    const ver = (u[j + 1] >> 3) & 3, lay = (u[j + 1] >> 1) & 3, bi = u[j + 2] >> 4, si = (u[j + 2] >> 2) & 3, pad = (u[j + 2] >> 1) & 1;
+    if (ver === 1 || lay !== 1 || bi === 0 || bi === 15 || si === 3) return 0;
+    const v1 = ver === 3, sr = SR[si] / (v1 ? 1 : ver === 2 ? 2 : 4), br = (v1 ? BR1 : BR2)[bi] * 1000;
+    return Math.floor((v1 ? 144 : 72) * br / sr) + pad;
+  };
+  const isInfo = j => { const v1 = ((u[j + 1] >> 3) & 3) === 3, mono = (u[j + 3] >> 6) === 3, o = j + 4 + (v1 ? (mono ? 17 : 32) : (mono ? 9 : 17)); const t = String.fromCharCode(u[o], u[o + 1], u[o + 2], u[o + 3]); return t === 'Info' || t === 'Xing'; };
+  const keep = []; let i = 0, audio = 0, first = true;
+  if (u[0] === 0x49 && u[1] === 0x44 && u[2] === 0x33) { const n = 10 + ((u[6] & 127) << 21 | (u[7] & 127) << 14 | (u[8] & 127) << 7 | (u[9] & 127)); keep.push([0, n]); i = n; }
+  while (i < u.length && audio < maxAudio) {
+    const len = hdr(i);
+    if (!len || (i + len < u.length && !hdr(i + len))) { i++; continue; } // kein gültiger Rahmen: weitersuchen
+    if (i + len > u.length) break; // angefangener Rahmen am Ende
+    if (isInfo(i)) { if (first) keep.push([i, i + len]); }
+    else { keep.push([i, i + len]); audio++; }
+    first = false; i += len;
+  }
+  const out = new Uint8Array(keep.reduce((a, r) => a + r[1] - r[0], 0)); let o = 0;
+  keep.forEach(r => { out.set(u.subarray(r[0], r[1]), o); o += r[1] - r[0]; });
+  return { u: out, audio };
+}
+const blobsU8 = async bs => { const a = await Promise.all(bs.map(b => b.arrayBuffer())), u = new Uint8Array(a.reduce((x, y) => x + y.byteLength, 0)); let o = 0; a.forEach(b => { u.set(new Uint8Array(b), o); o += b.byteLength; }); return u; };
+const SRC = ['drums', 'bass', 'other', 'vocals', 'guitar', 'piano'];
+function separateFile(f, resume) {
   return new Promise(async (resolve, reject) => {
-    const titel = f.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_]+/g, ' ').trim().slice(0, 60) || 'Neuer Song';
-    LT.busy = { phase: 'Song wird gelesen …', pct: 0 }; await renderTeacher(); wakeOn();
+    const meta = resume ? resume.meta : null;
+    const titel = meta ? meta.titel : f.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_]+/g, ' ').trim().slice(0, 60) || 'Neuer Song';
+    const pct0 = meta && meta.total ? Math.round(meta.k / meta.total * 100) : 0;
+    LT.busy = { phase: meta ? `„${titel}“ wird an derselben Stelle fortgesetzt (${pct0} %) …` : 'Song wird gelesen …', pct: pct0 }; await renderTeacher(); wakeOn();
     let d; try { d = await decodeFile(f); } catch (e) { return reject(e.message ? e : new Error('Diese Audiodatei kann der Browser nicht lesen. Bitte MP3 oder WAV nehmen.')); }
+    // Datei für ein mögliches Fortsetzen merken (klappt das Speichern nicht, läuft die Trennung trotzdem)
+    if (!meta) { await jobClear(); try { await jobPut({ id: 'file', blob: new Blob([f], { type: f.type || 'audio/mpeg' }) }, { id: 'meta', titel, k: 0, total: 0, zeit: Date.now() }); } catch (e) {} }
     const w = LT.worker || new Worker('lib/band/band-worker.js', { type: 'module' }); LT.worker = w;
-    const t0 = Date.now(); let tSplit = 0;
+    const t0 = Date.now(); let tSplit = 0, kSplit = 0, ckq = Promise.resolve();
     w.onmessage = async e => {
       const m = e.data;
       if (m.type === 'progress') {
-        if (m.phase === 'load') { LT.busy.phase = 'KI-Modell wird geladen … ' + m.pct + ' %'; LT.busy.pct = m.pct; LT.busy.eta = ''; }
-        else { if (!tSplit) tSplit = Date.now(); LT.busy.phase = 'Spuren werden getrennt … ' + m.pct + ' %'; LT.busy.pct = m.pct; const el = (Date.now() - tSplit) / 1000; LT.busy.eta = m.pct > 3 ? 'noch etwa ' + Math.max(1, Math.round(el / m.pct * (100 - m.pct) / 60)) + ' Min.' + (m.backend === 'webgpu' ? ' (Grafikchip)' : '') : ''; }
+        if (m.phase === 'load') { LT.busy.phase = (meta ? 'Weiter an derselben Stelle – ' : '') + 'KI-Modell wird geladen … ' + m.pct + ' %'; LT.busy.pct = m.pct; LT.busy.eta = ''; }
+        else { if (!tSplit) { tSplit = Date.now(); kSplit = m.pct; } LT.busy.phase = 'Spuren werden getrennt … ' + m.pct + ' %'; LT.busy.pct = m.pct; const el = (Date.now() - tSplit) / 1000, dp = m.pct - kSplit; LT.busy.eta = dp > 3 ? 'noch etwa ' + Math.max(1, Math.round(el / dp * (100 - m.pct) / 60)) + ' Min.' + (m.backend === 'webgpu' ? ' (Grafikchip)' : '') : ''; }
         const ph = $('#btlPh'), bar = $('#btlBar'), eta = $('#btlEta'); if (ph) ph.textContent = LT.busy.phase; if (bar) bar.style.width = LT.busy.pct + '%'; if (eta) eta.textContent = LT.busy.eta;
+      } else if (m.type === 'ckpt') {
+        // Zwischenstand nach jedem fertigen Abschnitt sichern (der Reihe nach)
+        ckq = ckq.then(() => jobPut({ id: 'p' + String(m.k).padStart(4, '0'), k: m.k, parts: m.pieces.map(u => new Blob([u], { type: 'audio/mpeg' })) }, { id: 'meta', titel, k: m.k, total: m.total, tail: m.tail, wsum: m.wsum, hist: m.hist, zeit: Date.now() })).catch(() => {});
       } else if (m.type === 'done') {
-        const stems = Object.entries(m.stems).map(([k, u]) => ({ k, label: '', blob: new Blob([u], { type: 'audio/mpeg' }) }));
+        await ckq;
+        const prev = (await jobAll()).filter(r => r.parts).sort((a, b) => a.k - b.k);
+        const stems = await Promise.all(Object.entries(m.stems).map(async ([k, u]) => { const i = SRC.indexOf(k), parts = prev.map(r => r.parts[i]).filter(Boolean).concat([new Blob([u])]);
+          // Nach einem Fortsetzen: Nahtstelle aufräumen (zweiten Info-Rahmen entfernen)
+          let blob = new Blob(parts, { type: 'audio/mpeg' }); if (meta) try { blob = new Blob([mp3Clean(await blobsU8(parts), Infinity).u], { type: 'audio/mpeg' }); } catch (er) {}
+          return { k, label: '', blob }; }));
         const song = { id: rid(), titel, zeit: Date.now(), stems, src: 'lehrkraft' };
         try { await putSong(song); } catch (er) { LT.busy = null; wakeOff(); return reject(er); }
+        await jobClear();
         LT.busy = null; wakeOff(); MT.toast(`Fertig in ${Math.round((Date.now() - t0) / 60000) || 1} Min.: „${titel}“ hat jetzt ${stems.length} Spuren.`); await renderTeacher(); toRoom(song, true); resolve();
-      } else if (m.type === 'error') { LT.worker = null; try { w.terminate(); } catch (er) {} reject(new Error('Die Trennung hat nicht geklappt: ' + m.msg)); }
+      } else if (m.type === 'error') { LT.worker = null; try { w.terminate(); } catch (er) {} jobClear(); reject(new Error('Die Trennung hat nicht geklappt: ' + m.msg)); }
     };
     w.onerror = ev => { LT.worker = null; reject(new Error('Die KI konnte nicht starten' + (ev && ev.message ? ': ' + ev.message : '.') + ' Vielleicht ist zu wenig Speicher frei – andere Apps schließen und noch einmal versuchen.')); };
-    w.postMessage({ type: 'run', id: 1, ch: d.ch, kbps: 128 }, d.ch.map(a => a.buffer));
+    const res = meta && meta.k > 0 && meta.tail ? { k: meta.k, tail: meta.tail, wsum: meta.wsum, hist: meta.hist, P: resume.P } : null;
+    w.postMessage({ type: 'run', id: 1, ch: d.ch, kbps: 128, resume: res }, d.ch.map(a => a.buffer));
   });
+}
+/* Unterbrochene Trennung (Seite neu geladen, App beendet …) an derselben Stelle fortsetzen */
+async function resumeJob(err) {
+  if (LT.busy) return false;
+  const file = await jobGet('file'), meta = await jobGet('meta');
+  if (!file || !meta || !file.blob) { if (file || meta) await jobClear(); return false; }
+  // Bisherige MP3-Stücke je Spur auf gleich viele vollständige Rahmen kürzen; dort setzt der neue Kodierer an
+  let P = null;
+  if (meta.k > 0 && meta.hist) try {
+    const prev = (await jobAll()).filter(r => r.parts).sort((a, b) => a.k - b.k);
+    const us = await Promise.all(SRC.map((x, i) => blobsU8(prev.map(r => r.parts[i]).filter(Boolean))));
+    const F = Math.min(...us.map(u => mp3Clean(u, Infinity).audio));
+    if (F > 2) {
+      const parts = us.map(u => new Blob([mp3Clean(u, F).u], { type: 'audio/mpeg' }));
+      P = F * 1152; // gleiche Stelle im Original: der neue Kodierer schiebt nur seinen kurzen Vorlauf (1105 Samples ≈ 25 ms Stille) ein, danach passt alles wieder genau
+      await tx('readwrite', st => { st.clear(); return Promise.all([file, meta, { id: 'p0000', k: 0, parts }].map(r => req(st.put(r)))); }, 'job');
+    }
+  } catch (e) { P = null; }
+  separateFile(file.blob, { meta, P }).catch(er => { jobClear(); LT.busy = null; wakeOff(); renderTeacher().then(() => err && err(er.message || String(er))); });
+  return true;
 }
 
 /* ---------- Leadsheet-Editor (Lehrkraft) ---------- */

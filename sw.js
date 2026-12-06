@@ -52,6 +52,8 @@ self.addEventListener('fetch', e => {
   }
   // Programmteile der Foto-Erkennung (lib/omr/*.js, *.mjs) bekommen Verbesserungen: zuerst aus dem Netz
   const omrCode = /^lib\/omr\/[^/]+\.m?js$/.test(path);
+  // KI-Modell der Spurentrennung: speichert die App selbst dauerhaft (übersteht Updates)
+  if (/^lib\/band\/[^/]+\.onnx\.\d+$/.test(path)) return;
   if (path.startsWith('lib/') && !omrCode) { if (!req.headers.has('range')) e.respondWith(cacheFirst(req)); return; }
   if (omrCode || /\.(js|png|webmanifest|json)$/.test(path)) e.respondWith(netFirst(req, false));
 });
