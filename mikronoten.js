@@ -45,7 +45,7 @@ function start(a) {
       a.info.textContent = 'Ich höre zu – spiel den ersten Ton. Zwischen zwei Tönen kurz absetzen.';
       MT.mic.loop(frame);
     });
-  });
+  }, MT.area && MT.area() === 'klav' ? 'klav' : undefined);
 }
 function attach(el, add) {
   if (!el || !MT.mic) return null;
