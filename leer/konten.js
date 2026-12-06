@@ -158,6 +158,45 @@ async function setMaster(user, pw, setup) {
   d.liste.push({ name: '👑 Master-Zugang', user, code: '', g, r: 'l', id, zeit: Date.now(), upd: Date.now(), pwSet: 1, o: 1, m: 1 }); MT.save(); syncListe();
   return user;
 }
+/* Zugänge auf dem Webspace, deren Namen auf diesem Gerät fehlen (z. B. auf einem anderen Gerät angelegt, Namensliste nie abgeglichen).
+   Auf dem Webspace liegt nur ein Prüfwert des Benutzernamens. Die App findet einen Zugang über den Namen wieder:
+   Benutzernamen haben die Form vorname.nachname.10–99, also probiert sie alle Zahlen durch. */
+let FREMD = { ids: null, sig: '' };
+async function fremdIds() {
+  const k = KONTEN || {}, sig = Object.keys(k).sort().join(',') + '|' + db().liste.map(x => x.id).join(',');
+  if (FREMD.ids && FREMD.sig === sig) return FREMD.ids;
+  const mine = new Set(db().liste.map(x => x.id)), demo = DEMO && DEMO.user ? await idOf(DEMO.user) : '';
+  FREMD = { sig, ids: Object.keys(k).filter(id => !mine.has(id) && !(k[id] && k[id].m && ME && ME.m)).map(id => ({ id, demo: id === demo, m: !!(k[id] && k[id].m), o: !!(k[id] && (k[id].o || k[id].x)), p: !!(k[id] && k[id].p) })) };
+  return FREMD.ids;
+}
+async function findUsers(q) {
+  q = String(q || '').trim(); const k = KONTEN || {}, out = [];
+  if (!q) return out;
+  const cands = [];
+  if (/\./.test(q) && !/\s/.test(q)) cands.push(normUser(q));
+  else { const parts = q.split(/\s+/).filter(Boolean); const vor = translit(parts[0] || ''), nach = translit(parts.slice(1).join('-')) || 'x'; for (let i = 10; i < 100; i++) cands.push(vor + '.' + nach + '.' + i); }
+  for (const u of cands) { const id = await idOf(u); if (k[id]) out.push({ user: u, id }); }
+  return out;
+}
+async function adoptUser(name, user, id, gruppe) {
+  const e = (KONTEN || {})[id]; if (!e) throw new Error('Diesen Zugang gibt es auf dem Webspace nicht mehr.');
+  const g = gruppe === 'lehrer' ? ['chor', 'band'] : gruppe === 'beide' ? ['chor', 'band'] : [gruppe], r = gruppe === 'lehrer' ? 'l' : 's';
+  const d = db(); d.liste = d.liste.filter(x => x.id !== id);
+  const x = { name: name || user, user, code: '', g, r, id, zeit: Date.now(), upd: Date.now() };
+  if (e.o || e.x) x.pwSet = 1; if (e.o) x.o = 1; if (e.p && e.n) { x.p = 1; x.n = e.n; }
+  d.liste.push(x); MT.save(); FREMD.ids = null; syncListe(); return x;
+}
+function fremdHTML() {
+  const f = FREMD.ids;
+  if (!f) { setTimeout(() => fremdIds().then(r => { if (r.length && MT.view() === 'lkt' && window.LK && window.LK.rerender && !document.activeElement?.closest?.('form')) window.LK.rerender(); }).catch(() => {}), 0); return ''; }
+  if (!f.length) return '';
+  const lab = x => x.demo ? '🧪 Test-Zugang (' + esc(DEMO.user) + ')' : x.m ? '👑 Master-Zugang' : '❓ Zugang ohne Namen auf diesem Gerät' + (x.o ? ' · eigenes Passwort' : x.p ? ' · wartet auf eigenes Passwort' : '');
+  return `<div class="panel" style="border-color:#b45309"><h2>🔎 ${f.length === 1 ? '1 Zugang' : f.length + ' Zugänge'} ohne Namen auf diesem Gerät</h2>
+    <p class="lead" style="margin:0 0 8px">Diese Zugänge gibt es auf dem Webspace, ihre Namen wurden aber auf einem anderen Gerät angelegt. Auf dem Webspace liegen aus Datenschutzgründen keine Namen. <b>Gib den Namen (oder Benutzernamen) ein</b> – die App findet den passenden Zugang, holt ihn in deine Liste, und du kannst ihm einen neuen Code geben oder ihn sperren.</p>
+    <form class="row" id="ktFind" style="align-items:center"><input type="text" id="ktFindQ" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="z. B. Anna Muster oder anna.muster.23" style="flex:1;min-width:200px;max-width:320px"><select id="ktFindG"><option value="chor">🎵 Chor</option><option value="band">🎸 Band</option><option value="beide">Chor + Band</option><option value="lehrer">🎓 Lehrkraft</option></select><button class="btn primary" type="submit">Suchen</button></form>
+    <div class="plist" style="margin-top:10px">${f.map(x => `<div class="cust"><div><b>${lab(x)}</b><div class="meta" style="font-family:ui-monospace,Menlo,monospace">Kennung ${esc(x.id.slice(0, 8))}…</div></div><div class="row">${x.demo ? '' : `<button class="btn small ghost" data-ktfdel="${esc(x.id)}" type="button">⛔ Sperren</button>`}</div></div>`).join('')}</div>
+    <p class="meta" style="margin:8px 0 0">Tipp: Sperren löscht den Zugang. Weißt du nicht, wem ein Zugang gehört, und braucht ihn niemand mehr, kannst du ihn so aufräumen.</p></div>`;
+}
 function masterHTML() {
   const m = db().liste.find(x => x.m);
   return `<div class="panel" style="border-color:#b45309"><h2>👑 Master-Zugang</h2><p class="lead" style="margin:0 0 8px">Ein Zugang mit Benutzername und Passwort deiner Wahl, der <b>auf jedem Gerät</b> gilt und alles darf: Musik verwalten, alle Zugänge sehen, sperren und zurücksetzen – auch deinen eigenen. Andere Lehrkräfte können ihn nicht sperren.</p>
@@ -790,7 +829,8 @@ function adminHTML() {
   const L = db().liste, q = V.filter.toLowerCase();
   const shown = L.filter(x => !q || x.name.toLowerCase().includes(q) || x.user.includes(q));
   const grp = x => x.r === 'l' ? '🎓 Lehrkraft' : x.g.map(g => g === 'band' ? '🎸 Band' : '🎵 Chor').join(' + ');
-  let h = `<div class="panel" style="border-color:#2563c9"><h2>👥 Benutzerverwaltung</h2>${intro}<p class="meta" style="margin:0">Angemeldet als <b>${esc(ME ? ME.user : '')}</b> (Lehrkraft) · ${L.length} ${L.length === 1 ? 'Zugang' : 'Zugänge'} auf diesem Gerät · ${KONTEN ? Object.keys(KONTEN).length : '…'} insgesamt auf dem Webspace</p></div>`;
+  let h = `<div class="panel" style="border-color:#2563c9"><h2>👥 Benutzerverwaltung</h2>${intro}<p class="meta" style="margin:0">Angemeldet als <b>${esc(ME ? ME.user : '')}</b> (${ME && ME.m ? '👑 Master' : 'Lehrkraft'}) · ${L.length} ${L.length === 1 ? 'Zugang' : 'Zugänge'} auf diesem Gerät · ${KONTEN ? Object.keys(KONTEN).length : '…'} insgesamt auf dem Webspace</p></div>`;
+  h += fremdHTML();
   // Neue Zugänge
   h += `<div class="panel" style="border-color:#0e9f6e"><h2>➕ Neue Zugänge anlegen</h2>
     <div class="row" style="gap:6px;margin:0 0 8px">${[['chor', '🎵 Chor'], ['band', '🎸 Band'], ['beide', 'Chor + Band'], ['lehrer', '🎓 Lehrkraft']].filter(([k]) => (k !== 'band' && k !== 'beide') || window.BAND).filter(([k]) => k !== 'chor' && k !== 'beide' || LIEDER_ON).map(([k, n]) => `<button type="button" class="btn small${V.gruppe === k ? ' primary' : ' ghost'}" data-ktg="${k}">${n}</button>`).join('')}</div>
@@ -803,7 +843,7 @@ function adminHTML() {
   if (V.neu && V.neu.length) h += `<div class="panel" style="border-color:#e9a514"><h2>✅ ${V.neu.length === 1 ? '1 neuer Zugang' : V.neu.length + ' neue Zugänge'}</h2><p class="lead" style="margin:0 0 8px">Gib jeder Person ihren Zettel. Die Liste bleibt unten gespeichert.</p><div class="row"><button class="btn primary" id="ktPrintNew" type="button">🖨️ Liste drucken</button><button class="btn" id="ktCsvNew" type="button">💾 Als Datei speichern</button></div></div>`;
   // Liste
   h += `<div class="panel"><h2>📋 Alle Zugänge auf diesem Gerät</h2>${L.length > 8 ? `<input type="search" id="ktQ" placeholder="🔍 Name suchen" value="${esc(V.filter)}" style="margin:0 0 6px;width:100%;max-width:320px">` : ''}
-    <div class="plist">${shown.map(x => `<div class="cust"><div><b>${esc(x.name)}</b><div class="meta"><span style="font-family:ui-monospace,Menlo,monospace">${esc(x.user)}</span> · ${x.m ? '👑 Master · ' : ''}${x.pwSet ? '🔒 eigenes Passwort' : `${x.p ? 'Start-Code' : 'Code'} <span class="ktcode" data-ktshow="${esc(x.id)}" style="font-family:ui-monospace,Menlo,monospace;cursor:pointer">••••-••••</span>`} · ${grp(x)}</div></div><div class="row">${x.m ? '' : `<button class="btn small ghost" data-ktnew="${esc(x.id)}" type="button">🔁 ${x.p ? 'Neuer Start-Code' : 'Neuer Code'}</button><button class="btn small ghost" data-ktdel="${esc(x.id)}" type="button">⛔ Sperren</button>`}</div></div>`).join('') || '<p class="meta" style="margin:0">Noch keine Zugänge.</p>'}</div>
+    <div class="plist">${shown.map(x => `<div class="cust"><div><b>${esc(x.name)}</b><div class="meta"><span style="font-family:ui-monospace,Menlo,monospace">${esc(x.user)}</span> · ${x.m ? '👑 Master · ' : ''}${x.pwSet ? '🔒 eigenes Passwort' : !x.code ? 'Code unbekannt – „Neuer Code“ geben' : `${x.p ? 'Start-Code' : 'Code'} <span class="ktcode" data-ktshow="${esc(x.id)}" style="font-family:ui-monospace,Menlo,monospace;cursor:pointer">••••-••••</span>`} · ${grp(x)}</div></div><div class="row">${x.m ? '' : `<button class="btn small ghost" data-ktnew="${esc(x.id)}" type="button">🔁 ${x.p ? 'Neuer Start-Code' : 'Neuer Code'}</button><button class="btn small ghost" data-ktdel="${esc(x.id)}" type="button">⛔ Sperren</button>`}</div></div>`).join('') || '<p class="meta" style="margin:0">Noch keine Zugänge.</p>'}</div>
     ${L.length ? '<div class="row" style="margin-top:10px"><button class="btn small" id="ktPrintAll" type="button">🖨️ Alle drucken</button><button class="btn small" id="ktCsvAll" type="button">💾 Liste als Datei sichern</button></div>' : ''}
     <p class="meta" style="margin:8px 0 0">„Sperren“ löscht den Zugang auf dem Webspace: Die Person kann sich nicht mehr anmelden, und beim nächsten Öffnen der App mit Internet verschwinden die Module auch auf ihrem Gerät.</p></div>`;
   h += masterHTML();
@@ -860,6 +900,11 @@ function bindAdmin(root, rerender) {
   const mf = root.querySelector('#ktMasterForm'); if (mf) mf.onsubmit = async e => { e.preventDefault(); const u = root.querySelector('#ktMasterU').value, p1 = root.querySelector('#ktMasterP').value, p2 = root.querySelector('#ktMasterP2').value;
     if (p1.trim() !== p2.trim()) return MT.toast('Die beiden Passwörter sind nicht gleich.');
     const btn = mf.querySelector('button'); btn.disabled = true; try { const user = await setMaster(u, p1); MT.toast('Master-Zugang gespeichert: ' + user + ' – gilt ab sofort auf jedem Gerät.'); } catch (x) { MT.toast(x.message); } rerender(); };
+  const ff = root.querySelector('#ktFind'); if (ff) ff.onsubmit = async e => { e.preventDefault(); const q = root.querySelector('#ktFindQ').value.trim(), g = root.querySelector('#ktFindG').value, b = ff.querySelector('button'); if (!q) return; b.disabled = true; b.textContent = 'Suche …';
+    try { const hits = await findUsers(q); if (!hits.length) { MT.toast('Kein Zugang mit diesem Namen gefunden. Schreibweise prüfen (wie auf dem Zettel).'); }
+      else { const name = /\s/.test(q) ? q.replace(/\s+/g, ' ') : ''; for (const h of hits) await adoptUser(name, h.user, h.id, g); MT.toast(hits.length === 1 ? 'Gefunden: ' + hits[0].user + ' – steht jetzt in deiner Liste unten.' : hits.length + ' Zugänge gefunden – stehen jetzt in deiner Liste unten.'); V.filter = ''; }
+    } catch (x) { MT.toast(x.message); } rerender(); };
+  root.querySelectorAll('[data-ktfdel]').forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich sperren?'; return; } b.disabled = true; try { await saveKonten(k => { delete k[b.dataset.ktfdel]; }); FREMD.ids = null; MT.toast('Zugang gesperrt.'); } catch (er) { MT.toast(er.message); } rerender(); });
   on('#ktPrintNew', () => printList(V.neu, 'Neue Zugänge Musiktrainer'));
   on('#ktCsvNew', () => saveCsv(V.neu));
   on('#ktPrintAll', () => printList(db().liste, 'Zugänge Musiktrainer'));
