@@ -18,6 +18,12 @@ const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const rid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
 const norm = s => String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
 const MAGIC = te.encode('MTENC1');
+/* Eigene Bereiche (Martin 6.12.): Jede vom Master angelegte Lehrkraft hat ihre eigenen, anfangs leeren Räume
+   (Unsere Lieder, Band-Songs, Bigband-Songs) unter schul_lieder_<t> usw., mit eigenen Schlüsseln. Ihre Schüler bekommen
+   im Zugang dasselbe t und dieselben Schlüssel. SPACE = '' ist der Bereich des Masters (mit der Chor-Seite). */
+const SK = 'mtSpace' + LEER;
+let SPACE = ''; try { SPACE = (localStorage.getItem(SK) || '').replace(/[^a-z0-9]/g, '').slice(0, 8); } catch (e) {}
+const code = room => CODE[room] + (SPACE ? '_' + SPACE : '');
 
 const R = { lieder: { data: null, state: 'idle', zeit: '' }, band: { data: null, state: 'idle', zeit: '' }, bigband: { data: null, state: 'idle', zeit: '' } };
 let bandRaw = null, bigRaw = null, bigChecked = false;
@@ -32,7 +38,7 @@ function rawKey(room) {
 const aes = raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
 async function encBytes(raw, u8) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(raw), u8)); const out = new Uint8Array(6 + 12 + ct.length); out.set(MAGIC); out.set(iv, 6); out.set(ct, 18); return out; }
 async function decBytes(raw, u8) { if (td.decode(u8.subarray(0, 6)) !== 'MTENC1') throw new Error('format'); return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8.subarray(6, 18) }, await aes(raw), u8.subarray(18))); }
-async function writeKey(room, raw) { const K = window.KONTO; if (K && K.adminKey && K.adminKey()) return K.adminWrite(CODE[room]); return roomWriteKey(room, raw); }
+async function writeKey(room, raw) { const K = window.KONTO; if (K && K.adminKey && K.adminKey()) return K.adminWrite(code(room)); return roomWriteKey(room, raw); }
 async function roomWriteKey(room, raw) { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array([...te.encode('mt-schul:' + room + ':'), ...raw]))); return [...h].map(b => b.toString(16).padStart(2, '0')).join(''); }
 async function pwAes(pw, salt, iter) {
   const base = await crypto.subtle.importKey('raw', te.encode(pw), 'PBKDF2', false, ['deriveKey']);
@@ -42,7 +48,7 @@ const empty = room => room === 'band' ? { v: 1, songs: [], ls: [], vids: [] } : 
 
 async function fetchRoom(room) {
   if (!SYNC) return null;
-  const r = await fetch(SYNC + '?code=' + CODE[room] + '&t=' + Date.now(), { cache: 'no-store' });
+  const r = await fetch(SYNC + '?code=' + code(room) + '&t=' + Date.now(), { cache: 'no-store' });
   if (r.status === 404) return { paket: null };
   if (!r.ok) throw new Error('Der Webspace antwortet nicht (' + r.status + ').');
   const j = await r.json(); return { paket: j.paket || null, zeit: j.zeit };
@@ -60,8 +66,8 @@ async function load(room, force) {
   if (S.data && !force && Date.now() - (S.t || 0) < 60e3) return S.data;
   S.state = 'loading';
   let paket = null, zeit = '';
-  try { const f = await fetchRoom(room); paket = f.paket; zeit = f.zeit || ''; if (!MT.school()) try { localStorage.setItem(CACHE + room, JSON.stringify({ paket, zeit })); } catch (e) {} }
-  catch (e) { try { const c = JSON.parse(localStorage.getItem(CACHE + room) || 'null'); if (c) { paket = c.paket; zeit = c.zeit; } } catch (e2) {} }
+  try { const f = await fetchRoom(room); paket = f.paket; zeit = f.zeit || ''; if (!MT.school()) try { localStorage.setItem(CACHE + room + SPACE, JSON.stringify({ paket, zeit })); } catch (e) {} }
+  catch (e) { try { const c = JSON.parse(localStorage.getItem(CACHE + room + SPACE) || 'null'); if (c) { paket = c.paket; zeit = c.zeit; } } catch (e2) {} }
   try { S.data = await openData(room, paket, raw); S.zeit = zeit; S.state = 'ok'; S.t = Date.now(); }
   catch (e) { S.data = null; S.state = 'wrongkey'; if (room === 'band') forgetBand(); if (room === 'bigband') forgetBig(); }
   if (room === 'lieder') syncPractice();
@@ -77,7 +83,7 @@ async function save(room, mutate) {
   const paket = { stuecke: [], enc: b64e(await encBytes(raw, te.encode(JSON.stringify(d)))) };
   if (f.paket && f.paket.zugang) paket.zugang = f.paket.zugang;
   if (res && res.zugang) paket.zugang = res.zugang;
-  await post({ code: CODE[room], key: await writeKey(room, raw), paket });
+  await post({ code: code(room), key: await writeKey(room, raw), paket });
   R[room].data = d; R[room].state = 'ok'; R[room].t = Date.now();
   if (room === 'lieder') syncPractice();
   return d;
@@ -98,7 +104,7 @@ async function putAudio(room, blob, onp) {
   const id = rid().replace(/[^a-z0-9]/g, ''), data = await encBytes(raw, new Uint8Array(await blob.arrayBuffer())), key = await writeKey(room, raw);
   if (data.length > 40e6) throw new Error('Die Datei ist zu groß (höchstens 40 MB).');
   await new Promise((ok, no) => {
-    const x = new XMLHttpRequest(); x.open('POST', SYNC + '?code=' + CODE[room] + '&audio=' + id); x.setRequestHeader('Content-Type', 'text/plain');
+    const x = new XMLHttpRequest(); x.open('POST', SYNC + '?code=' + code(room) + '&audio=' + id); x.setRequestHeader('Content-Type', 'text/plain');
     x.upload.onprogress = e => { if (e.lengthComputable && onp) onp(Math.round(e.loaded / e.total * 100)); };
     x.onload = () => { let d = {}; try { d = JSON.parse(x.responseText); } catch (e) {} if (x.status === 200 && d.ok) return ok();
       no(new Error(x.status === 413 ? 'Die Datei ist zu groß für den Webspace' + (d.max ? ' (der Server erlaubt ' + d.max + ')' : '') + '.' : x.status === 409 ? 'Das Passwort passt nicht zur Schul-Bibliothek.' : x.status === 507 ? 'Der Speicher der Schul-Bibliothek ist voll. Bitte alte Aufnahmen löschen.' : x.status === 415 ? 'Die neue sync.php fehlt noch auf dem Webspace.' : 'Hochladen hat nicht geklappt (' + x.status + '). Bitte Internet prüfen.')); };
@@ -111,12 +117,12 @@ const AUDC = {};
 async function getAudio(room, id, typ) {
   if (AUDC[room + id]) return AUDC[room + id];
   const raw = rawKey(room); if (!raw) throw new Error('Kein Passwort eingetragen.');
-  const r = await fetch(SYNC + '?code=' + CODE[room] + '&audio=' + encodeURIComponent(id));
+  const r = await fetch(SYNC + '?code=' + code(room) + '&audio=' + encodeURIComponent(id));
   if (!r.ok) throw new Error(r.status === 404 ? 'Diese Aufnahme gibt es nicht mehr.' : 'Die Aufnahme konnte nicht geladen werden. Bitte Internet prüfen.');
   const blob = new Blob([await decBytes(raw, new Uint8Array(await r.arrayBuffer()))], { type: typ || 'audio/mpeg' });
   AUDC[room + id] = blob; return blob;
 }
-async function delAudio(room, id) { const raw = rawKey(room); if (!raw || !id) return; try { await post({ code: CODE[room], key: await writeKey(room, raw), audioLoeschen: id }); } catch (e) { console.warn(e); } }
+async function delAudio(room, id) { const raw = rawKey(room); if (!raw || !id) return; try { await post({ code: code(room), key: await writeKey(room, raw), audioLoeschen: id }); } catch (e) { console.warn(e); } }
 
 /* ---------- Band-Passwort ---------- */
 function keepBand(raw) { bandRaw = raw; if (!MT.school()) try { localStorage.setItem(BK, b64e(raw)); } catch (e) {} }
@@ -154,7 +160,7 @@ const pruneLied = d => { d.lieder = d.lieder.filter(L => (L.melodien && L.melodi
 const LIEDER = (() => { const a = String((window.EINSTELLUNGEN || {}).liederAdresse || '').trim(); return a ? a.replace(/\/?$/, '/') : ''; })();
 function loadScript(src) { return new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Konnte ' + src + ' nicht laden.')); document.head.appendChild(s); }); }
 async function alignAudio(titel, blob) {
-  if (!LIEDER) return null;
+  if (!LIEDER || SPACE) return null;   // eigener Bereich: ohne Chor-Seite
   try {
     let list = null; try { list = JSON.parse(localStorage.getItem('chorTitles') || 'null'); } catch (e) {}
     if (!Array.isArray(list) || !list.some(x => norm(x.title) === norm(titel))) { const r = await fetch(LIEDER + 'titles.json', { cache: 'no-cache' }); if (r.ok) list = await r.json(); }
@@ -264,12 +270,12 @@ async function bigEnsure() {
     // nicht mehr lesbar – dann beginnt die Bigband leer (klappt nur mit dem aktuellen Lehrkräfte-Schlüssel, sonst lehnt der Webspace ab).
     const fresh = !bigRaw, raw = bigRaw || crypto.getRandomValues(new Uint8Array(32)), zugang = await bigWrap(raw, admin);
     const paket = fresh ? { stuecke: [], enc: b64e(await encBytes(raw, te.encode(JSON.stringify(empty('bigband'))))), zugang } : Object.assign({}, f.paket, { zugang });
-    await post({ code: CODE.bigband, key: await K.adminWrite(CODE.bigband), paket }); keepBig(raw); bigChecked = true; return raw;
+    await post({ code: code('bigband'), key: await K.adminWrite(code('bigband')), paket }); keepBig(raw); bigChecked = true; return raw;
   }
   if (f.paket && f.paket.enc && !bigRaw) throw new Error('„Unsere Bigband-Songs“ lässt sich gerade nicht öffnen.');
   const raw = bigRaw || crypto.getRandomValues(new Uint8Array(32)), zugang = await bigWrap(raw, admin);
   const paket = { stuecke: [], enc: b64e(await encBytes(raw, te.encode(JSON.stringify(f.paket && f.paket.enc ? await openData('bigband', f.paket, raw) : empty('bigband'))))), zugang };
-  await post({ code: CODE.bigband, key: await K.adminWrite(CODE.bigband), paket });
+  await post({ code: code('bigband'), key: await K.adminWrite(code('bigband')), paket });
   keepBig(raw); bigChecked = true; return raw;
 }
 const bigSong = (d, titel) => { let s = d.songs.find(x => norm(x.titel) === norm(titel)); if (!s) { s = { id: rid(), titel: String(titel).slice(0, 60), noten: [] }; d.songs.push(s); } if (!Array.isArray(s.noten)) s.noten = []; return s; };
@@ -300,7 +306,16 @@ async function bigRemove(songId, part, fileId) {
 }
 async function bigRename(songId, neu) { neu = String(neu || '').trim().slice(0, 60); if (!neu) return; await save('bigband', d => { const s = d.songs.find(x => x.id === songId); if (s) s.titel = neu; }); }
 
+function setSpace(t) {
+  t = String(t || '').replace(/[^a-z0-9]/g, '').slice(0, 8);
+  if (t === SPACE) return false;
+  SPACE = t; try { if (t && !MT.school()) localStorage.setItem(SK, t); else localStorage.removeItem(SK); } catch (e) {}
+  ['lieder', 'band', 'bigband'].forEach(r => { R[r].data = null; R[r].state = 'idle'; R[r].t = 0; });
+  forgetBig(); Object.keys(AUDC).forEach(k => delete AUDC[k]);
+  return true;
+}
 window.SCHUL = {
+  space: () => SPACE, setSpace,
   on: () => !!SYNC, R, norm, load, rawKey, getAudio,
   lieder: () => (R.lieder.data ? R.lieder.data.lieder : []),
   band: () => (R.band.data || empty('band')),
@@ -310,7 +325,7 @@ window.SCHUL = {
   // Benutzerverwaltung: Schreibschlüssel auf den Lehrkräfte-Schlüssel umstellen
   async switchWriteKey(room, raw, neu) {
     const f = await fetchRoom(room); if (!f || !f.paket) return;
-    const r = await fetch(SYNC, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ code: CODE[room], key: await roomWriteKey(room, raw), neuKey: neu }) });
+    const r = await fetch(SYNC, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ code: code(room), key: await roomWriteKey(room, raw), neuKey: neu }) });
     let d = {}; try { d = await r.json(); } catch (e) {}
     if (r.status === 409) return; // schon umgestellt
     if (!r.ok || !d.ok) throw new Error(r.status === 400 ? 'Bitte zuerst die neue sync.php auf den Webspace laden.' : 'Umstellen der Schul-Bibliothek hat nicht geklappt. Bitte Internet prüfen.');
