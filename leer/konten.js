@@ -71,7 +71,7 @@ async function check() {
     KONTEN = k || null; setAktiv(!!k);
     if (was !== AKTIV) { const v = MT.view(); if (v === 'lkt' && window.LK && window.LK.rerender) window.LK.rerender(); else if (v === 'lieder' || v === 'band' || v === 'chords') MT.show(v); }
     if (ME && k && !k[await idOf(ME.user)]) { logout(); MT.toast('Dein Zugang gilt nicht mehr. Frag deine Lehrkraft nach einem neuen.'); }
-    if (ADMIN && k) ensureSwitched().then(ensureDemo).then(sweepPw).catch(e => console.warn(e));
+    if (ADMIN && k) ensureSwitched().then(ensureDemo).then(sweepPw).then(syncListe).catch(e => console.warn(e));
     refresh();
   } catch (e) { /* ohne Netz: wie zuletzt */ }
 }
@@ -114,6 +114,7 @@ async function apply(d, user) {
   if (d.k && d.k.band && window.SCHUL && window.SCHUL.setBandKey) window.SCHUL.setBandKey(b64d(d.k.band));
   if (ME.rolle === 'd') try { sessionStorage.setItem('mtLehrkraftOffen', '1'); } catch (e) {}
   if (ME.rolle === 'l' && d.k && d.k.admin) { ADMIN = b64d(d.k.admin); lsSet(ADM, d.k.admin); try { sessionStorage.setItem('mtLehrkraftOffen', '1'); } catch (e) {} }
+  if (ADMIN) setTimeout(() => syncListe(), 0);
   refresh();
   if (window.SCHUL) { if (window.SCHUL.rawKey('lieder')) window.SCHUL.load('lieder', true).catch(() => {}); if (window.SCHUL.bandOpen()) window.SCHUL.load('band', true).catch(() => {}); }
 }
@@ -225,6 +226,30 @@ async function saveKonten(mutate) {
   KONTEN = p.konten; setAktiv(true);
 }
 const makeEntry = (code, data) => makeEntryRaw(normCode(code), data);
+/* Namensliste zwischen den Geräten der Lehrkräfte abgleichen (Martin 5.12.): verschlüsselt mit einem Schlüssel aus dem
+   Lehrkräfte-Schlüssel – lesen können sie nur angemeldete Lehrkräfte, auf dem Webspace ist nichts lesbar. */
+async function listKey() { return crypto.subtle.importKey('raw', await sha('mt-liste:', ADMIN), 'AES-GCM', false, ['encrypt', 'decrypt']); }
+async function encList(list) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await listKey(), te.encode(JSON.stringify(list)))); return b64e(iv) + '.' + b64e(ct); }
+async function decList(s) { const [iv, ct] = String(s).split('.'); return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(iv) }, await listKey(), b64d(ct)))); }
+let listing = false;
+async function syncListe() {
+  if (!ADMIN || school() || listing) return; listing = true;
+  try {
+    const f = await fetchKonten(), p = f.paket; if (!p || !p.konten) return;
+    let remote = []; if (p.liste) { try { remote = await decList(p.liste); } catch (e) { remote = []; } }
+    const t = x => x.upd || x.zeit || 0, map = new Map();
+    for (const x of [...remote, ...db().liste]) { if (!x || !x.id || !p.konten[x.id]) continue; const o = map.get(x.id); if (!o || t(x) > t(o)) map.set(x.id, x); }
+    const merged = [...map.values()].sort((a, b) => (a.zeit || 0) - (b.zeit || 0));
+    const sig = l => JSON.stringify(l.map(x => [x.id, t(x), x.code, !!x.pwSet]));
+    const localChanged = sig(merged) !== sig(db().liste);
+    if (localChanged) { db().liste = merged; MT.save(); }
+    if (sig(merged) !== sig(remote)) {
+      p.liste = await encList(merged);
+      await fetch(SYNC, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ code: CODE, key: await adminWrite(CODE), paket: p }) });
+    }
+    if (localChanged && MT.view() === 'lkt' && window.LK && window.LK.rerender) window.LK.rerender();
+  } catch (e) { console.warn(e); } finally { listing = false; }
+}
 async function makeEntryRaw(secret, data) {
   const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
   const w = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await pwAes(secret, salt, ITER), te.encode(JSON.stringify(data))));
@@ -265,19 +290,19 @@ async function addPeople(names, g, rolle, onp, eigen) {
     await new Promise(r => setTimeout(r, 0));
   }
   await saveKonten(k => out.forEach(x => { k[x.id] = x.entry; }));
-  out.forEach(x => { delete x.entry; db().liste.push(x); }); MT.save();
+  out.forEach(x => { delete x.entry; db().liste.push(x); }); MT.save(); syncListe();
   return out;
 }
 async function removePeople(ids) {
   await saveKonten(k => ids.forEach(id => { delete k[id]; }));
   for (const x of db().liste.filter(y => ids.includes(y.id))) await wipePw(x);
-  const d = db(); d.liste = d.liste.filter(x => !ids.includes(x.id)); MT.save();
+  const d = db(); d.liste = d.liste.filter(x => !ids.includes(x.id)); MT.save(); syncListe();
 }
 async function newCodeFor(id) {
   const x = db().liste.find(y => y.id === id); if (!x) return;
   const old = Object.assign({}, x), code = newCode(), ps = rndHex(16), n = rndHex(4), entry = await makeEntry(code, { r: x.r, g: x.g, k: keysFor(x.g, x.r), ps });
   if (x.p) Object.assign(entry, { n, p: 1 });
-  await saveKonten(k => { k[x.id] = entry; }); x.code = code; x.ps = ps; if (x.p) { x.n = n; x.pwSet = 0; } MT.save();
+  await saveKonten(k => { k[x.id] = entry; }); x.code = code; x.ps = ps; if (x.p) { x.n = n; x.pwSet = 0; } x.upd = Date.now(); MT.save(); syncListe();
   await wipePw(old);
 }
 async function ensureBandKey() {
@@ -335,7 +360,7 @@ async function sweepPw() {
     for (const x of todo) { try { if (await fetchPw(pwCode(x.id, x.n))) done.push(x); } catch (e) { break; } }
     if (!done.length) return;
     await saveKonten(k => done.forEach(x => { if (k[x.id] && k[x.id].n === x.n) k[x.id] = { n: x.n, p: 1, x: 1 }; }));
-    done.forEach(x => { x.pwSet = 1; }); MT.save();
+    done.forEach(x => { x.pwSet = 1; x.upd = Date.now(); }); MT.save();
     if (MT.view() === 'lkt' && window.LK && window.LK.rerender) window.LK.rerender();
   } finally { sweeping = false; }
 }
@@ -473,7 +498,7 @@ function ownTeacherHTML() {
 function adminHTML() {
   if (!SYNC) return '<div class="panel"><p class="lead" style="margin:0">Für die Benutzerverwaltung braucht die App einen Webspace (Einstellung „syncAdresse“).</p></div>';
   if (school()) return '<div class="panel"><p class="lead" style="margin:0">Die Benutzerverwaltung geht nur auf deinem eigenen Gerät – die Namensliste wird dort gespeichert, auf einem Leihgerät ginge sie verloren.</p></div>';
-  const intro = '<p class="lead" style="margin:0 0 10px">Jede Schülerin und jeder Schüler bekommt einen eigenen Zugang: Benutzername (vorname.nachname.Zahl) und persönlicher Code. Erst nach der Anmeldung erscheinen „Unsere Lieder“ (Chor) bzw. „Unsere Band-Songs“ (Band).</p><details class="help" style="margin:0 0 12px"><summary>Datenschutz – wo liegen die Namen?</summary><p class="meta" style="margin:6px 0 0">Die Namensliste mit den Codes liegt <b>nur auf diesem Gerät</b>. Auf dem Webspace liegt je Zugang nur ein Prüfwert des Benutzernamens und verschlüsselte Schlüssel – keine Namen, keine Codes. Sichere die Liste als Datei (z. B. im ByCS Drive), sonst ist sie weg, wenn das Gerät verloren geht. Bitte die Nutzung mit der Schulleitung abstimmen.</p></details>';
+  const intro = '<p class="lead" style="margin:0 0 10px">Jede Schülerin und jeder Schüler bekommt einen eigenen Zugang: Benutzername (vorname.nachname.Zahl) und persönlicher Code. Erst nach der Anmeldung erscheinen „Unsere Lieder“ (Chor) bzw. „Unsere Band-Songs“ (Band).</p><details class="help" style="margin:0 0 12px"><summary>Datenschutz – wo liegen die Namen?</summary><p class="meta" style="margin:6px 0 0">Die Namensliste mit den Codes liegt auf den Geräten der angemeldeten Lehrkräfte. Damit alle Lehrkräfte-Geräte dieselbe Liste sehen, liegt sie zusätzlich <b>verschlüsselt</b> auf dem Webspace – lesen können sie nur angemeldete Lehrkräfte, auf dem Webspace selbst ist nichts lesbar. Sichere die Liste als Datei (z. B. im ByCS Drive), sonst ist sie weg, wenn das Gerät verloren geht. Bitte die Nutzung mit der Schulleitung abstimmen.</p></details>';
   if (!AKTIV && !ADMIN) {
     return `<div class="panel" style="border-color:#2563c9"><h2>👥 Benutzerverwaltung einrichten</h2>${intro}
       <p class="lead" style="margin:0 0 10px">Einmal einrichten: Du bekommst als Erstes deinen eigenen <b>Lehrkräfte-Zugang</b>. Ab dann sehen nur angemeldete Schüler „Unsere Lieder“ und „Unsere Band-Songs“; die bisherigen gemeinsamen Passwörter gelten in der App nicht mehr. ${LIEDER_ON && !(window.TEXTT && window.TEXTT.rawKey()) ? '<b>Vorher bitte unter „Verwaltung“ einmal das Passwort von „Unsere Lieder“ eintragen.</b>' : ''}</p>
