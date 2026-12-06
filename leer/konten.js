@@ -11,7 +11,7 @@ if (!window.MT) return;
 const MT = window.MT, $ = s => document.querySelector(s), esc = MT.esc;
 const SYNC = String((window.EINSTELLUNGEN || {}).syncAdresse || '').trim();
 const LIEDER_ON = !!String((window.EINSTELLUNGEN || {}).liederAdresse || '').trim();
-const DEMO = (window.EINSTELLUNGEN || {}).demoZugang || null; // { user, code } – nur in der eigenen einstellungen.js, nie im Nachbau-Paket
+const DEMO = (window.EINSTELLUNGEN || {}).demoZugang || null; // { user, code, voll } – voll:true = darf alles wie eine Lehrkraft; – nur in der eigenen einstellungen.js, nie im Nachbau-Paket
 const CODE = 'schul_konten', LEER = /\/leer\//.test(location.pathname) ? 'Leer' : '';
 const KK = 'mtKonto' + LEER, AK = 'mtKontenAktiv' + LEER, ADM = 'mtAdminKey' + LEER, ITER = 100000;
 const te = new TextEncoder(), td = new TextDecoder();
@@ -74,7 +74,7 @@ async function check() {
     if (was !== AKTIV) { const v = MT.view(); if (v === 'lkt' && window.LK && window.LK.rerender) window.LK.rerender(); else if (v === 'lieder' || v === 'band' || v === 'chords') MT.show(v); }
     if (ME && k && !k[await idOf(ME.user)]) { logout(); MT.toast('Dein Zugang gilt nicht mehr. Frag deine Lehrkraft nach einem neuen.'); }
     if (k) ensureDemo2().catch(e => console.warn(e));
-    if (ADMIN && k) ensureSwitched().then(ensureDemo).then(sweepPw).then(syncListe).catch(e => console.warn(e));
+    if (ADMIN && k && !isTest()) ensureSwitched().then(ensureDemo).then(sweepPw).then(syncListe).catch(e => console.warn(e));
     refresh();
   } catch (e) { /* ohne Netz: wie zuletzt */ }
 }
@@ -334,7 +334,7 @@ const SHOW_ALWAYS = !!(window.EINSTELLUNGEN || {}).anmeldungZeigen; // sonst ers
 function boxHTML() {
   if (RESET) return resetHTML();
   if (!SYNC || (!AKTIV && !ME && !SHOW_ALWAYS)) return '';
-  if (ME) return `<div class="panel" style="margin:0 0 16px;border-color:#0e9f6e">${NEWUSER === ME.user ? `<p class="lead" style="margin:0 0 8px">🎉 Du bist als Lehrkraft registriert. <b>Bitte notiere deinen Benutzernamen:</b> <b style="font-family:ui-monospace,Menlo,monospace">${esc(ME.user)}</b> – damit und mit deinem Passwort meldest du dich auf weiteren Geräten an.</p>` : ''}<div class="row" style="justify-content:space-between;align-items:center"><span>✅ Angemeldet als <b>${esc(ME.user)}</b>${ME.rolle === 'l' ? ' (Lehrkraft)' : ME.rolle === 'd' ? ' (Demo – nur ansehen)' : ME.g.length ? ' · ' + ME.g.map(g => g === 'band' ? 'Band' : 'Chor').join(' + ') : ''}</span><button class="btn small ghost" type="button" data-ktout>Abmelden</button></div>${mailBoxHTML()}</div>`;
+  if (ME) return `<div class="panel" style="margin:0 0 16px;border-color:#0e9f6e">${NEWUSER === ME.user ? `<p class="lead" style="margin:0 0 8px">🎉 Du bist als Lehrkraft registriert. <b>Bitte notiere deinen Benutzernamen:</b> <b style="font-family:ui-monospace,Menlo,monospace">${esc(ME.user)}</b> – damit und mit deinem Passwort meldest du dich auf weiteren Geräten an.</p>` : ''}<div class="row" style="justify-content:space-between;align-items:center"><span>✅ Angemeldet als <b>${esc(ME.user)}</b>${isTest() ? ' (Test-Zugang)' : ME.rolle === 'l' ? ' (Lehrkraft)' : ME.rolle === 'd' ? ' (Demo – nur ansehen)' : ME.g.length ? ' · ' + ME.g.map(g => g === 'band' ? 'Band' : 'Chor').join(' + ') : ''}</span><button class="btn small ghost" type="button" data-ktout>Abmelden</button></div>${mailBoxHTML()}</div>`;
   if (skipped() && !MODE) return `<div class="row" style="margin:0 0 12px;justify-content:flex-end"><span class="meta">Ohne Anmeldung ·</span><button class="btn small ghost" type="button" data-ktmode="login">🔑 Anmelden</button></div>`;
   const btn = (m, t) => `<button type="button" class="btn${MODE === m ? ' primary' : ''}" data-ktmode="${m}">${t}</button>`;
   let h = `<div class="panel" style="margin:0 0 16px;border-color:#2563c9"><h2 style="margin:0 0 6px">🔑 Anmelden</h2><p class="lead" style="margin:0 0 10px">Mit deinem Zugang siehst du auch die Musik deiner Lehrkraft (Chor oder Band). Alles andere kannst du auch ohne Anmeldung üben.</p>
@@ -385,7 +385,7 @@ async function encList(list) { const iv = crypto.getRandomValues(new Uint8Array(
 async function decList(s) { const [iv, ct] = String(s).split('.'); return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(iv) }, await listKey(), b64d(ct)))); }
 let listing = false;
 async function syncListe() {
-  if (!ADMIN || school() || listing) return; listing = true;
+  if (!ADMIN || school() || listing || isTest()) return; listing = true;
   try {
     const f = await fetchKonten(), p = f.paket; if (!p || !p.konten) return;
     let remote = []; if (p.liste) { try { remote = await decList(p.liste); } catch (e) { remote = []; } }
@@ -492,8 +492,11 @@ async function ensureSwitched() {
    Damit lehnt der Webspace (sync.php) jedes Schreiben in Schul-Bibliothek und Benutzerverwaltung ab. Zusätzlich sperrt die App
    in der Lehrerverwaltung alle Knöpfe zum Hochladen, Ändern und Löschen und schickt nichts an den Webspace. */
 const isDemo = () => !!(ME && ME.rolle === 'd');
+// Test-Zugang mit vollen Rechten (demoZugang.voll): darf alles, nur die Benutzerverwaltung bleibt gesperrt (Martins Wunsch)
+const isTest = () => !!(ME && DEMO && DEMO.user && ME.rolle === 'l' && ME.user === normUser(DEMO.user));
 const demoId = () => DEMO && DEMO.user ? idOf(DEMO.user) : null;
-const demoSig = () => { const k = keysFor(['chor', 'band'], 'd'); return [DEMO.user, DEMO.code, k.lieder || '', k.band || ''].join('|'); };
+const demoRolle = () => DEMO && DEMO.voll ? 'l' : 'd';
+const demoSig = () => { const r = demoRolle(), k = keysFor(['chor', 'band'], r); return [DEMO.user, DEMO.code, k.lieder || '', k.band || '', r].join('|'); };
 /* Demo-Zugang ohne Lehrkräfte-Gerät: Jedes Gerät, das den Schlüssel von „Unsere Lieder“ hat (Lehrkraft, angemeldete Schüler,
    altes Lieder-Passwort), legt den Demo-Eintrag unter dem Code „schul_demo“ an, falls er fehlt. Schreiben darf dort nur,
    wer den Lieder-Schlüssel kennt. Der Eintrag enthält nur Lese-Schlüssel, nie den Lehrkräfte-Schlüssel. */
@@ -526,7 +529,7 @@ async function ensureDemo() {
   const id = await demoId(), sig = demoSig(), f = await fetchKonten(), k = (f.paket && f.paket.konten) || {};
   if (k[id] && d.demoSig === sig) return;
   const oldUser = d.demoSig ? d.demoSig.split('|')[0] : '', oldId = oldUser && normUser(oldUser) !== normUser(DEMO.user) ? await idOf(oldUser) : null;
-  const entry = await makeEntry(DEMO.code, { r: 'd', g: ['chor', 'band'], k: keysFor(['chor', 'band'], 'd') });
+  const r = demoRolle(), entry = await makeEntry(DEMO.code, { r, g: ['chor', 'band'], k: keysFor(['chor', 'band'], r) });
   await saveKonten(kk => { kk[id] = entry; if (oldId) delete kk[oldId]; }); d.demoSig = sig; MT.save();
 }
 // Hat jemand sein eigenes Passwort gewählt, entfernt die Lehrkräfte-App den Start-Code-Eintrag vom Webspace (Start-Code verfällt)
@@ -684,6 +687,7 @@ function adminHTML() {
       <form class="row" id="ktSetup" style="align-items:center"><input type="text" id="ktSetupName" maxlength="60" placeholder="Dein Name, z. B. Martin Ehrensberger" style="flex:1;min-width:200px;max-width:320px"><button class="btn primary" type="submit">Einrichten</button></form>
       <p class="lead" id="ktBusy" style="margin:8px 0 0" ${V.busy ? '' : 'hidden'}>${esc(V.busy)}</p><p class="ferr" id="ktErr" ${V.err ? '' : 'hidden'}>${esc(V.err)}</p></div>`;
   }
+  if (isTest()) return `<div class="panel" style="border-color:#e9a514"><h2>👥 Benutzerverwaltung</h2><p class="lead" style="margin:0 0 8px">🧪 Du bist mit dem <b>Test-Zugang</b> angemeldet. Du darfst überall Musik hinzufügen, ändern und löschen – nur die Benutzerverwaltung ist für diesen Zugang gesperrt.</p><button class="btn small ghost" type="button" data-ktout>Abmelden</button></div>`;
   if (isDemo()) return `<div class="panel" style="border-color:#e9a514"><h2>👥 Benutzerverwaltung</h2>${intro}<p class="lead" style="margin:0">🎭 Du bist mit dem <b>Demo-Zugang</b> angemeldet. Hier legen Lehrkräfte die Zugänge an – im Demo-Zugang ist das gesperrt.</p></div>`;
   if (!ADMIN) return `<div class="panel" style="border-color:#2563c9"><h2>👥 Benutzerverwaltung</h2>${intro}<p class="lead" style="margin:0 0 6px">Die Benutzerverwaltung ist eingerichtet. Melde dich mit deinem <b>Lehrkräfte-Zugang</b> an – den bekommst du von der Lehrkraft, die sie eingerichtet hat.</p></div>` + ownTeacherHTML() + (REG ? '<div class="panel">' + regHTML() + '</div>' : '') + loginHTML('🔑 Als Lehrkraft anmelden', 'Mit deinem Lehrkräfte-Zugang (Benutzername und Code).');
   const L = db().liste, q = V.filter.toLowerCase();
@@ -708,7 +712,7 @@ function adminHTML() {
   h += `<div class="panel" style="border-color:#7c3aed"><h2>🎓 Kollegiums-Code</h2><p class="lead" style="margin:0 0 8px">Mit diesem Code registrieren sich Lehrkräfte selbst (Startseite → Registrieren) und haben sofort vollen Zugriff – du musst niemanden anlegen. Gib ihn nur im Kollegium weiter, nicht an Schüler.</p>
     <p class="meta" style="margin:0 0 6px">${REG ? '✅ Ein Kollegiums-Code ist festgelegt. Du kannst ihn hier ändern (bisherige Registrierungen bleiben gültig).' : 'Noch kein Kollegiums-Code festgelegt – Selbst-Registrierung ist aus.'}</p>
     <form class="row" id="ktRegForm" style="align-items:center"><input type="text" id="ktRegCode" class="pwdots" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Neuer Kollegiums-Code (mind. 6 Zeichen)" style="flex:1;min-width:200px;max-width:320px"><button class="btn primary" type="submit">${REG ? 'Ändern' : 'Festlegen'}</button>${REG ? '<button class="btn ghost" type="button" id="ktRegOff">Registrierung ausschalten</button>' : ''}</form></div>`;
-  if (DEMO && DEMO.user) h += `<div class="panel"><h2>🎭 Demo-Zugang</h2><p class="lead" style="margin:0 0 8px">Benutzername <b style="font-family:ui-monospace,Menlo,monospace">${esc(DEMO.user)}</b> · Code <b style="font-family:ui-monospace,Menlo,monospace">${esc(DEMO.code)}</b> – zum Vorführen: sieht alle Module, kann aber nichts hochladen, ändern oder löschen. Achtung: Wer diesen Zugang kennt, sieht auch die Noten und Aufnahmen von „Unsere Lieder“.</p><button class="btn small ghost" type="button" id="ktDemo">${db().demoAus ? '▶ Demo-Zugang einschalten' : '⏸ Demo-Zugang ausschalten'}</button></div>`;
+  if (DEMO && DEMO.user) h += `<div class="panel"><h2>🎭 Demo-Zugang</h2><p class="lead" style="margin:0 0 8px">Benutzername <b style="font-family:ui-monospace,Menlo,monospace">${esc(DEMO.user)}</b> · Code <b style="font-family:ui-monospace,Menlo,monospace">${esc(DEMO.code)}</b> ${DEMO.voll ? '– Test-Zugang mit <b>vollen Rechten</b> wie eine Lehrkraft (hochladen, ändern, löschen) – nur die Benutzerverwaltung ist für ihn gesperrt. Nur an ausgewählte Testpersonen weitergeben.' : '– zum Vorführen: sieht alle Module, kann aber nichts hochladen, ändern oder löschen. Achtung: Wer diesen Zugang kennt, sieht auch die Noten und Aufnahmen von „Unsere Lieder“.'}</p><button class="btn small ghost" type="button" id="ktDemo">${db().demoAus ? '▶ Demo-Zugang einschalten' : '⏸ Demo-Zugang ausschalten'}</button></div>`;
   h += `<div class="row" style="margin-top:6px"><button class="btn small ghost" type="button" data-ktout>Als Lehrkraft abmelden</button></div>`;
   return h;
 }
