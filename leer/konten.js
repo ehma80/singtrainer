@@ -11,6 +11,13 @@ if (!window.MT) return;
 const MT = window.MT, $ = s => document.querySelector(s), esc = MT.esc;
 const SYNC = String((window.EINSTELLUNGEN || {}).syncAdresse || '').trim();
 const LIEDER_ON = !!String((window.EINSTELLUNGEN || {}).liederAdresse || '').trim();
+// Gruppen: chor (Unsere Lieder), band (Unsere Band-Songs), bigband (Unsere Bigband-Songs, Bläser) – beliebig kombinierbar
+const GRUPPEN = [['chor', '🎵 Chor', 'Chor', 'Unsere Lieder'], ['band', '🎸 Band', 'Band', 'Unsere Band-Songs'], ['bigband', '🎺 Bigband', 'Bigband', 'Unsere Bigband-Songs']];
+const grpOk = g => g === 'chor' ? LIEDER_ON : g === 'band' ? !!window.BAND : !!SYNC;
+const ALLE = () => GRUPPEN.map(x => x[0]).filter(grpOk);
+const gInfo = g => GRUPPEN.find(x => x[0] === g) || [g, g, g, g];
+const gList = gruppe => gruppe === 'lehrer' ? ALLE() : gruppe === 'beide' ? ['chor', 'band'] : String(gruppe || '').split('+').filter(x => GRUPPEN.some(y => y[0] === x));
+const gNames = (g, i) => (g || []).map(x => gInfo(x)[i || 2]).join(' + ');
 const DEMO = (window.EINSTELLUNGEN || {}).demoZugang || null; // { user, code, voll } – voll:true = darf alles wie eine Lehrkraft; – nur in der eigenen einstellungen.js, nie im Nachbau-Paket
 const CODE = 'schul_konten', LEER = /\/leer\//.test(location.pathname) ? 'Leer' : '';
 const KK = 'mtKonto' + LEER, AK = 'mtKontenAktiv' + LEER, ADM = 'mtAdminKey' + LEER, ITER = 100000;
@@ -71,7 +78,7 @@ async function check() {
     const f = await fetchKonten(), k = f.paket && f.paket.konten, was = AKTIV;
     const wasReg = REG; KONTEN = k || null; setAktiv(!!k); REG = !!(f.paket && f.paket.reg); REGNUR = !!(f.paket && f.paket.regNur);
     if (wasReg !== REG && was === AKTIV) { const v = MT.view(); if (v === 'lkt' && window.LK && window.LK.rerender && !document.activeElement?.closest?.('form')) window.LK.rerender(); }
-    if (was !== AKTIV) { const v = MT.view(); if (v === 'lkt' && window.LK && window.LK.rerender) window.LK.rerender(); else if (v === 'lieder' || v === 'band' || v === 'chords') MT.show(v); }
+    if (was !== AKTIV) { const v = MT.view(); if (v === 'lkt' && window.LK && window.LK.rerender) window.LK.rerender(); else if (v === 'lieder' || v === 'band' || v === 'chords' || v === 'bigband') MT.show(v); }
     if (ME && k && !k[await idOf(ME.user)]) { logout(); MT.toast('Dein Zugang gilt nicht mehr. Frag deine Lehrkraft nach einem neuen.'); }
     if (k) ensureDemo2().catch(e => console.warn(e));
     if (ADMIN && k && !isTest()) ensureSwitched().then(ensureDemo).then(sweepPw).then(syncListe).then(markVorab).catch(e => console.warn(e));
@@ -114,7 +121,7 @@ let REG = null, REGNUR = false, NEWUSER = ''; // ist ein Kollegiums-Code festgel
 async function setReg(code, offen) {
   if (!ADMIN) throw new Error('Bitte als Lehrkraft anmelden.');
   if (code !== null && normReg(code).length < 6) throw new Error('Der Kollegiums-Code braucht mindestens 6 Zeichen.');
-  const g = ['chor', 'band'].filter(x => x === 'chor' ? LIEDER_ON : !!window.BAND);
+  const g = ALLE();
   const reg = code === null ? null : await makeEntryRaw(normReg(code), { k: keysFor(g, 'l'), g });
   await saveKonten(() => {}, p => { if (reg) { p.reg = reg; if (offen) delete p.regNur; else p.regNur = 1; } else { delete p.reg; delete p.regNur; } });
   REG = !!reg; REGNUR = !!reg && !offen;
@@ -151,7 +158,7 @@ async function register(name, regCode, pw) {
     for (const c of pre.slice()) { const e = p.konten[c.id]; if (e.n && e.p && await fetchPw(pwCode(c.id, e.n)).catch(() => null)) pre.splice(pre.indexOf(c), 1); }   // hat schon ein eigenes Passwort
     if (pre.length > 1) throw new Error('Zu diesem Namen gibt es mehrere vorab angelegte Zugänge. Bitte den Master fragen.');
     if (!pre.length && p.regNur) throw new Error('Für „' + name + '“ ist noch kein Lehrkräfte-Zugang angelegt (oder er ist schon eingerichtet). Bitte Namen genau so schreiben, wie der Master ihn angelegt hat, oder ihn fragen.');
-    const user = pre.length ? pre[0].user : await userFor(name, new Set(db().liste.map(x => x.user))), id = await idOf(user), g = d.g || ['chor', 'band'];
+    const user = pre.length ? pre[0].user : await userFor(name, new Set(db().liste.map(x => x.user))), id = await idOf(user), g = d.g || ALLE();
     const dd = { r: 'l', g, k: d.k, ps: rndHex(16) }, entry = Object.assign(await makeEntryRaw(String(pw).trim(), dd), { o: 1 });
     await saveKonten(k => { k[id] = entry; });
     NEWUSER = user;
@@ -171,7 +178,7 @@ async function setMaster(user, pw, setup) {
   if (DEMO && DEMO.user && user === normUser(DEMO.user)) throw new Error('Dieser Benutzername ist schon für den Test-Zugang vergeben.');
   const id = await idOf(user), cur = (await fetchKonten()).paket, kk = (cur && cur.konten) || {};
   if (kk[id] && !kk[id].m) throw new Error('Diesen Benutzernamen gibt es schon. Bitte einen anderen wählen.');
-  const g = ['chor', 'band'], dd = { r: 'l', g, k: keysFor(g, 'l'), ps: rndHex(16), m: 1 };
+  const g = ALLE(), dd = { r: 'l', g, k: keysFor(g, 'l'), ps: rndHex(16), m: 1 };
   const entry = Object.assign(await makeEntryRaw(pw, dd), { o: 1, m: 1 });
   await saveKonten(k => { Object.keys(k).forEach(i => { if (k[i] && k[i].m && i !== id) delete k[i]; }); k[id] = entry; });
   const d = db(); d.liste = d.liste.filter(x => !x.m && x.id !== id);
@@ -200,7 +207,7 @@ async function findUsers(q) {
 }
 async function adoptUser(name, user, id, gruppe) {
   const e = (KONTEN || {})[id]; if (!e) throw new Error('Diesen Zugang gibt es auf dem Webspace nicht mehr.');
-  const g = gruppe === 'lehrer' ? ['chor', 'band'] : gruppe === 'beide' ? ['chor', 'band'] : [gruppe], r = gruppe === 'lehrer' ? 'l' : 's';
+  const g = gList(gruppe), r = gruppe === 'lehrer' ? 'l' : 's';
   const d = db(); d.liste = d.liste.filter(x => x.id !== id);
   const x = { name: name || user, user, code: '', g, r, id, zeit: Date.now(), upd: Date.now() };
   if (e.o || e.x) x.pwSet = 1; if (e.o) x.o = 1; if (e.p && e.n) { x.p = 1; x.n = e.n; }
@@ -213,7 +220,7 @@ function fremdHTML() {
   const lab = x => x.demo ? '🧪 Test-Zugang (' + esc(DEMO.user) + ')' : x.m ? '👑 Master-Zugang' : '❓ Zugang ohne Namen auf diesem Gerät' + (x.o ? ' · eigenes Passwort' : x.p ? ' · wartet auf eigenes Passwort' : '');
   return `<div class="panel" style="border-color:#b45309"><h2>🔎 ${f.length === 1 ? '1 Zugang' : f.length + ' Zugänge'} ohne Namen auf diesem Gerät</h2>
     <p class="lead" style="margin:0 0 8px">Diese Zugänge gibt es auf dem Webspace, ihre Namen wurden aber auf einem anderen Gerät angelegt. Auf dem Webspace liegen aus Datenschutzgründen keine Namen. <b>Gib den Namen (oder Benutzernamen) ein</b> – die App findet den passenden Zugang, holt ihn in deine Liste, und du kannst ihm einen neuen Code geben oder ihn sperren.</p>
-    <form class="row" id="ktFind" style="align-items:center"><input type="text" id="ktFindQ" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="z. B. Anna Muster oder anna.muster.23" style="flex:1;min-width:200px;max-width:320px"><select id="ktFindG"><option value="chor">🎵 Chor</option><option value="band">🎸 Band</option><option value="beide">Chor + Band</option><option value="lehrer">🎓 Lehrkraft</option></select><button class="btn primary" type="submit">Suchen</button></form>
+    <form class="row" id="ktFind" style="align-items:center"><input type="text" id="ktFindQ" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="z. B. Anna Muster oder anna.muster.23" style="flex:1;min-width:200px;max-width:320px"><select id="ktFindG">${[['chor'], ['band'], ['bigband'], ['chor+band'], ['chor+bigband'], ['band+bigband'], ['chor+band+bigband']].map(([k]) => k.split('+')).filter(g => g.every(grpOk)).map(g => `<option value="${g.join('+')}">${esc(gNames(g, g.length > 1 ? 2 : 1))}</option>`).join('')}<option value="lehrer">🎓 Lehrkraft</option></select><button class="btn primary" type="submit">Suchen</button></form>
     <div class="plist" style="margin-top:10px">${f.map(x => `<div class="cust"><div><b>${lab(x)}</b><div class="meta" style="font-family:ui-monospace,Menlo,monospace">Kennung ${esc(x.id.slice(0, 8))}…</div></div><div class="row">${x.demo ? '' : `<button class="btn small ghost" data-ktfdel="${esc(x.id)}" type="button">⛔ Sperren</button>`}</div></div>`).join('')}</div>
     <p class="meta" style="margin:8px 0 0">Tipp: Sperren löscht den Zugang. Weißt du nicht, wem ein Zugang gehört, und braucht ihn niemand mehr, kannst du ihn so aufräumen.</p></div>`;
 }
@@ -369,20 +376,21 @@ async function masterSetup(wort, user, pw, liederPw, bandPw) {
   // 2) Kein Schlüssel → neuer Lehrkräfte-Schlüssel, Schul-Codes mit dem Wort aus master.txt neu verschlüsseln
   const lk = T && T.rawKey() ? b64e(T.rawKey()) : '', bk = S && S.rawKey('band') ? b64e(S.rawKey('band')) : '';
   ADMIN = crypto.getRandomValues(new Uint8Array(32));
-  const g = ['chor', 'band'], kk = { admin: b64e(ADMIN) }; if (lk) kk.lieder = lk; if (bk) kk.band = bk;
+  const g = ALLE(), kk = { admin: b64e(ADMIN) }; if (lk) kk.lieder = lk; if (bk) kk.band = bk;
   const dd = { r: 'l', g, k: kk, ps: rndHex(16), m: 1 }, id = await idOf(user);
   const entry = Object.assign(await makeEntryRaw(pw, dd), { o: 1, m: 1 });
   const np = p || { stuecke: [], v: 1, konten: {} }; delete np.liste; delete np.reg;
   Object.keys(np.konten).forEach(i => { if (np.konten[i] && np.konten[i].m) delete np.konten[i]; }); np.konten[id] = entry;
   let w = await masterPost({ code: CODE, key: await adminWrite(CODE), paket: np, masterwort: wort });
   if (!w.r.ok || !w.j.ok) { ADMIN = null; throw new Error('Speichern auf dem Webspace hat nicht geklappt' + (w.j.fehler ? ' (' + w.j.fehler + ')' : '') + '.'); }
-  for (const room of ['lieder', 'band']) {
+  for (const room of ['lieder', 'band', 'bigband']) {
     const nk = await adminWrite('schul_' + room);
     w = await masterPost({ code: 'schul_' + room, key: nk, neuKey: nk, masterwort: wort });   // 400 = Raum gibt es noch nicht
   }
   const d0 = db(); d0.liste = d0.liste.filter(x => !x.m); d0.liste.push({ name: '👑 Master-Zugang', user, code: '', g, r: 'l', id, zeit: Date.now(), upd: Date.now(), pwSet: 1, o: 1, m: 1 }); MT.save();
   switched = true; KONTEN = np.konten; setAktiv(true);
   await apply(dd, user, { typ: 'o' });
+  if (S && S.bigEnsure) await S.bigEnsure().catch(e => console.warn(e));   // Bigband-Schlüssel neu verpacken
   return { neu: true, lieder: !!lk, band: !!bk };
 }
 function masterSetupHTML() {
@@ -417,27 +425,29 @@ async function apply(d, user, extra) {
   lsSet(KK, JSON.stringify(ME));
   if (d.k && d.k.lieder && window.TEXTT && window.TEXTT.setKey) window.TEXTT.setKey(b64d(d.k.lieder));
   if (d.k && d.k.band && window.SCHUL && window.SCHUL.setBandKey) window.SCHUL.setBandKey(b64d(d.k.band));
+  if (d.k && d.k.bigband && window.SCHUL && window.SCHUL.setBigKey) window.SCHUL.setBigKey(b64d(d.k.bigband));
   if (ME.rolle === 'd') try { sessionStorage.setItem('mtLehrkraftOffen', '1'); } catch (e) {}
   if (ME.rolle === 'l' && d.k && d.k.admin) { ADMIN = b64d(d.k.admin); lsSet(ADM, d.k.admin); try { sessionStorage.setItem('mtLehrkraftOffen', '1'); } catch (e) {} }
   if (ADMIN) setTimeout(() => syncListe(), 0);
   refresh(); if (d.r !== 'd') setTimeout(() => ensureDemo2().catch(() => {}), 0);
-  if (window.SCHUL) { if (window.SCHUL.rawKey('lieder')) window.SCHUL.load('lieder', true).catch(() => {}); if (window.SCHUL.bandOpen()) window.SCHUL.load('band', true).catch(() => {}); }
+  if (window.SCHUL) { if (window.SCHUL.rawKey('lieder')) window.SCHUL.load('lieder', true).catch(() => {}); if (window.SCHUL.bandOpen()) window.SCHUL.load('band', true).catch(() => {}); if (window.SCHUL.bigOpen()) window.SCHUL.load('bigband', true).catch(() => {}); else if (ADMIN && window.SCHUL.bigEnsure) setTimeout(() => window.SCHUL.bigEnsure().then(() => window.SCHUL.load('bigband', true)).catch(() => {}), 0); }
 }
 function logout() {
   const wasL = ME && (ME.rolle === 'l' || ME.rolle === 'd');
   ME = null; ADMIN = null; LAST = null; lsDel(KK); lsDel(ADM); lsDel(KK + 'D'); lsDel(KK + 'M');
   if (window.TEXTT && window.TEXTT.forgetKey) window.TEXTT.forgetKey();
   if (window.SCHUL && window.SCHUL.bandForget) window.SCHUL.bandForget();
+  if (window.SCHUL && window.SCHUL.bigForget) window.SCHUL.bigForget();
   if (wasL) try { sessionStorage.removeItem('mtLehrkraftOffen'); } catch (e) {}
   refresh();
 }
 const teacherSession = () => { try { return sessionStorage.getItem('mtLehrkraftOffen') === '1'; } catch (e) { return false; } };
 // Darf dieses Gerät das Modul sehen? (vor der Einrichtung: wie bisher mit Passwort)
 function sichtbar(modul) {
-  if (!AKTIV) return true;
+  if (!AKTIV) return modul !== 'bigband' || teacherSession();
   if (ME && (ME.rolle === 'l' || ME.rolle === 'd')) return true;
   if (teacherSession()) return true;
-  return !!(ME && ME.g.includes(modul === 'band' ? 'band' : 'chor'));
+  return !!(ME && ME.g.includes(modul === 'band' || modul === 'bigband' ? modul : 'chor'));
 }
 
 /* ---------- Anmelde-Formular (Startseite, Unsere Lieder, Band, Lehrerverwaltung) ---------- */
@@ -490,10 +500,10 @@ const SHOW_ALWAYS = !!(window.EINSTELLUNGEN || {}).anmeldungZeigen; // sonst ers
 function boxHTML() {
   if (RESET) return resetHTML();
   if (!SYNC || (!AKTIV && !ME && !SHOW_ALWAYS)) return '';
-  if (ME) return `<div class="panel" style="margin:0 0 16px;border-color:#0e9f6e">${NEWUSER === ME.user ? `<p class="lead" style="margin:0 0 8px">🎉 Du bist als Lehrkraft registriert. <b>Bitte notiere deinen Benutzernamen:</b> <b style="font-family:ui-monospace,Menlo,monospace">${esc(ME.user)}</b> – damit und mit deinem Passwort meldest du dich auf weiteren Geräten an.</p>` : ''}<div class="row" style="justify-content:space-between;align-items:center"><span>✅ Angemeldet als <b>${esc(ME.user)}</b>${isTest() ? ' (Test-Zugang)' : ME.m ? ' (Master)' : ME.rolle === 'l' ? ' (Lehrkraft)' : ME.rolle === 'd' ? ' (Demo – nur ansehen)' : ME.g.length ? ' · ' + ME.g.map(g => g === 'band' ? 'Band' : 'Chor').join(' + ') : ''}</span><button class="btn small ghost" type="button" data-ktout>Abmelden</button></div>${mailBoxHTML()}</div>`;
+  if (ME) return `<div class="panel" style="margin:0 0 16px;border-color:#0e9f6e">${NEWUSER === ME.user ? `<p class="lead" style="margin:0 0 8px">🎉 Du bist als Lehrkraft registriert. <b>Bitte notiere deinen Benutzernamen:</b> <b style="font-family:ui-monospace,Menlo,monospace">${esc(ME.user)}</b> – damit und mit deinem Passwort meldest du dich auf weiteren Geräten an.</p>` : ''}<div class="row" style="justify-content:space-between;align-items:center"><span>✅ Angemeldet als <b>${esc(ME.user)}</b>${isTest() ? ' (Test-Zugang)' : ME.m ? ' (Master)' : ME.rolle === 'l' ? ' (Lehrkraft)' : ME.rolle === 'd' ? ' (Demo – nur ansehen)' : ME.g.length ? ' · ' + gNames(ME.g) : ''}</span><button class="btn small ghost" type="button" data-ktout>Abmelden</button></div>${mailBoxHTML()}</div>`;
   if (skipped() && !MODE) return `<div class="row" style="margin:0 0 12px;justify-content:flex-end"><span class="meta">Ohne Anmeldung ·</span><button class="btn small ghost" type="button" data-ktmode="login">🔑 Anmelden</button></div>`;
   const btn = (m, t) => `<button type="button" class="btn${MODE === m ? ' primary' : ''}" data-ktmode="${m}">${t}</button>`;
-  let h = `<div class="panel" style="margin:0 0 16px;border-color:#2563c9"><h2 style="margin:0 0 6px">🔑 Anmelden</h2><p class="lead" style="margin:0 0 10px">Mit deinem Zugang siehst du auch die Musik deiner Lehrkraft (Chor oder Band). Alles andere kannst du auch ohne Anmeldung üben.</p>
+  let h = `<div class="panel" style="margin:0 0 16px;border-color:#2563c9"><h2 style="margin:0 0 6px">🔑 Anmelden</h2><p class="lead" style="margin:0 0 10px">Mit deinem Zugang siehst du auch die Musik deiner Lehrkraft (Chor, Band oder Bigband). Alles andere kannst du auch ohne Anmeldung üben.</p>
     <div class="row" style="gap:8px">${btn('login', '🔑 Anmelden')}${btn('reg', '📝 Registrieren')}<button type="button" class="btn ghost" data-ktskip>Ohne Anmeldung weiter →</button></div>`;
   if (MODE === 'login') h += loginHTML('', AKTIV ? ' ' : 'Die Anmeldung wird gerade an deiner Schule eingerichtet. Wenn du schon einen Zugang hast, gib ihn hier ein.').replace('class="panel kt-login"', 'class="kt-login" style="margin-top:12px"');
   if (MODE === 'reg') h += `<div style="margin-top:12px"><p class="lead" style="margin:0 0 8px"><b>Schülerinnen und Schüler:</b> Deinen Zugang (Benutzername und Code) bekommst du von deiner Lehrkraft. Selbst registrieren geht nicht – so bleiben eure Namen nur bei der Lehrkraft und nicht im Internet.</p><p class="lead" style="margin:0 0 8px"><b>Lehrkräfte:</b> ${REG ? 'Registriere dich hier mit dem Kollegiums-Code.' : 'Deinen Zugang legt die Lehrkraft an, die den Musiktrainer an eurer Schule verwaltet. Frag sie danach.'}</p>${REG ? regHTML() : ''}</div>`;
@@ -516,12 +526,13 @@ function refresh() {
   const hide = (sel, on) => document.querySelectorAll(sel).forEach(el => { if (on) el.dataset.ktHidden = '1'; else delete el.dataset.ktHidden; });
   hide('#homeSongs', !sichtbar('lieder'));
   hide('#v-home [data-go="band"]', !sichtbar('band'));
+  hide('#v-home [data-go="bigband"]', !sichtbar('bigband'));
   let st = $('#ktStyle'); if (!st) { st = document.createElement('style'); st.id = 'ktStyle'; st.textContent = '[data-kt-hidden]{display:none!important}'; document.head.appendChild(st); }
   if (window.TEXTT && window.TEXTT.refresh) try { window.TEXTT.refresh(); } catch (e) {}
 }
 
 /* ================= Benutzerverwaltung (Lehrkräfte) ================= */
-const V = { eigen: false, tab: 'list', gruppe: 'chor', rolle: 's', text: '', busy: '', err: '', neu: null, filter: '' };
+const V = { gEdit: null, eigen: false, tab: 'list', gruppe: 'chor', rolle: 's', text: '', busy: '', err: '', neu: null, filter: '' };
 const db = () => { const d = MT.db(); if (!d.konten || !Array.isArray(d.konten.liste)) d.konten = { liste: [] }; return d.konten; };
 async function saveKonten(mutate, mutateP) {
   if (!ADMIN) throw new Error('Bitte als Lehrkraft anmelden.');
@@ -568,6 +579,8 @@ function keysFor(g, rolle) {
   const lk = window.TEXTT && window.TEXTT.rawKey ? window.TEXTT.rawKey() : null, bk = window.SCHUL ? window.SCHUL.rawKey('band') : null;
   if ((g.includes('chor') || rolle === 'l') && lk) k.lieder = b64e(lk);
   if ((g.includes('band') || rolle === 'l') && bk) k.band = b64e(bk);
+  const gk = window.SCHUL && window.SCHUL.rawKey ? window.SCHUL.rawKey('bigband') : null;
+  if ((g.includes('bigband') || rolle === 'l') && gk) k.bigband = b64e(gk);
   if (rolle === 'l') k.admin = b64e(ADMIN);
   return k;
 }
@@ -587,6 +600,7 @@ async function addPeople(names, g, rolle, onp, eigen) {
   eigen = rolle === 'l' || !!eigen;
   if (g.includes('chor') && !(window.TEXTT && window.TEXTT.rawKey())) throw new Error('Bitte zuerst einmal das Passwort von „Unsere Lieder“ eintragen (Verwaltung), damit die App den Schlüssel für den Chor hat.');
   if (g.includes('band') && !(window.SCHUL && window.SCHUL.rawKey('band'))) await ensureBandKey();
+  if (g.includes('bigband') && window.SCHUL && window.SCHUL.bigEnsure && (!window.SCHUL.rawKey('bigband') || !BIGOK)) { await window.SCHUL.bigEnsure(); BIGOK = true; }
   const f = await fetchKonten(); KONTEN = (f.paket && f.paket.konten) || {};
   const taken = new Set(db().liste.map(x => x.user)), out = [];
   for (let i = 0; i < names.length; i++) {
@@ -600,6 +614,24 @@ async function addPeople(names, g, rolle, onp, eigen) {
   await saveKonten(k => out.forEach(x => { k[x.id] = x.entry; }));
   out.forEach(x => { delete x.entry; db().liste.push(x); }); MT.save(); syncListe();
   return out;
+}
+let BIGOK = false;
+// Gruppen eines Schüler-Zugangs ändern (z. B. Bigband dazu). Mit bekanntem Code bleibt der Code gleich;
+// hat die Person schon ein eigenes Passwort, geht es nur mit neuem Code (den Zugang kann nur sie selbst entschlüsseln).
+async function setGroups(id, g) {
+  const x = db().liste.find(y => y.id === id); if (!x || x.r === 'l') return null;
+  if (!g.length) throw new Error('Bitte mindestens eine Gruppe wählen.');
+  if (g.includes('chor') && !(window.TEXTT && window.TEXTT.rawKey())) throw new Error('Bitte zuerst einmal das Passwort von „Unsere Lieder“ eintragen (Verwaltung).');
+  if (g.includes('band') && !(window.SCHUL && window.SCHUL.rawKey('band'))) await ensureBandKey();
+  if (g.includes('bigband') && window.SCHUL && window.SCHUL.bigEnsure && (!window.SCHUL.rawKey('bigband') || !BIGOK)) { await window.SCHUL.bigEnsure(); BIGOK = true; }
+  const f = await fetchKonten(); KONTEN = (f.paket && f.paket.konten) || {};
+  const e = KONTEN[id]; let d = null;
+  if (e && !e.o && !e.x && x.code) try { d = await openEntry(e, normCode(x.code)); } catch (er) { d = null; }
+  if (!d) { x.g = g.slice(); MT.save(); await newCodeFor(id); return { neu: true }; }
+  const entry = await makeEntry(x.code, Object.assign({}, d, { g, k: keysFor(g, x.r) }));
+  if (e.n && e.p) Object.assign(entry, { n: e.n, p: 1 });
+  await saveKonten(k => { k[id] = entry; }); x.g = g.slice(); x.upd = Date.now(); MT.save(); syncListe();
+  return { neu: false };
 }
 async function removePeople(ids) {
   await saveKonten(k => ids.forEach(id => { delete k[id]; }));
@@ -627,7 +659,7 @@ async function setup(name) {
   const f = await fetchKonten(); if (f.paket && f.paket.konten) throw new Error('Die Benutzerverwaltung ist schon eingerichtet. Bitte mit deinem Lehrkräfte-Zugang anmelden.');
   ADMIN = crypto.getRandomValues(new Uint8Array(32));
   let x;
-  try { [x] = await addPeople([name], ['chor', 'band'].filter(g => g === 'chor' ? LIEDER_ON : !!window.BAND), 'l'); }
+  try { [x] = await addPeople([name], ['chor', 'band'].filter(grpOk), 'l'); }
   catch (e) { ADMIN = null; throw e; }
   // gleich selbst anmelden
   await apply({ r: 'l', g: x.g, k: keysFor(x.g, 'l'), ps: x.ps }, x.user, { typ: 'p', n: x.n });
@@ -640,6 +672,7 @@ let switched = false;
 async function ensureSwitched() {
   const S = window.SCHUL; if (switched || !S || !ADMIN) return;
   for (const room of ['lieder', 'band']) { const raw = S.rawKey(room); if (raw) await S.switchWriteKey(room, raw, await adminWrite('schul_' + room)); }
+  if (S.bigEnsure && SYNC) await S.bigEnsure().catch(e => console.warn(e));
   switched = true;
 }
 
@@ -652,7 +685,7 @@ const isDemo = () => !!(ME && ME.rolle === 'd');
 const isTest = () => !!(ME && DEMO && DEMO.user && ME.rolle === 'l' && ME.user === normUser(DEMO.user));
 const demoId = () => DEMO && DEMO.user ? idOf(DEMO.user) : null;
 const demoRolle = () => DEMO && DEMO.voll ? 'l' : 'd';
-const demoSig = () => { const r = demoRolle(), k = keysFor(['chor', 'band'], r); return [DEMO.user, DEMO.code, k.lieder || '', k.band || '', r].join('|'); };
+const demoSig = () => { const r = demoRolle(), k = keysFor(ALLE(), r); return [DEMO.user, DEMO.code, k.lieder || '', k.band || '', r].join('|'); };
 /* Demo-Zugang ohne Lehrkräfte-Gerät: Jedes Gerät, das den Schlüssel von „Unsere Lieder“ hat (Lehrkraft, angemeldete Schüler,
    altes Lieder-Passwort), legt den Demo-Eintrag unter dem Code „schul_demo“ an, falls er fehlt. Schreiben darf dort nur,
    wer den Lieder-Schlüssel kennt. Der Eintrag enthält nur Lese-Schlüssel, nie den Lehrkräfte-Schlüssel. */
@@ -663,14 +696,14 @@ let demo2Run = false;
 async function ensureDemo2(force) {
   if (!SYNC || !DEMO || !DEMO.user || !DEMO.code || isDemo() || (demo2Run && !force)) return;
   const key = await demoWrite(); if (!key) return; demo2Run = true;
-  const k = keysFor(['chor', 'band'], 'd'), sig = hex(await sha([DEMO.user, DEMO.code, k.lieder || '', k.band || ''].join('|'))).slice(0, 24);
+  const k = keysFor(ALLE(), 'd'), nk = Object.keys(k).length, sig = hex(await sha([DEMO.user, DEMO.code, k.lieder || '', k.band || ''].concat(k.bigband ? [k.bigband] : []).join('|'))).slice(0, 24);
   const p = await fetchDemo().catch(() => null);
   if (p && p.aus) return;
   const have = p && p.demo && p.sig;
   if (have && p.sig === sig) return;
-  if (have && p.nk >= (k.band ? 2 : 1) && !force) return; // jemand mit mehr Schlüsseln hat ihn schon angelegt
-  const entry = await makeEntry(DEMO.code, { r: 'd', g: ['chor', 'band'], k });
-  await fetch(SYNC, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ code: DEMO_CODE, key, paket: { stuecke: [], v: 1, sig, nk: k.band ? 2 : 1, demo: { id: await idOf(DEMO.user), e: entry } } }) }).catch(() => {});
+  if (have && p.nk >= nk && !force) return; // jemand mit mehr Schlüsseln hat ihn schon angelegt
+  const entry = await makeEntry(DEMO.code, { r: 'd', g: ALLE(), k });
+  await fetch(SYNC, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ code: DEMO_CODE, key, paket: { stuecke: [], v: 1, sig, nk, demo: { id: await idOf(DEMO.user), e: entry } } }) }).catch(() => {});
 }
 async function demoAusSetzen(aus) {
   const key = await demoWrite(); if (!key) return;
@@ -685,7 +718,7 @@ async function ensureDemo() {
   const id = await demoId(), sig = demoSig(), f = await fetchKonten(), k = (f.paket && f.paket.konten) || {};
   if (k[id] && d.demoSig === sig) return;
   const oldUser = d.demoSig ? d.demoSig.split('|')[0] : '', oldId = oldUser && normUser(oldUser) !== normUser(DEMO.user) ? await idOf(oldUser) : null;
-  const r = demoRolle(), entry = await makeEntry(DEMO.code, { r, g: ['chor', 'band'], k: keysFor(['chor', 'band'], r) });
+  const r = demoRolle(), entry = await makeEntry(DEMO.code, { r, g: ALLE(), k: keysFor(ALLE(), r) });
   await saveKonten(kk => { kk[id] = entry; if (oldId) delete kk[oldId]; }); d.demoSig = sig; MT.save();
 }
 // Hat jemand sein eigenes Passwort gewählt, entfernt die Lehrkräfte-App den Start-Code-Eintrag vom Webspace (Start-Code verfällt)
@@ -714,7 +747,7 @@ window.fetch = function (u, o) {
   return _fetch(u, o);
 };
 // Knöpfe zum Ändern in der Lehrerverwaltung sperren
-const LK_VIEWS = ['lkt', 'bandlk', 'np', 'ttx'];
+const LK_VIEWS = ['lkt', 'bandlk', 'bigbandlk', 'np', 'ttx'];
 const WRITE_RE = /🗑|⛔|✏|🔁|💾|📤|speicher|lösch|loesch|entfern|sperr|verwerf|ausblend|wieder zeigen|umbenenn|bearbeit|hochlad|hinzufüg|anlegen|erstell|übernehm|bereitstell|teilen|festleg|passwort|wiederherstell|freischalt|einricht|neue[nrs]? |neu anfangen|^\s*\+|code (anlegen|kopieren|löschen)|paket|klasse|selbst schreiben|selbst eintipp|mit ki|aufnehm|aufnahme starten|umwandeln|datei wählen|einfügen|setzen|spuren trennen|zu den noten|name|stimme|chorlieder|pause|noten übernehmen|stimmt|lieber für|als schüler|änder|zur verwaltung|zur benutzerverwaltung|anderes eintragen|prüfen und merken|link kopieren|qr/i;
 const blockEl = el => {
   if (!el) return false;
@@ -812,16 +845,16 @@ const linesToNames = t => namesFromRows(String(t || '').split(/\r?\n/).map(l => 
 const appUrl = () => location.origin + location.pathname.replace(/index\.html$/, '');
 function printList(list, titel) {
   const w = window.open('', '_blank'); if (!w) { MT.toast('Bitte Pop-ups für diese Seite erlauben.'); return; }
-  const cards = list.map(x => `<div class="c"><b>${esc(x.name)}</b><div>Musiktrainer – ${x.r === 'l' ? 'Lehrkräfte-Zugang' : esc(x.g.map(g => g === 'band' ? 'Unsere Band-Songs' : 'Unsere Lieder').join(' + '))}</div><div>Adresse: <b>${esc(appUrl())}</b></div><div>Benutzername: <b class="m">${esc(x.user)}</b></div><div>${x.p ? 'Start-Code' : 'Code'}: <b class="m">${esc(x.code)}</b></div><small>Auf der Startseite „Anmelden“ tippen.${x.p ? ' Beim ersten Anmelden wählst du dein eigenes Passwort.' : ''} Den Code nicht weitergeben.</small></div>`).join('');
+  const cards = list.map(x => `<div class="c"><b>${esc(x.name)}</b><div>Musiktrainer – ${x.r === 'l' ? 'Lehrkräfte-Zugang' : esc(gNames(x.g, 3))}</div><div>Adresse: <b>${esc(appUrl())}</b></div><div>Benutzername: <b class="m">${esc(x.user)}</b></div><div>${x.p ? 'Start-Code' : 'Code'}: <b class="m">${esc(x.code)}</b></div><small>Auf der Startseite „Anmelden“ tippen.${x.p ? ' Beim ersten Anmelden wählst du dein eigenes Passwort.' : ''} Den Code nicht weitergeben.</small></div>`).join('');
   w.document.write(`<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>${esc(titel || 'Zugänge')}</title><style>body{font:14px/1.4 system-ui,sans-serif;margin:16px}h1{font-size:18px}table{border-collapse:collapse;width:100%;margin:0 0 20px}td,th{border:1px solid #999;padding:4px 6px;text-align:left}.m{font-family:ui-monospace,Menlo,monospace;font-size:15px}.cs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.c{border:1px dashed #555;padding:8px;break-inside:avoid}.c b{font-size:15px}small{color:#555}@media print{button{display:none}}</style></head><body>
     <button onclick="print()">🖨️ Drucken</button><h1>${esc(titel || 'Zugänge Musiktrainer')}</h1>
-    <table><tr><th>Name</th><th>Benutzername</th><th>Code</th><th>Zugang</th></tr>${list.map(x => `<tr><td>${esc(x.name)}</td><td class="m">${esc(x.user)}</td><td class="m">${esc(x.code)}</td><td>${x.r === 'l' ? 'Lehrkraft' : esc(x.g.map(g => g === 'band' ? 'Band' : 'Chor').join(' + '))}</td></tr>`).join('')}</table>
+    <table><tr><th>Name</th><th>Benutzername</th><th>Code</th><th>Zugang</th></tr>${list.map(x => `<tr><td>${esc(x.name)}</td><td class="m">${esc(x.user)}</td><td class="m">${esc(x.code)}</td><td>${x.r === 'l' ? 'Lehrkraft' : esc(gNames(x.g))}</td></tr>`).join('')}</table>
     <h1>Zum Ausschneiden</h1><div class="cs">${cards}</div></body></html>`);
   w.document.close();
 }
 function saveCsv(list) {
   const q = s => '"' + String(s).replace(/"/g, '""') + '"';
-  const csv = '﻿Name;Benutzername;Code;Zugang\n' + list.map(x => [x.name, x.user, x.code, x.r === 'l' ? 'Lehrkraft' : x.g.map(g => g === 'band' ? 'Band' : 'Chor').join(' + ')].map(q).join(';')).join('\n');
+  const csv = '﻿Name;Benutzername;Code;Zugang\n' + list.map(x => [x.name, x.user, x.code, x.r === 'l' ? 'Lehrkraft' : gNames(x.g)].map(q).join(';')).join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Musiktrainer-Zugaenge.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
 }
 
@@ -836,7 +869,7 @@ function ownTeacherHTML() {
 function adminHTML() {
   if (!SYNC) return '<div class="panel"><p class="lead" style="margin:0">Für die Benutzerverwaltung braucht die App einen Webspace (Einstellung „syncAdresse“).</p></div>';
   if (school()) return '<div class="panel"><p class="lead" style="margin:0">Die Benutzerverwaltung geht nur auf deinem eigenen Gerät – die Namensliste wird dort gespeichert, auf einem Leihgerät ginge sie verloren.</p></div>';
-  const intro = '<p class="lead" style="margin:0 0 10px">Jede Schülerin und jeder Schüler bekommt einen eigenen Zugang: Benutzername (vorname.nachname.Zahl) und persönlicher Code. Erst nach der Anmeldung erscheinen „Unsere Lieder“ (Chor) bzw. „Unsere Band-Songs“ (Band).</p><details class="help" style="margin:0 0 12px"><summary>Datenschutz – wo liegen die Namen?</summary><p class="meta" style="margin:6px 0 0">Die Namensliste mit den Codes liegt auf den Geräten der angemeldeten Lehrkräfte. Damit alle Lehrkräfte-Geräte dieselbe Liste sehen, liegt sie zusätzlich <b>verschlüsselt</b> auf dem Webspace – lesen können sie nur angemeldete Lehrkräfte, auf dem Webspace selbst ist nichts lesbar. Sichere die Liste als Datei (z. B. im ByCS Drive), sonst ist sie weg, wenn das Gerät verloren geht. Bitte die Nutzung mit der Schulleitung abstimmen.</p></details>';
+  const intro = '<p class="lead" style="margin:0 0 10px">Jede Schülerin und jeder Schüler bekommt einen eigenen Zugang: Benutzername (vorname.nachname.Zahl) und persönlicher Code. Erst nach der Anmeldung erscheinen „Unsere Lieder“ (Chor), „Unsere Band-Songs“ (Band) bzw. „Unsere Bigband-Songs“ (Bigband, im Bereich Blasinstrument). Gruppen lassen sich kombinieren.</p><details class="help" style="margin:0 0 12px"><summary>Datenschutz – wo liegen die Namen?</summary><p class="meta" style="margin:6px 0 0">Die Namensliste mit den Codes liegt auf den Geräten der angemeldeten Lehrkräfte. Damit alle Lehrkräfte-Geräte dieselbe Liste sehen, liegt sie zusätzlich <b>verschlüsselt</b> auf dem Webspace – lesen können sie nur angemeldete Lehrkräfte, auf dem Webspace selbst ist nichts lesbar. Sichere die Liste als Datei (z. B. im ByCS Drive), sonst ist sie weg, wenn das Gerät verloren geht. Bitte die Nutzung mit der Schulleitung abstimmen.</p></details>';
   if (!AKTIV && !ADMIN) {
     return `<div class="panel" style="border-color:#2563c9"><h2>👥 Benutzerverwaltung einrichten</h2>${intro}
       <p class="lead" style="margin:0 0 10px">Einmal einrichten: Du bekommst als Erstes deinen eigenen <b>Lehrkräfte-Zugang</b>. Ab dann sehen nur angemeldete Schüler „Unsere Lieder“ und „Unsere Band-Songs“; die bisherigen gemeinsamen Passwörter gelten in der App nicht mehr. ${LIEDER_ON && !(window.TEXTT && window.TEXTT.rawKey()) ? '<b>Vorher bitte unter „Verwaltung“ einmal das Passwort von „Unsere Lieder“ eintragen.</b>' : ''}</p>
@@ -847,13 +880,15 @@ function adminHTML() {
   if (isDemo()) return `<div class="panel" style="border-color:#e9a514"><h2>👥 Benutzerverwaltung</h2>${intro}<p class="lead" style="margin:0">🎭 Du bist mit dem <b>Demo-Zugang</b> angemeldet. Hier legen Lehrkräfte die Zugänge an – im Demo-Zugang ist das gesperrt.</p></div>`;
   if (!ADMIN) return `<div class="panel" style="border-color:#2563c9"><h2>👥 Benutzerverwaltung</h2>${intro}<p class="lead" style="margin:0 0 6px">Die Benutzerverwaltung ist eingerichtet. Melde dich mit deinem <b>Lehrkräfte-Zugang</b> an – den bekommst du von der Lehrkraft, die sie eingerichtet hat.</p></div>` + ownTeacherHTML() + (REG ? '<div class="panel">' + regHTML() + '</div>' : '') + loginHTML('🔑 Als Lehrkraft anmelden', 'Mit deinem Lehrkräfte-Zugang (Benutzername und Code).');
   const L = db().liste, q = V.filter.toLowerCase();
+  if (V.gruppe !== 'lehrer') { const c = gList(V.gruppe).filter(grpOk); V.gruppe = (c.length ? c : ALLE().slice(0, 1)).join('+') || 'lehrer'; }
   const shown = L.filter(x => !q || x.name.toLowerCase().includes(q) || x.user.includes(q));
-  const grp = x => x.r === 'l' ? '🎓 Lehrkraft' : x.g.map(g => g === 'band' ? '🎸 Band' : '🎵 Chor').join(' + ');
+  const grp = x => x.r === 'l' ? '🎓 Lehrkraft' : gNames(x.g, 1);
   let h = `<div class="panel" style="border-color:#2563c9"><h2>👥 Benutzerverwaltung</h2>${intro}<p class="meta" style="margin:0">Angemeldet als <b>${esc(ME ? ME.user : '')}</b> (${ME && ME.m ? '👑 Master' : 'Lehrkraft'}) · ${L.length} ${L.length === 1 ? 'Zugang' : 'Zugänge'} auf diesem Gerät · ${KONTEN ? Object.keys(KONTEN).length : '…'} insgesamt auf dem Webspace</p></div>`;
   h += fremdHTML();
   // Neue Zugänge
   h += `<div class="panel" style="border-color:#0e9f6e"><h2>➕ Neue Zugänge anlegen</h2>
-    <div class="row" style="gap:6px;margin:0 0 8px">${[['chor', '🎵 Chor'], ['band', '🎸 Band'], ['beide', 'Chor + Band'], ['lehrer', '🎓 Lehrkraft']].filter(([k]) => (k !== 'band' && k !== 'beide') || window.BAND).filter(([k]) => k !== 'chor' && k !== 'beide' || LIEDER_ON).map(([k, n]) => `<button type="button" class="btn small${V.gruppe === k ? ' primary' : ' ghost'}" data-ktg="${k}">${n}</button>`).join('')}</div>
+    <div class="row" style="gap:6px;margin:0 0 8px">${GRUPPEN.filter(([k]) => grpOk(k)).map(([k, n]) => `<button type="button" class="btn small${V.gruppe !== 'lehrer' && gList(V.gruppe).includes(k) ? ' primary' : ' ghost'}" data-ktg="${k}" aria-pressed="${V.gruppe !== 'lehrer' && gList(V.gruppe).includes(k)}">${n}</button>`).join('')}<button type="button" class="btn small${V.gruppe === 'lehrer' ? ' primary' : ' ghost'}" data-ktg="lehrer">🎓 Lehrkraft</button></div>
+    ${V.gruppe !== 'lehrer' ? '<p class="meta" style="margin:-4px 0 6px">Mehrere Gruppen antippen = Zugang für alle (z. B. Chor + Bigband).</p>' : ''}
     <p class="meta" style="margin:0 0 6px">${V.gruppe === 'lehrer' ? 'Lehrkräfte kommen mit ihrem Zugang in die Lehrerverwaltung und dürfen Musik bereitstellen und Zugänge anlegen.' : 'Ein Name pro Zeile – oder eine Datei mit der Namensliste wählen (Word, Excel, PDF oder Text). Die App erkennt „Vorname Nachname“ und „Nachname, Vorname“.'}</p>
     <textarea id="ktNames" class="tt-ed" style="min-height:140px" placeholder="Anna Muster&#10;Ben Beispiel&#10;Huber, Clara">${esc(V.text)}</textarea>
     <div class="row" style="margin-top:8px"><label class="btn small" for="ktFile" tabindex="0">📄 Datei mit Namen wählen</label><input type="file" id="ktFile" accept=".docx,.xlsx,.pdf,.txt,.csv,application/pdf" hidden><span class="meta" id="ktCount"></span></div>
@@ -863,7 +898,7 @@ function adminHTML() {
   if (V.neu && V.neu.length) h += `<div class="panel" style="border-color:#e9a514"><h2>✅ ${V.neu.length === 1 ? '1 neuer Zugang' : V.neu.length + ' neue Zugänge'}</h2><p class="lead" style="margin:0 0 8px">Gib jeder Person ihren Zettel. Die Liste bleibt unten gespeichert.</p><div class="row"><button class="btn primary" id="ktPrintNew" type="button">🖨️ Liste drucken</button><button class="btn" id="ktCsvNew" type="button">💾 Als Datei speichern</button></div></div>`;
   // Liste
   h += `<div class="panel"><h2>📋 Alle Zugänge auf diesem Gerät</h2>${L.length > 8 ? `<input type="search" id="ktQ" placeholder="🔍 Name suchen" value="${esc(V.filter)}" style="margin:0 0 6px;width:100%;max-width:320px">` : ''}
-    <div class="plist">${shown.map(x => `<div class="cust"><div><b>${esc(x.name)}</b><div class="meta"><span style="font-family:ui-monospace,Menlo,monospace">${esc(x.user)}</span> · ${x.m ? '👑 Master · ' : ''}${x.pwSet ? '🔒 eigenes Passwort' : !x.code ? 'Code unbekannt – „Neuer Code“ geben' : `${x.p ? 'Start-Code' : 'Code'} <span class="ktcode" data-ktshow="${esc(x.id)}" style="font-family:ui-monospace,Menlo,monospace;cursor:pointer">••••-••••</span>`} · ${grp(x)}</div></div><div class="row">${x.m ? '' : `<button class="btn small ghost" data-ktnew="${esc(x.id)}" type="button">🔁 ${x.p ? 'Neuer Start-Code' : 'Neuer Code'}</button><button class="btn small ghost" data-ktdel="${esc(x.id)}" type="button">⛔ Sperren</button>`}</div></div>`).join('') || '<p class="meta" style="margin:0">Noch keine Zugänge.</p>'}</div>
+    <div class="plist">${shown.map(x => `<div class="cust"><div><b>${esc(x.name)}</b><div class="meta"><span style="font-family:ui-monospace,Menlo,monospace">${esc(x.user)}</span> · ${x.m ? '👑 Master · ' : ''}${x.pwSet ? '🔒 eigenes Passwort' : !x.code ? 'Code unbekannt – „Neuer Code“ geben' : `${x.p ? 'Start-Code' : 'Code'} <span class="ktcode" data-ktshow="${esc(x.id)}" style="font-family:ui-monospace,Menlo,monospace;cursor:pointer">••••-••••</span>`} · ${grp(x)}</div></div><div class="row">${x.r !== 'l' && !x.m ? `<button class="btn small ghost" data-ktgr="${esc(x.id)}" type="button">✏️ Gruppen</button>` : ''}${x.m ? '' : `<button class="btn small ghost" data-ktnew="${esc(x.id)}" type="button">🔁 ${x.p ? 'Neuer Start-Code' : 'Neuer Code'}</button><button class="btn small ghost" data-ktdel="${esc(x.id)}" type="button">⛔ Sperren</button>`}</div>${V.gEdit && V.gEdit.id === x.id ? `<div style="flex-basis:100%;margin-top:6px"><div class="row" style="gap:6px">${GRUPPEN.filter(([k]) => grpOk(k)).map(([k, n]) => `<button type="button" class="btn small${V.gEdit.g.includes(k) ? ' primary' : ' ghost'}" data-ktgt="${k}">${n}</button>`).join('')}<button type="button" class="btn small" data-ktgs="${esc(x.id)}">Speichern</button><button type="button" class="btn small ghost" data-ktgx>Abbrechen</button></div><p class="meta" style="margin:4px 0 0">${x.pwSet || !x.code ? 'Diese Person hat schon ein eigenes Passwort (oder der Code ist unbekannt): Beim Speichern bekommt sie einen neuen Start-Code.' : 'Der Code bleibt gleich. Die Person meldet sich einmal ab und wieder an, dann sieht sie die neuen Bereiche.'}</p></div>` : ''}</div>`).join('') || '<p class="meta" style="margin:0">Noch keine Zugänge.</p>'}</div>
     ${L.length ? '<div class="row" style="margin-top:10px"><button class="btn small" id="ktPrintAll" type="button">🖨️ Alle drucken</button><button class="btn small" id="ktCsvAll" type="button">💾 Liste als Datei sichern</button></div>' : ''}
     <p class="meta" style="margin:8px 0 0">„Sperren“ löscht den Zugang auf dem Webspace: Die Person kann sich nicht mehr anmelden, und beim nächsten Öffnen der App mit Internet verschwinden die Module auch auf ihrem Gerät.</p></div>`;
   h += masterHTML();
@@ -895,7 +930,10 @@ function bindAdmin(root, rerender) {
     try { const x = await setup(n); V.busy = ''; V.neu = [x]; MT.toast('Eingerichtet! Notiere dir deinen Lehrkräfte-Zugang.'); rerender(); }
     catch (x) { fail(x.message); }
   };
-  root.querySelectorAll('[data-ktg]').forEach(b => b.onclick = () => { V.text = (root.querySelector('#ktNames') || {}).value || V.text; V.gruppe = b.dataset.ktg; rerender(); });
+  root.querySelectorAll('[data-ktg]').forEach(b => b.onclick = () => { V.text = (root.querySelector('#ktNames') || {}).value || V.text; const k = b.dataset.ktg;
+    if (k === 'lehrer') V.gruppe = 'lehrer';
+    else { const cur = V.gruppe === 'lehrer' ? [] : gList(V.gruppe), nx = cur.includes(k) ? cur.filter(x => x !== k) : cur.concat(k); V.gruppe = (nx.length ? GRUPPEN.map(x => x[0]).filter(x => nx.includes(x)) : [k]).join('+'); }
+    rerender(); });
   const ei = root.querySelector('#ktEigen'); if (ei) ei.onchange = () => { V.eigen = ei.checked; };
   const ta = root.querySelector('#ktNames'), cnt = root.querySelector('#ktCount');
   const count = () => { if (!ta || !cnt) return; const n = linesToNames(ta.value).length; cnt.textContent = n ? n + (n === 1 ? ' Name erkannt' : ' Namen erkannt') : ''; };
@@ -909,7 +947,7 @@ function bindAdmin(root, rerender) {
   on('#ktAdd', async () => {
     const names = linesToNames(ta.value); if (!names.length) return fail('Bitte mindestens einen Namen eintragen (Vorname Nachname).');
     if (names.length > 300) return fail('Höchstens 300 Namen auf einmal.');
-    const g = V.gruppe === 'beide' ? ['chor', 'band'] : V.gruppe === 'lehrer' ? ['chor', 'band'].filter(x => x === 'chor' ? LIEDER_ON : !!window.BAND) : [V.gruppe];
+    const g = gList(V.gruppe); if (!g.length) return fail('Bitte eine Gruppe antippen.');
     V.err = ''; root.querySelector('#ktAdd').disabled = true;
     try { V.neu = await addPeople(names, g, V.gruppe === 'lehrer' ? 'l' : 's', (i, n) => say(`Erstelle Zugänge … ${i} von ${n}`), V.eigen); V.text = ''; V.busy = ''; MT.toast(V.neu.length + (V.neu.length === 1 ? ' Zugang erstellt.' : ' Zugänge erstellt.')); rerender(); }
     catch (x) { fail(x.message); }
@@ -941,6 +979,12 @@ function bindAdmin(root, rerender) {
     if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Alter Code gilt dann nicht mehr – sicher?'; return; }
     b.disabled = true; try { await newCodeFor(b.dataset.ktnew); const x = db().liste.find(y => y.id === b.dataset.ktnew); V.neu = x ? [x] : null; MT.toast('Neuer Code erstellt.'); } catch (er) { MT.toast(er.message); } rerender();
   });
+  root.querySelectorAll('[data-ktgr]').forEach(b => b.onclick = () => { const x = db().liste.find(y => y.id === b.dataset.ktgr); if (!x) return; V.gEdit = V.gEdit && V.gEdit.id === x.id ? null : { id: x.id, g: (x.g || []).slice() }; rerender(); });
+  root.querySelectorAll('[data-ktgt]').forEach(b => b.onclick = () => { const k = b.dataset.ktgt, G = V.gEdit; if (!G) return; G.g = G.g.includes(k) ? G.g.filter(y => y !== k) : GRUPPEN.map(y => y[0]).filter(y => y === k || G.g.includes(y)); rerender(); });
+  root.querySelectorAll('[data-ktgx]').forEach(b => b.onclick = () => { V.gEdit = null; rerender(); });
+  root.querySelectorAll('[data-ktgs]').forEach(b => b.onclick = async () => { b.disabled = true; b.textContent = 'Speichere …';
+    try { const r = await setGroups(b.dataset.ktgs, V.gEdit.g); const x = db().liste.find(y => y.id === b.dataset.ktgs); V.gEdit = null; if (r && r.neu) { V.neu = x ? [x] : null; MT.toast('Gruppen geändert – neuer Start-Code erstellt (Zettel drucken).'); } else MT.toast('Gruppen geändert. Der Code bleibt gleich.'); }
+    catch (er) { MT.toast(er.message); } rerender(); });
   root.querySelectorAll('[data-ktout]').forEach(o => o.onclick = () => { if (!o.dataset.sure) { o.dataset.sure = 1; o.textContent = 'Wirklich abmelden?'; return; } logout(); rerender(); });
 }
 
