@@ -68,7 +68,8 @@ async function check() {
   if (!SYNC) return;
   try {
     const f = await fetchKonten(), k = f.paket && f.paket.konten, was = AKTIV;
-    KONTEN = k || null; setAktiv(!!k);
+    const wasReg = REG; KONTEN = k || null; setAktiv(!!k); REG = !!(f.paket && f.paket.reg);
+    if (wasReg !== REG && was === AKTIV) { const v = MT.view(); if (v === 'lkt' && window.LK && window.LK.rerender && !document.activeElement?.closest?.('form')) window.LK.rerender(); }
     if (was !== AKTIV) { const v = MT.view(); if (v === 'lkt' && window.LK && window.LK.rerender) window.LK.rerender(); else if (v === 'lieder' || v === 'band' || v === 'chords') MT.show(v); }
     if (ME && k && !k[await idOf(ME.user)]) { logout(); MT.toast('Dein Zugang gilt nicht mehr. Frag deine Lehrkraft nach einem neuen.'); }
     if (ADMIN && k) ensureSwitched().then(ensureDemo).then(sweepPw).then(syncListe).catch(e => console.warn(e));
@@ -93,11 +94,66 @@ async function login(user, code) {
     if (rec) { let d; try { d = await openEntry(rec, raw); } catch (x) { throw new Error('Benutzername oder Passwort stimmt nicht. Passwort vergessen? Deine Lehrkraft kann dir einen neuen Start-Code geben.'); } await apply(d, user); return ME; }
     if (e.x) throw wrong;
   }
+  if (e.o) { let d; try { d = await openEntry(e, raw); } catch (x) { throw new Error('Benutzername oder Passwort stimmt nicht.'); } await apply(d, user); return ME; }
   if (c.length < 4) throw wrong;
   let d; try { d = await openEntry(e, c); } catch (x) { throw wrong; }
   if (e.n && e.p) { const x = new Error('Bitte wähle dein eigenes Passwort.'); x.neu = { d, user, id, n: e.n }; throw x; }
   await apply(d, user);
   return ME;
+}
+/* Selbst als Lehrkraft registrieren (Martin 6.12.): mit dem Kollegiums-Code, den eine Lehrkraft einmal festlegt.
+   Im Feld „reg“ von schul_konten liegen die Lehrkräfte-Schlüssel, verschlüsselt mit dem Kollegiums-Code. */
+const normReg = s => String(s || '').trim().toLowerCase().replace(/\s+/g, '');
+let REG = null, NEWUSER = ''; // ist ein Kollegiums-Code festgelegt?
+async function setReg(code) {
+  if (!ADMIN) throw new Error('Bitte als Lehrkraft anmelden.');
+  if (code !== null && normReg(code).length < 6) throw new Error('Der Kollegiums-Code braucht mindestens 6 Zeichen.');
+  const g = ['chor', 'band'].filter(x => x === 'chor' ? LIEDER_ON : !!window.BAND);
+  const reg = code === null ? null : await makeEntryRaw(normReg(code), { k: keysFor(g, 'l'), g });
+  await saveKonten(() => {}, p => { if (reg) p.reg = reg; else delete p.reg; });
+  REG = !!reg;
+}
+async function register(name, regCode, pw) {
+  if (!SYNC) throw new Error('Für die Registrierung braucht die App einen Webspace.');
+  name = String(name || '').trim().replace(/\s+/g, ' ');
+  if (name.split(' ').length < 2) throw new Error('Bitte Vor- und Nachname eintragen.');
+  if (String(pw || '').trim().length < 6) throw new Error('Das Passwort braucht mindestens 6 Zeichen.');
+  const f = await fetchKonten(), p = f.paket;
+  if (!p || !p.konten) throw new Error('Die Anmeldung ist an dieser Schule noch nicht eingerichtet.');
+  if (!p.reg) throw new Error('An dieser Schule ist noch kein Kollegiums-Code festgelegt. Frag eine Lehrkraft, die schon einen Zugang hat.');
+  let d; try { d = await openEntry(p.reg, normReg(regCode)); } catch (x) { throw new Error('Der Kollegiums-Code stimmt nicht.'); }
+  if (!d.k || !d.k.admin) throw new Error('Der Kollegiums-Code ist beschädigt. Bitte neu festlegen lassen.');
+  const prev = ADMIN; ADMIN = b64d(d.k.admin); KONTEN = p.konten;
+  try {
+    const user = await userFor(name, new Set(db().liste.map(x => x.user))), id = await idOf(user), g = d.g || ['chor', 'band'];
+    const entry = Object.assign(await makeEntryRaw(String(pw).trim(), { r: 'l', g, k: d.k }), { o: 1 });
+    await saveKonten(k => { k[id] = entry; });
+    NEWUSER = user;
+    await apply({ r: 'l', g, k: d.k }, user);
+    db().liste.push({ name, user, code: '', g, r: 'l', id, zeit: Date.now(), pwSet: 1, o: 1 }); MT.save(); syncListe();
+    return user;
+  } catch (e) { if (!ME || ME.rolle !== 'l') ADMIN = prev; throw e; }
+}
+function regHTML() {
+  return `<form class="form kt-reg" data-ktreg autocomplete="off"><h3 style="margin:0 0 6px">🎓 Als Lehrkraft registrieren</h3><p class="meta" style="margin:0 0 8px">Mit dem <b>Kollegiums-Code</b>, den ihr im Kollegium bekommt. Danach hast du sofort Zugriff als Lehrkraft.</p>
+    <label>Vor- und Nachname <input type="text" data-krn autocomplete="off" placeholder="z. B. Anna Muster"></label>
+    <label>Kollegiums-Code <input type="text" data-krc class="pwdots" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+    <label>Dein eigenes Passwort (mind. 6 Zeichen) <input type="text" data-krp1 class="pwdots" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+    <label>Passwort noch einmal <input type="text" data-krp2 class="pwdots" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+    <p class="ferr" data-krerr hidden></p><div class="row"><button class="btn primary" type="submit">Registrieren</button></div></form>`;
+}
+function bindReg(root, after) {
+  (root || document).querySelectorAll('[data-ktreg]').forEach(f => f.onsubmit = async e => {
+    e.preventDefault(); const er = f.querySelector('[data-krerr]'), b = f.querySelector('button[type=submit]'), v = s => f.querySelector(s).value;
+    const bad = m => { er.textContent = m; er.hidden = false; b.disabled = false; b.textContent = 'Registrieren'; };
+    if (v('[data-krp1]').trim() !== v('[data-krp2]').trim()) return bad('Die beiden Passwörter sind nicht gleich.');
+    er.hidden = true; b.disabled = true; b.textContent = 'Registriere …';
+    try {
+      const user = await register(v('[data-krn]'), v('[data-krc]'), v('[data-krp1]'));
+      f.innerHTML = `<div class="panel" style="border-color:#0e9f6e;margin:0"><h3 style="margin:0 0 6px">✅ Du bist als Lehrkraft registriert</h3><p class="lead" style="margin:0">Dein Benutzername: <b style="font-family:ui-monospace,Menlo,monospace">${esc(user)}</b><br>Bitte notieren – damit und mit deinem Passwort meldest du dich auf weiteren Geräten an.</p></div>`;
+      MT.toast('Registriert! Dein Benutzername: ' + user); if (after) after(user);
+    } catch (x) { bad(x.message || 'Das hat nicht geklappt. Bitte Internet prüfen.'); }
+  });
 }
 async function setOwnPw(neu, pw) {
   const code = pwCode(neu.id, neu.n), entry = await makeEntryRaw(pw, neu.d);
@@ -183,13 +239,13 @@ let MODE = '';
 const SHOW_ALWAYS = !!(window.EINSTELLUNGEN || {}).anmeldungZeigen; // sonst erst, wenn die Benutzerverwaltung eingerichtet ist
 function boxHTML() {
   if (!SYNC || (!AKTIV && !ME && !SHOW_ALWAYS)) return '';
-  if (ME) return `<div class="panel" style="margin:0 0 16px;border-color:#0e9f6e"><div class="row" style="justify-content:space-between;align-items:center"><span>✅ Angemeldet als <b>${esc(ME.user)}</b>${ME.rolle === 'l' ? ' (Lehrkraft)' : ME.rolle === 'd' ? ' (Demo – nur ansehen)' : ME.g.length ? ' · ' + ME.g.map(g => g === 'band' ? 'Band' : 'Chor').join(' + ') : ''}</span><button class="btn small ghost" type="button" data-ktout>Abmelden</button></div></div>`;
+  if (ME) return `<div class="panel" style="margin:0 0 16px;border-color:#0e9f6e">${NEWUSER === ME.user ? `<p class="lead" style="margin:0 0 8px">🎉 Du bist als Lehrkraft registriert. <b>Bitte notiere deinen Benutzernamen:</b> <b style="font-family:ui-monospace,Menlo,monospace">${esc(ME.user)}</b> – damit und mit deinem Passwort meldest du dich auf weiteren Geräten an.</p>` : ''}<div class="row" style="justify-content:space-between;align-items:center"><span>✅ Angemeldet als <b>${esc(ME.user)}</b>${ME.rolle === 'l' ? ' (Lehrkraft)' : ME.rolle === 'd' ? ' (Demo – nur ansehen)' : ME.g.length ? ' · ' + ME.g.map(g => g === 'band' ? 'Band' : 'Chor').join(' + ') : ''}</span><button class="btn small ghost" type="button" data-ktout>Abmelden</button></div></div>`;
   if (skipped() && !MODE) return `<div class="row" style="margin:0 0 12px;justify-content:flex-end"><span class="meta">Ohne Anmeldung ·</span><button class="btn small ghost" type="button" data-ktmode="login">🔑 Anmelden</button></div>`;
   const btn = (m, t) => `<button type="button" class="btn${MODE === m ? ' primary' : ''}" data-ktmode="${m}">${t}</button>`;
   let h = `<div class="panel" style="margin:0 0 16px;border-color:#2563c9"><h2 style="margin:0 0 6px">🔑 Anmelden</h2><p class="lead" style="margin:0 0 10px">Mit deinem Zugang siehst du auch die Musik deiner Lehrkraft (Chor oder Band). Alles andere kannst du auch ohne Anmeldung üben.</p>
     <div class="row" style="gap:8px">${btn('login', '🔑 Anmelden')}${btn('reg', '📝 Registrieren')}<button type="button" class="btn ghost" data-ktskip>Ohne Anmeldung weiter →</button></div>`;
   if (MODE === 'login') h += loginHTML('', AKTIV ? ' ' : 'Die Anmeldung wird gerade an deiner Schule eingerichtet. Wenn du schon einen Zugang hast, gib ihn hier ein.').replace('class="panel kt-login"', 'class="kt-login" style="margin-top:12px"');
-  if (MODE === 'reg') h += `<div style="margin-top:12px"><p class="lead" style="margin:0 0 8px"><b>Schülerinnen und Schüler:</b> Deinen Zugang (Benutzername und Code) bekommst du von deiner Lehrkraft. Selbst registrieren geht nicht – so bleiben eure Namen nur bei der Lehrkraft und nicht im Internet.</p><p class="lead" style="margin:0 0 8px"><b>Lehrkräfte:</b> Zugänge legst du in der Lehrerverwaltung unter „👥 Benutzerverwaltung“ an.</p><button type="button" class="btn small" data-ktlk>🎓 Zur Benutzerverwaltung</button></div>`;
+  if (MODE === 'reg') h += `<div style="margin-top:12px"><p class="lead" style="margin:0 0 8px"><b>Schülerinnen und Schüler:</b> Deinen Zugang (Benutzername und Code) bekommst du von deiner Lehrkraft. Selbst registrieren geht nicht – so bleiben eure Namen nur bei der Lehrkraft und nicht im Internet.</p><p class="lead" style="margin:0 0 8px"><b>Lehrkräfte:</b> ${REG ? 'Registriere dich hier mit dem Kollegiums-Code.' : 'Zugänge gibt es in der Lehrerverwaltung unter „👥 Benutzerverwaltung“.'}</p>${REG ? regHTML() : '<button type="button" class="btn small" data-ktlk>🎓 Zur Benutzerverwaltung</button>'}</div>`;
   return h + '</div>';
 }
 function fillBoxes() {
@@ -200,6 +256,7 @@ function fillBoxes() {
     const lk = el.querySelector('[data-ktlk]'); if (lk) lk.onclick = () => { MODE = ''; if (window.LK && window.LK.openUsers) window.LK.openUsers(); else MT.show('lkt'); };
     const o = el.querySelector('[data-ktout]'); if (o) o.onclick = () => { if (!o.dataset.sure) { o.dataset.sure = 1; o.textContent = 'Wirklich abmelden?'; return; } logout(); MT.toast('Abgemeldet.'); };
     bindLogin(el, () => { MODE = ''; setSkip(false); refresh(); });
+    bindReg(el, () => { setSkip(false); MODE = ''; refresh(); });
   });
 }
 // Module ein-/ausblenden
@@ -215,10 +272,10 @@ function refresh() {
 /* ================= Benutzerverwaltung (Lehrkräfte) ================= */
 const V = { eigen: false, tab: 'list', gruppe: 'chor', rolle: 's', text: '', busy: '', err: '', neu: null, filter: '' };
 const db = () => { const d = MT.db(); if (!d.konten || !Array.isArray(d.konten.liste)) d.konten = { liste: [] }; return d.konten; };
-async function saveKonten(mutate) {
+async function saveKonten(mutate, mutateP) {
   if (!ADMIN) throw new Error('Bitte als Lehrkraft anmelden.');
   const f = await fetchKonten(), p = f.paket && f.paket.konten ? f.paket : { stuecke: [], v: 1, konten: {} };
-  await mutate(p.konten);
+  await mutate(p.konten); if (mutateP) await mutateP(p);
   const r = await fetch(SYNC, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ code: CODE, key: await adminWrite(CODE), paket: p }) });
   let d = {}; try { d = await r.json(); } catch (e) {}
   if (r.status === 409) throw new Error('Dein Lehrkräfte-Zugang passt nicht zur Benutzerverwaltung auf dem Webspace.');
@@ -302,7 +359,7 @@ async function newCodeFor(id) {
   const x = db().liste.find(y => y.id === id); if (!x) return;
   const old = Object.assign({}, x), code = newCode(), ps = rndHex(16), n = rndHex(4), entry = await makeEntry(code, { r: x.r, g: x.g, k: keysFor(x.g, x.r), ps });
   if (x.p) Object.assign(entry, { n, p: 1 });
-  await saveKonten(k => { k[x.id] = entry; }); x.code = code; x.ps = ps; if (x.p) { x.n = n; x.pwSet = 0; } x.upd = Date.now(); MT.save(); syncListe();
+  await saveKonten(k => { k[x.id] = entry; }); x.code = code; x.ps = ps; if (x.p) x.n = n; x.pwSet = 0; delete x.o; x.upd = Date.now(); MT.save(); syncListe();
   await wipePw(old);
 }
 async function ensureBandKey() {
@@ -506,7 +563,7 @@ function adminHTML() {
       <p class="lead" id="ktBusy" style="margin:8px 0 0" ${V.busy ? '' : 'hidden'}>${esc(V.busy)}</p><p class="ferr" id="ktErr" ${V.err ? '' : 'hidden'}>${esc(V.err)}</p></div>`;
   }
   if (isDemo()) return `<div class="panel" style="border-color:#e9a514"><h2>👥 Benutzerverwaltung</h2>${intro}<p class="lead" style="margin:0">🎭 Du bist mit dem <b>Demo-Zugang</b> angemeldet. Hier legen Lehrkräfte die Zugänge an – im Demo-Zugang ist das gesperrt.</p></div>`;
-  if (!ADMIN) return `<div class="panel" style="border-color:#2563c9"><h2>👥 Benutzerverwaltung</h2>${intro}<p class="lead" style="margin:0 0 6px">Die Benutzerverwaltung ist eingerichtet. Melde dich mit deinem <b>Lehrkräfte-Zugang</b> an – den bekommst du von der Lehrkraft, die sie eingerichtet hat.</p></div>` + ownTeacherHTML() + loginHTML('🔑 Als Lehrkraft anmelden', 'Mit deinem Lehrkräfte-Zugang (Benutzername und Code).');
+  if (!ADMIN) return `<div class="panel" style="border-color:#2563c9"><h2>👥 Benutzerverwaltung</h2>${intro}<p class="lead" style="margin:0 0 6px">Die Benutzerverwaltung ist eingerichtet. Melde dich mit deinem <b>Lehrkräfte-Zugang</b> an – den bekommst du von der Lehrkraft, die sie eingerichtet hat.</p></div>` + ownTeacherHTML() + (REG ? '<div class="panel">' + regHTML() + '</div>' : '') + loginHTML('🔑 Als Lehrkraft anmelden', 'Mit deinem Lehrkräfte-Zugang (Benutzername und Code).');
   const L = db().liste, q = V.filter.toLowerCase();
   const shown = L.filter(x => !q || x.name.toLowerCase().includes(q) || x.user.includes(q));
   const grp = x => x.r === 'l' ? '🎓 Lehrkraft' : x.g.map(g => g === 'band' ? '🎸 Band' : '🎵 Chor').join(' + ');
@@ -526,6 +583,9 @@ function adminHTML() {
     <div class="plist">${shown.map(x => `<div class="cust"><div><b>${esc(x.name)}</b><div class="meta"><span style="font-family:ui-monospace,Menlo,monospace">${esc(x.user)}</span> · ${x.pwSet ? '🔒 eigenes Passwort' : `${x.p ? 'Start-Code' : 'Code'} <span class="ktcode" data-ktshow="${esc(x.id)}" style="font-family:ui-monospace,Menlo,monospace;cursor:pointer">••••-••••</span>`} · ${grp(x)}</div></div><div class="row"><button class="btn small ghost" data-ktnew="${esc(x.id)}" type="button">🔁 ${x.p ? 'Neuer Start-Code' : 'Neuer Code'}</button><button class="btn small ghost" data-ktdel="${esc(x.id)}" type="button">⛔ Sperren</button></div></div>`).join('') || '<p class="meta" style="margin:0">Noch keine Zugänge.</p>'}</div>
     ${L.length ? '<div class="row" style="margin-top:10px"><button class="btn small" id="ktPrintAll" type="button">🖨️ Alle drucken</button><button class="btn small" id="ktCsvAll" type="button">💾 Liste als Datei sichern</button></div>' : ''}
     <p class="meta" style="margin:8px 0 0">„Sperren“ löscht den Zugang auf dem Webspace: Die Person kann sich nicht mehr anmelden, und beim nächsten Öffnen der App mit Internet verschwinden die Module auch auf ihrem Gerät.</p></div>`;
+  h += `<div class="panel" style="border-color:#7c3aed"><h2>🎓 Kollegiums-Code</h2><p class="lead" style="margin:0 0 8px">Mit diesem Code registrieren sich Lehrkräfte selbst (Startseite → Registrieren) und haben sofort vollen Zugriff – du musst niemanden anlegen. Gib ihn nur im Kollegium weiter, nicht an Schüler.</p>
+    <p class="meta" style="margin:0 0 6px">${REG ? '✅ Ein Kollegiums-Code ist festgelegt. Du kannst ihn hier ändern (bisherige Registrierungen bleiben gültig).' : 'Noch kein Kollegiums-Code festgelegt – Selbst-Registrierung ist aus.'}</p>
+    <form class="row" id="ktRegForm" style="align-items:center"><input type="text" id="ktRegCode" class="pwdots" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Neuer Kollegiums-Code (mind. 6 Zeichen)" style="flex:1;min-width:200px;max-width:320px"><button class="btn primary" type="submit">${REG ? 'Ändern' : 'Festlegen'}</button>${REG ? '<button class="btn ghost" type="button" id="ktRegOff">Registrierung ausschalten</button>' : ''}</form></div>`;
   if (DEMO && DEMO.user) h += `<div class="panel"><h2>🎭 Demo-Zugang</h2><p class="lead" style="margin:0 0 8px">Benutzername <b style="font-family:ui-monospace,Menlo,monospace">${esc(DEMO.user)}</b> · Code <b style="font-family:ui-monospace,Menlo,monospace">${esc(DEMO.code)}</b> – zum Vorführen: sieht alle Module, kann aber nichts hochladen, ändern oder löschen. Achtung: Wer diesen Zugang kennt, sieht auch die Noten und Aufnahmen von „Unsere Lieder“.</p><button class="btn small ghost" type="button" id="ktDemo">${db().demoAus ? '▶ Demo-Zugang einschalten' : '⏸ Demo-Zugang ausschalten'}</button></div>`;
   h += `<div class="row" style="margin-top:6px"><button class="btn small ghost" type="button" data-ktout>Als Lehrkraft abmelden</button></div>`;
   return h;
@@ -535,6 +595,7 @@ function bindAdmin(root, rerender) {
   const say = t => { V.busy = t; const b = root.querySelector('#ktBusy'); if (b) { b.hidden = !t; b.textContent = t; } };
   const fail = m => { V.busy = ''; V.err = m; rerender(); };
   bindLogin(root, () => rerender());
+  bindReg(root, () => setTimeout(rerender, 5000));
   root.querySelectorAll('[data-ktown]').forEach(b => b.onclick = async () => {
     const x = db().liste.find(y => y.id === b.dataset.ktown); if (!x) return; b.disabled = true; b.textContent = 'Prüfe …';
     try { const me = await login(x.user, x.code); MT.toast(`Hallo ${me.vorname}! Du bist als Lehrkraft angemeldet.`); rerender(); }
@@ -570,6 +631,8 @@ function bindAdmin(root, rerender) {
     catch (x) { fail(x.message); }
   });
   on('#ktDemo', async () => { const b = root.querySelector('#ktDemo'); b.disabled = true; try { await demoOnOff(!!db().demoAus); MT.toast(db().demoAus ? 'Demo-Zugang ausgeschaltet.' : 'Demo-Zugang ist eingeschaltet.'); } catch (x) { MT.toast(x.message); } rerender(); });
+  const rf = root.querySelector('#ktRegForm'); if (rf) rf.onsubmit = async e => { e.preventDefault(); const c = root.querySelector('#ktRegCode').value; try { await setReg(c); MT.toast('Kollegiums-Code gespeichert. Gib ihn im Kollegium weiter.'); } catch (x) { MT.toast(x.message); } rerender(); };
+  on('#ktRegOff', async () => { const b = root.querySelector('#ktRegOff'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich ausschalten?'; return; } try { await setReg(null); MT.toast('Selbst-Registrierung ist aus.'); } catch (x) { MT.toast(x.message); } rerender(); });
   on('#ktPrintNew', () => printList(V.neu, 'Neue Zugänge Musiktrainer'));
   on('#ktCsvNew', () => saveCsv(V.neu));
   on('#ktPrintAll', () => printList(db().liste, 'Zugänge Musiktrainer'));
@@ -591,7 +654,7 @@ function bindAdmin(root, rerender) {
 
 window.KONTO = {
   aktiv: () => !!(SYNC && AKTIV), me: () => ME, lehrer: () => !!(ME && ME.rolle === 'l' && ADMIN), demo: isDemo, adminKey: () => ADMIN, adminWrite,
-  sichtbar, login, logout, check, loginHTML, bindLogin, refresh,
+  sichtbar, login, logout, check, loginHTML, bindLogin, refresh, regHTML, bindReg, regOn: () => !!REG, register,
   adminHTML, bindAdmin, namesFromRows, linesToNames, rowsFromFile,
   show(v) { if (v === 'area' || v === 'start' || v === 'home') refresh(); demoStyle(); }
 };

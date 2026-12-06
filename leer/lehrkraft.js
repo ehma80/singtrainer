@@ -887,7 +887,7 @@ function renderTeacher() {
   if (!unlocked()) {
     const rec = pwRec();
     h += `<p class="lead">In drei Schritten zum Übungspaket für deine Klasse:</p>${stepsHTML()}`;
-    if (window.KONTO && window.KONTO.aktiv()) h += window.KONTO.loginHTML('🔑 Mit deinem Lehrkräfte-Zugang anmelden', 'Benutzername und Code aus der Benutzerverwaltung – oder unten mit deinem Passwort auf diesem Gerät.');
+    if (window.KONTO && window.KONTO.aktiv()) h += window.KONTO.loginHTML('🔑 Mit deinem Lehrkräfte-Zugang anmelden', 'Benutzername und Passwort (oder Code) – oder unten mit deinem Passwort auf diesem Gerät.') + (window.KONTO.regOn() ? '<details class="panel"><summary><b>🎓 Neu hier? Als Lehrkraft registrieren</b></summary>' + window.KONTO.regHTML() + '</details>' : '');
     if (!rec || T.reset) h += `<div class="panel"><h2>${T.reset ? 'Neues Passwort festlegen' : 'Dein Lehrkräfte-Passwort festlegen'}</h2><div class="form">
       <p class="lead" style="margin:0">${T.reset ? 'Der Code stimmt. Lege jetzt ein neues Passwort fest – deine Pakete bleiben erhalten.' : 'Damit niemand sonst an deine Pakete auf diesem Gerät kommt, lege einmal ein eigenes Passwort fest.'}</p>
       <label>Passwort (mind. 6 Zeichen) <input type="password" id="ltPw" autocomplete="new-password"></label><label>Noch einmal <input type="password" id="ltPw2" autocomplete="new-password"></label>
@@ -903,6 +903,7 @@ function renderTeacher() {
         <button class="btn small ghost" id="ltPwReset">Neu anfangen und Pakete löschen</button></details></div></div>`;
     v.innerHTML = h;
     $('#lktBack').onclick = () => { T.reset = false; MT.show(MT.P() ? 'home' : 'start'); };
+    if (window.KONTO && window.KONTO.bindReg) window.KONTO.bindReg(v, () => setTimeout(renderTeacher, 4000));
     if (window.KONTO) window.KONTO.bindLogin(v, me => { if (me.rolle !== 'l') MT.toast('Das ist ein Schüler-Zugang – für die Lehrerverwaltung brauchst du einen Lehrkräfte-Zugang.'); renderTeacher(); });
     const err = m => { const e = $('#ltPwErr'); e.textContent = m; e.hidden = false; };
     const go = async () => {
