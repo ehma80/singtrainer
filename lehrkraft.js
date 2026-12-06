@@ -414,7 +414,7 @@ function syncBoxHTML(p) {
     <details style="margin-top:8px"><summary class="meta" style="cursor:pointer">So funktioniert der Klassen-Code</summary><p class="lead" style="font-size:14px;margin:6px 0 0">Das Paket wird unter dem Code auf dem Webspace der Schule gespeichert (${esc(SYNC.replace(/^https?:\/\//, '').split('/')[0])}). Dort liegen nur die Noten und Titel, keine Namen, kein Fortschritt und keine Schülerdaten. Erlaubt sind Buchstaben, Zahlen und Unterstrich.</p></details>`;
 }
 /* ---------- Lehrkräfte-Bereich in Ebenen: Musik hinzufügen / Musik löschen / Verwaltung ---------- */
-const LT_AREAS = [['sing', 'ar-sing', '🎤 Singen', 'Noten und Liedtexte für den Singtrainer'], ['blas', 'ar-blas', '🎺 Blasinstrument', 'Noten für die Bläserklasse – automatisch in der Stimmung jedes Instruments'], ['band', 'ar-band', '🎸 Band', 'Songs in Spuren trennen, Leadsheets mit Akkorden'], ['allg', 'ar-allg', '🎼 Musik allgemein', 'Noten für den Bereich Musik allgemein']];
+const LT_AREAS = [['sing', 'ar-sing', '🎤 Singen', 'Noten und Liedtexte für den Singtrainer'], ['blas', 'ar-blas', '🎺 Blasinstrument', 'Noten für die Bläserklasse – automatisch in der Stimmung jedes Instruments, dazu Unsere Bigband-Songs'], ['band', 'ar-band', '🎸 Band', 'Songs in Spuren trennen, Leadsheets mit Akkorden'], ['allg', 'ar-allg', '🎼 Musik allgemein', 'Noten für den Bereich Musik allgemein']];
 const ltPanel = (color, title, text, btns) => `<div class="panel" style="border-color:${color}"><h2>${title}</h2><p class="lead" style="margin:0 0 10px">${text}</p>${btns}</div>`;
 const ltBtn = (id, label, color) => `<button class="btn primary" id="${id}" type="button"${color ? ` style="background:${color};border-color:${color}"` : ''}>${label}</button>`;
 const ownPacks = () => LK().pakete.filter(p => !p.auto && !p.tmp);
@@ -486,7 +486,7 @@ function ltStartHTML() {
     <button type="button" style="background:#1f7a52" data-ltsec="add"><b>➕ Musik hinzufügen</b><span>Noten, Fotos, Liedtexte, Songs und Leadsheets – für Singen, Blasinstrument, Band oder Musik allgemein</span></button>
     <button type="button" style="background:#0f5e9c" data-ltsec="lib"><b>📚 Bibliothek</b><span>Alle Stücke auf einen Blick: wo es Noten, Liedtext und Aufnahme gibt</span></button>
     <button type="button" style="background:#b42318" data-ltsec="del"><b>🗑️ Musik löschen</b><span>Alles, was du hochgeladen hast, in einer Liste: Noten, Liedtexte, Leadsheets, Audios und Pakete</span></button>
-    <button type="button" style="background:#2563c9" data-ltsec="users"><b>👥 Benutzerverwaltung</b><span>Zugänge für Chor, Band und Lehrkräfte: Namen eintippen oder Liste hochladen, Benutzername und Code zum Ausdrucken</span></button>
+    <button type="button" style="background:#2563c9" data-ltsec="users"><b>👥 Benutzerverwaltung</b><span>Zugänge für Chor, Band, Bigband und Lehrkräfte: Namen eintippen oder Liste hochladen, Benutzername und Code zum Ausdrucken</span></button>
     <button type="button" style="background:#2f3340" data-ltsec="admin"><b>⚙️ Verwaltung</b><span>Klassen &amp; Gruppen mit Klassen-Codes, Passwörter für dich und deine Schüler, weitere Lehrkräfte</span></button></div>
     <div class="row" style="margin-top:16px"><button class="btn small ghost" id="ltLock">🔒 Sperren</button></div>`;
 }
@@ -684,6 +684,7 @@ function ltAddHTML() {
   const ar = T.area, zn = ar === 'sing' ? 'Singen' : 'Blasinstrument';
   let h = '';
   if (ar === 'sing') h += schulLiederHTML();
+  if (ar === 'blas' && window.BIGBAND && SCL() && SCL().on()) h += ltPanel('#b45309', '🎺 Unsere Bigband-Songs', 'Je Song Noten (PDF oder Fotos, eine Datei je Stimme), eine Aufnahme und ein Leadsheet hochladen. Angemeldete Schüler der Gruppe <b>Bigband</b> sehen alles automatisch – ohne Klassen-Code. Die Akkorde erscheinen in der Stimmung ihres Instruments.', ltBtn('ltBig', '🎺 Bigband-Songs öffnen', '#b45309'));
   if (ar === 'sing' || ar === 'blas') {
     h += ltPanel('#0e7c86', '✏️ Noten schreiben', `Noten selbst setzen wie in einem Notensatzprogramm – mit Finger, Apple Pencil oder auf der Klaviatur. Danach stehen sie auf diesem Gerät unter „Von meiner Lehrkraft“ (${zn})${ar === 'blas' ? ' – du wählst, für welches Instrument du sie geschrieben hast' : ''}.`, ltBtn('ltWriteNew', '🎹 Noten schreiben', '#0e7c86'));
     h += ltPanel('#c2410c', '📷 Foto oder Scan', 'Handyfoto oder Scan einer Notenseite – die App erkennt Noten und Liedtext (dauert etwa 1 Minute pro Seite). Du prüfst im Notenspieler und übernimmst die Noten.', ltBtn('ltScan', '📷 Foto oder Scan erkennen', '#c2410c'));
@@ -743,6 +744,12 @@ function ltDelHTML() {
   if ((show('ls') || show('audio')) && bandPwOn() && sc.bandOpen()) {
     const bd = sc.band();
     h += sec('🎸 Unsere Band-Songs', (show('audio') ? bd.songs.map(r => row('🎵 ' + esc(r.titel), 'Song mit Spuren · ' + r.mb + ' MB · bei allen Schülern', del('data-ltsb', 'song|' + r.id))).join('') : '') + (show('ls') ? bd.ls.map(a => row('🎼 ' + esc(a.titel), 'Leadsheet · bei allen Schülern', del('data-ltsb', 'ls|' + a.id))).join('') : ''), 'Noch nichts hochgeladen.');
+  }
+  if ((show('noten') || show('audio') || show('ls')) && window.BIGBAND && sc && sc.bigOpen && sc.bigOpen()) {
+    if (sc.R.bigband.state === 'idle') sc.load('bigband').then(() => { if (T.sec === 'del') window.LK.rerender(); }).catch(() => {});
+    const bb = sc.bigband().songs, bpart = (s, k, label, fid) => `<button class="btn small ghost" data-ltbig="${esc(s.id)}|${k}|${esc(fid || '')}" type="button">🗑️ ${esc(label)}</button>`;
+    h += sec('🎺 Unsere Bigband-Songs', bb.map(s => row(esc(s.titel), [(s.noten || []).length ? '🎼 ' + s.noten.length + ' Stimmen' : '', s.audio ? '🎧 Aufnahme' : '', s.ls ? '🎸 Leadsheet' : ''].filter(Boolean).join(' · ') + ' · Gruppe Bigband',
+      `<span class="row" style="gap:4px">${show('noten') ? (s.noten || []).map(n => bpart(s, 'noten', n.name, n.id)).join('') : ''}${s.audio && show('audio') ? bpart(s, 'audio', 'Aufnahme') : ''}${s.ls && show('ls') ? bpart(s, 'ls', 'Leadsheet') : ''}${!f ? bpart(s, '', 'Ganzer Song') : ''}</span>`)).join(''), 'Noch nichts hochgeladen.');
   }
   if (show('pk')) h += sec('📦 Ganze Pakete', lk.pakete.filter(p => !p.tmp).map(p => row(`<b>${esc(p.name)}</b>`, `${p.stuecke.length} ${p.stuecke.length === 1 ? 'Stück' : 'Stücke'}${p.texte && p.texte.length ? ' · ' + p.texte.length + ' Liedtext' + (p.texte.length === 1 ? '' : 'e') : ''}${p.akkorde && p.akkorde.length ? ' · ' + p.akkorde.length + ' Leadsheet' + (p.akkorde.length === 1 ? '' : 's') : ''}${p.code ? ' · Klassen-Code ' + esc(p.code) : ''}`, del('data-ltdpk', p.id, '🗑️ Paket löschen'))).join('') + recv.map(x => row(`<b>${esc(x.name)}</b>`, 'erhalten' + (x.zeit ? ' am ' + esc(x.zeit.split('-').reverse().join('.')) : '') + ' · nur auf diesem Gerät', del('data-ltdrx', x.id, '🗑️ Entfernen'))).join(''), 'Noch kein Paket.');
   return h;
@@ -837,6 +844,7 @@ function bindLevels() {
     const lk = LK(), p = lk.pakete.find(x => x.id === b.dataset.ltdpk); if (!p) return; lk.pakete = lk.pakete.filter(x => x !== p); if (p.auto) removePackage(p.id); dropCode(p); MT.save(); renderTeacher(); MT.toast('Paket gelöscht.'); });
   document.querySelectorAll('[data-ltdrx]').forEach(b => b.onclick = () => confirm2(b, () => removePackage(b.dataset.ltdrx)));
   if ($('#ltDelAudio')) fillAudio();
+  document.querySelectorAll('[data-ltbig]').forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; return; } const [sid, k, fid] = b.dataset.ltbig.split('|'); b.disabled = true; try { await SCL().bigRemove(sid, k || '', fid || ''); MT.toast('Gelöscht.'); } catch (e) { MT.toast(e.message); } renderTeacher(); });
   const sc = SCL();
   if (T.sec === 'del' && sc) { const before = JSON.stringify([sc.lieder(), sc.bandOpen() ? sc.band() : null]);
     Promise.all([liederRoom() ? sc.load('lieder') : null, sc.bandOpen() ? sc.load('band') : null]).then(() => { if (T.sec === 'del' && MT.view() === 'lkt' && JSON.stringify([sc.lieder(), sc.bandOpen() ? sc.band() : null]) !== before) renderTeacher(); }).catch(() => {}); }
@@ -1144,6 +1152,7 @@ function bindTeacher() {
   on('ltTxNew', () => { if (window.TEXTT) window.TEXTT.edit({}); window.scrollTo(0, 0); });
   on('ltTxAdd', () => { if (window.TEXTT) window.TEXTT.edit({ pid: p.id }); window.scrollTo(0, 0); });
   on('ltBand', () => MT.show('bandlk'));
+  on('ltBig', () => MT.show('bigbandlk'));
   on('ltAkAdd', () => { if (window.BAND) window.BAND.editLs({ pid: p.id }); });
   document.querySelectorAll('[data-ltaked]').forEach(b => b.onclick = () => { const a = p.akkorde[+b.dataset.ltaked]; if (a && window.BAND) window.BAND.editLs({ pid: p.id, ls: a }); });
   document.querySelectorAll('[data-ltakrm]').forEach(b => b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich entfernen?'; return; } p.akkorde.splice(+b.dataset.ltakrm, 1); MT.save(); pushChanged(); renderTeacher(); });
