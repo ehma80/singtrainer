@@ -140,6 +140,31 @@ async function register(name, regCode, pw) {
     return user;
   } catch (e) { if (!ME || ME.rolle !== 'l') ADMIN = prev; throw e; }
 }
+/* Master-Zugang (Martin 6.12.): selbst gewählter Benutzername + Passwort, gilt auf jedem Gerät, Rolle Lehrkraft mit allen Schlüsseln.
+   Das Passwort tippt die Lehrkraft in der App ein – es steht nirgends im Code. Es gibt höchstens einen Master; andere Lehrkräfte
+   können ihn in der Liste nicht sperren oder zurücksetzen. */
+async function setMaster(user, pw) {
+  if (!ADMIN || isTest()) throw new Error('Bitte mit deinem Lehrkräfte-Zugang anmelden.');
+  user = normUser(user); pw = String(pw || '').trim();
+  if (user.length < 3) throw new Error('Der Benutzername braucht mindestens 3 Zeichen.');
+  if (pw.length < 8) throw new Error('Das Master-Passwort braucht mindestens 8 Zeichen.');
+  if (DEMO && DEMO.user && user === normUser(DEMO.user)) throw new Error('Dieser Benutzername ist schon für den Test-Zugang vergeben.');
+  const id = await idOf(user), cur = (await fetchKonten()).paket, kk = (cur && cur.konten) || {};
+  if (kk[id] && !kk[id].m) throw new Error('Diesen Benutzernamen gibt es schon. Bitte einen anderen wählen.');
+  const g = ['chor', 'band'], dd = { r: 'l', g, k: keysFor(g, 'l'), ps: rndHex(16), m: 1 };
+  const entry = Object.assign(await makeEntryRaw(pw, dd), { o: 1, m: 1 });
+  await saveKonten(k => { Object.keys(k).forEach(i => { if (k[i] && k[i].m && i !== id) delete k[i]; }); k[id] = entry; });
+  const d = db(); d.liste = d.liste.filter(x => !x.m && x.id !== id);
+  d.liste.push({ name: '👑 Master-Zugang', user, code: '', g, r: 'l', id, zeit: Date.now(), upd: Date.now(), pwSet: 1, o: 1, m: 1 }); MT.save(); syncListe();
+  return user;
+}
+function masterHTML() {
+  const m = db().liste.find(x => x.m);
+  return `<div class="panel" style="border-color:#b45309"><h2>👑 Master-Zugang</h2><p class="lead" style="margin:0 0 8px">Ein Zugang mit Benutzername und Passwort deiner Wahl, der <b>auf jedem Gerät</b> gilt und alles darf: Musik verwalten, alle Zugänge sehen, sperren und zurücksetzen – auch deinen eigenen. Andere Lehrkräfte können ihn nicht sperren.</p>
+    <p class="meta" style="margin:0 0 6px">${m ? `✅ Master-Zugang: <b style="font-family:ui-monospace,Menlo,monospace">${esc(m.user)}</b>. Du kannst Benutzername oder Passwort hier neu festlegen.` : 'Noch kein Master-Zugang festgelegt.'}</p>
+    <form class="form" id="ktMasterForm" autocomplete="off"><input type="text" id="ktMasterU" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Benutzername (z. B. deine E-Mail-Adresse)" value="${m ? esc(m.user) : ''}" style="max-width:340px"><input type="text" id="ktMasterP" class="pwdots" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Master-Passwort (mind. 8 Zeichen)" style="max-width:340px"><input type="text" id="ktMasterP2" class="pwdots" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Passwort wiederholen" style="max-width:340px"><div class="row"><button class="btn primary" type="submit">${m ? 'Neu festlegen' : 'Master-Zugang anlegen'}</button></div></form>
+    <p class="meta" style="margin:6px 0 0">Tipp: Melde dich danach einmal mit dem Master-Zugang an und hinterlege unter „Angemeldet als …“ deine E-Mail-Adresse – dann kannst du ihn per „Passwort vergessen?“ zurückholen.</p></div>`;
+}
 function regHTML() {
   return `<form class="form kt-reg" data-ktreg autocomplete="off"><h3 style="margin:0 0 6px">🎓 Als Lehrkraft registrieren</h3><p class="meta" style="margin:0 0 8px">Mit dem <b>Kollegiums-Code</b>, den ihr im Kollegium bekommt. Danach hast du sofort Zugriff als Lehrkraft.</p>
     <label>Vor- und Nachname <input type="text" data-krn autocomplete="off" placeholder="z. B. Anna Muster"></label>
@@ -257,7 +282,7 @@ async function setOwnPw(neu, pw) {
 async function apply(d, user, extra) {
   if (d.r !== 'd') { LAST = Object.assign({ d, user }, extra || {}); lsSet(KK + 'D', JSON.stringify(LAST)); }
   const first = user.split('.')[0] || user;
-  ME = { user, vorname: first.charAt(0).toUpperCase() + first.slice(1), rolle: d.r === 'l' ? 'l' : d.r === 'd' ? 'd' : 's', g: Array.isArray(d.g) ? d.g : [] };
+  ME = { user, vorname: first.charAt(0).toUpperCase() + first.slice(1), rolle: d.r === 'l' ? 'l' : d.r === 'd' ? 'd' : 's', g: Array.isArray(d.g) ? d.g : [] }; if (d.m && d.r === 'l') ME.m = 1;
   lsSet(KK, JSON.stringify(ME));
   if (d.k && d.k.lieder && window.TEXTT && window.TEXTT.setKey) window.TEXTT.setKey(b64d(d.k.lieder));
   if (d.k && d.k.band && window.SCHUL && window.SCHUL.setBandKey) window.SCHUL.setBandKey(b64d(d.k.band));
@@ -334,7 +359,7 @@ const SHOW_ALWAYS = !!(window.EINSTELLUNGEN || {}).anmeldungZeigen; // sonst ers
 function boxHTML() {
   if (RESET) return resetHTML();
   if (!SYNC || (!AKTIV && !ME && !SHOW_ALWAYS)) return '';
-  if (ME) return `<div class="panel" style="margin:0 0 16px;border-color:#0e9f6e">${NEWUSER === ME.user ? `<p class="lead" style="margin:0 0 8px">🎉 Du bist als Lehrkraft registriert. <b>Bitte notiere deinen Benutzernamen:</b> <b style="font-family:ui-monospace,Menlo,monospace">${esc(ME.user)}</b> – damit und mit deinem Passwort meldest du dich auf weiteren Geräten an.</p>` : ''}<div class="row" style="justify-content:space-between;align-items:center"><span>✅ Angemeldet als <b>${esc(ME.user)}</b>${isTest() ? ' (Test-Zugang)' : ME.rolle === 'l' ? ' (Lehrkraft)' : ME.rolle === 'd' ? ' (Demo – nur ansehen)' : ME.g.length ? ' · ' + ME.g.map(g => g === 'band' ? 'Band' : 'Chor').join(' + ') : ''}</span><button class="btn small ghost" type="button" data-ktout>Abmelden</button></div>${mailBoxHTML()}</div>`;
+  if (ME) return `<div class="panel" style="margin:0 0 16px;border-color:#0e9f6e">${NEWUSER === ME.user ? `<p class="lead" style="margin:0 0 8px">🎉 Du bist als Lehrkraft registriert. <b>Bitte notiere deinen Benutzernamen:</b> <b style="font-family:ui-monospace,Menlo,monospace">${esc(ME.user)}</b> – damit und mit deinem Passwort meldest du dich auf weiteren Geräten an.</p>` : ''}<div class="row" style="justify-content:space-between;align-items:center"><span>✅ Angemeldet als <b>${esc(ME.user)}</b>${isTest() ? ' (Test-Zugang)' : ME.m ? ' (Master)' : ME.rolle === 'l' ? ' (Lehrkraft)' : ME.rolle === 'd' ? ' (Demo – nur ansehen)' : ME.g.length ? ' · ' + ME.g.map(g => g === 'band' ? 'Band' : 'Chor').join(' + ') : ''}</span><button class="btn small ghost" type="button" data-ktout>Abmelden</button></div>${mailBoxHTML()}</div>`;
   if (skipped() && !MODE) return `<div class="row" style="margin:0 0 12px;justify-content:flex-end"><span class="meta">Ohne Anmeldung ·</span><button class="btn small ghost" type="button" data-ktmode="login">🔑 Anmelden</button></div>`;
   const btn = (m, t) => `<button type="button" class="btn${MODE === m ? ' primary' : ''}" data-ktmode="${m}">${t}</button>`;
   let h = `<div class="panel" style="margin:0 0 16px;border-color:#2563c9"><h2 style="margin:0 0 6px">🔑 Anmelden</h2><p class="lead" style="margin:0 0 10px">Mit deinem Zugang siehst du auch die Musik deiner Lehrkraft (Chor oder Band). Alles andere kannst du auch ohne Anmeldung üben.</p>
@@ -706,9 +731,10 @@ function adminHTML() {
   if (V.neu && V.neu.length) h += `<div class="panel" style="border-color:#e9a514"><h2>✅ ${V.neu.length === 1 ? '1 neuer Zugang' : V.neu.length + ' neue Zugänge'}</h2><p class="lead" style="margin:0 0 8px">Gib jeder Person ihren Zettel. Die Liste bleibt unten gespeichert.</p><div class="row"><button class="btn primary" id="ktPrintNew" type="button">🖨️ Liste drucken</button><button class="btn" id="ktCsvNew" type="button">💾 Als Datei speichern</button></div></div>`;
   // Liste
   h += `<div class="panel"><h2>📋 Alle Zugänge auf diesem Gerät</h2>${L.length > 8 ? `<input type="search" id="ktQ" placeholder="🔍 Name suchen" value="${esc(V.filter)}" style="margin:0 0 6px;width:100%;max-width:320px">` : ''}
-    <div class="plist">${shown.map(x => `<div class="cust"><div><b>${esc(x.name)}</b><div class="meta"><span style="font-family:ui-monospace,Menlo,monospace">${esc(x.user)}</span> · ${x.pwSet ? '🔒 eigenes Passwort' : `${x.p ? 'Start-Code' : 'Code'} <span class="ktcode" data-ktshow="${esc(x.id)}" style="font-family:ui-monospace,Menlo,monospace;cursor:pointer">••••-••••</span>`} · ${grp(x)}</div></div><div class="row"><button class="btn small ghost" data-ktnew="${esc(x.id)}" type="button">🔁 ${x.p ? 'Neuer Start-Code' : 'Neuer Code'}</button><button class="btn small ghost" data-ktdel="${esc(x.id)}" type="button">⛔ Sperren</button></div></div>`).join('') || '<p class="meta" style="margin:0">Noch keine Zugänge.</p>'}</div>
+    <div class="plist">${shown.map(x => `<div class="cust"><div><b>${esc(x.name)}</b><div class="meta"><span style="font-family:ui-monospace,Menlo,monospace">${esc(x.user)}</span> · ${x.m ? '👑 Master · ' : ''}${x.pwSet ? '🔒 eigenes Passwort' : `${x.p ? 'Start-Code' : 'Code'} <span class="ktcode" data-ktshow="${esc(x.id)}" style="font-family:ui-monospace,Menlo,monospace;cursor:pointer">••••-••••</span>`} · ${grp(x)}</div></div><div class="row">${x.m ? '' : `<button class="btn small ghost" data-ktnew="${esc(x.id)}" type="button">🔁 ${x.p ? 'Neuer Start-Code' : 'Neuer Code'}</button><button class="btn small ghost" data-ktdel="${esc(x.id)}" type="button">⛔ Sperren</button>`}</div></div>`).join('') || '<p class="meta" style="margin:0">Noch keine Zugänge.</p>'}</div>
     ${L.length ? '<div class="row" style="margin-top:10px"><button class="btn small" id="ktPrintAll" type="button">🖨️ Alle drucken</button><button class="btn small" id="ktCsvAll" type="button">💾 Liste als Datei sichern</button></div>' : ''}
     <p class="meta" style="margin:8px 0 0">„Sperren“ löscht den Zugang auf dem Webspace: Die Person kann sich nicht mehr anmelden, und beim nächsten Öffnen der App mit Internet verschwinden die Module auch auf ihrem Gerät.</p></div>`;
+  h += masterHTML();
   h += `<div class="panel" style="border-color:#7c3aed"><h2>🎓 Kollegiums-Code</h2><p class="lead" style="margin:0 0 8px">Mit diesem Code registrieren sich Lehrkräfte selbst (Startseite → Registrieren) und haben sofort vollen Zugriff – du musst niemanden anlegen. Gib ihn nur im Kollegium weiter, nicht an Schüler.</p>
     <p class="meta" style="margin:0 0 6px">${REG ? '✅ Ein Kollegiums-Code ist festgelegt. Du kannst ihn hier ändern (bisherige Registrierungen bleiben gültig).' : 'Noch kein Kollegiums-Code festgelegt – Selbst-Registrierung ist aus.'}</p>
     <form class="row" id="ktRegForm" style="align-items:center"><input type="text" id="ktRegCode" class="pwdots" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Neuer Kollegiums-Code (mind. 6 Zeichen)" style="flex:1;min-width:200px;max-width:320px"><button class="btn primary" type="submit">${REG ? 'Ändern' : 'Festlegen'}</button>${REG ? '<button class="btn ghost" type="button" id="ktRegOff">Registrierung ausschalten</button>' : ''}</form></div>`;
@@ -759,6 +785,9 @@ function bindAdmin(root, rerender) {
   on('#ktDemo', async () => { const b = root.querySelector('#ktDemo'); b.disabled = true; try { await demoOnOff(!!db().demoAus); MT.toast(db().demoAus ? 'Demo-Zugang ausgeschaltet.' : 'Demo-Zugang ist eingeschaltet.'); } catch (x) { MT.toast(x.message); } rerender(); });
   const rf = root.querySelector('#ktRegForm'); if (rf) rf.onsubmit = async e => { e.preventDefault(); const c = root.querySelector('#ktRegCode').value; try { await setReg(c); MT.toast('Kollegiums-Code gespeichert. Gib ihn im Kollegium weiter.'); } catch (x) { MT.toast(x.message); } rerender(); };
   on('#ktRegOff', async () => { const b = root.querySelector('#ktRegOff'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich ausschalten?'; return; } try { await setReg(null); MT.toast('Selbst-Registrierung ist aus.'); } catch (x) { MT.toast(x.message); } rerender(); });
+  const mf = root.querySelector('#ktMasterForm'); if (mf) mf.onsubmit = async e => { e.preventDefault(); const u = root.querySelector('#ktMasterU').value, p1 = root.querySelector('#ktMasterP').value, p2 = root.querySelector('#ktMasterP2').value;
+    if (p1.trim() !== p2.trim()) return MT.toast('Die beiden Passwörter sind nicht gleich.');
+    const btn = mf.querySelector('button'); btn.disabled = true; try { const user = await setMaster(u, p1); MT.toast('Master-Zugang gespeichert: ' + user + ' – gilt ab sofort auf jedem Gerät.'); } catch (x) { MT.toast(x.message); } rerender(); };
   on('#ktPrintNew', () => printList(V.neu, 'Neue Zugänge Musiktrainer'));
   on('#ktCsvNew', () => saveCsv(V.neu));
   on('#ktPrintAll', () => printList(db().liste, 'Zugänge Musiktrainer'));
