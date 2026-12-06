@@ -2,8 +2,8 @@
    App-Dateien: zuerst aus dem Netz (damit Neuerungen sofort ankommen), ohne Netz aus dem Speicher.
    Dateien in lib/ (Flügelklang, QR-Code, PDF-Leser, KI-Modelle) ändern sich nie: direkt aus dem Speicher, sobald einmal geladen.
    Ausnahme: der Programmcode der Foto-Erkennung (../lib/omr/*.js, *.mjs) – zuerst aus dem Netz. */
-const CACHE = 'leer-v8';
-const CORE = ['./', 'index.html', 'einstellungen.js', 'lehrkraft.js', 'klavier.js', 'gehoer.js', 'notenspieler.js', 'texttrainer.js', 'schule.js', 'konten.js', 'textauszug.js', 'noteneditor.js', 'notenleser.js', 'liedtext.js', 'akkorde.js', 'band.js',
+const CACHE = 'leer-v10';
+const CORE = ['./', 'index.html', 'einstellungen.js', 'lehrkraft.js', 'klavier.js', 'gehoer.js', 'klaviertrainer.js', 'mikronoten.js', 'notenspieler.js', 'texttrainer.js', 'schule.js', 'konten.js', 'textauszug.js', 'noteneditor.js', 'notenleser.js', 'liedtext.js', 'akkorde.js', 'band.js',
   'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', '../lib/qrcode/qrcode.js'];
 const FLUEGEL = ['A1', 'C2', 'Ds2', 'Fs2', 'A2', 'C3', 'Ds3', 'Fs3', 'A3', 'C4', 'Ds4', 'Fs4', 'A4', 'C5', 'Ds5', 'Fs5', 'A5', 'C6', 'Ds6', 'Fs6', 'A6', 'C7'].map(n => '../lib/fluegel/' + n + '.mp3');
 

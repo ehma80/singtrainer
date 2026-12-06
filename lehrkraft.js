@@ -1016,6 +1016,8 @@ function renderTeacher() {
   if (T.draft && T.draft.kind === 'edit' && T.draft.step === 'write') openEditor();
 }
 /* Noten selbst schreiben */
+/* Noten per Instrument (Mikrofon) eingeben – Knopf im Klaviatur-Kasten, siehe mikronoten.js */
+function micRow(det, add) { if (!det || !window.MicNoten || det.querySelector('.mn-box')) return; const sm = det.querySelector('summary'), d = document.createElement('div'); d.className = 'mn-box'; if (sm) { sm.textContent = '🎹 Mit der Klaviatur oder 🎤 am Instrument schreiben'; sm.after(d); } else det.prepend(d); window.MicNoten.attach(d, add); }
 let EDI = null;
 async function openEditor() {
   const box = $('#ltEditor'); if (!box) return;
@@ -1026,6 +1028,7 @@ async function openEditor() {
   if (EDI) EDI.destroy();
   EDI = window.NotenEditor.open(box, { state: dr.ed, piano: true, onChange: () => saveEntwurf() });
   dr.ed = EDI.state;
+  micRow($('#ltKl'), m => { if (EDI) EDI.addMidi(m); });
   // Klaviatur zum Notenschreiben (wie bei „Melodie komponieren“)
   const kl = $('#ltKl'); if (kl) kl.ontoggle = () => { try { localStorage.setItem('mtLtKl', kl.open ? '1' : '0'); } catch (e) {} };
   try { await loadScript('klavier.js'); } catch (e) { return; }
@@ -1314,6 +1317,7 @@ async function renderKomp() {
     if (!k) { if (!S.items.length) return; k = { id: rid(), t: ($('#koTitle').value || '').trim(), ed: S }; komps().unshift(k); KO.id = k.id; kompHome(); }
     k.ed = S; k.zeit = Date.now(); MT.save();
   } });
+  micRow($('#koKl'), m => { if (KED) KED.addMidi(m); });
   $('#koKl').ontoggle = () => { try { localStorage.setItem('mtKoKl', $('#koKl').open ? '1' : '0'); } catch (e) {} };
   try { await loadScript('klavier.js'); } catch (e) { return; }
   if (MT.view() !== 'komp' || !$('#koKeys')) return;
