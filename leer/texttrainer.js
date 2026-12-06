@@ -71,6 +71,9 @@ const LEVEL_NAME = { 1: 'Lücken', 2: 'Anfangsbuchstaben', 3: 'Ohne Hilfe' };
    Die Chor-Seite legt texte.json.bin ab (AES-GCM, Schlüssel per PBKDF2 aus dem Chor-Passwort, wie die Seite selbst).
    Entschlüsselt wird nur hier im Browser. Auf dem eigenen Gerät wird der Schlüssel gemerkt, auf einem Leihgerät nicht. */
 const CHOR_URL = (() => { const a = String((window.EINSTELLUNGEN || {}).liederAdresse || '').trim(); return a ? a.replace(/\/?$/, '/') : ''; })();
+// Eigene Bereiche (schule.js): Kollegen mit eigenem Bereich sehen die Chor-Seite nicht – nur ihre eigenen Uploads
+const inSpace = () => !!(window.SCHUL && window.SCHUL.space && window.SCHUL.space());
+const CU = () => inSpace() ? '' : CHOR_URL;
 const CH = { list: null, key: null, state: 'idle', err: '' }, CH_KEY = 'mtChorSchluessel', CH_BLOB = 'mtChorTexte';
 const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const b64e = u8 => btoa(String.fromCharCode.apply(null, u8));
@@ -121,6 +124,7 @@ async function zugangSetzen(altPw, neuPw) {
 const chorHidden = id => !!(window.LK && window.LK.hidden && window.LK.hidden('ctext', id));
 async function chorLoad(force) {
   if (!CHOR_URL || CH.state === 'loading' || (CH.list && !force)) return;
+  if (inSpace()) { CH.list = []; CH.state = 'ok'; CH.err = ''; return; }
   if (!CH.key) { try { const k = localStorage.getItem(CH_KEY); if (k) CH.key = b64d(k); } catch (e) {} }
   if (!CH.key) { CH.state = 'locked'; return; }
   CH.state = 'loading'; CH.err = '';
@@ -200,13 +204,13 @@ function renderAufnahme(v) {
   else h += `<div class="panel"><div id="tlAudioBox"></div>
     <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center"><span class="meta">Tempo:</span>${[0.7, 0.8, 0.9, 1].map(r => `<button class="btn small${AUF.rate === r ? ' primary' : ''}" data-tlrate="${r}" type="button">${Math.round(r * 100)} %</button>`).join('')}</div></div>`;
   // Zuhören und in den Noten mitlesen: Chor-Seite öffnet das Lied gleich mit der Aufnahme, die Noten laufen mit
-  const mit = CHOR_URL && (L.noten ? encodeURIComponent(L.id) : schulNoten(L) ? 'schul_' + encodeURIComponent(L.schul.id) : '');
+  const mit = CU() && (L.noten ? encodeURIComponent(L.id) : schulNoten(L) ? 'schul_' + encodeURIComponent(L.schul.id) : '');
   // Stimmen des Lieds (ohne Klavier/Begleitung): eine davon kann beim Mitlesen farbig mitlaufen (Martin)
   const PIANO = /piano|klavier|pno\b|keyboard|begleitung|orgel|organ|gitarre|guitar/i;
   const vs = mit ? [...new Set((L.noten && Array.isArray(L.voices) ? L.voices : schulNoten(L) ? L.schul.melodien.map(m => m.stimme || String(m.t || '').split(' – ').slice(1).join(' – ')) : []).map(x => String(x || '').trim()).filter(x => x && !PIANO.test(x)))] : [];
   if (AUF.hl && !vs.includes(AUF.hl)) AUF.hl = '';
   if (mit) {
-    const go = `<a class="btn small primary" id="tlMitGo" style="flex-shrink:0;text-decoration:none" href="${esc(CHOR_URL + '#' + mit + '&modus=orig' + (AUF.hl ? '&stimme=' + encodeURIComponent(AUF.hl) : '') + '&k=' + keyU())}">Öffnen</a>`;
+    const go = `<a class="btn small primary" id="tlMitGo" style="flex-shrink:0;text-decoration:none" href="${esc(CU() + '#' + mit + '&modus=orig' + (AUF.hl ? '&stimme=' + encodeURIComponent(AUF.hl) : '') + '&k=' + keyU())}">Öffnen</a>`;
     h += `<div class="tt-sec" style="border-color:#0e9f6e;margin-top:10px;display:block"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><b>📖 Zuhören und in den Noten mitlesen</b><div class="tt-dots">Die Aufnahme läuft, die Noten blättern automatisch mit.</div></div>${vs.length > 1 ? '' : go}</div>`
       + (vs.length > 1 ? `<div style="margin-top:10px"><span class="meta">🖍️ Soll eine Stimme in den Noten farbig mitlaufen? Wenn ja, welche?</span><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"><button class="btn small${AUF.hl ? '' : ' primary'}" data-tlhl="" type="button">Keine</button>${vs.map(x => `<button class="btn small${AUF.hl === x ? ' primary' : ''}" data-tlhl="${esc(x)}" type="button">${esc(x)}</button>`).join('')}</div><div class="row" style="justify-content:flex-end;margin-top:10px">${go}</div></div>` : '') + '</div>';
   }
@@ -222,7 +226,7 @@ function renderAufnahme(v) {
   }
   v.querySelectorAll('[data-tlhl]').forEach(b => b.onclick = () => {
     AUF.hl = b.dataset.tlhl; v.querySelectorAll('[data-tlhl]').forEach(x => x.classList.toggle('primary', x.dataset.tlhl === AUF.hl));
-    const go = $('#tlMitGo'); if (go) go.href = CHOR_URL + '#' + mit + '&modus=orig' + (AUF.hl ? '&stimme=' + encodeURIComponent(AUF.hl) : '') + '&k=' + keyU();
+    const go = $('#tlMitGo'); if (go) go.href = CU() + '#' + mit + '&modus=orig' + (AUF.hl ? '&stimme=' + encodeURIComponent(AUF.hl) : '') + '&k=' + keyU();
   });
   v.querySelectorAll('[data-tlrate]').forEach(b => b.onclick = () => { AUF.rate = +b.dataset.tlrate; if (a) a.playbackRate = AUF.rate; v.querySelectorAll('[data-tlrate]').forEach(x => x.classList.toggle('primary', +x.dataset.tlrate === AUF.rate)); });
   if (AUF.id !== L.aufnahme || (!AUF.url && !AUF.err && !AUF.busy)) aufLoad(L);
@@ -251,8 +255,8 @@ function renderLieder() {
     const auf = (L ? L.aufnahme : mitAuf.length) ? tile('tlAuf', '#c2410c', '🎧 Aufnahme anhören', L ? 'Das Lied so hören, wie wir es singen – auch langsamer.' : 'Unsere Lieder so hören, wie wir sie singen – auch langsamer.') : '';
     h += '<p class="lead">Wähle, wie du üben möchtest.</p><div class="plist">';
     if (L) {
-      if (L.noten) h += tile('', '#0e9f6e', noten, ntxt, CHOR_URL + '#' + encodeURIComponent(L.id) + '&k=' + k);
-      else if (schulNoten(L)) h += CHOR_URL ? tile('', '#0e9f6e', noten, ntxt, CHOR_URL + '#schul_' + encodeURIComponent(L.schul.id) + '&k=' + k) : tile('tlSNoten', '#0e9f6e', noten, 'Die Melodie hören, mitsingen und dich aufnehmen.');
+      if (L.noten) h += tile('', '#0e9f6e', noten, ntxt, CU() + '#' + encodeURIComponent(L.id) + '&k=' + k);
+      else if (schulNoten(L)) h += CU() ? tile('', '#0e9f6e', noten, ntxt, CU() + '#schul_' + encodeURIComponent(L.schul.id) + '&k=' + k) : tile('tlSNoten', '#0e9f6e', noten, 'Die Melodie hören, mitsingen und dich aufnehmen.');
       if (L.text || schulText(L)) h += tile('tlText', '#7c3aed', '📝 Texttrainer', ttxt);
       h += auf;
       h += '</div>';
@@ -260,7 +264,7 @@ function renderLieder() {
       h += '<p style="margin-top:14px"><a href="#" id="tlAll">Alle Lieder</a></p>';
     } else {
       const ls = lieder();
-      h += tile('', '#0e9f6e', noten, ntxt, CHOR_URL + '#k=' + k) + tile('tlText', '#7c3aed', '📝 Texttrainer', ttxt) + auf + '</div>';
+      h += tile('', '#0e9f6e', noten, ntxt, CU() + '#k=' + k) + tile('tlText', '#7c3aed', '📝 Texttrainer', ttxt) + auf + '</div>';
       if (LV.pick && mitAuf.length > 1) h += '<div class="panel" id="tlAufPick" style="margin-top:10px"><b>Welche Aufnahme?</b><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">' + mitAuf.map(x => `<button class="btn small" data-tlauf="${esc(x.id)}" type="button">🎧 ${esc(x.title)}</button>`).join('') + '</div></div>';
       if (ls.length) h += '<h2 style="margin-top:16px">Lieder</h2><div class="row" style="flex-wrap:wrap;gap:6px">' + ls.map(x => `<button class="btn small" data-tllied="${esc(x.id)}" type="button">${esc(x.title)}</button>`).join('') + '</div>';
     }
@@ -373,7 +377,7 @@ function renderList(v) {
     const done = u.filter(x => (p.s[x.key] || 0) >= 3).length;
     return `<div class="cust"><div><b>${esc(s.titel)}</b><div class="meta">${s.stimmen.length} ${s.stimmen.length === 1 ? 'Stimme' : 'Stimmen'}${p.v ? ' · ' + esc(p.v) + ' · ' + done + ' von ' + u.length + ' Abschnitten gelernt' : ''}${s.chor ? ' · Unsere Chorlieder' : s.paket && !TT.preview ? ' · aus „' + esc(s.paket) + '“' : ''}</div></div><div class="row"><button class="btn small primary" data-ttsong="${esc(s.key)}" type="button">Lernen</button></div></div>`;
   }).join('') + '</div>';
-  if (CHOR_URL && !TT.preview && MT.area() === 'sing') {
+  if (CU() && !TT.preview && MT.area() === 'sing') {
     if (CH.state === 'locked' || (CH.state === 'idle' && !CH.key)) h += (list.length && !CH.err ? '<details class="panel"><summary><b>🎵 Weitere Chorlieder mit Passwort freischalten</b></summary>' : '<div class="panel"><h2>🎵 Unsere Chorlieder</h2>') + `<p class="lead" style="margin:0 0 10px">Die Liedtexte unserer Chorstücke sind mit dem Passwort von „Unsere Lieder“ geschützt. Einmal eingeben genügt – es ist dasselbe wie bei „Unsere Lieder“.</p>
       <form class="row" id="ttChorForm" style="align-items:center"><input type="text" id="ttChorPw" name="mt-chor-zugang" data-lpignore="true" data-1p-ignore class="pwdots" placeholder="Passwort von „Unsere Lieder“" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" style="flex:1;min-width:160px;max-width:260px"><button class="btn primary" id="ttChorGo" type="submit">Freischalten</button></form>${CH.err ? `<p class="ferr">${esc(CH.err)}</p>` : ''}<details class="help" style="margin-top:8px"><summary>Passwort vergessen?</summary><p class="meta" style="margin:6px 0 0">Schreibe deiner Lehrkraft. Lehrkräfte finden das Passwort im Lehrkräfte-Bereich.</p></details>` + (list.length && !CH.err ? '</details>' : '</div>');
     else if (CH.state === 'loading' || CH.state === 'idle') h += '<p class="lead">Lade Chorlieder …</p>';
