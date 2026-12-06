@@ -310,21 +310,22 @@ const finger = (e, x) => { const s = e.fg && e.fg[x.h]; if (s == null || x.acc) 
 let EX = null; const ex = n => { if (!EX) EX = build(); return EX[n - 1]; };
 
 /* ================= Freies Üben (zufällige Notenfolgen) ================= */
-const FREE = { clef: 'r', len: 12, room: 5, acc: false, seed: 1 };
+const FREE = { clef: 'r', bars: 4, room: 5, acc: false, seed: 1 }; // bars = Takte (4/4), Martin: 4 bis 32
 function freeEx() {
   const R = { r: { 5: POOL.rC5, 8: POOL.rC8, 12: ["g", "a", "h", "c'", "d'", "e'", "f'", "g'", "a'", "h'", "c''", "d''", "e''", "f''", "g''"] }, l: { 5: POOL.lC5, 8: POOL.lC8, 12: ['C', 'D', 'E', 'F', 'G', 'A', 'H', 'c', 'd', 'e', 'f', 'g', 'a', 'h', "c'"] } };
   const accify = (pool, r) => pool.map(p => (r() < 0.3 && !/^[eEhH]/.test(p) ? p.replace(/^([a-gA-G])/, '$1is') : p));
-  const r = rng(FREE.seed * 31 + 7), mk = (h, len) => { let pool = R[h][FREE.room]; if (FREE.acc) pool = accify(pool, r); const out = []; let i = Math.floor(r() * pool.length); for (let k = 0; k < (len || FREE.len); k++) { out.push(pool[i]); let s; do { s = Math.round((r() * 2 - 1) * (FREE.room === 5 ? 2 : 3)); } while (s === 0 || i + s < 0 || i + s >= pool.length); i += s; } return out; };
+  const r = rng(FREE.seed * 31 + 7), mk = (h, len) => { let pool = R[h][FREE.room]; if (FREE.acc) pool = accify(pool, r); const out = []; let i = Math.floor(r() * pool.length); for (let k = 0; k < len; k++) { out.push(pool[i]); let s; do { s = Math.round((r() * 2 - 1) * (FREE.room === 5 ? 2 : 3)); } while (s === 0 || i + s < 0 || i + s >= pool.length); i += s; } return out; };
   let ev;
-  if (FREE.clef === 'b') { const h2 = Math.ceil(FREE.len / 2), a = mk('r', h2), b = mk('l', h2); let s = ''; for (let k = 0; k < FREE.len; k++) s += (k % 2 ? 'L:' + b[k >> 1] : 'R:' + a[k >> 1]) + ' '; ev = parse(s); }
-  else ev = parse(hand(FREE.clef, mk(FREE.clef).join(' ')));
+  const N = FREE.bars * 4 - 1; // Viertel, der letzte Ton ist eine Halbe → genau FREE.bars Takte
+  if (FREE.clef === 'b') { const h2 = Math.ceil(N / 2), a = mk('r', h2), b = mk('l', h2), t = []; for (let k = 0; k < N; k++) t.push(k % 2 ? 'L:' + b[k >> 1] : 'R:' + a[k >> 1]); t[N - 1] += '2'; ev = parse(t.join(' ')); }
+  else { const t = mk(FREE.clef, N); t[N - 1] += '2'; ev = parse(hand(FREE.clef, t.join(' '))); }
   const e = { n: 0, free: true, blk: 'f', title: 'Freies Üben', ev, beats: 4, tip: '' }; finish(e); return e;
 }
 
 /* ================= Speicher ================= */
 function data() { const P = MT.P(); if (!P) return { done: {}, cur: 1, names: true }; P.kt = P.kt || { done: {}, cur: 1, names: true }; if (P.kt.names == null) P.kt.names = true; return P.kt; }
 const free = () => { const P = MT.P(); return !P || MT.school() || P.unlockAll; };
-const isOpen = n => free() || n === 1 || data().done[n] || data().done[n - 1];
+const isOpen = n => n >= 1 && n <= 250; // Martin 6.12.: Übungen frei auswählbar
 function score() { const D = data(), ks = Object.keys(D.done || {}), hi = ks.length ? Math.max(...ks.map(Number)) : 0; return { v: Math.round(ks.length / 250 * 100), t: D.runs || 0, best: hi ? 'bis Übung ' + hi : '–' }; }
 
 /* ================= Klang ================= */
@@ -355,7 +356,7 @@ function midiHint() {
 }
 
 /* ================= Zustand einer Runde ================= */
-const S = { e: null, steps: [], i: 0, run: false, mode: 'treffen', src: '', err: 0, wrongs: [], t0: 0, beat: 0, res: null, playing: false, quietUntil: 0, flash: new Map(), lastHeard: '', cd: [], test: false, view: 'kurs', block: null };
+const S = { e: null, steps: [], i: 0, run: false, mode: 'treffen', src: '', err: 0, wrongs: [], t0: 0, beat: 0, res: null, playing: false, quietUntil: 0, flash: new Map(), lastHeard: '', cd: [], test: false, view: 'kurs', block: null, ask: true, fs: false };
 function load(e) {
   stopRun(); S.e = e; S.steps = groupSteps(e.ev).map(s => ({ t: s.t, n: s.n, got: new Set(), q: null })); S.i = 0; S.err = 0; S.res = null; S.lastHeard = '';
   S.mode = e.bpm ? 'tempo' : 'treffen';
@@ -410,6 +411,7 @@ function drawSheet() {
   }));
   const svg = box.querySelector('svg');
   svg.setAttribute('viewBox', `-4 0 ${W + 4} ${H}`); svg.style.maxWidth = Math.round(W * 1.6) + 'px'; svg.innerHTML = s;
+  fsScroll();
 }
 
 /* ================= Klaviatur ================= */
@@ -611,6 +613,11 @@ function css() {
 #v-kt .kt-stars{font-size:30px;color:#e0a800;letter-spacing:2px}#v-kt .kt-stars span{color:#d8d3c4}
 #v-kt .kt-tabs{display:flex;gap:6px;margin:4px 0 8px}#v-kt .kt-tabs button{flex:1;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--card);font:800 15px system-ui;color:var(--ink);cursor:pointer}#v-kt .kt-tabs button[aria-pressed=true]{background:#b4532a;color:#fff;border-color:#b4532a}
 #v-kt .kt-free{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}#v-kt .kt-free select{padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:600 14px system-ui}
+#v-kt .kt-ask h2{margin:0 0 6px}#v-kt .kt-askb{display:flex;gap:10px;flex-wrap:wrap}#v-kt .kt-askb .btn{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:12px 16px;min-width:230px}#v-kt .kt-askb small{font-weight:600;font-size:13px;opacity:.85;margin-top:3px}
+html.kt-noscroll,html.kt-noscroll body{overflow:hidden}
+#v-kt .panel.kt-fs{position:fixed;inset:0;z-index:8;margin:0;border-radius:0;border:0;overflow:auto;display:flex;flex-direction:column;padding:10px 14px max(10px,env(safe-area-inset-bottom))!important;background:var(--bg)}
+#v-kt .kt-fs #ktTags,#v-kt .kt-fs #ktTip,#v-kt .kt-fs .kt-opt,#v-kt .kt-fs #ktMidi,#v-kt .kt-fs .kt-hint,#v-kt .kt-fs #ktBpmBox{display:none!important}
+#v-kt .kt-fs .kt-head h2{font-size:17px;color:var(--mut)}#v-kt .kt-fs .sheet{flex:1 1 auto;min-height:160px;overflow:auto;margin:6px 0}#v-kt .kt-fs .kt-keys{flex:0 0 auto}#v-kt .kt-fs .kt-stat{margin:2px 0}
 #v-kt .kt-opt{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin:6px 0}#v-kt .kt-opt label{display:flex;gap:6px;align-items:center;cursor:pointer}`;
   document.head.appendChild(st);
 }
@@ -618,30 +625,32 @@ function blockOf(n) { return ex(n).blk; }
 function render() {
   const v = $('#v-kt'); if (!v) return; css();
   const D = data(); if (!S.block) S.block = blockOf(Math.min(250, D.cur || 1));
+  if (S.view === 'kurs' && S.ask) { renderAsk(v); return; }
   v.innerHTML = `<button class="btn small ghost back" id="ktBack">← Menü</button><h1>Klavier- &amp; Keyboardtrainer</h1>
     <p class="lead">Lerne die Tasten und Noten – auf deinem <b>echten Klavier oder Keyboard</b>. Oben stehen die Noten, unten leuchtet die Taste, die du spielen sollst: <b class="kt-rt">blau = rechte Hand</b>, <b class="kt-lt">orange = linke Hand</b>. Richtig gespielt wird sie <b style="color:#2f9d55">grün</b>.</p>
     <div class="kt-tabs"><button type="button" data-tab="kurs" aria-pressed="${S.view === 'kurs'}">250 Übungen</button><button type="button" data-tab="frei" aria-pressed="${S.view === 'frei'}">Freies Üben</button></div>
     <div id="ktNav"></div>
-    <div class="panel" style="padding:14px 14px 12px">
+    <div class="panel kt-main" id="ktMain" style="padding:14px 14px 12px">
       <div class="kt-head"><div><h2 id="ktTitle"></h2><div class="kt-tags" id="ktTags"></div></div></div>
       <p id="ktTip" style="margin:4px 0 0;font-size:15px;line-height:1.45"></p>
       <div class="sheet" id="ktSheet"><svg role="img" aria-label="Noten"></svg></div>
       <div class="kt-stat" id="ktStat" aria-live="polite"></div>
       <div id="ktSay" aria-live="polite"></div>
       <div class="kt-keys" id="ktKeys"></div>
-      <div class="kt-bar"><button class="btn primary" id="ktGo" type="button"></button><button class="btn" id="ktHear" type="button">🔊 Anhören</button>
+      <div class="kt-bar"><button class="btn primary" id="ktGo" type="button"></button><button class="btn" id="ktHear" type="button">🔊 Anhören</button><button class="btn ghost" id="ktFs" type="button">⛶ Vollbild</button>
         <span id="ktBpmBox" class="kt-mic">Tempo <input type="range" id="ktBpm" min="40" max="140" step="2" value="72" style="width:110px"> <b id="ktBpmV">72</b></span>
         <span class="kt-mic" id="ktMic" hidden>🎤 <span class="lv"><i id="ktLvl"></i></span> <b id="ktNow">–</b></span></div>
       <div class="kt-res" id="ktRes" hidden></div>
       <div class="kt-opt"><label><input type="checkbox" id="ktNames" ${D.names ? 'checked' : ''}> Notennamen an allen Tasten und Noten</label><label><input type="checkbox" id="ktTest" ${S.test ? 'checked' : ''}> Zum Ausprobieren: Tasten am Bildschirm antippen</label></div>
       <p id="ktMidi"></p>
-      <p style="font-size:13px;color:var(--mut);margin:4px 0 0;line-height:1.45">Tipp: Stell das Tablet nah ans Klavier und nimm Kopfhörer für „Anhören“. Das Mikrofon erkennt einzelne Töne sicher. Spielst du mehrere Töne gleichzeitig, reicht beim Mikrofon einer davon – jede Taste genau prüft nur ein MIDI-Keyboard.</p>
+      <p class="kt-hint" style="font-size:13px;color:var(--mut);margin:4px 0 0;line-height:1.45">Tipp: Stell das Tablet nah ans Klavier und nimm Kopfhörer für „Anhören“. Das Mikrofon erkennt einzelne Töne sicher. Spielst du mehrere Töne gleichzeitig, reicht beim Mikrofon einer davon – jede Taste genau prüft nur ein MIDI-Keyboard.</p>
     </div>`;
   $('#ktBack').onclick = () => { stopRun(); MT.show('home'); };
+  $('#ktFs').onclick = () => fullscreen(!S.fs);
   v.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.view = b.dataset.tab; render(); });
   $('#ktNames').onchange = ev => { data().names = ev.target.checked; MT.save(); drawSheet(); drawKeys(); };
   $('#ktTest').onchange = ev => { S.test = ev.target.checked; };
-  $('#ktGo').onclick = () => { if (S.run) { stopRun(); load(S.e); renderEx(); } else start(); };
+  $('#ktGo').onclick = () => { if (S.run) { stopRun(); load(S.e); renderEx(); } else { if (!S.fs) fullscreen(true); start(); } };
   $('#ktHear').onclick = listen;
   $('#ktBpm').oninput = ev => { $('#ktBpmV').textContent = ev.target.value; };
   if (S.view === 'frei') { if (!S.e || !S.e.free) load(freeEx()); }
@@ -651,16 +660,54 @@ function render() {
   if (MT.mic && MT.mic.done && !MT.mic.done('klav')) setTimeout(() => { if (MT.view() === 'kt' && !midiOn() && !MT.mic.done('klav')) MT.mic.ready(() => {}, 'klav'); }, 400);
   if (window.Klavier && Klavier.grandLoad) Klavier.grandLoad();
 }
+/* Abfrage beim Öffnen: von vorne oder bei einer bestimmten Übung (Martin 6.12.) */
+function renderAsk(v) {
+  const D = data(), cur = Math.min(250, D.cur || 1), done = Object.keys(D.done || {}).length;
+  const opts = BLOCKS.map(b => `<optgroup label="${esc(b.n)}">${(ex(1), EX).filter(e => e.blk === b.id).map(e => `<option value="${e.n}"${e.n === cur ? ' selected' : ''}>${e.n} · ${esc(e.title)}${D.done[e.n] ? ' ' + '★'.repeat(D.done[e.n]) : ''}</option>`).join('')}</optgroup>`).join('');
+  v.innerHTML = `<button class="btn small ghost back" id="ktBack">← Menü</button><h1>Klavier- &amp; Keyboardtrainer</h1>
+    <div class="kt-tabs"><button type="button" data-tab="kurs" aria-pressed="true">250 Übungen</button><button type="button" data-tab="frei" aria-pressed="false">Freies Üben</button></div>
+    <div class="panel kt-ask"><h2>Wo möchtest du anfangen?</h2>
+      <p style="color:var(--mut);margin:0 0 12px">${done ? `Du hast schon ${done} von 250 Übungen geschafft.` : '250 Übungen von ganz leicht bis beidhändig im Takt.'}</p>
+      <div class="kt-askb"><button type="button" class="btn${cur > 1 ? '' : ' primary'}" data-go1="1">▶ Von vorne beginnen<small>Übung 1: ${esc(ex(1).title)}</small></button>
+      ${cur > 1 ? `<button type="button" class="btn primary" data-go1="${cur}">⏩ Weitermachen<small>Übung ${cur}: ${esc(ex(cur).title)}</small></button>` : ''}</div>
+      <label style="display:block;font-weight:800;margin:16px 0 6px" for="ktAskSel">Bei einer bestimmten Übung starten</label>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><select id="ktAskSel" style="flex:1;min-width:240px;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:600 15px system-ui">${opts}</select><button type="button" class="btn primary" id="ktAskGo">Los ➡</button></div>
+    </div>`;
+  $('#ktBack').onclick = () => MT.show('home');
+  v.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.view = b.dataset.tab; if (S.view === 'frei') S.ask = false; render(); });
+  const go = n => { S.ask = false; S.view = 'kurs'; S.e = null; D.cur = n; MT.save(); S.block = blockOf(n); render(); };
+  v.querySelectorAll('[data-go1]').forEach(b => b.onclick = () => go(+b.dataset.go1));
+  $('#ktAskGo').onclick = () => go(+$('#ktAskSel').value);
+}
+/* Vollbild: nur Noten, Klaviatur und Knöpfe (Martin 6.12.). Echtes Vollbild, wo der Browser es kann, sonst über die ganze Seite. */
+function fullscreen(on) {
+  const p = $('#ktMain'); S.fs = !!on && !!p;
+  if (p) p.classList.toggle('kt-fs', S.fs);
+  document.documentElement.classList.toggle('kt-noscroll', S.fs);
+  const b = $('#ktFs'); if (b) b.textContent = S.fs ? '✕ Vollbild beenden' : '⛶ Vollbild';
+  try {
+    const d = document, el = d.documentElement;
+    if (S.fs && !d.fullscreenElement && !d.webkitFullscreenElement) { const r = el.requestFullscreen || el.webkitRequestFullscreen; if (r) { const x = r.call(el); if (x && x.catch) x.catch(() => {}); } }
+    if (!S.fs && (d.fullscreenElement || d.webkitFullscreenElement)) { const x = (d.exitFullscreen || d.webkitExitFullscreen).call(d); if (x && x.catch) x.catch(() => {}); }
+  } catch (e) {}
+  if (p) setTimeout(() => { drawSheet(); drawKeys(); }, 60);
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && S.fs && MT.view() === 'kt') { /* Browser-Vollbild mit Esc verlassen: Seiten-Vollbild bleibt, bis ✕ */ } });
+function fsScroll() { // im Vollbild die aktuelle Stelle in den Noten sichtbar halten
+  if (!S.fs) return; const box = $('#ktSheet'), hl = box && box.querySelector('.kt-hl'); if (!hl) return;
+  const r = hl.getBoundingClientRect(), b = box.getBoundingClientRect();
+  if (r.top < b.top + 4 || r.bottom > b.bottom - 4) box.scrollTop += r.top - b.top - 12;
+}
 function nav() {
   const box = $('#ktNav'); if (!box) return; const D = data();
   if (S.view === 'frei') {
     box.innerHTML = `<div class="kt-free"><select id="kfC"><option value="r">𝄞 Violin (rechte Hand)</option><option value="l">𝄢 Bass (linke Hand)</option><option value="b">Beide (abwechselnd)</option></select>
-      <select id="kfL"><option value="8">8 Noten</option><option value="12">12 Noten</option><option value="16">16 Noten</option></select>
+      <select id="kfL">${[4, 8, 12, 16, 24, 32].map(b => `<option value="${b}">${b} Takte</option>`).join('')}</select>
       <select id="kfR"><option value="5">5-Ton-Raum (c–g)</option><option value="8">Oktave (c–c)</option><option value="12">Großer Tonraum</option></select>
       <select id="kfA"><option value="0">Keine Vorzeichen</option><option value="1">Mit schwarzen Tasten</option></select>
       <button class="btn small" id="kfN" type="button">Nächste Notenfolge ➡</button></div>`;
-    $('#kfC').value = FREE.clef; $('#kfL').value = FREE.len; $('#kfR').value = FREE.room; $('#kfA').value = FREE.acc ? '1' : '0';
-    const upd = () => { FREE.clef = $('#kfC').value; FREE.len = +$('#kfL').value; FREE.room = +$('#kfR').value; FREE.acc = $('#kfA').value === '1'; FREE.seed++; load(freeEx()); renderEx(); };
+    $('#kfC').value = FREE.clef; $('#kfL').value = FREE.bars; $('#kfR').value = FREE.room; $('#kfA').value = FREE.acc ? '1' : '0';
+    const upd = () => { FREE.clef = $('#kfC').value; FREE.bars = +$('#kfL').value; FREE.room = +$('#kfR').value; FREE.acc = $('#kfA').value === '1'; FREE.seed++; load(freeEx()); renderEx(); };
     ['#kfC', '#kfL', '#kfR', '#kfA'].forEach(s => $(s).onchange = upd); $('#kfN').onclick = upd; return;
   }
   const cnt = id => { let a = 0, t = 0; for (let i = 1; i <= 250; i++) if (ex(i).blk === id) { t++; if (D.done[i]) a++; } return [a, t]; };
@@ -689,5 +736,5 @@ let rzT = 0; window.addEventListener('resize', () => { clearTimeout(rzT); rzT = 
 window.addEventListener('mt-hush', () => { if (S.playing) { S.playing = false; S.i = 0; drawSheet(); paintKeys(); } });
 function homeText() { const el = $('#homeKt'); if (!el) return; const D = data(), k = Object.keys(D.done || {}).length; el.textContent = k ? `${k} von 250 Übungen geschafft` : 'Neu – 250 Übungen'; }
 
-window.KTRAIN = { score, show(v) { if (v === 'kt') render(); else stopRun(); if (v === 'home') homeText(); }, _ex: ex, _all: () => (ex(1), EX), _note: (m, src) => onNote(m, performance.now(), src || 'midi'), _start: src => start(src), _S: S };
+window.KTRAIN = { score, show(v) { if (v === 'kt') render(); else { stopRun(); fullscreen(false); S.ask = true; } if (v === 'home') homeText(); }, _ex: ex, _all: () => (ex(1), EX), _note: (m, src) => onNote(m, performance.now(), src || 'midi'), _start: src => start(src), _S: S };
 })();
