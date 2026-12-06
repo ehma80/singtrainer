@@ -173,7 +173,7 @@ async function openChorText(id, key) {
   TT.view = TT.voice >= 0 ? 'over' : 'voice'; MT.show('text'); window.scrollTo(0, 0);
 }
 /* Aufnahme anhören: die Chor-Seite legt aufnahmen/<id>.bin ab (verschlüsselt wie die Noten) */
-const AUF = { url: '', id: '', err: '', busy: false, rate: 1 };
+const AUF = { url: '', id: '', err: '', busy: false, rate: 1, hl: '' }; // hl: Stimme, die beim Mitlesen farbig mitläuft ('' = keine)
 async function aufLoad(L) {
   if (AUF.id === L.aufnahme && (AUF.url || AUF.busy)) return;
   if (AUF.url) URL.revokeObjectURL(AUF.url);
@@ -201,7 +201,15 @@ function renderAufnahme(v) {
     <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center"><span class="meta">Tempo:</span>${[0.7, 0.8, 0.9, 1].map(r => `<button class="btn small${AUF.rate === r ? ' primary' : ''}" data-tlrate="${r}" type="button">${Math.round(r * 100)} %</button>`).join('')}</div></div>`;
   // Zuhören und in den Noten mitlesen: Chor-Seite öffnet das Lied gleich mit der Aufnahme, die Noten laufen mit
   const mit = CHOR_URL && (L.noten ? encodeURIComponent(L.id) : schulNoten(L) ? 'schul_' + encodeURIComponent(L.schul.id) : '');
-  if (mit) h += `<a class="tt-sec" style="text-decoration:none;color:inherit;border-color:#0e9f6e;margin-top:10px" href="${esc(CHOR_URL + '#' + mit + '&modus=orig&k=' + keyU())}"><div><b>📖 Zuhören und in den Noten mitlesen</b><div class="tt-dots">Die Aufnahme läuft, die Noten blättern automatisch mit.</div></div><span class="btn small primary" style="flex-shrink:0">Öffnen</span></a>`;
+  // Stimmen des Lieds (ohne Klavier/Begleitung): eine davon kann beim Mitlesen farbig mitlaufen (Martin)
+  const PIANO = /piano|klavier|pno\b|keyboard|begleitung|orgel|organ|gitarre|guitar/i;
+  const vs = mit ? [...new Set((L.noten && Array.isArray(L.voices) ? L.voices : schulNoten(L) ? L.schul.melodien.map(m => m.stimme || String(m.t || '').split(' – ').slice(1).join(' – ')) : []).map(x => String(x || '').trim()).filter(x => x && !PIANO.test(x)))] : [];
+  if (AUF.hl && !vs.includes(AUF.hl)) AUF.hl = '';
+  if (mit) {
+    const go = `<a class="btn small primary" id="tlMitGo" style="flex-shrink:0;text-decoration:none" href="${esc(CHOR_URL + '#' + mit + '&modus=orig' + (AUF.hl ? '&stimme=' + encodeURIComponent(AUF.hl) : '') + '&k=' + keyU())}">Öffnen</a>`;
+    h += `<div class="tt-sec" style="border-color:#0e9f6e;margin-top:10px;display:block"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><b>📖 Zuhören und in den Noten mitlesen</b><div class="tt-dots">Die Aufnahme läuft, die Noten blättern automatisch mit.</div></div>${vs.length > 1 ? '' : go}</div>`
+      + (vs.length > 1 ? `<div style="margin-top:10px"><span class="meta">🖍️ Soll eine Stimme in den Noten farbig mitlaufen? Wenn ja, welche?</span><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"><button class="btn small${AUF.hl ? '' : ' primary'}" data-tlhl="" type="button">Keine</button>${vs.map(x => `<button class="btn small${AUF.hl === x ? ' primary' : ''}" data-tlhl="${esc(x)}" type="button">${esc(x)}</button>`).join('')}</div><div class="row" style="justify-content:flex-end;margin-top:10px">${go}</div></div>` : '') + '</div>';
+  }
   if (L.noten || L.text || schulNoten(L) || schulText(L)) h += '<p style="margin-top:14px"><a href="#" id="tlAufSong">Mehr zu „' + esc(L.title) + '“: Noten und Texttrainer</a></p>';
   v.innerHTML = h;
   $('#tlAufBack').onclick = () => { aufStop(); LV.play = ''; renderLieder(); window.scrollTo(0, 0); };
@@ -212,6 +220,10 @@ function renderAufnahme(v) {
     a = AUF.el; if (a.src !== AUF.url) a.src = AUF.url;
     a.preservesPitch = true; a.webkitPreservesPitch = true; a.playbackRate = AUF.rate; box.appendChild(a);
   }
+  v.querySelectorAll('[data-tlhl]').forEach(b => b.onclick = () => {
+    AUF.hl = b.dataset.tlhl; v.querySelectorAll('[data-tlhl]').forEach(x => x.classList.toggle('primary', x.dataset.tlhl === AUF.hl));
+    const go = $('#tlMitGo'); if (go) go.href = CHOR_URL + '#' + mit + '&modus=orig' + (AUF.hl ? '&stimme=' + encodeURIComponent(AUF.hl) : '') + '&k=' + keyU();
+  });
   v.querySelectorAll('[data-tlrate]').forEach(b => b.onclick = () => { AUF.rate = +b.dataset.tlrate; if (a) a.playbackRate = AUF.rate; v.querySelectorAll('[data-tlrate]').forEach(x => x.classList.toggle('primary', +x.dataset.tlrate === AUF.rate)); });
   if (AUF.id !== L.aufnahme || (!AUF.url && !AUF.err && !AUF.busy)) aufLoad(L);
 }
