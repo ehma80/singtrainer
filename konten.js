@@ -11,7 +11,7 @@ if (!window.MT) return;
 const MT = window.MT, $ = s => document.querySelector(s), esc = MT.esc;
 const SYNC = String((window.EINSTELLUNGEN || {}).syncAdresse || '').trim();
 const LIEDER_ON = !!String((window.EINSTELLUNGEN || {}).liederAdresse || '').trim();
-const DEMO = (window.EINSTELLUNGEN || {}).demoZugang || null; // { user, code } – nur in der eigenen einstellungen.js, nie im Nachbau-Paket
+const DEMO = (window.EINSTELLUNGEN || {}).demoZugang || null; // { user, code, voll } – voll:true = darf alles wie eine Lehrkraft; – nur in der eigenen einstellungen.js, nie im Nachbau-Paket
 const CODE = 'schul_konten', LEER = /\/leer\//.test(location.pathname) ? 'Leer' : '';
 const KK = 'mtKonto' + LEER, AK = 'mtKontenAktiv' + LEER, ADM = 'mtAdminKey' + LEER, ITER = 100000;
 const te = new TextEncoder(), td = new TextDecoder();
@@ -493,7 +493,8 @@ async function ensureSwitched() {
    in der Lehrerverwaltung alle Knöpfe zum Hochladen, Ändern und Löschen und schickt nichts an den Webspace. */
 const isDemo = () => !!(ME && ME.rolle === 'd');
 const demoId = () => DEMO && DEMO.user ? idOf(DEMO.user) : null;
-const demoSig = () => { const k = keysFor(['chor', 'band'], 'd'); return [DEMO.user, DEMO.code, k.lieder || '', k.band || ''].join('|'); };
+const demoRolle = () => DEMO && DEMO.voll ? 'l' : 'd';
+const demoSig = () => { const r = demoRolle(), k = keysFor(['chor', 'band'], r); return [DEMO.user, DEMO.code, k.lieder || '', k.band || '', r].join('|'); };
 /* Demo-Zugang ohne Lehrkräfte-Gerät: Jedes Gerät, das den Schlüssel von „Unsere Lieder“ hat (Lehrkraft, angemeldete Schüler,
    altes Lieder-Passwort), legt den Demo-Eintrag unter dem Code „schul_demo“ an, falls er fehlt. Schreiben darf dort nur,
    wer den Lieder-Schlüssel kennt. Der Eintrag enthält nur Lese-Schlüssel, nie den Lehrkräfte-Schlüssel. */
@@ -526,7 +527,7 @@ async function ensureDemo() {
   const id = await demoId(), sig = demoSig(), f = await fetchKonten(), k = (f.paket && f.paket.konten) || {};
   if (k[id] && d.demoSig === sig) return;
   const oldUser = d.demoSig ? d.demoSig.split('|')[0] : '', oldId = oldUser && normUser(oldUser) !== normUser(DEMO.user) ? await idOf(oldUser) : null;
-  const entry = await makeEntry(DEMO.code, { r: 'd', g: ['chor', 'band'], k: keysFor(['chor', 'band'], 'd') });
+  const r = demoRolle(), entry = await makeEntry(DEMO.code, { r, g: ['chor', 'band'], k: keysFor(['chor', 'band'], r) });
   await saveKonten(kk => { kk[id] = entry; if (oldId) delete kk[oldId]; }); d.demoSig = sig; MT.save();
 }
 // Hat jemand sein eigenes Passwort gewählt, entfernt die Lehrkräfte-App den Start-Code-Eintrag vom Webspace (Start-Code verfällt)
@@ -708,7 +709,7 @@ function adminHTML() {
   h += `<div class="panel" style="border-color:#7c3aed"><h2>🎓 Kollegiums-Code</h2><p class="lead" style="margin:0 0 8px">Mit diesem Code registrieren sich Lehrkräfte selbst (Startseite → Registrieren) und haben sofort vollen Zugriff – du musst niemanden anlegen. Gib ihn nur im Kollegium weiter, nicht an Schüler.</p>
     <p class="meta" style="margin:0 0 6px">${REG ? '✅ Ein Kollegiums-Code ist festgelegt. Du kannst ihn hier ändern (bisherige Registrierungen bleiben gültig).' : 'Noch kein Kollegiums-Code festgelegt – Selbst-Registrierung ist aus.'}</p>
     <form class="row" id="ktRegForm" style="align-items:center"><input type="text" id="ktRegCode" class="pwdots" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Neuer Kollegiums-Code (mind. 6 Zeichen)" style="flex:1;min-width:200px;max-width:320px"><button class="btn primary" type="submit">${REG ? 'Ändern' : 'Festlegen'}</button>${REG ? '<button class="btn ghost" type="button" id="ktRegOff">Registrierung ausschalten</button>' : ''}</form></div>`;
-  if (DEMO && DEMO.user) h += `<div class="panel"><h2>🎭 Demo-Zugang</h2><p class="lead" style="margin:0 0 8px">Benutzername <b style="font-family:ui-monospace,Menlo,monospace">${esc(DEMO.user)}</b> · Code <b style="font-family:ui-monospace,Menlo,monospace">${esc(DEMO.code)}</b> – zum Vorführen: sieht alle Module, kann aber nichts hochladen, ändern oder löschen. Achtung: Wer diesen Zugang kennt, sieht auch die Noten und Aufnahmen von „Unsere Lieder“.</p><button class="btn small ghost" type="button" id="ktDemo">${db().demoAus ? '▶ Demo-Zugang einschalten' : '⏸ Demo-Zugang ausschalten'}</button></div>`;
+  if (DEMO && DEMO.user) h += `<div class="panel"><h2>🎭 Demo-Zugang</h2><p class="lead" style="margin:0 0 8px">Benutzername <b style="font-family:ui-monospace,Menlo,monospace">${esc(DEMO.user)}</b> · Code <b style="font-family:ui-monospace,Menlo,monospace">${esc(DEMO.code)}</b> ${DEMO.voll ? '– Test-Zugang mit <b>vollen Rechten</b> wie eine Lehrkraft (hochladen, ändern, löschen, Zugänge verwalten). Nur an ausgewählte Testpersonen weitergeben.' : '– zum Vorführen: sieht alle Module, kann aber nichts hochladen, ändern oder löschen. Achtung: Wer diesen Zugang kennt, sieht auch die Noten und Aufnahmen von „Unsere Lieder“.'}</p><button class="btn small ghost" type="button" id="ktDemo">${db().demoAus ? '▶ Demo-Zugang einschalten' : '⏸ Demo-Zugang ausschalten'}</button></div>`;
   h += `<div class="row" style="margin-top:6px"><button class="btn small ghost" type="button" data-ktout>Als Lehrkraft abmelden</button></div>`;
   return h;
 }
