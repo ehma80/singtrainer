@@ -133,7 +133,7 @@ if (isset($in['aktion'])) {
       file_put_contents($mf, json_encode($m, JSON_UNESCAPED_UNICODE));
       $link = $m['app'] . '#neupw=' . $tok;
       $host = preg_replace(['/^www\./', '/:\d+$/'], '', $_SERVER['HTTP_HOST'] ?? 'localhost');
-      $text = "Hallo,\n\ndu hast im Musiktrainer „Zugang vergessen“ angetippt.\n\nDein Benutzername: " . $m['user'] . "\n\nNeues Passwort festlegen (eine Stunde gültig):\n" . $link . "\n\nWenn du das nicht warst, kannst du diese Mail einfach ignorieren.\n";
+      $text = "Hallo,\n\ndu hast im Musiktrainer „Passwort oder Benutzername vergessen?“ angetippt.\n\nDein Benutzername: " . $m['user'] . "\n\nNeues Passwort festlegen (eine Stunde gültig):\n" . $link . "\n\nWenn du das nicht warst, kannst du diese Mail einfach ignorieren.\n";
       @mail($email, '=?UTF-8?B?' . base64_encode('Musiktrainer – dein Zugang') . '?=', $text, "From: Musiktrainer <musiktrainer@" . $host . ">\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit");
     }
     antwort(200, ['ok' => true]);   // immer gleich – verrät nicht, ob es die Adresse gibt

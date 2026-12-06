@@ -92,10 +92,10 @@ async function login(user, code) {
   const id = await idOf(user);
   if (e.n && e.p) {
     const rec = await fetchPw(pwCode(id, e.n));
-    if (rec) { let d; try { d = await openEntry(rec, raw); } catch (x) { throw new Error('Benutzername oder Passwort stimmt nicht. Passwort vergessen? Tippe auf „Zugang vergessen?“ oder frag deine Lehrkraft nach einem neuen Start-Code.'); } await apply(d, user, { typ: 'p', n: e.n }); return ME; }
+    if (rec) { let d; try { d = await openEntry(rec, raw); } catch (x) { throw new Error('Benutzername oder Passwort stimmt nicht. Passwort vergessen? Tippe auf „Passwort oder Benutzername vergessen?“ oder frag deine Lehrkraft nach einem neuen Start-Code.'); } await apply(d, user, { typ: 'p', n: e.n }); return ME; }
     if (e.x) throw wrong;
   }
-  if (e.o) { let d; try { d = await openEntry(e, raw); } catch (x) { throw new Error('Benutzername oder Passwort stimmt nicht. Passwort vergessen? Tippe auf „Zugang vergessen?“.'); } await apply(d, user, { typ: 'o' }); return ME; }
+  if (e.o) { let d; try { d = await openEntry(e, raw); } catch (x) { throw new Error('Benutzername oder Passwort stimmt nicht. Passwort vergessen? Tippe auf „Passwort oder Benutzername vergessen?“.'); } await apply(d, user, { typ: 'o' }); return ME; }
   if (c.length < 4) throw wrong;
   let d; try { d = await openEntry(e, c); } catch (x) { throw wrong; }
   if (e.n && e.p) { const x = new Error('Bitte wähle dein eigenes Passwort.'); x.neu = { d, user, id, n: e.n }; throw x; }
@@ -141,7 +141,7 @@ function regHTML() {
     <label>Kollegiums-Code <input type="text" data-krc class="pwdots" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
     <label>Dein eigenes Passwort (mind. 6 Zeichen) <input type="text" data-krp1 class="pwdots" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
     <label>Passwort noch einmal <input type="text" data-krp2 class="pwdots" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
-    <label>E-Mail für „Zugang vergessen“ (empfohlen) <input type="email" data-krm autocomplete="off" placeholder="name@schule.de"></label>
+    <label>E-Mail für „Passwort vergessen“ (empfohlen) <input type="email" data-krm autocomplete="off" placeholder="name@schule.de"></label>
     <p class="ferr" data-krerr hidden></p><div class="row"><button class="btn primary" type="submit">Registrieren</button></div></form>`;
 }
 function bindReg(root, after) {
@@ -186,8 +186,8 @@ let RESET = null;
 async function redeem(tok) {
   const res = await fetch(SYNC, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ code: 'mail', aktion: 'einloesen', token: tok }) });
   let j = {}; try { j = await res.json(); } catch (e) {}
-  if (res.status === 410) throw new Error('Der Link ist abgelaufen. Bitte noch einmal „Zugang vergessen?“ antippen.');
-  if (!res.ok || !j.ok) throw new Error('Der Link gilt nicht mehr. Bitte noch einmal „Zugang vergessen?“ antippen.');
+  if (res.status === 410) throw new Error('Der Link ist abgelaufen. Bitte noch einmal „Passwort oder Benutzername vergessen?“ antippen.');
+  if (!res.ok || !j.ok) throw new Error('Der Link gilt nicht mehr. Bitte noch einmal „Passwort oder Benutzername vergessen?“ antippen.');
   const [iv, ct] = j.blob.split('.');
   return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(iv) }, await aesR(j.r), b64d(ct))));
 }
@@ -231,12 +231,12 @@ async function checkResetHash() {
 function mailBoxHTML() {
   if (!mailOk()) return '';
   const cur = lsGet(KK + 'M') || '';
-  return `<details style="margin-top:8px"><summary class="meta">✉️ ${cur ? 'E-Mail für „Zugang vergessen“: ' + esc(cur) : 'E-Mail für „Zugang vergessen“ hinterlegen (freiwillig)'}</summary>
+  return `<details style="margin-top:8px"><summary class="meta">✉️ ${cur ? 'E-Mail für „Passwort vergessen“: ' + esc(cur) : 'E-Mail für „Passwort vergessen“ hinterlegen (freiwillig)'}</summary>
     <form class="row" data-ktmail style="align-items:center;margin-top:6px"><input type="email" data-ktm value="${esc(cur)}" placeholder="name@beispiel.de" style="flex:1;min-width:200px;max-width:320px"><button class="btn small" type="submit">Speichern</button></form>
     <p class="meta" style="margin:6px 0 0">Wenn du deinen Zugang vergisst, schickt dir der Musiktrainer deinen Benutzernamen und einen Link für ein neues Passwort. Die Adresse liegt nur auf dem Webspace der Schule.${ME.rolle === 's' ? ' Du kannst auch die Adresse deiner Eltern nehmen.' : ''} Leer lassen und speichern = Adresse löschen.</p></details>`;
 }
 function forgotHTML() {
-  return `<details class="kt-forgot" style="margin-top:10px"><summary class="meta">Zugang vergessen?</summary><form class="row" data-ktfg style="align-items:center;margin-top:6px"><input type="email" data-ktfm placeholder="Deine hinterlegte E-Mail-Adresse" style="flex:1;min-width:200px;max-width:320px"><button class="btn small" type="submit">Mail schicken</button></form><p class="meta" data-ktfmsg style="margin:6px 0 0">Klappt nur, wenn du vorher eine E-Mail hinterlegt hast. Sonst hilft dir deine Lehrkraft.</p></details>`;
+  return `<details class="kt-forgot" style="margin-top:10px"><summary><b style="font-size:15px">🔑 Passwort oder Benutzername vergessen?</b></summary><form class="row" data-ktfg style="align-items:center;margin-top:6px"><input type="email" data-ktfm placeholder="Deine hinterlegte E-Mail-Adresse" style="flex:1;min-width:200px;max-width:320px"><button class="btn small" type="submit">Mail schicken</button></form><p class="meta" data-ktfmsg style="margin:6px 0 0">Klappt nur, wenn du vorher eine E-Mail hinterlegt hast. Sonst hilft dir deine Lehrkraft.</p></details>`;
 }
 function bindMail(root) {
   (root || document).querySelectorAll('[data-ktmail]').forEach(f => f.onsubmit = async e => { e.preventDefault(); const b = f.querySelector('button'); b.disabled = true; try { const v = f.querySelector('[data-ktm]').value; await setMail(v); MT.toast(v.trim() ? 'E-Mail gespeichert.' : 'E-Mail gelöscht.'); fillBoxes(); } catch (x) { MT.toast(x.message); b.disabled = false; } });
