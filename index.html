@@ -1200,13 +1200,21 @@ function areaFinish(){
   if(!P){const a=fArea||'allg';if(a==='allg'||a==='band'||SCHOOL||!DB.device){const np=newProfile('',null,'x');np.voice='mittel';np.area=a;DB.profiles.push(np);useProfile(np.id)}else{fPicked=true;show('start');return}}
   header();if(P.area==='blas'){show('inst');return}show(P.voice?'home':'voice')}
 function areaPick(a){fArea=a;if(P){P.area=a;save();header()}if(a==='blas'){areaFinish();return}afterSetup(areaFinish)}
-/* Mikrofontest bei jedem Start (einmal pro Bereich bzw. Instrument und Sitzung), danach ggf. die Frage nach der Aufnahme */
-const micTested=new Set();let recNext=null;
+/* Mikrofontest nur einmal pro Sitzung (Martin 6.12.): beim ersten Start der App, nicht beim Bereichswechsel.
+   Erst nach Schließen und Neuöffnen von Safari bzw. der Home-Bildschirm-App wieder (sessionStorage).
+   Sicherheitsnetz: nach 12 Stunden ohne Neustart (z. B. iPad lag im Hintergrund) wird wieder getestet. */
+let recNext=null;
 const micKey=()=>{const a=P?area():(fArea||'allg');return a==='blas'&&P&&P.inst?'blas:'+P.inst:a};
+const MIC_OK='mtMicOk';
+function micDone(){try{const v=JSON.parse(sessionStorage.getItem(MIC_OK)||'null');return v&&Date.now()-v.t<12*3600e3?v:null}catch(e){return null}}
+function micMark(){try{sessionStorage.setItem(MIC_OK,JSON.stringify({t:Date.now(),s:(P&&P.micSens)||sensDef()||'hoch'}))}catch(e){}}
 function afterSetup(next){const k=micKey();const go=()=>{if(recPref()==null){recNext=next;areaGo('rec');return}next()};
-  if(micTested.has(k)){go();return}
+  const ok=micDone();
+  if(ok){/* Empfindlichkeit: gespeicherter Wert für diesen Bereich/dieses Instrument, sonst der heute gemessene */
+    if(P){const m=(P.sensBy&&SENS[P.sensBy[k]])?P.sensBy[k]:(SENS[ok.s]?ok.s:'');if(m&&P.micSens!==m){P.micSens=m;save()}syncSens()}
+    go();return}
   if(P&&P.sensBy&&P.sensBy[k])P.micSens=P.sensBy[k];
-  micTest(()=>{micTested.add(k);go()},{wizard:true})}
+  micTest(()=>{micMark();go()},{wizard:true})}
 /* Geräte-Auswahl auf der Startseite */
 function devChoose(school,btn,note){const was=!!DB.device||SCHOOL;
   if(!school){if(!SCHOOL&&was){areaGo(progPref()==null?'prog':'area');return}setDevice(false);if(P){P.unlockAll=false;DB.current=P.id;save()}if(was)toast('Eigenes Gerät: Dein Fortschritt wird ab jetzt gespeichert.')}
