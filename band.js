@@ -91,6 +91,7 @@ const CSS = `
 .ak-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;position:sticky;top:0;z-index:4;background:var(--bg,#fff);padding:6px 0;border-bottom:1px solid var(--line,#ddd)}
 .ak-tools .btn{padding:6px 10px}.ak-pop{position:fixed;z-index:60;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--bg,#fff);border:2px solid #8b3fd1;border-radius:14px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 .ak-pop .ak-dia{width:160px}
+.vd-box{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}.vd-box iframe,.vd-box>div{position:absolute;inset:0;width:100%;height:100%;border:0}
 #bdEdTxt{width:100%;min-height:260px;font:15px/1.4 ui-monospace,Menlo,monospace}
 `;
 function setup() {
@@ -315,6 +316,7 @@ const B = { view: 'list' };
 async function renderBand() {
   setup(); const v = $('#v-band'), sing = MT.area() === 'sing';
   if (B.view === 'player' && PL.song) return renderPlayer();
+  if (B.view === 'video' && VD.cur && !needPw()) return renderVideo(v);
   if (needPw()) return pwGate(v, sing ? '🎙️ Üben mit Aufnahme' : '🎸 Unsere Band-Songs', renderBand);
   if (!sing) return renderUnsere(v);
   const list = (await listSongs()).filter(s => (s.area || 'band') === (sing ? 'sing' : 'band'));
@@ -355,20 +357,70 @@ async function renderUnsere(v) {
   if (rs) for (const s of all.filter(s => s.room && !rs.some(r => 'schul' + r.audio === s.id))) await delSong(s.id).catch(() => {});
   const local = all.filter(s => !s.room), ls = akList();
   const songRow = (t, meta, btns) => `<div class="cust"><div><b>${esc(t)}</b><div class="meta">${meta}</div></div><div class="row">${btns}</div></div>`;
-  let h = '<button class="btn small ghost back" id="bdHome">← Menü</button><h1>🎸 Unsere Band-Songs</h1><p class="lead">Songs zum Mitspielen – jede Spur einzeln lauter, leiser oder aus, dazu aufnehmen. Leadsheets mit Akkorden, in jede Tonart transponierbar.</p>';
+  let h = '<button class="btn small ghost back" id="bdHome">← Menü</button><h1>🎸 Unsere Band-Songs</h1><p class="lead">Songs zum Mitspielen – jede Spur einzeln lauter, leiser oder aus, dazu aufnehmen. Videos zum Üben, auch langsamer. Leadsheets mit Akkorden, in jede Tonart transponierbar.</p>';
   h += '<h2>🎵 Songs</h2><div class="plist">' + (rs || []).map(r => songRow(r.titel, (r.spuren && r.spuren.length ? r.spuren.join(', ') : 'Spuren') + ' · ' + r.mb + ' MB', `<button class="btn small primary" data-bdroom="${esc(r.id)}">▶ Üben</button>`)).join('')
     + local.map(s => songRow(s.titel, s.stems.map(x => esc(x.label || stemInfo(x.k)[0])).join(', ') + ' · auf diesem Gerät', `<button class="btn small primary" data-bdopen="${esc(s.id)}">▶ Üben</button><button class="btn small ghost" data-bddel="${esc(s.id)}">🗑️</button>`)).join('')
     + ((rs && rs.length) || local.length ? '' : `<p class="lead" style="margin:0">${rs ? 'Noch kein Song.' : SCH() && SCH().bandOpen() ? 'Die Songs lassen sich gerade nicht laden. Bitte Internet prüfen.' : 'Noch kein Song auf diesem Gerät.'}</p>`) + '</div>';
+  const vids = SCH() && SCH().bandOpen() && SCH().R.band.state === 'ok' ? (SCH().band().vids || []) : [];
+  if (vids.length) h += '<h2 style="margin-top:16px">🎬 Videos zum Üben</h2><div class="plist">' + vids.map(x => songRow(x.titel, 'YouTube · langsamer, schneller, Stellen wiederholen', `<button class="btn small primary" data-bdvid="${esc(x.id)}">▶ Üben</button>`)).join('') + '</div>';
   h += '<h2 style="margin-top:16px">🎼 Leadsheets</h2><div class="plist">' + (ls.map(x => songRow(x.titel, x.schul ? 'Akkorde zum Selbstspielen' : 'von deiner Lehrkraft „' + esc(x.paket) + '“', `<button class="btn small primary" data-akopen="${esc(x.key)}">Öffnen</button>`)).join('') || '<p class="lead" style="margin:0">Noch kein Leadsheet.</p>') + '</div>';
   h += `<details class="panel" style="margin-top:14px"><summary><b>Song-Datei öffnen</b></summary><p class="lead" style="margin:8px 0 10px">Hast du eine Datei bekommen, die auf <b>.mtband</b> endet? Hier auswählen.</p><label class="btn" for="bdFile" tabindex="0">📂 Datei öffnen</label><input type="file" id="bdFile" hidden><p class="ferr" id="bdErr" hidden></p></details>`;
   v.innerHTML = h;
   $('#bdHome').onclick = () => MT.show('home');
   $('#bdFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const s = await importFile(f); openSong(s.id); } catch (er) { const el = $('#bdErr'); el.textContent = er.message || 'Das hat nicht geklappt.'; el.hidden = false; } };
   $$('[data-bdroom]').forEach(b => b.onclick = () => openRoom(rs.find(r => r.id === b.dataset.bdroom), b));
+  $$('[data-bdvid]').forEach(b => b.onclick = () => { VD.cur = vids.find(x => x.id === b.dataset.bdvid); if (!VD.cur) return; VD.rate = 1; B.view = 'video'; renderBand(); window.scrollTo(0, 0); });
   $$('[data-bdopen]').forEach(b => b.onclick = () => openSong(b.dataset.bdopen));
   $$('[data-bddel]').forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; return; } await delSong(b.dataset.bddel); renderBand(); });
   $$('[data-akopen]').forEach(b => b.onclick = () => { AK.key = b.dataset.akopen; AK.shift = 0; AK.capo = 0; AK.flats = null; AK.de = null; MT.show('chords'); window.scrollTo(0, 0); });
 }
+
+
+/* ================= Videos zum Üben (YouTube eingebettet, Tempo + Schleife) =================
+   Die Lehrkraft speichert nur den Link (schul_band → vids). Das Video kommt direkt von YouTube
+   (youtube-nocookie.com); herunterladen oder trennen ist nach den YouTube-Regeln nicht erlaubt. */
+const ytId = s => { s = String(s || '').trim(); const m = s.match(/(?:youtu\.be\/|[?&]v=|\/(?:embed|shorts|live|v)\/)([\w-]{11})/) || s.match(/^([\w-]{11})$/); return m ? m[1] : ''; };
+const VD = { cur: null, player: null, rate: 1, a: null, b: null, t: 0 };
+let ytApi = null;
+function loadYt() {
+  if (window.YT && window.YT.Player) return Promise.resolve();
+  if (ytApi) return ytApi;
+  ytApi = new Promise((ok, no) => {
+    const prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { if (prev) try { prev(); } catch (e) {} ok(); };
+    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { ytApi = null; no(new Error('YouTube lässt sich gerade nicht laden. Bitte Internet prüfen.')); }; document.head.appendChild(s);
+  });
+  return ytApi;
+}
+function vidStop() { clearInterval(VD.t); VD.t = 0; try { if (VD.player) VD.player.destroy(); } catch (e) {} VD.player = null; }
+const vfmt = s => s == null ? '–' : fmt(s);
+async function renderVideo(v) {
+  const x = VD.cur; vidStop(); VD.a = VD.b = null;
+  v.innerHTML = `<button class="btn small ghost back" id="vdBack">← Unsere Band-Songs</button><h1>🎬 ${esc(x.titel)}</h1>
+    <div class="vd-box"><div id="vdPl"></div></div><p class="ferr" id="vdErr" hidden></p>
+    <div class="panel" style="margin-top:10px"><div class="row" style="flex-wrap:wrap;gap:6px;align-items:center"><span class="meta">Tempo:</span><span id="vdRates" class="row" style="flex-wrap:wrap;gap:6px"></span></div>
+      <div class="row" style="flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px"><span class="meta">Schwierige Stelle wiederholen:</span><button class="btn small" id="vdA" type="button">Anfang hier</button><button class="btn small" id="vdB" type="button">Ende hier</button><button class="btn small ghost" id="vdOff" type="button">Schleife aus</button><span class="meta" id="vdLoop"></span></div>
+      <p class="meta" style="margin:8px 0 0">Video läuft über YouTube, dafür braucht es Internet. Tipp: erst langsam üben, dann Schritt für Schritt schneller.</p></div>`;
+  $('#vdBack').onclick = () => { vidStop(); B.view = 'list'; renderBand(); window.scrollTo(0, 0); };
+  const loopTxt = () => { const l = $('#vdLoop'); if (l) l.textContent = VD.a != null || VD.b != null ? `🔁 ${vfmt(VD.a)} bis ${vfmt(VD.b)}` : ''; };
+  const rates = list => { const r = $('#vdRates'); if (!r) return; r.innerHTML = list.map(q => `<button class="btn small${q === VD.rate ? ' primary' : ''}" data-vdr="${q}" type="button">${Math.round(q * 100)} %</button>`).join('');
+    r.querySelectorAll('[data-vdr]').forEach(b => b.onclick = () => { VD.rate = +b.dataset.vdr; try { VD.player.setPlaybackRate(VD.rate); } catch (e) {} r.querySelectorAll('[data-vdr]').forEach(y => y.classList.toggle('primary', +y.dataset.vdr === VD.rate)); }); };
+  rates([0.5, 0.75, 1, 1.25, 1.5]);
+  const now = () => { try { return VD.player.getCurrentTime(); } catch (e) { return 0; } };
+  $('#vdA').onclick = () => { VD.a = now(); if (VD.b != null && VD.b <= VD.a) VD.b = null; loopTxt(); };
+  $('#vdB').onclick = () => { const t = now(); if (VD.a == null) VD.a = Math.max(0, t - 5); if (t > VD.a + 0.5) VD.b = t; loopTxt(); try { VD.player.seekTo(VD.a, true); } catch (e) {} };
+  $('#vdOff').onclick = () => { VD.a = VD.b = null; loopTxt(); };
+  try { await loadYt(); } catch (e) { const er = $('#vdErr'); er.textContent = e.message; er.hidden = false; return; }
+  if (VD.cur !== x || MT.view() !== 'band') return;
+  try { MT.hush && MT.hush(); } catch (e) {}
+  VD.player = new YT.Player('vdPl', { host: 'https://www.youtube-nocookie.com', videoId: x.yt, width: '100%', height: '100%',
+    playerVars: { rel: 0, modestbranding: 1, playsinline: 1 },
+    events: {
+      onReady: () => { try { const av = (VD.player.getAvailablePlaybackRates() || []).filter(q => q >= 0.5 && q <= 1.5); if (av.length) rates(av); VD.player.setPlaybackRate(VD.rate); } catch (e) {} },
+      onError: () => { const er = $('#vdErr'); if (er) { er.textContent = 'Dieses Video lässt sich hier nicht abspielen (vielleicht erlaubt der Kanal das Einbetten nicht oder es wurde entfernt).'; er.hidden = false; } }
+    } });
+  VD.t = setInterval(() => { if (VD.a != null && VD.b != null && now() >= VD.b) try { VD.player.seekTo(VD.a, true); } catch (e) {} }, 150);
+}
+window.addEventListener('mt-hush', () => { try { if (VD.player && MT.view() !== 'band') VD.player.pauseVideo(); } catch (e) {} });
 
 /* ================= Leadsheets (Schüler) ================= */
 const AK = { key: null, shift: 0, capo: 0, flats: null, de: null, inst: localStorage.getItem('mtAkInst') || 'gitarre', size: +localStorage.getItem('mtAkSize') || 19, scroll: 0, scrollT: 0 };
@@ -472,11 +524,25 @@ async function renderTeacher() {
     <div class="panel" style="border-color:#8b3fd1"><h2>3. Leadsheets mit Akkorden</h2>
       <p class="lead" style="margin:0 0 10px">Foto, Scan, PDF oder Text mit Akkorden hochladen – die App erkennt Text und Akkorde. Du prüfst kurz, die Schüler können danach transponieren. Leadsheets reisen in deinen Übungspaketen (Link, QR-Code, Klassen-Code).</p>
       <div class="plist">${ls.map(a => `<div class="cust"><div><b>${esc(a.titel)}</b><div class="meta">Paket „${esc(a.paket)}“</div></div><div class="row"><button class="btn small ghost" data-btlls="${esc(a.key)}">✏️ Bearbeiten</button><button class="btn small ghost" data-btlpk="${esc(a.pid)}">📤 Paket teilen</button></div></div>`).join('') || ''}</div>
-      <div class="row" style="margin-top:8px"><button class="btn primary" id="btlLsNew" type="button" style="background:#8b3fd1;border-color:#8b3fd1">+ Leadsheet hinzufügen</button></div></div>`;
+      <div class="row" style="margin-top:8px"><button class="btn primary" id="btlLsNew" type="button" style="background:#8b3fd1;border-color:#8b3fd1">+ Leadsheet hinzufügen</button></div></div>
+    <div class="panel" style="border-color:#8b3fd1" id="btlVidP"><h2>4. 🎬 Videos zum Üben</h2>
+      <p class="lead" style="margin:0 0 10px">YouTube-Link einfügen – die Schüler sehen das Video in „Unsere Band-Songs“ und können es langsamer oder schneller stellen und Stellen wiederholen. Das Video bleibt bei YouTube (nur der Link wird gespeichert, kein Herunterladen).</p>
+      ${!room ? '<p class="meta" style="margin:0">Dafür bitte zuerst oben das Band-Passwort in der Verwaltung festlegen.</p>' : `<div class="plist">${(rd && rd.vids || []).map(x => `<div class="cust"><div><b>🎬 ${esc(x.titel)}</b><div class="meta">youtu.be/${esc(x.yt)}</div></div><div class="row"><button class="btn small ghost" data-btlvdel="${esc(x.id)}">🗑️ Entfernen</button></div></div>`).join('')}</div>
+      <div class="form" style="margin-top:8px"><label>YouTube-Link <input id="btlVidUrl" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off"></label><label>Titel <input id="btlVidT" type="text" maxlength="60" placeholder="z. B. Seven Nation Army – Original"></label>
+        <p class="ferr" id="btlVidErr" hidden></p><div class="row"><button class="btn primary" id="btlVidAdd" type="button" style="background:#8b3fd1;border-color:#8b3fd1">+ Video hinzufügen</button></div></div>`}</div>`;
   const on = (id, f) => { const e = $('#' + id); if (e) e.onclick = f; };
   on('btlBack', () => MT.show('lkt'));
   on('btlCancel', () => { if (LT.worker) LT.worker.terminate(); LT.worker = null; LT.busy = null; wakeOff(); jobClear(); renderTeacher(); });
   on('btlLsNew', () => editLs({}));
+  on('btlVidAdd', async () => {
+    const u = $('#btlVidUrl').value, id = ytId(u), t = ($('#btlVidT').value || '').trim(), e = $('#btlVidErr'), b = $('#btlVidAdd');
+    if (!id) { e.textContent = 'Das sieht nicht nach einem YouTube-Link aus. Bitte den Link aus der Adresszeile oder über „Teilen“ kopieren.'; e.hidden = false; return; }
+    if (!t) { e.textContent = 'Bitte noch einen Titel eingeben.'; e.hidden = false; $('#btlVidT').focus(); return; }
+    b.disabled = true; b.textContent = 'Speichere …';
+    try { await sc.saveVid({ titel: t, yt: id }); MT.toast(`„${t}“ ist jetzt in „Unsere Band-Songs“.`); renderTeacher(); }
+    catch (er) { e.textContent = er.message || 'Speichern hat nicht geklappt. Bitte Internet prüfen.'; e.hidden = false; b.disabled = false; b.textContent = '+ Video hinzufügen'; }
+  });
+  $$('[data-btlvdel]').forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich entfernen?'; return; } b.disabled = true; try { await sc.removeVid(b.dataset.btlvdel); MT.toast('Entfernt.'); } catch (e) { MT.toast(e.message); } renderTeacher(); });
   const err = m => { const e = $('#btlErr'); if (e) { e.textContent = m; e.hidden = false; } };
   const f1 = $('#btlFile'); if (f1) f1.onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) separateFile(f).catch(er => { LT.busy = null; wakeOff(); renderTeacher().then(() => err(er.message || String(er))); }); };
   const f3 = $('#btlVoices'); if (f3) f3.onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; try { await fromVoices(fs); } catch (er) { err(er.message || String(er)); } };
@@ -694,6 +760,7 @@ function renderLsEditor() {
 window.BAND = {
   show(v) {
     if (v !== 'band' && (PL.els.length || REC.on)) { plPause(); recCancel(); }
+    if (v !== 'band') { vidStop(); if (B.view === 'video') B.view = 'list'; }
     if (v !== 'chords') akStopScroll();
     if (v === 'band') renderBand();
     if (v === 'chords') renderChords();

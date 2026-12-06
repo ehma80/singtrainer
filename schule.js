@@ -38,7 +38,7 @@ async function pwAes(pw, salt, iter) {
   const base = await crypto.subtle.importKey('raw', te.encode(pw), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter || 150000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
-const empty = room => room === 'band' ? { v: 1, songs: [], ls: [] } : room === 'bigband' ? { v: 1, songs: [] } : { v: 1, lieder: [] };
+const empty = room => room === 'band' ? { v: 1, songs: [], ls: [], vids: [] } : room === 'bigband' ? { v: 1, songs: [] } : { v: 1, lieder: [] };
 
 async function fetchRoom(room) {
   if (!SYNC) return null;
@@ -238,6 +238,9 @@ async function addSong(titel, mtbandBlob, info, onp) {
 async function removeSong(id) { let aud = null; await save('band', d => { const s = d.songs.find(x => x.id === id); if (s) aud = s.audio; d.songs = d.songs.filter(x => x.id !== id); }); if (aud) delAudio('band', aud); }
 async function saveLs(a) { await save('band', d => { const i = d.ls.findIndex(x => x.id === a.id); const v = { id: a.id || rid(), titel: String(a.titel || 'Leadsheet').slice(0, 60), text: String(a.text || '').slice(0, 20000) }; if (i >= 0) d.ls[i] = v; else d.ls.push(v); }); }
 async function removeLs(id) { await save('band', d => { d.ls = d.ls.filter(x => x.id !== id); }); }
+// Videos zum Üben: nur YouTube-Links (Video bleibt bei YouTube, wird eingebettet)
+async function saveVid(a) { await save('band', d => { d.vids = d.vids || []; const v = { id: a.id || rid(), titel: String(a.titel || 'Video').slice(0, 60), yt: String(a.yt || '').replace(/[^\w-]/g, '').slice(0, 11) }; if (v.yt.length !== 11) return; const i = d.vids.findIndex(x => x.id === v.id); if (i >= 0) d.vids[i] = v; else d.vids.push(v); }); }
+async function removeVid(id) { await save('band', d => { d.vids = (d.vids || []).filter(x => x.id !== id); }); }
 
 /* ---------- Unsere Bigband-Songs (Bläser) ----------
    Nur mit Anmeldung (Martin 6.12.): kein gemeinsames Passwort. Der Schlüssel des Raums liegt
@@ -312,7 +315,7 @@ window.SCHUL = {
     if (r.status === 409) return; // schon umgestellt
     if (!r.ok || !d.ok) throw new Error(r.status === 400 ? 'Bitte zuerst die neue sync.php auf den Webspace laden.' : 'Umstellen der Schul-Bibliothek hat nicht geklappt. Bitte Internet prüfen.');
   },
-  addSong, removeSong, saveLs, removeLs,
+  addSong, removeSong, saveLs, removeLs, saveVid, removeVid,
   bigband: () => (R.bigband.data || empty('bigband')), bigOpen: () => !!bigRaw, bigForget: forgetBig, bigEnsure, bigAddFile, bigSetLs, bigRemove, bigRename,
   setBigKey(raw) { keepBig(raw); R.bigband.data = null; R.bigband.state = 'idle'; }
 };
