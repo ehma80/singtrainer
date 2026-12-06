@@ -82,6 +82,8 @@ function closeSpace() {
 
 /* ---------- Zustand ---------- */
 let LAST = null; try { LAST = JSON.parse(lsGet(KK + 'D') || 'null'); } catch (e) {}
+// Bereich beim Start prüfen (z. B. Master hat gestern einen fremden Bereich angesehen und die Sitzung ist vorbei)
+try { if (!VIEW && LAST && LAST.d && window.SCHUL && window.SCHUL.space && window.SCHUL.space() !== (LAST.d.t || '')) useKeys(LAST.d.t, LAST.d.k); } catch (e) {}
 let ME = null, ADMIN = null, AKTIV = lsGet(AK) === '1', KONTEN = null;
 try { const j = JSON.parse(lsGet(KK) || 'null'); if (j && j.user) ME = j; } catch (e) {}
 try { const a = lsGet(ADM); if (a && ME && ME.rolle === 'l') ADMIN = b64d(a); } catch (e) {}
@@ -808,8 +810,8 @@ const guard = e => {
 ['click', 'submit', 'change'].forEach(t => document.addEventListener(t, e => { if (t === 'change' && !(e.target && e.target.type === 'file')) return; guard(e); }, true));
 const demoStyle = () => {
   let st = $('#ktDemoStyle'); if (!st) { st = document.createElement('style'); st.id = 'ktDemoStyle'; document.head.appendChild(st); }
-  st.textContent = isDemo() || isTest() ? '.kt-demo-bar{position:sticky;top:0;z-index:50;background:#fff4d6;border:1px solid #e9a514;border-radius:10px;padding:8px 12px;margin:0 0 12px;font-weight:600}' : '';
-  LK_VIEWS.forEach(v => { const s = document.getElementById('v-' + v); if (!s) return; let b = s.querySelector(':scope > .kt-demo-bar'); const txt = isDemo() ? '🎭 Demo-Zugang – nur ansehen, nichts ändern' : isTest() ? '🧪 Test-Zugang – ausprobieren und hochladen ja, löschen nein' : ''; if (txt) { if (!b) { b = document.createElement('div'); b.className = 'kt-demo-bar'; s.insertBefore(b, s.firstChild); } b.textContent = txt; } else if (b) b.remove(); });
+  st.textContent = isDemo() || isTest() || VIEW ? '.kt-demo-bar{position:sticky;top:0;z-index:50;background:#fff4d6;border:1px solid #e9a514;border-radius:10px;padding:8px 12px;margin:0 0 12px;font-weight:600}' : '';
+  LK_VIEWS.forEach(v => { const s = document.getElementById('v-' + v); if (!s) return; let b = s.querySelector(':scope > .kt-demo-bar'); const txt = isDemo() ? '🎭 Demo-Zugang – nur ansehen, nichts ändern' : isTest() ? '🧪 Test-Zugang – ausprobieren und hochladen ja, löschen nein' : VIEW ? '📂 Bereich von ' + VIEW.name + ' – zurück über Benutzerverwaltung → „Zurück zu meinem Bereich“' : ''; if (txt) { if (!b) { b = document.createElement('div'); b.className = 'kt-demo-bar'; s.insertBefore(b, s.firstChild); } b.textContent = txt; } else if (b) b.remove(); });
 };
 
 /* ---------- Namen aus Word, Excel, PDF, Text ---------- */
