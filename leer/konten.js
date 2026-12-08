@@ -1039,8 +1039,35 @@ function printCss() {
 .kts .cuts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px;break-before:page;page-break-before:always}
 .kts .slip{border:1.5px dashed #555;padding:12px 14px;break-inside:avoid;page-break-inside:avoid}.kts .slip .k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#444;font-weight:700}
 .kts .slip h3{margin:2px 0 4px;font-size:16px}.kts .slip .nm{font-size:12px;color:#555;margin:0 0 6px}.kts .slip .r2{display:flex;gap:12px;align-items:baseline;margin:3px 0}.kts .slip .r2 span{width:72px;color:#444}
-.kts .slip .m{font-size:18px;font-weight:700}.kts .slip small{display:block;color:#444;margin-top:8px}`;
+.kts .slip .m{font-size:18px;font-weight:700}.kts .slip small{display:block;color:#444;margin-top:8px}
+.ktc table{table-layout:auto}.ktc th,.ktc td{border:1px solid #888;padding:4px 6px}.ktc th{letter-spacing:0;text-transform:none;font-size:11px}.ktc td.nm{white-space:nowrap}.ktc .bx{width:30px;min-width:30px}.ktc tbody tr{height:26px}.ktc tr{break-inside:avoid;page-break-inside:avoid}
+@media print{.ktc{padding:0}.ktc thead{display:table-header-group}@page{margin:12mm}}`;
   document.head.appendChild(st);
+}
+/* Namensliste mit Kästchen zum Abhaken (Martin 8.12.): je Gruppe, nach Nachnamen sortiert, ohne Passwörter */
+const byNach = (a, b) => { const x = splitName(a.name), y = splitName(b.name); return x.nach.localeCompare(y.nach, 'de') || x.vor.localeCompare(y.vor, 'de'); };
+function checkHTML(C) {
+  const list = C.list.filter(x => x.r !== 'l').slice().sort(byNach), n = Math.max(1, Math.min(20, +C.n || 10)), heads = String(C.cols || '').split(/[,;]/).map(x => x.trim());
+  const mix = new Set(list.map(x => (x.kl || []).filter(k => k !== C.titel).join(', '))).size > 1;
+  return `<div class="kts ktc"><h1>${esc(C.ueb || C.titel)}</h1><p class="foot" style="margin:-4px 0 8px">${esc(C.ueb && C.ueb !== C.titel ? C.titel + ' · ' : '')}${list.length} Namen</p>
+    <table><thead><tr><th>Nr.</th><th>Name</th>${mix ? '<th>Klasse</th>' : ''}${Array.from({ length: n }, (_, i) => `<th class="bx">${esc(heads[i] || '')}</th>`).join('')}</tr></thead>
+    <tbody>${list.map((x, i) => { const p = splitName(x.name); return `<tr><td>${i + 1}</td><td class="nm"><b>${esc(p.nach)}</b>, ${esc(p.vor)}</td>${mix ? `<td>${esc((x.kl || []).filter(k => k !== C.titel).join(', '))}</td>` : ''}${'<td class="bx"></td>'.repeat(n)}</tr>`; }).join('')}</tbody></table></div>`;
+}
+function checkViewHTML(C) {
+  printCss();
+  return `<div class="panel"><h2>📝 Liste mit Kästchen – ${esc(C.titel)}</h2><p class="lead" style="margin:0 0 10px">Namen nach Nachnamen sortiert, ohne Passwörter – zum Abhaken (z. B. Anwesenheit, Noten abgegeben).</p>
+    <div class="row" style="gap:10px;align-items:flex-end;margin:0 0 10px"><label class="meta" style="display:block">Überschrift<input type="text" id="ktcUeb" value="${esc(C.ueb || '')}" placeholder="${esc(C.titel)}" style="display:block;margin-top:4px;min-width:220px"></label>
+    <label class="meta" style="display:block">Kästchen<input type="number" id="ktcN" min="1" max="20" value="${esc(String(C.n))}" style="display:block;margin-top:4px;width:80px"></label>
+    <label class="meta" style="display:block;flex:1;min-width:220px">Spalten beschriften (optional, mit Komma)<input type="text" id="ktcCols" value="${esc(C.cols || '')}" placeholder="z. B. 9.12., 16.12., 13.1." style="display:block;margin-top:4px;width:100%"></label></div>
+    <div class="row"><button class="btn primary" type="button" id="ktcDo">🖨️ Drucken</button><button class="btn ghost" type="button" id="ktcBack">Zurück zur Liste</button></div></div><div id="ktcPrev">${checkHTML(C)}</div>`;
+}
+function printHtml(html) {
+  printCss();
+  let r = $('#ktPrintRoot'); if (!r) { r = document.createElement('div'); r.id = 'ktPrintRoot'; document.body.appendChild(r); }
+  r.innerHTML = html; document.body.classList.add('kt-printing');
+  const done = () => { document.body.classList.remove('kt-printing'); r.innerHTML = ''; window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  setTimeout(() => { try { window.print(); } catch (e) { MT.toast('Drucken geht hier nicht – bitte im Browser-Menü „Drucken“ wählen.'); } setTimeout(() => { if (!window.matchMedia || !window.matchMedia('print').matches) done(); }, 1500); }, 50);
 }
 function printSheet(list, titel) {
   printCss();
@@ -1170,6 +1197,7 @@ function adminHTML() {
   const q = V.filter.toLowerCase(), shown = L.filter(x => inKf(x) && (!q || x.name.toLowerCase().includes(q) || x.user.toLowerCase().includes(q)));
   const kfTitel = !V.kf ? 'Alle Zugänge' : V.kf === '__l' ? 'Lehrkräfte' : V.kf === '__0' ? 'Ohne Klasse' : V.kf;
   if (V.print) return printViewHTML(V.print.list, V.print.titel);
+  if (V.chk) return checkViewHTML(V.chk);
   if (V.fort && window.FORT) return FORT.teacherHTML(shown, kfTitel);
   const mono = 'font-family:ui-monospace,Menlo,monospace';
   const pwCell = x => x.m || x.pwSet ? '🔒 eigenes Passwort' : !x.code ? 'Passwort unbekannt – „Neues Passwort“ geben' : `Passwort <span class="ktcode" data-ktshow="${esc(x.id)}" style="${mono};cursor:pointer;font-weight:700" title="Antippen zum Anzeigen">••••-••••</span>`;
@@ -1197,7 +1225,7 @@ function adminHTML() {
     <div class="row" style="gap:6px;margin:0 0 8px">${chip('', 'Alle', L.length)}${KL.map(k => chip(k, k, nOf(x => (x.kl || []).includes(k)))).join('')}${nOf(x => x.r === 'l') ? chip('__l', '🎓 Lehrkräfte', nOf(x => x.r === 'l')) : ''}${nOf(x => x.r !== 'l' && !(x.kl || []).length) ? chip('__0', 'Ohne Klasse', nOf(x => x.r !== 'l' && !(x.kl || []).length)) : ''}</div>
     ${grpTeacherHTML(V.kf)}
     ${L.length > 8 ? `<input type="search" id="ktQ" placeholder="🔍 Name suchen" value="${esc(V.filter)}" style="margin:0 0 6px;width:100%;max-width:320px">` : ''}
-    ${shown.length ? `<div class="row" style="margin:0 0 8px"><button class="btn small primary" id="ktPrintKf" type="button">🖨️ Passwortzettel drucken – ${esc(kfTitel)}</button><button class="btn small" id="ktCsvKf" type="button">💾 Als Datei sichern</button>${window.FORT ? `<button class="btn small" id="ktFort" type="button">📈 Fortschritt ansehen</button>` : ''}</div>` : ''}
+    ${shown.length ? `<div class="row" style="margin:0 0 8px"><button class="btn small primary" id="ktPrintKf" type="button">🖨️ Passwortzettel drucken – ${esc(kfTitel)}</button><button class="btn small" id="ktChkKf" type="button">📝 Liste mit Kästchen</button><button class="btn small" id="ktCsvKf" type="button">💾 Als Datei sichern</button>${window.FORT ? `<button class="btn small" id="ktFort" type="button">📈 Fortschritt ansehen</button>` : ''}</div>` : ''}
     <div class="plist">${shown.map(x => `<div class="cust"><div><b>${esc(x.name)}</b>${normUser(x.user) === me ? ' <span class="meta">(du)</span>' : ''}<div class="meta">Kennung <span style="${mono};font-weight:700">${esc(x.user)}</span> · ${pwCell(x)}</div><div>${x.r === 'l' ? tag(x.m ? '👑 Master' : '🎓 Lehrkraft') : ''}${(x.kl || []).map(tag).join('')}${x.r !== 'l' ? (x.g || []).map(g => tag(gInfo(g)[1])).join('') : ''}</div></div><div class="row">${x.sp && ME && ME.m && !VIEW ? `<button class="btn small" data-ktsp="${esc(x.id)}" type="button">📂 Bereich öffnen</button>` : ''}${x.r !== 'l' && !x.m ? `<button class="btn small ghost" data-ktgr="${esc(x.id)}" type="button">✏️ Klassen &amp; Gruppen</button>` : ''}${x.m ? '' : `<button class="btn small ghost" data-ktnew="${esc(x.id)}" type="button">🔁 Neues Passwort</button>${normUser(x.user) === me ? '' : `<button class="btn small ghost" data-ktdel="${esc(x.id)}" type="button">⛔ Sperren</button>`}`}</div>${V.gEdit && V.gEdit.id === x.id ? `<div style="flex-basis:100%;margin-top:6px"><label class="meta" style="display:block;margin:0 0 6px">Klassen und Gruppen (mit Komma trennen) <input type="text" id="ktGkl" list="ktKlList2" value="${esc(V.gEdit.kl)}" style="display:block;width:100%;max-width:360px;margin-top:4px"></label><datalist id="ktKlList2">${KL.map(k => `<option value="${esc(k)}">`).join('')}</datalist><div class="row" style="gap:6px">${GRUPPEN.filter(([k]) => grpOk(k)).map(([k, n]) => `<button type="button" class="btn small${V.gEdit.g.includes(k) ? ' primary' : ' ghost'}" data-ktgt="${k}">${n}</button>`).join('')}<button type="button" class="btn small" data-ktgs="${esc(x.id)}">Speichern</button><button type="button" class="btn small ghost" data-ktgx>Abbrechen</button></div><p class="meta" style="margin:4px 0 0">Benutzername und Passwort bleiben gleich.${x.pwSet || !x.code ? ' Nur wenn du Chor/Band/Bigband änderst, bekommt diese Person ein neues Passwort.' : ' Ändert sich Chor/Band/Bigband, meldet sich die Person einmal ab und wieder an.'}</p></div>` : ''}</div>`).join('') || '<p class="meta" style="margin:0">Noch keine Zugänge.</p>'}</div>
     <p class="meta" style="margin:8px 0 0">Passwort vergessen? Tippe auf die Punkte, dann siehst du es. „Neues Passwort“ macht das alte ungültig. „Sperren“ löscht den Zugang auf dem Webspace.</p></div>`;
   h += masterHTML();
@@ -1271,6 +1299,13 @@ function bindAdmin(root, rerender) {
   const kfT = () => !V.kf ? 'Alle Zugänge' : V.kf === '__l' ? 'Lehrkräfte' : V.kf === '__0' ? 'Ohne Klasse' : V.kf;
   on('#ktPrintKf', () => { keep(); V.print = { list: curList(), titel: kfT() }; rerender(); window.scrollTo(0, 0); });
   on('#ktCsvKf', () => saveCsv(curList()));
+  on('#ktChkKf', () => { keep(); V.chk = { list: curList(), titel: kfT(), n: 10, cols: '', ueb: '' }; rerender(); window.scrollTo(0, 0); });
+  if (V.chk) {
+    const C = V.chk, upd = () => { const u = root.querySelector('#ktcUeb'), n = root.querySelector('#ktcN'), c = root.querySelector('#ktcCols'); C.ueb = u.value; C.n = n.value; C.cols = c.value; const pv = root.querySelector('#ktcPrev'); if (pv) pv.innerHTML = checkHTML(C); };
+    ['#ktcUeb', '#ktcN', '#ktcCols'].forEach(sel => { const e = root.querySelector(sel); if (e) e.oninput = upd; });
+    on('#ktcDo', () => { upd(); printHtml(checkHTML(C)); });
+    on('#ktcBack', () => { V.chk = null; rerender(); });
+  }
   on('#ktFort', () => { keep(); V.fort = true; rerender(); window.scrollTo(0, 0); });
   if (V.fort && window.FORT) FORT.bindTeacher(root, rerender, () => { V.fort = false; rerender(); });
   on('[data-ktpdo]', () => printSheet(V.print.list, V.print.titel));
