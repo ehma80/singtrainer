@@ -35,6 +35,14 @@ function memb(x) {
   [...(x.kl || []).filter(k => !isClass(k)), ...(x.g || []).map(modLabel).filter(Boolean), ALLG].forEach(k => { if (!out.some(o => lc(o) === lc(k))) out.push(k); });
   return out;
 }
+// Namen vergleichen: Wörter sortiert, ohne Umlaute/Akzente – „Freitag, Susanne“ = „Susanne Freitag“
+const nameKey = n => String(n || '').split(/[\s,]+/).map(translit).filter(Boolean).sort().join(' ');
+function dupsOf(names) {
+  const all = (MT.db().konten && MT.db().konten.liste) || [], seen = new Map(), out = [];
+  names.forEach(n => { const k = nameKey(n), x = all.find(y => nameKey(y.name) === k);
+    if (x) out.push({ name: n, x }); else if (seen.has(k)) out.push({ name: n, x: { name: seen.get(k), user: 'neu', kl: [] }, self: true }); else seen.set(k, n); });
+  return out;
+}
 const classesOf = x => !x || x.r === 'l' ? [] : (x.kl || []).filter(isClass);
 const DEMO = (window.EINSTELLUNGEN || {}).demoZugang || null; // { user, code, voll } – voll:true = darf alles wie eine Lehrkraft; – nur in der eigenen einstellungen.js, nie im Nachbau-Paket
 const CODE = 'schul_konten', LEER = /\/leer\//.test(location.pathname) ? 'Leer' : '';
@@ -295,8 +303,8 @@ function fremdHTML() {
   return `<div class="panel" style="border-color:#2c6e9e"><h2>🔎 ${f.length === 1 ? '1 Zugang' : f.length + ' Zugänge'} ohne Namen auf diesem Gerät</h2>
     <p class="lead" style="margin:0 0 8px">Diese Zugänge gibt es auf dem Webspace, ihre Namen wurden aber auf einem anderen Gerät angelegt. Auf dem Webspace liegen aus Datenschutzgründen keine Namen. <b>Gib den Namen (oder Benutzernamen) ein</b> – die App findet den passenden Zugang, holt ihn in deine Liste, und du kannst ihm einen neuen Code geben oder ihn sperren.</p>
     <form class="row" id="ktFind" style="align-items:center"><input type="text" id="ktFindQ" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="z. B. Anna Muster oder anna.muster.23" style="flex:1;min-width:200px;max-width:320px"><select id="ktFindG">${[['chor'], ['band'], ['bigband'], ['chor+band'], ['chor+bigband'], ['band+bigband'], ['chor+band+bigband']].map(([k]) => k.split('+')).filter(g => g.every(grpOk)).map(g => `<option value="${g.join('+')}">${esc(gNames(g, g.length > 1 ? 2 : 1))}</option>`).join('')}<option value="lehrer">🎓 Lehrkraft</option></select><button class="btn primary" type="submit">Suchen</button></form>
-    <div class="plist" style="margin-top:10px">${f.map(x => `<div class="cust"><div><b>${lab(x)}</b><div class="meta" style="font-family:ui-monospace,Menlo,monospace">Kennung ${esc(x.id.slice(0, 8))}…</div></div><div class="row">${x.demo ? '' : `<button class="btn small ghost" data-ktfdel="${esc(x.id)}" type="button">⛔ Sperren</button>`}</div></div>`).join('')}</div>
-    <p class="meta" style="margin:8px 0 0">Tipp: Sperren löscht den Zugang. Weißt du nicht, wem ein Zugang gehört, und braucht ihn niemand mehr, kannst du ihn so aufräumen.</p></div>`;
+    <div class="plist" style="margin-top:10px">${f.map(x => `<div class="cust"><div><b>${lab(x)}</b><div class="meta" style="font-family:ui-monospace,Menlo,monospace">Kennung ${esc(x.id.slice(0, 8))}…</div></div><div class="row">${x.demo ? '' : `<button class="btn small ghost" data-ktfdel="${esc(x.id)}" type="button">🗑️ Löschen</button>`}</div></div>`).join('')}</div>
+    <p class="meta" style="margin:8px 0 0">Tipp: „Löschen“ entfernt den Zugang ganz. Weißt du nicht, wem ein Zugang gehört, und braucht ihn niemand mehr, kannst du ihn so aufräumen.</p></div>`;
 }
 function masterHTML() {
   const m = db().liste.find(x => x.m);
@@ -766,7 +774,11 @@ async function setGroups(id, g) {
 async function removePeople(ids) {
   await saveKonten(k => ids.forEach(id => { delete k[id]; }));
   for (const x of db().liste.filter(y => ids.includes(y.id))) await wipePw(x);
-  const d = db(); d.liste = d.liste.filter(x => !ids.includes(x.id)); MT.save(); syncListe();
+  const d = db(), gone = d.liste.filter(x => ids.includes(x.id) && x.r === 'l').map(x => normUser(x.user));
+  d.liste = d.liste.filter(x => !ids.includes(x.id)); MT.save();
+  // Gelöschte Lehrkräfte aus den Gruppen/Klassen nehmen
+  if (gone.length) Object.values(grpDb()).forEach(g => { if (g && !g.del && (g.l || []).some(u => gone.includes(u))) grpSet(g.name, { l: g.l.filter(u => !gone.includes(u)) }); });
+  syncListe();
 }
 async function newCodeFor(id) {
   const x = db().liste.find(y => y.id === id); if (!x) return;
@@ -1243,6 +1255,7 @@ function adminHTML() {
     <p class="meta" style="margin:0 0 6px">Ein Name pro Zeile – oder eine Datei mit der Namensliste wählen (Word, Excel, PDF oder Text). Die App erkennt „Vorname Nachname“ und „Nachname, Vorname“. Hat die Liste mehrere Spalten mit Überschrift (z. B. „5c Chorklasse“, „Großer Chor“), wird jede Spalte eine eigene Gruppe – dann kannst du jeder Gruppe auch Lehrkräfte zuweisen.</p>
     <textarea id="ktNames" class="tt-ed" style="min-height:140px" placeholder="Anna Muster&#10;Ben Beispiel&#10;Huber, Clara">${esc(V.text)}</textarea>
     <div class="row" style="margin-top:8px"><label class="btn small" for="ktFile" tabindex="0">📄 Datei mit Namen wählen</label><input type="file" id="ktFile" accept=".docx,.xlsx,.pdf,.txt,.csv,application/pdf" hidden><span class="meta" id="ktCount"></span></div>
+    ${V.dup ? `<div class="cust" id="ktDup" style="display:block;border-color:#e9a514;background:#fdf6e3;margin-top:10px"><b>⚠️ ${V.dup.length === 1 ? 'Diesen Namen gibt es schon' : 'Diese Namen gibt es schon'}:</b><ul style="margin:6px 0 8px;padding-left:20px">${V.dup.map(d => `<li>${esc(d.name)} – schon da als <b>${esc(d.x.name)}</b> (<span style="${mono}">${esc(d.x.user)}</span>${d.x.r === 'l' ? ', Lehrkraft' : (d.x.kl || []).length ? ', ' + esc(d.x.kl.join(', ')) : ''})${d.self ? ' – steht doppelt in deiner Eingabe' : ''}</li>`).join('')}</ul><div class="row" style="gap:6px"><button class="btn small primary" type="button" id="ktDupSkip">Doppelte weglassen</button><button class="btn small" type="button" id="ktDupAll">Trotzdem alle anlegen</button><button class="btn small ghost" type="button" id="ktDupX">Abbrechen</button></div></div>` : ''}
     <div class="row" style="margin-top:10px"><button class="btn primary" id="ktAdd" type="button">Zugänge erstellen</button></div>
     <p class="lead" id="ktBusy" style="margin:8px 0 0" ${V.busy ? '' : 'hidden'}>${esc(V.busy)}</p><p class="ferr" id="ktErr" ${V.err ? '' : 'hidden'}>${esc(V.err)}</p></div>`;
   // Liste
@@ -1257,9 +1270,10 @@ function adminHTML() {
     </div>
     ${tKey() ? grpTeacherHTML(tKey()) : ''}
     ${!fActive() ? `<div class="row" style="gap:8px;align-items:center;margin:0 0 6px"><p class="meta" style="margin:0">Wähle eine Gruppe oder Klasse oder suche einen Namen. Insgesamt ${L.length} ${L.length === 1 ? 'Zugang' : 'Zugänge'}.</p>${L.length ? `<button class="btn small ghost" type="button" id="ktAll">Alle anzeigen</button>` : ''}</div>` : `<p class="meta" style="margin:0 0 6px">${shown.length} ${shown.length === 1 ? 'Zugang' : 'Zugänge'} – ${esc(kfTitel)}${V.kf || V.kc || V.filter || V.all ? ' · <a href="#" id="ktFx">Filter zurücksetzen</a>' : ''}</p>`}
+    ${seeAll && shown.length ? `<div class="row" style="margin:0 0 8px;gap:6px;align-items:center">${V.sel ? `<button class="btn small ghost" type="button" id="ktSelAll">Alle ${shown.filter(x => !x.m && normUser(x.user) !== me).length} auswählen</button><button class="btn small" type="button" id="ktSelDel" style="border-color:#c62828;color:#c62828"${V.sel.length ? '' : ' disabled'}>🗑️ ${V.sel.length} ausgewählte löschen</button><button class="btn small ghost" type="button" id="ktSelX">Abbrechen</button>` : `<button class="btn small ghost" type="button" id="ktSel">☑️ Mehrere auswählen und löschen</button>`}</div>` : ''}
     ${shown.length ? `<div class="row" style="margin:0 0 8px"><button class="btn small primary" id="ktPrintKf" type="button">🖨️ Passwortzettel drucken – ${esc(kfTitel)}</button><button class="btn small" id="ktChkKf" type="button">📝 Liste mit Kästchen</button><button class="btn small" id="ktCsvKf" type="button">💾 Als Datei sichern</button>${window.FORT ? `<button class="btn small" id="ktFort" type="button">📈 Fortschritt ansehen</button>` : ''}</div>` : ''}
-    <div class="plist">${shown.map(x => `<div class="cust"><div><b>${esc(x.name)}</b>${normUser(x.user) === me ? ' <span class="meta">(du)</span>' : ''}<div class="meta">Kennung <span style="${mono};font-weight:700">${esc(x.user)}</span> · ${pwCell(x)}</div><div>${x.r === 'l' ? tag(x.m ? '👑 Master' : '🎓 Lehrkraft') : ''}${(x.kl || []).map(tag).join('')}${x.r !== 'l' ? (x.g || []).map(g => tag(gInfo(g)[1])).join('') : ''}</div></div><div class="row">${x.sp && ME && ME.m && !VIEW ? `<button class="btn small" data-ktsp="${esc(x.id)}" type="button">📂 Bereich öffnen</button>` : ''}${x.r !== 'l' && !x.m ? `<button class="btn small ghost" data-ktgr="${esc(x.id)}" type="button">✏️ Klassen &amp; Gruppen</button>` : ''}${x.m ? '' : `<button class="btn small ghost" data-ktnew="${esc(x.id)}" type="button">🔁 Neues Passwort</button>${normUser(x.user) === me ? '' : `<button class="btn small ghost" data-ktdel="${esc(x.id)}" type="button">⛔ Sperren</button>`}`}</div>${V.gEdit && V.gEdit.id === x.id ? `<div style="flex-basis:100%;margin-top:6px"><label class="meta" style="display:block;margin:0 0 6px">Klassen und Gruppen (mit Komma trennen) <input type="text" id="ktGkl" list="ktKlList2" value="${esc(V.gEdit.kl)}" style="display:block;width:100%;max-width:360px;margin-top:4px"></label><datalist id="ktKlList2">${KL.map(k => `<option value="${esc(k)}">`).join('')}</datalist><div class="row" style="gap:6px">${GRUPPEN.filter(([k]) => grpOk(k)).map(([k, n]) => `<button type="button" class="btn small${V.gEdit.g.includes(k) ? ' primary' : ' ghost'}" data-ktgt="${k}">${n}</button>`).join('')}${LMOD.map(k => { const on = normKl(V.gEdit.kl).some(z => lc(z) === lc(modLabel(k))); return `<button type="button" class="btn small${on ? ' primary' : ' ghost'}" data-ktgm="${k}">${(MODG.find(m => m[0] === k) || [])[1]}</button>`; }).join('')}<button type="button" class="btn small" data-ktgs="${esc(x.id)}">Speichern</button><button type="button" class="btn small ghost" data-ktgx>Abbrechen</button></div><p class="meta" style="margin:4px 0 0">Benutzername und Passwort bleiben gleich.${x.pwSet || !x.code ? ' Nur wenn du Chor/Band/Bigband änderst, bekommt diese Person ein neues Passwort.' : ' Ändert sich Chor/Band/Bigband, meldet sich die Person einmal ab und wieder an.'}</p></div>` : ''}</div>`).join('') || (fActive() ? '<p class="meta" style="margin:0">Keine Treffer.</p>' : '')}</div>
-    <p class="meta" style="margin:8px 0 0">Passwort vergessen? Tippe auf die Punkte, dann siehst du es. „Neues Passwort“ macht das alte ungültig. „Sperren“ löscht den Zugang auf dem Webspace.</p></div>`;
+    <div class="plist">${shown.map(x => `<div class="cust"><div><b>${esc(x.name)}</b>${normUser(x.user) === me ? ' <span class="meta">(du)</span>' : ''}<div class="meta">Kennung <span style="${mono};font-weight:700">${esc(x.user)}</span> · ${pwCell(x)}</div><div>${x.r === 'l' ? tag(x.m ? '👑 Master' : '🎓 Lehrkraft') : ''}${(x.kl || []).map(tag).join('')}${x.r !== 'l' ? (x.g || []).map(g => tag(gInfo(g)[1])).join('') : ''}</div></div><div class="row">${x.sp && ME && ME.m && !VIEW ? `<button class="btn small" data-ktsp="${esc(x.id)}" type="button">📂 Bereich öffnen</button>` : ''}${x.r !== 'l' && !x.m ? `<button class="btn small ghost" data-ktgr="${esc(x.id)}" type="button">✏️ Klassen &amp; Gruppen</button>` : ''}${x.m ? '' : `<button class="btn small ghost" data-ktnew="${esc(x.id)}" type="button">🔁 Neues Passwort</button>${normUser(x.user) === me ? '' : `<button class="btn small ghost" data-ktdel="${esc(x.id)}" type="button">🗑️ Löschen</button>`}`}${V.sel && !x.m && normUser(x.user) !== me ? `<label class="btn small ghost" style="gap:6px"><input type="checkbox" data-ktsel="${esc(x.id)}"${V.sel.includes(x.id) ? ' checked' : ''}> auswählen</label>` : ''}</div>${V.gEdit && V.gEdit.id === x.id ? `<div style="flex-basis:100%;margin-top:6px"><label class="meta" style="display:block;margin:0 0 6px">Klassen und Gruppen (mit Komma trennen) <input type="text" id="ktGkl" list="ktKlList2" value="${esc(V.gEdit.kl)}" style="display:block;width:100%;max-width:360px;margin-top:4px"></label><datalist id="ktKlList2">${KL.map(k => `<option value="${esc(k)}">`).join('')}</datalist><div class="row" style="gap:6px">${GRUPPEN.filter(([k]) => grpOk(k)).map(([k, n]) => `<button type="button" class="btn small${V.gEdit.g.includes(k) ? ' primary' : ' ghost'}" data-ktgt="${k}">${n}</button>`).join('')}${LMOD.map(k => { const on = normKl(V.gEdit.kl).some(z => lc(z) === lc(modLabel(k))); return `<button type="button" class="btn small${on ? ' primary' : ' ghost'}" data-ktgm="${k}">${(MODG.find(m => m[0] === k) || [])[1]}</button>`; }).join('')}<button type="button" class="btn small" data-ktgs="${esc(x.id)}">Speichern</button><button type="button" class="btn small ghost" data-ktgx>Abbrechen</button></div><p class="meta" style="margin:4px 0 0">Benutzername und Passwort bleiben gleich.${x.pwSet || !x.code ? ' Nur wenn du Chor/Band/Bigband änderst, bekommt diese Person ein neues Passwort.' : ' Ändert sich Chor/Band/Bigband, meldet sich die Person einmal ab und wieder an.'}</p></div>` : ''}</div>`).join('') || (fActive() ? '<p class="meta" style="margin:0">Keine Treffer.</p>' : '')}</div>
+    <p class="meta" style="margin:8px 0 0">Passwort vergessen? Tippe auf die Punkte, dann siehst du es. „Neues Passwort“ macht das alte ungültig. „Löschen“ entfernt den Zugang ganz (Webspace und Liste auf allen Lehrkräfte-Geräten) – das lässt sich nicht rückgängig machen.</p></div>`;
   h += masterHTML();
   h += `<div class="panel" style="border-color:#7c3aed"><h2>🎓 Kollegiums-Code</h2><p class="lead" style="margin:0 0 8px">Ein gemeinsamer Code fürs Kollegium (z. B. per Schulmanager verschicken). Lehrkräfte, die du oben unter „Neue Zugänge → 🎓 Lehrkraft“ angelegt hast, melden sich beim ersten Mal mit <b>Vorname, Nachname, E-Mail + Kollegiums-Code</b> an (Startseite → Registrieren) und bekommen Benutzername und Passwort angezeigt – Zettel brauchst du dann nicht zu verteilen. Gib ihn nur im Kollegium weiter, nicht an Schüler.</p>
     <p class="meta" style="margin:0 0 6px">${REG ? (REGNUR ? '✅ Ein Kollegiums-Code ist festgelegt. Nur von dir angelegte Lehrkräfte kommen damit hinein.' : '✅ Ein Kollegiums-Code ist festgelegt. Damit kann sich jede Lehrkraft selbst registrieren, auch ohne dass du sie angelegt hast.') + ' Du kannst ihn hier ändern (bisherige Zugänge bleiben gültig).' : 'Noch kein Kollegiums-Code festgelegt – Anmelden mit Name + Code ist aus.'}</p>
@@ -1314,8 +1328,12 @@ function bindAdmin(root, rerender) {
       V.text = (V.text.trim() ? V.text.trim() + '\n' : '') + names.join('\n'); V.busy = ''; rerender(); MT.toast(names.length + ' Namen gefunden – bitte kurz prüfen.'); }
     catch (x) { fail(x.message); }
   };
-  on('#ktAdd', async () => {
-    keep(); const names = linesToNames(ta.value); if (!names.length) return fail('Bitte mindestens einen Namen eintragen (Vorname Nachname).');
+  const runAdd = async mode => {
+    keep(); let names = linesToNames(ta.value); if (!names.length) return fail('Bitte mindestens einen Namen eintragen (Vorname Nachname).');
+    // Doppelte Namen (Martin 8.12.): vorher warnen – gleiche Wörter in beliebiger Reihenfolge, groß/klein und Umlaute egal
+    if (!mode) { const d = dupsOf(names); if (d.length) { V.err = ''; V.dup = d; rerender(); const e = root.querySelector('#ktDup'); if (e) e.scrollIntoView({ block: 'center' }); return; } }
+    if (mode === 'skip') { const skip = new Set((V.dup || []).map(d => d.name)); names = names.filter(n => !skip.has(n)); if (!names.length) { V.dup = null; V.text = ''; rerender(); return MT.toast('Alle Namen gibt es schon – nichts angelegt.'); } }
+    V.dup = null;
     if (names.length > 300) return fail('Höchstens 300 Namen auf einmal.');
     const lehr = V.rolle === 'l', g = lehr ? ALLE() : gList(V.gruppe), kl = normKl([V.kl, ...V.mods.map(modLabel)].join(','));
     if (!lehr && !kl.length && !g.length) return fail('Bitte eine Klasse oder Gruppe eintragen (z. B. 7a) oder ein Modul wählen.');
@@ -1324,7 +1342,11 @@ function bindAdmin(root, rerender) {
       const t0 = kl[0] || modLabel(g[0]) || 'Zugänge'; if (!lehr) { V.kf = isClass(t0) ? '' : t0; V.kc = isClass(t0) ? t0 : ''; } else { V.kf = '__l'; V.kc = ''; } V.print = { list: V.neu.slice(), titel: lehr ? 'Lehrkräfte' : t0 };
       MT.toast(V.neu.length + (V.neu.length === 1 ? ' Zugang erstellt.' : ' Zugänge erstellt.')); rerender(); window.scrollTo(0, 0); }
     catch (x) { fail(x.message); }
-  });
+  };
+  on('#ktAdd', () => runAdd());
+  on('#ktDupSkip', () => runAdd('skip'));
+  on('#ktDupAll', () => runAdd('all'));
+  on('#ktDupX', () => { V.dup = null; rerender(); });
   // Klassen-Filter, Drucken
   const fg = root.querySelector('#ktFg'), fc = root.querySelector('#ktFc');
   if (fg) fg.onchange = () => { keep(); V.kf = fg.value; V.gEdit = null; V.gl = null; rerender(); };
@@ -1357,7 +1379,7 @@ function bindAdmin(root, rerender) {
     try { const hits = await findUsers(q); if (!hits.length) { MT.toast('Kein Zugang mit diesem Namen gefunden. Schreibweise prüfen (wie auf dem Zettel).'); }
       else { const name = /\s/.test(q) ? q.replace(/\s+/g, ' ') : ''; for (const h of hits) await adoptUser(name, h.user, h.id, g); MT.toast(hits.length === 1 ? 'Gefunden: ' + hits[0].user + ' – steht jetzt in deiner Liste unten.' : hits.length + ' Zugänge gefunden – stehen jetzt in deiner Liste unten.'); V.filter = ''; }
     } catch (x) { MT.toast(x.message); } rerender(); };
-  root.querySelectorAll('[data-ktfdel]').forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich sperren?'; return; } b.disabled = true; try { await saveKonten(k => { delete k[b.dataset.ktfdel]; }); FREMD.ids = null; MT.toast('Zugang gesperrt.'); } catch (er) { MT.toast(er.message); } rerender(); });
+  root.querySelectorAll('[data-ktfdel]').forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen? (nicht rückgängig)'; return; } b.disabled = true; try { await saveKonten(k => { delete k[b.dataset.ktfdel]; }); FREMD.ids = null; MT.toast('Zugang gelöscht.'); } catch (er) { MT.toast(er.message); } rerender(); });
   const kb = root.querySelector('#ktBereich'); if (kb) kb.onchange = () => { V.bereich = kb.checked; };
   on('#ktSpBack', () => { closeSpace(); MT.toast('Zurück in deinem Bereich.'); rerender(); });
   root.querySelectorAll('[data-ktsp]').forEach(b => b.onclick = () => { const x = db().liste.find(y => y.id === b.dataset.ktsp); if (!x) return; openSpace(x); MT.toast('Du bist jetzt im Bereich von ' + x.name + '.'); rerender(); });
@@ -1365,10 +1387,18 @@ function bindAdmin(root, rerender) {
   root.querySelectorAll('[data-ktshow]').forEach(s => s.onclick = () => { const x = db().liste.find(y => y.id === s.dataset.ktshow); if (x) s.textContent = s.textContent === pwOf(x) ? '••••-••••' : pwOf(x); });
   root.querySelectorAll('[data-ktdel]').forEach(b => b.onclick = async () => {
     const x = db().liste.find(y => y.id === b.dataset.ktdel); if (!x) return;
-    if (ME && normUser(x.user) === meU()) return MT.toast('Deinen eigenen Zugang kannst du hier nicht sperren.');
-    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich sperren?'; return; }
-    b.disabled = true; try { await removePeople([x.id]); MT.toast('„' + x.name + '“ ist gesperrt.'); } catch (er) { MT.toast(er.message); } rerender();
+    if (ME && normUser(x.user) === meU()) return MT.toast('Deinen eigenen Zugang kannst du hier nicht löschen.');
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = `Wirklich „${x.name}“ löschen? (nicht rückgängig)`; b.style.borderColor = '#c62828'; b.style.color = '#c62828'; return; }
+    b.disabled = true; try { await removePeople([x.id]); MT.toast('„' + x.name + '“ ist gelöscht.'); } catch (er) { MT.toast(er.message); } rerender();
   });
+  // Master: mehrere Zugänge auf einmal löschen (z. B. doppelt angelegte Lehrkräfte, alte Klassen)
+  on('#ktSel', () => { keep(); V.sel = []; rerender(); });
+  on('#ktSelX', () => { V.sel = null; rerender(); });
+  root.querySelectorAll('[data-ktsel]').forEach(c => c.onchange = () => { if (!V.sel) return; const id = c.dataset.ktsel; V.sel = c.checked ? [...new Set(V.sel.concat(id))] : V.sel.filter(y => y !== id); rerender(); });
+  on('#ktSelAll', () => { const me = meU(); V.sel = curList().filter(x => !x.m && normUser(x.user) !== me).map(x => x.id); rerender(); });
+  on('#ktSelDel', async () => { const b = root.querySelector('#ktSelDel'), ids = (V.sel || []).slice(); if (!ids.length) return;
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = `Wirklich ${ids.length} ${ids.length === 1 ? 'Zugang' : 'Zugänge'} löschen? (nicht rückgängig)`; return; }
+    b.disabled = true; b.textContent = 'Lösche …'; try { await removePeople(ids); V.sel = null; MT.toast(ids.length + (ids.length === 1 ? ' Zugang gelöscht.' : ' Zugänge gelöscht.')); } catch (er) { MT.toast(er.message); } rerender(); });
   root.querySelectorAll('[data-ktnew]').forEach(b => b.onclick = async () => {
     if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Altes Passwort gilt dann nicht mehr – sicher?'; return; }
     b.disabled = true; try { await newCodeFor(b.dataset.ktnew); const x = db().liste.find(y => y.id === b.dataset.ktnew); if (x) { V.print = { list: [x], titel: x.r === 'l' ? 'Lehrkraft' : (x.kl || [])[0] || x.name }; window.scrollTo(0, 0); } MT.toast('Neues Passwort erstellt' + (x ? ': ' + pwOf(x) : '') + '.'); } catch (er) { MT.toast(er.message); } rerender();
