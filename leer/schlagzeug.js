@@ -957,6 +957,8 @@ window.DRUM = {
     if (v !== 'dr' && v !== 'drk' && v !== 'beat') { KEYH = null; clickRun(false); }
     if (v === 'dr') render(); if (v === 'drk') renderKit(); if (v === 'beat') renderBeat(); if (v === 'home') homeText();
   },
+  /* für das Theorie-Modul (gehoer.js): Klang, Schlagzeug-Bild, Noten */
+  hit: (k, t, v) => hit(k, t, v), kit: (box, id, onHit) => { css(); loadSamples(); return Kit(box, id, onHit || ((k) => hit(k, 0, 1))); }, notation: (g, bars, o) => notationSVG(mkPat(g, bars), o), css: () => css(), ins: INS,
   _ex: ex, _all: () => (ex(1), EX), _S: S, _RUN: RUN, _B: B, _gen: generate, _tap: (k, t) => onTap(k, t ? { timeStamp: 0 } : null), _notation: notationSVG, _sb: () => SBUF
 };
 })();
