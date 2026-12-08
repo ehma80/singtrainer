@@ -10,8 +10,8 @@ if (!window.MT) return;
 const MT = window.MT, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], esc = MT.esc;
 const STEM = {
   vocals: ['Gesang', '🎤', '#e5484d'], drums: ['Schlagzeug', '🥁', '#d08a00'], bass: ['Bass', '🎸', '#2f7d4f'],
-  s: ['Sopran', '🎤', '#e5484d'], ms: ['Mezzosopran', '🎤', '#d9467a'], a: ['Alt', '🎤', '#d08a00'], t: ['Tenor', '🎤', '#2f7d4f'], bar: ['Bariton', '🎤', '#0e7c86'], b: ['Bass', '🎤', '#2563c9'], solo: ['Solo', '⭐', '#8b3fd1'],
-  guitar: ['Gitarre', '🎸', '#b4532a'], piano: ['Klavier / Keys', '🎹', '#2563c9'], other: ['Rest (Bläser, Streicher, Synth …)', '🎶', '#6d4bb8']
+  s: ['Sopran', '🎤', '#e5484d'], ms: ['Mezzosopran', '🎤', '#d9467a'], a: ['Alt', '🎤', '#d08a00'], t: ['Tenor', '🎤', '#2f7d4f'], bar: ['Bariton', '🎤', '#0e7c86'], b: ['Bass', '🎤', '#2563c9'], solo: ['Solo', '⭐', '#2a5aa8'],
+  guitar: ['Gitarre', '🎸', '#b4532a'], piano: ['Klavier / Keys', '🎹', '#2563c9'], other: ['Rest (Bläser, Streicher, Synth …)', '🎶', '#1f4580']
 };
 const ORDER = ['solo', 's', 'ms', 'a', 't', 'bar', 'b', 'vocals', 'drums', 'bass', 'guitar', 'piano', 'other'];
 const isVoice = k => ['solo', 's', 'ms', 'a', 't', 'bar', 'b'].includes(String(k).replace(/_\d+$/, '')) || /^v\d+$/.test(k);
@@ -78,18 +78,18 @@ const CSS = `
 .bd-row .bt{display:flex;gap:4px}.bd-row .bt button{min-width:40px;padding:6px 8px;border-radius:10px;border:1px solid var(--line,#ccc);background:transparent;font-weight:800;color:inherit}
 .bd-row .bt button[aria-pressed=true].m{background:#555;color:#fff}.bd-row .bt button[aria-pressed=true].s{background:#f59e0b;color:#000}
 .bd-row.off{opacity:.45}
-.bd-tp{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}.bd-tp .big{width:64px;height:64px;border-radius:50%;font-size:28px;padding:0;background:#8b3fd1;color:#fff;border:0}
-.bd-seek{width:100%;accent-color:#8b3fd1}.bd-time{display:flex;justify-content:space-between;font:700 14px ui-monospace,Menlo,monospace;color:var(--mut)}
+.bd-tp{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}.bd-tp .big{width:64px;height:64px;border-radius:50%;font-size:28px;padding:0;background:#2a5aa8;color:#fff;border:0}
+.bd-seek{width:100%;accent-color:#2a5aa8}.bd-time{display:flex;justify-content:space-between;font:700 14px ui-monospace,Menlo,monospace;color:var(--mut)}
 .bd-chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.bd-chips button{border-radius:999px;padding:7px 12px;border:1px solid var(--line,#ccc);background:transparent;font-weight:700;color:inherit}
-.bd-chips button[aria-pressed=true]{background:#8b3fd1;color:#fff;border-color:#8b3fd1}
+.bd-chips button[aria-pressed=true]{background:#2a5aa8;color:#fff;border-color:#2a5aa8}
 .bd-rec{background:#e5484d!important;color:#fff!important;border-color:#e5484d!important}
-.bd-bar{height:12px;border-radius:6px;background:var(--line,#ddd);overflow:hidden}.bd-bar i{display:block;height:100%;background:#8b3fd1;width:0;transition:width .3s}
+.bd-bar{height:12px;border-radius:6px;background:var(--line,#ddd);overflow:hidden}.bd-bar i{display:block;height:100%;background:#2a5aa8;width:0;transition:width .3s}
 .ak-view{font-size:var(--akf,18px);line-height:1.25;overflow-wrap:anywhere}.ak-line{display:flex;flex-wrap:wrap;margin:0 0 .35em}.ak-seg{display:inline-flex;flex-direction:column}
-.ak-ch{color:#8b3fd1;font-weight:800;min-height:1.2em;padding-right:.35em;cursor:pointer;white-space:nowrap}.ak-none{cursor:default}.ak-tx{white-space:pre}
+.ak-ch{color:#2a5aa8;font-weight:800;min-height:1.2em;padding-right:.35em;cursor:pointer;white-space:nowrap}.ak-none{cursor:default}.ak-tx{white-space:pre}
 .ak-only .ak-tx{display:none}.ak-only .ak-ch{padding-right:1em}.ak-sec{font-weight:800;margin:.9em 0 .3em;color:var(--mut);text-transform:uppercase;font-size:.75em;letter-spacing:.06em}.ak-gap{height:.6em}
 .ak-dias{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.ak-dia{width:84px;height:auto;background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:10px;color:var(--ink,#222)}
 .ak-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;position:sticky;top:0;z-index:4;background:var(--bg,#fff);padding:6px 0;border-bottom:1px solid var(--line,#ddd)}
-.ak-tools .btn{padding:6px 10px}.ak-pop{position:fixed;z-index:60;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--bg,#fff);border:2px solid #8b3fd1;border-radius:14px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.ak-tools .btn{padding:6px 10px}.ak-pop{position:fixed;z-index:60;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--bg,#fff);border:2px solid #2a5aa8;border-radius:14px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 .ak-pop .ak-dia{width:160px}
 .vd-box{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}.vd-box iframe,.vd-box>div{position:absolute;inset:0;width:100%;height:100%;border:0}
 #bdEdTxt{width:100%;min-height:260px;font:15px/1.4 ui-monospace,Menlo,monospace}
@@ -506,11 +506,11 @@ async function renderTeacher() {
       ${rd && (rd.songs.length || rd.ls.length) ? '<div class="plist" style="margin-top:8px">' + rd.songs.map(r => `<div class="cust"><div><b>🎵 ${esc(r.titel)}</b><div class="meta">${r.mb} MB</div></div><div class="row"><button class="btn small ghost" data-btlrdel="${esc(r.id)}">🗑️ Entfernen</button></div></div>`).join('') + rd.ls.map(a => `<div class="cust"><div><b>🎼 ${esc(a.titel)}</b></div><div class="row"><button class="btn small ghost" data-btlrls="${esc(a.id)}">✏️ Bearbeiten</button><button class="btn small ghost" data-btlrlsdel="${esc(a.id)}">🗑️ Entfernen</button></div></div>`).join('') + '</div>' : ''}
       <p class="lead" id="btlUp" style="margin:8px 0 0"${LT.up ? '' : ' hidden'}>${esc(LT.up)}</p></div>`;
   v.innerHTML = `<button class="btn small ghost back" id="btlBack">← Lehrkräfte-Bereich</button><h1>🎸 Band-Songs &amp; Leadsheets</h1>${roomInfo}
-    <div class="panel" style="border-color:#8b3fd1"><h2>1. Song in Spuren trennen</h2>
+    <div class="panel" style="border-color:#2a5aa8"><h2>1. Song in Spuren trennen</h2>
       <p class="lead" style="margin:0 0 10px">MP3, M4A oder WAV wählen – die KI trennt den Song auf diesem Gerät in <b>6 Spuren: Gesang, Schlagzeug, Bass, Gitarre, Klavier und Rest</b> (Bläser, Streicher …). Nichts wird hochgeladen. Beim ersten Mal lädt die App das KI-Modell (ca. 150 MB, danach gespeichert).</p>
       ${LT.busy ? `<div class="panel" style="margin:0 0 10px;padding:12px"><b id="btlPh">${esc(LT.busy.phase)}</b><div class="bd-bar" style="margin:8px 0"><i id="btlBar" style="width:${LT.busy.pct || 0}%"></i></div><span class="meta" id="btlEta">${esc(LT.busy.eta || '')}</span>
         <p class="meta" style="margin:6px 0 0">Ein 4-Minuten-Song dauert je nach Gerät etwa 5 bis 15 Minuten. Der Bildschirm bleibt dabei von selbst an, am schnellsten geht es mit der App im Vordergrund. Wird sie doch unterbrochen (anderes Programm, Gerät gesperrt, App geschlossen), macht sie beim nächsten Öffnen von „Band-Songs &amp; Leadsheets“ an derselben Stelle weiter.</p><button class="btn small ghost" id="btlCancel" type="button" style="margin-top:6px">Abbrechen</button></div>` :
-      `<div class="row"><label class="btn primary" for="btlFile" tabindex="0" style="background:#8b3fd1;border-color:#8b3fd1">🎵 Song wählen und trennen</label><label class="btn" for="btlStems" tabindex="0">Ich habe schon Einzelspuren</label></div>
+      `<div class="row"><label class="btn primary" for="btlFile" tabindex="0" style="background:#2a5aa8;border-color:#2a5aa8">🎵 Song wählen und trennen</label><label class="btn" for="btlStems" tabindex="0">Ich habe schon Einzelspuren</label></div>
       <input type="file" id="btlFile" accept="audio/*,.mp3,.m4a,.wav,.aac,.aif,.aiff,.flac" hidden><input type="file" id="btlStems" accept="audio/*" multiple hidden>`}
       <p class="ferr" id="btlErr" hidden></p>
       <details class="help" style="margin-top:8px"><summary>Urheberrecht – was darf ich?</summary><p class="meta">Für den eigenen Unterricht dürfen kurze Werke (Musik bis etwa 5 Minuten) nur der eigenen Klasse zugänglich gemacht werden (§ 60a UrhG) – also z. B. im ByCS-Drive-Ordner der Klasse, nicht öffentlich. Unproblematisch sind eigene Aufnahmen, Playbacks mit Schullizenz und freie Musik. Keine Rechtsberatung.</p></details>
@@ -521,15 +521,15 @@ async function renderTeacher() {
       <p class="lead" style="margin:10px 0 0;font-size:15px">„Datei teilen“ speichert den Song als <b>.mtband</b>-Datei – leg sie z. B. in den ByCS-Drive-Ordner deiner Klasse oder schick sie per AirDrop. Die Schüler öffnen sie im Bereich <b>Band → Band-Songs → Song-Datei öffnen</b>. (Für Link, QR-Code oder Klassen-Code sind Audiodateien zu groß.)</p>
       <div class="row" style="margin-top:8px"><label class="btn small ghost" for="btlImp" tabindex="0">📂 Song-Datei öffnen</label><input type="file" id="btlImp" hidden></div>
     </div>
-    <div class="panel" style="border-color:#8b3fd1"><h2>3. Leadsheets mit Akkorden</h2>
+    <div class="panel" style="border-color:#2a5aa8"><h2>3. Leadsheets mit Akkorden</h2>
       <p class="lead" style="margin:0 0 10px">Foto, Scan, PDF oder Text mit Akkorden hochladen – die App erkennt Text und Akkorde. Du prüfst kurz, die Schüler können danach transponieren. Leadsheets reisen in deinen Übungspaketen (Link, QR-Code, Klassen-Code).</p>
       <div class="plist">${ls.map(a => `<div class="cust"><div><b>${esc(a.titel)}</b><div class="meta">Paket „${esc(a.paket)}“</div></div><div class="row"><button class="btn small ghost" data-btlls="${esc(a.key)}">✏️ Bearbeiten</button><button class="btn small ghost" data-btlpk="${esc(a.pid)}">📤 Paket teilen</button></div></div>`).join('') || ''}</div>
-      <div class="row" style="margin-top:8px"><button class="btn primary" id="btlLsNew" type="button" style="background:#8b3fd1;border-color:#8b3fd1">+ Leadsheet hinzufügen</button></div></div>
-    <div class="panel" style="border-color:#8b3fd1" id="btlVidP"><h2>4. 🎬 Videos zum Üben</h2>
+      <div class="row" style="margin-top:8px"><button class="btn primary" id="btlLsNew" type="button" style="background:#2a5aa8;border-color:#2a5aa8">+ Leadsheet hinzufügen</button></div></div>
+    <div class="panel" style="border-color:#2a5aa8" id="btlVidP"><h2>4. 🎬 Videos zum Üben</h2>
       <p class="lead" style="margin:0 0 10px">YouTube-Link einfügen – die Schüler sehen das Video in „Unsere Band-Songs“ und können es langsamer oder schneller stellen und Stellen wiederholen. Das Video bleibt bei YouTube (nur der Link wird gespeichert, kein Herunterladen).</p>
       ${!room ? '<p class="meta" style="margin:0">Dafür bitte zuerst oben das Band-Passwort in der Verwaltung festlegen.</p>' : `<div class="plist">${(rd && rd.vids || []).map(x => `<div class="cust"><div><b>🎬 ${esc(x.titel)}</b><div class="meta">youtu.be/${esc(x.yt)}</div></div><div class="row"><button class="btn small ghost" data-btlvdel="${esc(x.id)}">🗑️ Entfernen</button></div></div>`).join('')}</div>
       <div class="form" style="margin-top:8px"><label>YouTube-Link <input id="btlVidUrl" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off"></label><label>Titel <input id="btlVidT" type="text" maxlength="60" placeholder="z. B. Seven Nation Army – Original"></label>
-        <p class="ferr" id="btlVidErr" hidden></p><div class="row"><button class="btn primary" id="btlVidAdd" type="button" style="background:#8b3fd1;border-color:#8b3fd1">+ Video hinzufügen</button></div></div>`}</div>`;
+        <p class="ferr" id="btlVidErr" hidden></p><div class="row"><button class="btn primary" id="btlVidAdd" type="button" style="background:#2a5aa8;border-color:#2a5aa8">+ Video hinzufügen</button></div></div>`}</div>`;
   const on = (id, f) => { const e = $('#' + id); if (e) e.onclick = f; };
   on('btlBack', () => MT.show('lkt'));
   on('btlCancel', () => { if (LT.worker) LT.worker.terminate(); LT.worker = null; LT.busy = null; wakeOff(); jobClear(); renderTeacher(); });
@@ -710,7 +710,7 @@ function editLs(o) {
 function renderLsEditor() {
   const v = $('#v-bandlk'), E = LT.ed, A = window.AKKORDE, L = window.LK.akkorde, packs = L.packs();
   v.innerHTML = `<button class="btn small ghost back" id="leBack">← Zurück</button><h1>🎼 Leadsheet</h1>
-    <div class="panel"><div class="row"><label class="btn primary" for="leFile" tabindex="0" style="background:#8b3fd1;border-color:#8b3fd1">📷 Fotos, Bildschirmfotos oder PDF wählen</label><input type="file" id="leFile" accept="image/*,.pdf,application/pdf,.txt,.cho,.chopro" multiple hidden></div>
+    <div class="panel"><div class="row"><label class="btn primary" for="leFile" tabindex="0" style="background:#2a5aa8;border-color:#2a5aa8">📷 Fotos, Bildschirmfotos oder PDF wählen</label><input type="file" id="leFile" accept="image/*,.pdf,application/pdf,.txt,.cho,.chopro" multiple hidden></div>
       ${E.busy ? `<p class="lead"><b>${esc(E.busy)}</b></p>` : ''}<p class="meta" style="margin:6px 0 0">Mehrere Bilder auf einmal wählen geht auch, z. B. Bildschirmfotos einer Akkord-App: Sie werden der Reihe nach zusammengesetzt, doppelte Stellen nur einmal übernommen. Oder Text mit Akkorden unten einfügen: z. B. bei Ultimate Guitar den Song öffnen, Text mit Akkorden markieren, kopieren und hier einfügen – die Akkorde über dem Text werden automatisch übernommen. (Einen Link kann die App nicht selbst öffnen.)</p><p class="ferr" id="leErr" hidden></p></div>
     <div class="form"><label>Titel <input type="text" id="leTitle" maxlength="60" value="${esc(E.titel)}" placeholder="z. B. Imagine"></label>
       <label>Wohin? <select id="lePack">${SCH() && SCH().on() && SCH().bandOpen() ? `<option value="__schul"${E.pid === '__schul' ? ' selected' : ''}>🎸 Unsere Band-Songs – alle Schüler, ohne Klassen-Code</option>` : ''}${packs.map(p => `<option value="${esc(p.id)}"${p.id === E.pid ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}<option value=""${!E.pid ? ' selected' : ''}>${packs.some(p => p.name === 'Band – Leadsheets') ? 'Band – Leadsheets' : '+ Neues Paket „Band – Leadsheets“'}</option></select></label>
@@ -833,7 +833,7 @@ function partInst(name) {
 const CSS = `
 .bb-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.bb-chip{font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--line)}
 .bb-part{display:flex;justify-content:space-between;align-items:center;gap:8px;border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 8px;background:var(--card)}
-.bb-part.mine{border-color:#b45309;box-shadow:0 0 0 3px color-mix(in srgb,#b45309 20%,transparent)}
+.bb-part.mine{border-color:#2c6e9e;box-shadow:0 0 0 3px color-mix(in srgb,#2c6e9e 20%,transparent)}
 .bb-pages img{display:block;width:100%;max-width:1000px;margin:0 auto 10px;background:#fff;border-radius:6px;box-shadow:0 1px 6px rgba(0,0,0,.15)}
 .bb-player{display:grid;gap:8px}.bb-player audio{width:100%}.bb-up{display:grid;gap:6px;margin:8px 0}.bb-up input[type=text]{width:100%}
 `;
@@ -1016,7 +1016,7 @@ async function renderTeacher() {
   if (T.ls) return renderLsEditor(v);
   const d = sc.bigband(), songs = d.songs.slice().sort((a, b) => a.titel.localeCompare(b.titel, 'de'));
   let h = top + `<p class="lead">Lade je Song die Noten (PDF oder Fotos, eine Datei je Stimme), eine Aufnahme und ein Leadsheet hoch. Angemeldete Schüler der Gruppe <b>Bigband</b> sehen alles automatisch im Bereich <b>Blasinstrument → Unsere Bigband-Songs</b> – ohne Klassen-Code. Die Gruppe vergibst du in der Benutzerverwaltung (auch nachträglich mit „✏️ Gruppen“).</p>`;
-  h += `<div class="panel" style="border-color:#b45309"><h2>➕ Neuer Song</h2><form class="row" id="bltNew" style="align-items:center"><input type="text" id="bltNewT" maxlength="60" placeholder="Titel, z. B. In the Mood" style="flex:1;min-width:200px;max-width:340px"><button class="btn primary" type="submit" style="background:#b45309;border-color:#b45309">Anlegen</button></form>
+  h += `<div class="panel" style="border-color:#2c6e9e"><h2>➕ Neuer Song</h2><form class="row" id="bltNew" style="align-items:center"><input type="text" id="bltNewT" maxlength="60" placeholder="Titel, z. B. In the Mood" style="flex:1;min-width:200px;max-width:340px"><button class="btn primary" type="submit" style="background:#2c6e9e;border-color:#2c6e9e">Anlegen</button></form>
     <p class="meta" style="margin:6px 0 0">Oder gleich Dateien wählen – der Titel kommt dann aus dem Dateinamen:</p><div class="row" style="margin-top:6px"><label class="btn small" for="bltQuick" tabindex="0">📂 Noten, Audio oder Leadsheet wählen</label><input type="file" id="bltQuick" multiple accept=".pdf,application/pdf,image/*,audio/*,.mp3,.m4a,.wav,.aac" hidden></div></div>`;
   if (T.busy) h += `<div class="panel"><b id="bltBusy">${esc(T.busy)}</b></div>`;
   if (T.err) h += `<p class="ferr">${esc(T.err)}</p>`;
@@ -1028,11 +1028,11 @@ async function renderTeacher() {
 function songPanel(s) {
   const open = T.open === s.id, noten = s.noten || [];
   const f = T.files && T.files.sid === s.id ? T.files : null;
-  return `<div class="panel" style="border-color:${open ? '#b45309' : 'var(--line)'}"><div class="row" style="justify-content:space-between;align-items:center"><div><b style="font-size:18px">🎺 ${esc(s.titel)}</b><div class="bb-chips">${chipsOf(s).map(c => `<span class="bb-chip">${esc(c)}</span>`).join('') || '<span class="meta">noch leer</span>'}</div></div><button class="btn small${open ? '' : ' primary'}" data-bltopen="${esc(s.id)}" type="button">${open ? 'Zuklappen' : 'Bearbeiten'}</button></div>
+  return `<div class="panel" style="border-color:${open ? '#2c6e9e' : 'var(--line)'}"><div class="row" style="justify-content:space-between;align-items:center"><div><b style="font-size:18px">🎺 ${esc(s.titel)}</b><div class="bb-chips">${chipsOf(s).map(c => `<span class="bb-chip">${esc(c)}</span>`).join('') || '<span class="meta">noch leer</span>'}</div></div><button class="btn small${open ? '' : ' primary'}" data-bltopen="${esc(s.id)}" type="button">${open ? 'Zuklappen' : 'Bearbeiten'}</button></div>
   ${!open ? '' : `
     <h3 style="margin:14px 0 6px">🎼 Noten (eine Datei je Stimme)</h3>
     ${noten.map(n => `<div class="bb-part"><span>${esc(n.name)} <small class="meta">${n.mb} MB${partInst(n.name) ? ' · ' + esc(INSTS[partInst(n.name)][0]) : ''}</small></span><button class="btn small ghost" data-bltdeln="${esc(s.id)}|${esc(n.id)}" type="button">🗑️ Löschen</button></div>`).join('') || '<p class="meta" style="margin:0 0 6px">Noch keine Noten.</p>'}
-    ${f ? `<div class="bb-up"><p class="meta" style="margin:0">Name der Stimme prüfen – heißt sie wie das Instrument (z. B. „Trompete 1“, „Altsax 2“, „Klarinette“), sehen die Schüler sie als „Deine Stimme“.</p>${f.list.map((x, i) => `<label class="row" style="align-items:center;gap:6px"><span class="meta" style="min-width:0;flex:1 1 120px;overflow:hidden;text-overflow:ellipsis">${esc(x.file.name)}</span><input type="text" data-bltfn="${i}" maxlength="60" value="${esc(x.name)}" style="flex:2 1 180px"></label>`).join('')}<div class="row"><button class="btn primary" id="bltFUp" type="button" style="background:#b45309;border-color:#b45309">⬆️ Hochladen</button><button class="btn ghost" id="bltFX" type="button">Abbrechen</button></div></div>`
+    ${f ? `<div class="bb-up"><p class="meta" style="margin:0">Name der Stimme prüfen – heißt sie wie das Instrument (z. B. „Trompete 1“, „Altsax 2“, „Klarinette“), sehen die Schüler sie als „Deine Stimme“.</p>${f.list.map((x, i) => `<label class="row" style="align-items:center;gap:6px"><span class="meta" style="min-width:0;flex:1 1 120px;overflow:hidden;text-overflow:ellipsis">${esc(x.file.name)}</span><input type="text" data-bltfn="${i}" maxlength="60" value="${esc(x.name)}" style="flex:2 1 180px"></label>`).join('')}<div class="row"><button class="btn primary" id="bltFUp" type="button" style="background:#2c6e9e;border-color:#2c6e9e">⬆️ Hochladen</button><button class="btn ghost" id="bltFX" type="button">Abbrechen</button></div></div>`
       : `<div class="row"><label class="btn small" for="bltN_${esc(s.id)}" tabindex="0">+ Noten hinzufügen (PDF oder Foto)</label><input type="file" id="bltN_${esc(s.id)}" data-bltnoten="${esc(s.id)}" multiple accept=".pdf,application/pdf,image/*" hidden></div>`}
     <h3 style="margin:14px 0 6px">🎧 Aufnahme</h3>
     ${s.audio ? `<div class="bb-part"><span>${esc(s.audio.name || 'Aufnahme')} <small class="meta">${s.audio.mb} MB</small></span><button class="btn small ghost" data-bltdela="${esc(s.id)}" type="button">🗑️ Löschen</button></div>` : ''}
@@ -1090,7 +1090,7 @@ async function quickAdd(fs) {
 function renderLsEditor(v) {
   const E = T.ls, A = window.AKKORDE;
   v.innerHTML = `<button class="btn small ghost back" id="bleBack">← Zurück</button><h1>🎸 Leadsheet: ${esc(E.titel)}</h1>
-    <div class="panel"><div class="row"><label class="btn primary" for="bleFile" tabindex="0" style="background:#b45309;border-color:#b45309">📷 Foto, Bildschirmfotos oder PDF wählen</label><input type="file" id="bleFile" accept="image/*,.pdf,application/pdf,.txt,.cho,.chopro" multiple hidden></div>
+    <div class="panel"><div class="row"><label class="btn primary" for="bleFile" tabindex="0" style="background:#2c6e9e;border-color:#2c6e9e">📷 Foto, Bildschirmfotos oder PDF wählen</label><input type="file" id="bleFile" accept="image/*,.pdf,application/pdf,.txt,.cho,.chopro" multiple hidden></div>
       ${E.busy ? `<p class="lead"><b id="bleBusy">${esc(E.busy)}</b></p>` : ''}<p class="meta" style="margin:6px 0 0">Die App erkennt Text und Akkorde. Oder Text mit Akkorden unten einfügen (z. B. von einer Akkord-Seite kopiert) – Akkorde über dem Text werden automatisch übernommen. Schreib die Akkorde <b>klingend</b> (wie fürs Klavier); die App rechnet sie für jedes Instrument um.</p><p class="ferr" id="bleErr" hidden></p></div>
     <div class="form"><label>Text mit Akkorden <span class="meta">– Akkorde in eckigen Klammern vor der Silbe, z. B. <code>[Am]Hallo [G]Welt</code>. Nur Akkorde (ohne Text) geht auch: <code>[C] [Am] [F] [G]</code>.</span>
       <textarea id="bleTxt" spellcheck="false" style="min-height:220px" placeholder="[A-Teil]&#10;[C6] [Am7] [Dm7] [G7]">${esc(E.text)}</textarea></label>

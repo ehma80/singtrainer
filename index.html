@@ -19,7 +19,7 @@
    COLOUR/TYPE: Papierweiß, Tinte, Koralle als Akzent, Grün = getroffen, Flammen-Orange; Nunito
    LAYOUT: eine Spalte, Tabs oben, Übungsauswahl, Einstellungen unten */
 :root{color-scheme:light dark;
---bg:light-dark(#fbfaf7,#14151a);--card:light-dark(#fff,#1e2028);--ink:light-dark(#1b1c20,#eceae4);
+--bg:light-dark(#f6f8fb,#14151a);--card:light-dark(#fff,#1e2028);--ink:light-dark(#1b1c20,#eceae4);
 --mut:light-dark(#6b6d75,#9b9da6);--line:light-dark(#e4e1d9,#30323b);--soft:light-dark(#fdeceb,#3a2224);
 --acc:#e5484d;--ok:light-dark(#178a4a,#3ccf7d);--oks:light-dark(#e3f5ea,#163524);--warn:light-dark(#c77406,#f0a43a);
 --fire:#ff7a1a;--gold:#e9a514;--hoch:#e9a514;--mittel:#119c9c;--tief:#7a5af5}
@@ -294,7 +294,7 @@ body.mixon{padding-bottom:96px}body.mixon .toast{bottom:96px}
 .areas button{display:grid;gap:4px;text-align:left;border:0;border-radius:18px;padding:16px;min-height:96px;color:#fff;cursor:pointer;font:inherit;box-shadow:0 4px 0 rgba(0,0,0,.18)}
 .areas button b{font-size:20px;line-height:1.15}.areas button span{font-size:14px;opacity:.92}
 .areas button[aria-pressed=true]{outline:4px solid var(--ink);outline-offset:2px}
-.ar-sing{background:#e5484d}.ar-blas{background:#d08a00}.ar-allg{background:#2563c9}.ar-band{background:#8b3fd1}.ar-klav{background:#1f6f8b}
+.ar-sing{background:#e5484d}.ar-blas{background:#d08a00}.ar-allg{background:#2563c9}.ar-band{background:#2a5aa8}.ar-klav{background:#1f6f8b}
 #adNote:empty,#devNote:empty{display:none}
 .leave{position:fixed;inset:0;background:rgba(20,22,30,.55);display:grid;place-items:center;z-index:20;padding:20px}
 .leave[hidden]{display:none}
@@ -320,7 +320,26 @@ body.noprog #areaHi+.lead,body.noprog .pill[data-go=win],body.noprog .pall,body.
 .qsens{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:8px;font-size:12px;font-weight:800;color:var(--mut)}.qsens span{margin-right:2px}.qsens button{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;font:800 12px Nunito,sans-serif;padding:3px 9px;cursor:pointer;min-height:28px}.qsens button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .mtguide{margin:0 0 10px;padding-left:20px;line-height:1.45}.mtguide li.done{color:var(--ok)}
 /* Startseite im Stil einer Musikbuch-Reihe (Martin 8.12.): Dunkelblau, Klassen als Bücher */
-:root{--mtb:#16325c;--mtb2:#1f4580;--mtgold:#f2b632}
+:root{--mtb:#16325c;--mtb2:#1f4580;--mtgold:#f2b632;--brand:light-dark(#1f4580,#6f9be0)}
+/* Gleiches Design auf allen Seiten (Martin 8.12.): Blau statt Koralle für Knöpfe, Reiter, Auswahl; Rot bleibt nur für Fehler */
+h1{color:light-dark(var(--mtb),#dfe8f7)}
+.panel,.card{border-color:light-dark(#dfe5ee,var(--line));box-shadow:0 3px 14px rgba(22,50,92,.07)}
+.btn.primary{background:var(--mtb2);border-color:var(--mtb2)}
+.tabs button[aria-selected=true]{border-color:var(--brand)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline-color:var(--brand)}
+.chk input,.tv input{accent-color:var(--brand)}
+.tile.next{border-color:var(--brand)}.tile[aria-current=true]{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand)}
+.stat i{background:var(--brand)}.mtlvl b{background:var(--brand)}.week i.today{border-color:var(--brand)}
+.ntans #ntCheck{background:var(--mtb2);border-color:var(--mtb2)}
+.home .tbtn{box-shadow:0 4px 16px rgba(22,50,92,.16)!important}
+.home>.tbtn:nth-child(5n+1){background:linear-gradient(160deg,#1f4580,#16325c)!important}
+.home>.tbtn:nth-child(5n+2){background:linear-gradient(160deg,#2a5aa8,#1d3f78)!important}
+.home>.tbtn:nth-child(5n+3){background:linear-gradient(160deg,#2c6e9e,#1a4a72)!important}
+.home>.tbtn:nth-child(5n+4){background:linear-gradient(160deg,#3b4f8f,#24345f)!important}
+.home>.tbtn:nth-child(5n){background:linear-gradient(160deg,#355f8f,#1e3b5f)!important}
+.tbtn small{background:rgba(255,255,255,.18)}.tbtn svg{opacity:.28}
+.mixgo{background:linear-gradient(135deg,#f2b632,#e8952b)!important;color:var(--mtb)!important}.mixgo .pl svg path{fill:var(--mtb)}
+.areas .ar-allg,#adPriv,#devPriv{background:var(--mtb2)!important}
 header.top{max-width:none;background:var(--mtb);color:#fff;padding:10px max(calc((100% - 852px)/2),14px);margin-bottom:6px}
 header.top .brand svg path{fill:var(--mtgold)}
 .lnav{display:none;gap:2px;flex-wrap:wrap}.lnav a{color:#fff;text-decoration:none;font-weight:800;font-size:15px;padding:7px 11px;border-radius:10px;opacity:.92}.lnav a:hover{background:rgba(255,255,255,.12)}.lnav a.an{background:#fff;color:var(--mtb);opacity:1}
@@ -471,7 +490,7 @@ body.landing .lnav{display:flex}
   <div class="panel" id="daily" hidden><b>☀️ Deine 5-Minuten-Übung für heute</b><span id="dailySub"></span><div id="dailyList"></div></div>
   <button type="button" class="mixgo" id="mixGo" data-areas="sing blas allg"><span class="pl"><svg viewBox="0 0 24 24"><path fill="#e0457b" d="M6 3.5v17a1 1 0 0 0 1.5.9l13.6-8.5a1 1 0 0 0 0-1.8L7.5 2.6A1 1 0 0 0 6 3.5z"/></svg></span><span><b>Mix-Training</b><span id="mixSub">4 Module gemischt – je eine Übung, die App führt dich durch</span></span></button>
   <div class="home">
-    <button class="tbtn tb-k" data-go="band" data-areas="band" style="background:#8b3fd1"><b>Unsere Band-Songs</b><span>Songs mit Spuren zum Mitspielen und Leadsheets mit Akkorden – in jede Tonart transponierbar</span><small id="homeBandN">Noch kein Song</small><svg viewBox="0 0 24 24"><g fill="#fff"><rect x="3" y="4" width="3" height="16" rx="1.5"/><rect x="8.5" y="8" width="3" height="12" rx="1.5"/><rect x="14" y="6" width="3" height="14" rx="1.5"/><rect x="19.5" y="10" width="2" height="10" rx="1"/></g></svg></button>
+    <button class="tbtn tb-k" data-go="band" data-areas="band" style="background:#2a5aa8"><b>Unsere Band-Songs</b><span>Songs mit Spuren zum Mitspielen und Leadsheets mit Akkorden – in jede Tonart transponierbar</span><small id="homeBandN">Noch kein Song</small><svg viewBox="0 0 24 24"><g fill="#fff"><rect x="3" y="4" width="3" height="16" rx="1.5"/><rect x="8.5" y="8" width="3" height="12" rx="1.5"/><rect x="14" y="6" width="3" height="14" rx="1.5"/><rect x="19.5" y="10" width="2" height="10" rx="1"/></g></svg></button>
     <button class="tbtn tb-ans" data-bl="a" data-areas="blas"><b>Ansatz&shy;trainer</b><span>Lange Töne, Bindungen und Tonumfang</span><small id="homeBA"></small><svg viewBox="0 0 24 24"><path fill="#fff" d="M3 12c3-6 6 6 9 0s6 6 9 0v3c-3 6-6-6-9 0s-6-6-9 0z"/></svg></button>
     <button class="tbtn tb-mel" data-bl="m" data-areas="blas"><b>Melodie&shy;trainer</b><span>Melodien von 1 bis 16 Takten vom Blatt spielen</span><small id="homeBM"></small><svg viewBox="0 0 24 24"><path d="M9 18.5a3 3 0 1 1-2-2.8V4l12-2v13.5a3 3 0 1 1-2-2.8V6.3l-8 1.4z" fill="#fff"/></svg></button>
     <button class="tbtn tb-har" data-bl="h" data-areas="blas"><b>Harmonie&shy;trainer</b><span>Intervalle, Akkordtöne und eine zweite Stimme zur Begleitung spielen</span><small id="homeBH"></small><svg viewBox="0 0 24 24"><g fill="#fff"><ellipse cx="8" cy="18" rx="4" ry="3"/><ellipse cx="8" cy="11" rx="4" ry="3"/><ellipse cx="16" cy="6" rx="4" ry="3"/></g></svg></button>
@@ -481,13 +500,13 @@ body.landing .lnav{display:flex}
     <button class="tbtn tb-r" data-go="rhy" data-areas="sing blas allg band klav"><b>Rhythmus&shy;trainer</b><span>Rhythmen hören und nachklopfen</span><small id="homeR"></small><svg viewBox="0 0 24 24"><g fill="#fff"><rect x="3" y="14" width="4" height="7" rx="1"/><rect x="10" y="9" width="4" height="12" rx="1"/><rect x="17" y="4" width="4" height="17" rx="1"/></g></svg></button>
     <button class="tbtn tb-n" data-go="not" data-areas="sing blas allg band klav"><b>Noten&shy;trainer</b><span>Klaviertasten und Noten im Violinschlüssel benennen oder einzeichnen</span><small id="homeN"></small><svg viewBox="0 0 24 24"><g fill="#fff"><rect x="2" y="5" width="20" height="14" rx="2" opacity=".5"/><rect x="5" y="5" width="2.6" height="8"/><rect x="9.5" y="5" width="2.6" height="8"/><rect x="15.5" y="5" width="2.6" height="8"/></g></svg></button>
     <button class="tbtn tb-k" data-go="gehoer" data-areas="sing blas allg band klav" style="background:#2f7d4f"><b>Gehör&shy;bildung</b><span>Intervalle, Akkorde, Tonleitern und Schlüsse erkennen, Rhythmus-Diktat</span><small id="homeGh">Neu – jetzt ausprobieren</small><svg viewBox="0 0 24 24"><path fill="#fff" d="M12.5 2C8.4 2 5 5.3 5 9.5c0 1.2.3 2.3.8 3.3.5 1 .9 1.6.9 2.7 0 2.5 1.8 4.5 4.3 4.5 2 0 3.4-1.3 3.9-3h-2.2c-.3.6-.9 1-1.7 1-1.2 0-2.2-1.1-2.2-2.5 0-1.5-.5-2.4-1.1-3.5-.4-.8-.7-1.6-.7-2.5C7 6.4 9.5 4 12.5 4S18 6.4 18 9.5h2C20 5.3 16.6 2 12.5 2zm0 4C10.6 6 9 7.6 9 9.5c0 .9.4 1.7.9 2.4.6.8 1.1 1.4 1.1 2.6h2c0-1.7-.7-2.6-1.4-3.6-.3-.4-.6-.9-.6-1.4C11 8.7 11.7 8 12.5 8S14 8.7 14 9.5h2C16 7.6 14.4 6 12.5 6z"/></svg></button>
-    <button class="tbtn tb-k" data-go="bigband" data-areas="blas" style="background:#b45309"><b>Unsere Bigband-Songs</b><span>Noten für deine Stimme, Aufnahme zum Mitspielen und Leadsheets – automatisch für dein Instrument</span><small id="homeBigN">🔑 Mit Anmeldung</small><svg viewBox="0 0 24 24"><path fill="#fff" d="M2 10h3l2-2h7v-1.5h2V8h1.5l4.5-3v14l-4.5-3H16v1.5h-2V16H7l-2-2H2zm5 1v2h7v-2z"/></svg></button>
+    <button class="tbtn tb-k" data-go="bigband" data-areas="blas" style="background:#2c6e9e"><b>Unsere Bigband-Songs</b><span>Noten für deine Stimme, Aufnahme zum Mitspielen und Leadsheets – automatisch für dein Instrument</span><small id="homeBigN">🔑 Mit Anmeldung</small><svg viewBox="0 0 24 24"><path fill="#fff" d="M2 10h3l2-2h7v-1.5h2V8h1.5l4.5-3v14l-4.5-3H16v1.5h-2V16H7l-2-2H2zm5 1v2h7v-2z"/></svg></button>
     <div class="tbtn tb-l" id="homeBSongs" data-areas="blas" style="cursor:default"><b>Unsere Lieder</b><span id="homeBSongsT">Hier erscheinen bald die Stücke der Bläserklasse.</span><div class="songchips"><a class="songchip ttChip" href="#" hidden style="background:rgba(255,255,255,.32)">📝 Texttrainer<small>Liedtext lernen</small></a></div><small>Noch keine Stücke</small><svg viewBox="0 0 24 24"><path d="M9 18.5a3 3 0 1 1-2-2.8V4l12-2v13.5a3 3 0 1 1-2-2.8V6.3l-8 1.4z" fill="#fff"/></svg></div>
     <div class="tbtn tb-l" id="homeSongs" data-areas="sing"><a class="tl-main" id="songsMain" href="#"><b>Unsere Lieder</b><span id="songsTxt">Unsere Chorstücke: tippe auf ein Lied. Nach dem Passwort wählst du: mit Noten üben (jede Stimme vorgesungen, zum Mitsingen), im Texttrainer den Liedtext auswendig lernen oder die Aufnahme anhören.</span></a><div class="songchips" id="songChips"><small class="tl-load">Lade Lieder …</small></div><small id="songsLock">Mit Passwort</small><svg viewBox="0 0 24 24"><g fill="#fff"><circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><circle cx="12" cy="6" r="3"/><path d="M2 20c0-3.3 2.2-6 5-6s5 2.7 5 6zM12 20c0-3.3 2.2-6 5-6s5 2.7 5 6z"/></g></svg></div>
     <button class="tbtn tb-k" data-go="komp" data-areas="allg klav" style="background:#0e7c86"><b>Melodie komponieren</b><span>Schreib deine eigene Melodie in Noten und hör sie dir am Klavier an</span><small id="homeKomp">Noch keine Melodie</small><svg viewBox="0 0 24 24"><path fill="#fff" d="M3 5h12v1.6H3zm0 4h12v1.6H3zm0 4h7v1.6H3zm0 4h7v1.6H3zM20.7 9.3l-1-1a1 1 0 0 0-1.4 0L11 15.6V19h3.4l7.3-7.3a1 1 0 0 0 0-1.4z"/></svg></button>
     <button class="tbtn tb-k" data-go="klav" data-areas="allg klav" style="background:#b4532a"><b>Mein Klavier</b><span>Auf der Klaviatur spielen, aufnehmen und anhören</span><small>Einfach losspielen</small><svg viewBox="0 0 24 24"><path fill="#fff" d="M2 4h20v16H2zm2 2v12h2.5v-5H8v5h3v-5h2v5h3v-5h1.5v5H20V6h-1.5v6h-2V6h-1v6h-2V6h-3v6h-2V6h-1v6h-2V6z"/></svg></button>
     <button class="tbtn tb-k" data-go="kt" data-areas="klav band" style="background:#1f6f8b"><b>Klavier&shy;trainer</b><span>Tasten und Noten lernen – auf deinem echten Klavier oder Keyboard, bis du mit beiden Händen spielst</span><small id="homeKt">Neu – 250 Übungen</small><svg viewBox="0 0 24 24"><path fill="#fff" d="M2 4h20v16H2zm2 2v12h2.5v-5H8v5h3v-5h2v5h3v-5h1.5v5H20V6h-1.5v6h-2V6h-1v6h-2V6h-3v6h-2V6h-1v6h-2V6z"/></svg></button>
-    <button class="tbtn tb-k" data-go="lk" data-areas="sing blas allg" id="homeLk" hidden style="background:#6d4bb8;grid-column:1/-1;min-height:110px"><b>Von meiner Lehrkraft</b><span id="homeKT">Übungspakete, die deine Lehrkraft dir geschickt hat</span><small><span class="homeK" id="homeK">Noch kein Paket</span><span id="homeLkOwn"></span></small><svg viewBox="0 0 24 24"><path fill="#fff" d="M12 3 1 8l11 5 9-4.1V15h2V8zM5 12.2V16c0 1.7 3.1 3.5 7 3.5s7-1.8 7-3.5v-3.8l-7 3.2z"/></svg></button>
+    <button class="tbtn tb-k" data-go="lk" data-areas="sing blas allg" id="homeLk" hidden style="background:#1f4580;grid-column:1/-1;min-height:110px"><b>Von meiner Lehrkraft</b><span id="homeKT">Übungspakete, die deine Lehrkraft dir geschickt hat</span><small><span class="homeK" id="homeK">Noch kein Paket</span><span id="homeLkOwn"></span></small><svg viewBox="0 0 24 24"><path fill="#fff" d="M12 3 1 8l11 5 9-4.1V15h2V8zM5 12.2V16c0 1.7 3.1 3.5 7 3.5s7-1.8 7-3.5v-3.8l-7 3.2z"/></svg></button>
   </div>
   <div class="sub">
     <button class="btn ghost" data-go="win"><svg viewBox="0 0 24 24"><use href="#i-trophy"/></svg>Erfolge</button>
@@ -806,7 +825,7 @@ body.landing .lnav{display:flex}
 <p class="note" id="schoolLine" style="text-align:center;margin:4px 0 0" hidden></p>
 <p class="note" id="byline" style="text-align:center;margin-top:4px">von M.Ehrensberger</p>
 <p class="note" id="legalLinks" style="text-align:center;margin:0" hidden></p>
-<p style="text-align:center;margin:14px 0 4px"><a href="#lehrkraft" id="lkLink" class="btn" style="background:#6d4bb8;color:#fff;border-color:#6d4bb8;text-decoration:none;display:inline-flex;align-items:center;gap:8px">🎓 Für Lehrkräfte</a></p>
+<p style="text-align:center;margin:14px 0 4px"><a href="#lehrkraft" id="lkLink" class="btn" style="background:#1f4580;color:#fff;border-color:#1f4580;text-decoration:none;display:inline-flex;align-items:center;gap:8px">🎓 Für Lehrkräfte</a></p>
 </main>
 <div id="overlay" class="overlay" hidden><div class="celebrate" role="dialog" aria-modal="true"><svg viewBox="0 0 24 24" id="cIcon"></svg><h2 id="cTitle"></h2><p id="cText"></p><button class="btn primary" id="cOk">Weiter</button></div></div>
 <div id="toast" class="toast" hidden></div>
