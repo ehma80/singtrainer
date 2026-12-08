@@ -1493,7 +1493,21 @@ function shareUrl(list){const one=list.length===1;return location.origin+locatio
 const canShareLinks=()=>/^https?:$/.test(location.protocol);
 async function shareLink(title,url,fallbackInput){if(navigator.share){try{await navigator.share({title,text:title+' – zum Üben im '+AREAS[area()],url});return}catch(e){if(e&&e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(url);toast('Link kopiert – jetzt z. B. in eine Mail oder den Kursraum einfügen.')}catch(e){if(fallbackInput){fallbackInput.hidden=false;fallbackInput.value=url;fallbackInput.select()}toast('Link markiert – bitte kopieren.')}}
-function importHash(){const um=location.hash.match(/^#umzug=(.+)$/);
+/* Umzug von einer anderen Domain (z. B. musik.grammarbox.de → musik-trainer.de): Die alte Adresse schickt alles aus ihrem Gerätespeicher
+   im Link-Teil hinter # mit (#umzug2=…&weiter=…, geht an keinen Server). Profile werden zusammengeführt, alles andere (Anmeldung, Lehrkraft-Passwort,
+   Einstellungen) nur übernommen, wenn es hier noch fehlt. Danach einmal neu laden, damit alle Programmteile die Daten sehen. */
+async function umzugHolen(code,weiter){let n=-1;
+  try{if(!localStorage.getItem('umzugFertig2')){const d=await moveDecode(code);
+    if(d&&d.v===2&&d.ls&&typeof d.ls==='object'){n=0;Object.keys(d.ls).forEach(k=>{const v=d.ls[k];if(typeof v!=='string'||/^umzugFertig/.test(k))return;
+      if(k==='singtrainer2'){try{n+=mergeDB(JSON.parse(v));if(!DB.device&&DB.profiles.length)DB.device='private';save()}catch(e){}return}
+      try{if(localStorage.getItem(k)===null){localStorage.setItem(k,v);n++}}catch(e){}});
+      try{localStorage.setItem('umzugFertig2','1')}catch(e){}}}}catch(e){}
+  try{history.replaceState(null,'',location.pathname+location.search+(weiter?'#'+weiter:''))}catch(e){}
+  if(n>0){try{sessionStorage.setItem('mtUmzugOk','1')}catch(e){}location.reload();return}
+  if(weiter)location.reload()}
+function importHash(){const u2=location.hash.match(/^#umzug2=([\w-]+)(?:&weiter=(.*))?$/);
+  if(u2){let w='';try{w=u2[2]?decodeURIComponent(u2[2]):''}catch(e){}umzugHolen(u2[1],w);return}
+  const um=location.hash.match(/^#umzug=(.+)$/);
   if(um){let n=0;try{n=mergeDB(JSON.parse(b64d(um[1])));if(!DB.device)DB.device='private';save()}catch(e){}try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
     try{localStorage.setItem('umzugFertig','1')}catch(e){}if(n)setTimeout(()=>toast('Dein Fortschritt ist mit umgezogen – willkommen auf der neuen Adresse!'),500);return}
   const mm=location.hash.match(/^#(lied|lieder)=(.+)$/);if(!mm)return;let n=0;
@@ -2456,7 +2470,7 @@ return{INST,ISVG,instBox,bindInstBox,exList,getEx,renderEx,renderInst,progHTML,
 
 /* ================= Start ================= */
 if(!DB.device&&DB.profiles.length){DB.device='private';save()}
-moveBind();importHash();window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#geraet=')){moveFromHash();return}importHash();if(VIEW==='cust')renderCust();if(VIEW==='home')renderHome()});
+moveBind();importHash();try{if(sessionStorage.getItem('mtUmzugOk')){sessionStorage.removeItem('mtUmzugOk');setTimeout(()=>toast('Dein Fortschritt ist mit umgezogen – willkommen auf der neuen Adresse!'),600)}}catch(e){}window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#geraet=')){moveFromHash();return}importHash();if(VIEW==='cust')renderCust();if(VIEW==='home')renderHome()});
 if(DB.current)useProfile(DB.current);
 const MOVE_AT_START=location.hash.startsWith('#geraet=');
 /* Alte Adresse (einstellungen.js: umzugVon): Fortschritt einmalig über eine kleine Brücken-Seite abholen – nur innerhalb derselben Domain */

@@ -1,8 +1,8 @@
-/* Einstellungen für musik.grammarbox.de (diese Datei kommt NICHT ins Nachbau-Paket – dort liegt nachbau/vorlage/einstellungen.js) */
+/* Einstellungen für musik-trainer.de (diese Datei kommt NICHT ins Nachbau-Paket – dort liegt nachbau/vorlage/einstellungen.js) */
 window.EINSTELLUNGEN = {
   schule: '',
   liederAdresse: 'https://lieder.grammarbox.de/',
-  umzugVon: 'https://singtrainer.grammarbox.de',
+  umzugVon: 'https://musik.grammarbox.de',   // alte Adresse: leitet weiter und schickt den Gerätespeicher mit (Repo blaesertrainer)
   impressum: '',
   datenschutz: 'datenschutz.html',
   anmeldungZeigen: true,   // Startseite zeigt „Anmelden / Registrieren / Ohne Anmeldung weiter“ schon vor dem Einrichten
