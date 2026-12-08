@@ -486,7 +486,7 @@ function ltStartHTML() {
     <button type="button" style="background:#1f7a52" data-ltsec="add"><b>➕ Musik hinzufügen</b><span>Noten, Fotos, Liedtexte, Songs und Leadsheets – für Singen, Blasinstrument, Band oder Musik allgemein</span></button>
     <button type="button" style="background:#0f5e9c" data-ltsec="lib"><b>📚 Bibliothek</b><span>Alle Stücke auf einen Blick: wo es Noten, Liedtext und Aufnahme gibt</span></button>
     <button type="button" style="background:#b42318" data-ltsec="del"><b>🗑️ Musik löschen</b><span>Alles, was du hochgeladen hast, in einer Liste: Noten, Liedtexte, Leadsheets, Audios und Pakete</span></button>
-    <button type="button" style="background:#2563c9" data-ltsec="users"><b>👥 Benutzerverwaltung</b><span>Zugänge für Chor, Band, Bigband und Lehrkräfte: Namen eintippen oder Liste hochladen, Benutzername und Code zum Ausdrucken</span></button>
+    <button type="button" style="background:#2563c9" data-ltsec="users"><b>👥 Benutzerverwaltung</b><span>Zugänge für Chor, Band, Bigband und Lehrkräfte: Namen eintippen oder Liste hochladen, Benutzername und Passwort zum Ausdrucken</span></button>
     <button type="button" style="background:#2f3340" data-ltsec="admin"><b>⚙️ Verwaltung</b><span>Klassen &amp; Gruppen mit Klassen-Codes, Passwörter für dich und deine Schüler, weitere Lehrkräfte</span></button></div>
     <div class="row" style="margin-top:16px"><button class="btn small ghost" id="ltLock">🔒 Sperren</button></div>`;
 }
