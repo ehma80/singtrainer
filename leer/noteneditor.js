@@ -48,13 +48,13 @@ function css() {
 .ne-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .ne-b{min-width:46px;height:46px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:800 20px/1 Nunito,system-ui,sans-serif;display:inline-grid;place-items:center;padding:0 8px;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .ne-b small{font-size:12px;font-weight:700}
-.ne-b.on{border-color:#6d4bb8;background:#6d4bb8;color:#fff}
+.ne-b.on{border-color:#1f4580;background:#1f4580;color:#fff}
 .ne-b:disabled{opacity:.35}
 .ne-sep{width:2px;height:34px;background:var(--line);margin:0 2px}
 .ne-sheet{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:6px 0;margin-top:8px}
 .ne-sheet svg{display:block;width:100%;height:auto;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair}
-.ne-sheet .gh{opacity:.38}.ne-sheet .n.sel{color:#6d4bb8}.ne-cur{stroke:#6d4bb8;stroke-width:3;stroke-linecap:round}
-.ne-lab{font:800 22px Nunito,system-ui,sans-serif;fill:#6d4bb8}
+.ne-sheet .gh{opacity:.38}.ne-sheet .n.sel{color:#1f4580}.ne-cur{stroke:#1f4580;stroke-width:3;stroke-linecap:round}
+.ne-lab{font:800 22px Nunito,system-ui,sans-serif;fill:#1f4580}
 .ne-status{font-size:14px;color:var(--mut);min-height:42px;margin:6px 2px 0}
 .ne-setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .ne-setup label{display:grid;gap:4px;font-weight:700}
@@ -267,7 +267,7 @@ function open(box, opt) {
       if (it.rest) { s += MT.restSVG(p.x, b, sg.vd, cls); return; }
       const acc = p.show === 1 || p.show === -1 || p.show === 2 || p.show === -2 ? Math.sign(p.show) : 0;
       s += MT.noteSVG(p.x, it.dn, bot, b, sg.vd, cls, 0, acc);
-      if (p.show === 0) s += `<text class="accd" x="${p.x - 19}" y="${yOf(p.sys, it.dn) + 6}" text-anchor="middle" style="fill:${isSel ? '#6d4bb8' : 'var(--ink)'}">♮</text>`;
+      if (p.show === 0) s += `<text class="accd" x="${p.x - 19}" y="${yOf(p.sys, it.dn) + 6}" text-anchor="middle" style="fill:${isSel ? '#1f4580' : 'var(--ink)'}">♮</text>`;
       const nx = segs[j + 1], nIt = nx && S.items[nx.i];
       const tied = nx && !nIt.rest && (!sg.last || (it.tie && midiOf(nIt.dn, nIt.acc) === midiOf(it.dn, it.acc)));
       if (tied || (sg.last && it.tie && !nx)) {
