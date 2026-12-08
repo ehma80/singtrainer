@@ -586,8 +586,8 @@ function fillBoxes() {
     const sk = el.querySelector('[data-ktskip]'); if (sk) sk.onclick = () => { setSkip(true); MODE = ''; fillBoxes(); };
     const lk = el.querySelector('[data-ktlk]'); if (lk) lk.onclick = () => { MODE = ''; if (window.LK && window.LK.openUsers) window.LK.openUsers(); else MT.show('lkt'); };
     const o = el.querySelector('[data-ktout]'); if (o) o.onclick = () => { if (!o.dataset.sure) { o.dataset.sure = 1; o.textContent = 'Wirklich abmelden?'; return; } logout(); MT.toast('Abgemeldet.'); };
-    bindLogin(el, () => { MODE = ''; setSkip(false); refresh(); }); bindMail(el);
-    bindReg(el, () => { setSkip(false); MODE = ''; refresh(); });
+    bindLogin(el, () => { MODE = ''; setSkip(false); refresh(); document.dispatchEvent(new Event('mt-login')); }); bindMail(el);
+    bindReg(el, () => { setSkip(false); MODE = ''; refresh(); document.dispatchEvent(new Event('mt-login')); });
   });
 }
 // Module ein-/ausblenden
