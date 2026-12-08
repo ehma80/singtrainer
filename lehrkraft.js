@@ -694,6 +694,7 @@ function ltAddHTML() {
     h += ltPanel('#2563c9', '🎧 Audio hinzufügen', 'MP3, M4A, WAV oder ein Video wählen – die App trennt den Song auf diesem Gerät in 6 Spuren (Gesang, Schlagzeug, Bass, Gitarre, Klavier, Rest). Er kommt zu deinen Band-Songs. Mehrere Songs wählen die Schüler im Band-Bereich aus einer Liste.', '<label class="btn primary" for="ltBandAud" tabindex="0" style="background:#2563c9;border-color:#2563c9">🎧 Audio wählen und trennen</label><input type="file" id="ltBandAud" accept="audio/*,video/*,.mp3,.m4a,.wav,.aac,.aif,.aiff,.flac,.mp4,.mov" hidden>');
     h += ltPanel('#8b3fd1', '🎸 Meine Band-Songs', 'Fertig getrennte Songs anhören, umbenennen und als Song-Datei an die Schüler weitergeben.', ltBtn('ltBand', '🎸 Band-Songs öffnen', '#8b3fd1'));
     h += ltPanel('#8b3fd1', '🎼 Leadsheet mit Akkorden', 'Foto, PDF oder Text mit Akkorden – die App erkennt Text und Akkorde, die Schüler können transponieren. Leadsheets reisen in deinen Klassen-Paketen.', ltBtn('ltLsNew', '+ Leadsheet hinzufügen', '#8b3fd1'));
+    h += ltPanel('#8b3fd1', '🎬 Video zum Üben (YouTube)', 'YouTube-Link einfügen – die Schüler sehen das Video in „Unsere Band-Songs“, können es langsamer oder schneller stellen und Stellen wiederholen.', ltBtn('ltVidNew', '+ YouTube-Video hinzufügen', '#8b3fd1'));
   } else h += ltPanel('#6d4bb8', '📦 Noten für eine Klasse oder Gruppe', `Noten in ein Klassen-Paket legen – sie erscheinen bei deinen Schülern im Bereich <b>${esc(AREA_NAME[ar])}</b> unter „Von meiner Lehrkraft“.`, packPickHTML(ar));
   if (ar !== 'band') h += ltPanel('var(--line)', '🎵 Notenspieler', 'Noten öffnen und anhören: Takt antippen und ab dort spielen, Stimmen einzeln oder zusammen, Tempo und Klang wählen, als MIDI oder MusicXML speichern.', '<button class="btn" id="ltPlayer" type="button">Notenspieler öffnen</button>');
   return h;
@@ -826,6 +827,7 @@ function bindLevels() {
   document.querySelectorAll('[data-ltarea]').forEach(b => b.onclick = () => { T.area = b.dataset.ltarea; T.auRes = null; renderTeacher(); top(); });
   document.querySelectorAll('[data-ltdelf]').forEach(b => b.onclick = () => { T.delF = b.dataset.ltdelf; renderTeacher(); });
   on('ltLsNew', () => { if (window.BAND) window.BAND.editLs({}); });
+  on('ltVidNew', () => { if (window.BAND && window.BAND.openVideos) window.BAND.openVideos(); else MT.show('bandlk'); });
   const sel = $('#ltPickPack'); if (sel) sel.onchange = () => { $('#ltPickName').hidden = !!sel.value; };
   const pick = mode => { const lk = LK(); let p = sel.value && lk.pakete.find(x => x.id === sel.value);
     if (!p) { const name = ($('#ltPickName').value || '').trim() || 'Übungspaket ' + (lk.pakete.length + 1); p = { id: rid(), name, stuecke: [] }; lk.pakete.push(p); MT.save(); }
