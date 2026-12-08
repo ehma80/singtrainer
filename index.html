@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Musiktrainer">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#faf8f3">
+<meta name="theme-color" content="#16325c">
 <style>
 .pwdots{-webkit-text-security:disc;text-security:disc}
 /* VOICE: freundlich und klar, für Schülerinnen und Schüler ab 10
@@ -19,7 +19,7 @@
    COLOUR/TYPE: Papierweiß, Tinte, Koralle als Akzent, Grün = getroffen, Flammen-Orange; Nunito
    LAYOUT: eine Spalte, Tabs oben, Übungsauswahl, Einstellungen unten */
 :root{color-scheme:light dark;
---bg:light-dark(#fbfaf7,#14151a);--card:light-dark(#fff,#1e2028);--ink:light-dark(#1b1c20,#eceae4);
+--bg:light-dark(#f6f8fb,#14151a);--card:light-dark(#fff,#1e2028);--ink:light-dark(#1b1c20,#eceae4);
 --mut:light-dark(#6b6d75,#9b9da6);--line:light-dark(#e4e1d9,#30323b);--soft:light-dark(#fdeceb,#3a2224);
 --acc:#e5484d;--ok:light-dark(#178a4a,#3ccf7d);--oks:light-dark(#e3f5ea,#163524);--warn:light-dark(#c77406,#f0a43a);
 --fire:#ff7a1a;--gold:#e9a514;--hoch:#e9a514;--mittel:#119c9c;--tief:#7a5af5}
@@ -294,7 +294,7 @@ body.mixon{padding-bottom:96px}body.mixon .toast{bottom:96px}
 .areas button{display:grid;gap:4px;text-align:left;border:0;border-radius:18px;padding:16px;min-height:96px;color:#fff;cursor:pointer;font:inherit;box-shadow:0 4px 0 rgba(0,0,0,.18)}
 .areas button b{font-size:20px;line-height:1.15}.areas button span{font-size:14px;opacity:.92}
 .areas button[aria-pressed=true]{outline:4px solid var(--ink);outline-offset:2px}
-.ar-sing{background:#e5484d}.ar-blas{background:#d08a00}.ar-allg{background:#2563c9}.ar-band{background:#8b3fd1}.ar-klav{background:#1f6f8b}
+.ar-sing{background:#e5484d}.ar-blas{background:#d08a00}.ar-allg{background:#2563c9}.ar-band{background:#2a5aa8}.ar-klav{background:#1f6f8b}
 #adNote:empty,#devNote:empty{display:none}
 .leave{position:fixed;inset:0;background:rgba(20,22,30,.55);display:grid;place-items:center;z-index:20;padding:20px}
 .leave[hidden]{display:none}
@@ -319,11 +319,64 @@ body.noprog #areaHi+.lead,body.noprog .pill[data-go=win],body.noprog .pall,body.
 #ghFb.ok{color:var(--ok)}#ghFb.bad{color:var(--acc)}.ghtok{display:flex;flex-wrap:wrap;gap:8px}.ghtok .btn{min-height:62px;min-width:64px;justify-content:center;padding:4px 10px}.ghtok .btn:disabled{opacity:.35}.ghans .btn:disabled{opacity:1;color:var(--ink)}
 .qsens{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:8px;font-size:12px;font-weight:800;color:var(--mut)}.qsens span{margin-right:2px}.qsens button{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;font:800 12px Nunito,sans-serif;padding:3px 9px;cursor:pointer;min-height:28px}.qsens button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .mtguide{margin:0 0 10px;padding-left:20px;line-height:1.45}.mtguide li.done{color:var(--ok)}
+/* Startseite im Stil einer Musikbuch-Reihe (Martin 8.12.): Dunkelblau, Klassen als Bücher */
+:root{--mtb:#16325c;--mtb2:#1f4580;--mtgold:#f2b632;--brand:light-dark(#1f4580,#6f9be0)}
+/* Gleiches Design auf allen Seiten (Martin 8.12.): Blau statt Koralle für Knöpfe, Reiter, Auswahl; Rot bleibt nur für Fehler */
+h1{color:light-dark(var(--mtb),#dfe8f7)}
+.panel,.card{border-color:light-dark(#dfe5ee,var(--line));box-shadow:0 3px 14px rgba(22,50,92,.07)}
+.btn.primary{background:var(--mtb2);border-color:var(--mtb2)}
+.tabs button[aria-selected=true]{border-color:var(--brand)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline-color:var(--brand)}
+.chk input,.tv input{accent-color:var(--brand)}
+.tile.next{border-color:var(--brand)}.tile[aria-current=true]{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand)}
+.stat i{background:var(--brand)}.mtlvl b{background:var(--brand)}.week i.today{border-color:var(--brand)}
+.ntans #ntCheck{background:var(--mtb2);border-color:var(--mtb2)}
+.home .tbtn{box-shadow:0 4px 16px rgba(22,50,92,.16)!important}
+.home>.tbtn:nth-child(5n+1){background:linear-gradient(160deg,#1f4580,#16325c)!important}
+.home>.tbtn:nth-child(5n+2){background:linear-gradient(160deg,#2a5aa8,#1d3f78)!important}
+.home>.tbtn:nth-child(5n+3){background:linear-gradient(160deg,#2c6e9e,#1a4a72)!important}
+.home>.tbtn:nth-child(5n+4){background:linear-gradient(160deg,#3b4f8f,#24345f)!important}
+.home>.tbtn:nth-child(5n){background:linear-gradient(160deg,#355f8f,#1e3b5f)!important}
+.tbtn small{background:rgba(255,255,255,.18)}.tbtn svg{opacity:.28}
+.mixgo{background:linear-gradient(135deg,#f2b632,#e8952b)!important;color:var(--mtb)!important}.mixgo .pl svg path{fill:var(--mtb)}
+.areas .ar-allg,#adPriv,#devPriv{background:var(--mtb2)!important}
+header.top{max-width:none;background:var(--mtb);color:#fff;padding:10px max(calc((100% - 852px)/2),14px);margin-bottom:6px}
+header.top .brand svg path{fill:var(--mtgold)}
+.lnav{display:none;gap:2px;flex-wrap:wrap}.lnav a{color:#fff;text-decoration:none;font-weight:800;font-size:15px;padding:7px 11px;border-radius:10px;opacity:.92}.lnav a:hover{background:rgba(255,255,255,.12)}.lnav a.an{background:#fff;color:var(--mtb);opacity:1}
+body.landing .lnav{display:flex}
+@media(max-width:600px){body.landing .lnav{width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.lnav a{font-size:14px;padding:6px 9px;white-space:nowrap}.lnav a[data-lnav=ausstattung]{display:none}}
+#landing #pwaHint{margin:16px 0 0!important}body.landing #aTop{display:none!important}
+.lhero{margin:-6px calc(50% - 50vw) 0;background:linear-gradient(135deg,var(--mtb),var(--mtb2));color:#fff}
+.lhero .in{max-width:880px;margin:0 auto;padding:44px max(4vw,14px) 50px;display:grid;grid-template-columns:1.15fr .85fr;gap:28px;align-items:center}
+.lhero h1{color:#fff;font-size:clamp(30px,5vw,46px);margin:0 0 10px}.lhero p{font-size:18px;opacity:.9;margin:0 0 22px;max-width:36ch}
+.lhero .lbtn{display:inline-block;background:var(--mtgold);color:var(--mtb);font-weight:800;text-decoration:none;padding:12px 20px;border-radius:14px;margin:0 8px 8px 0}
+.lhero .lbtn.leer{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.6)}
+.lhero .lbild{aspect-ratio:4/3;border-radius:22px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.15);display:grid;place-items:center}.lhero .lbild svg{width:82%}
+@media(max-width:700px){.lhero .in{grid-template-columns:1fr;padding:30px max(4vw,14px) 36px}.lhero .lbild{display:none}}
+.lsec{color:light-dark(var(--mtb),#cfdcf3);font-size:28px;margin:34px 0 4px;scroll-margin-top:12px}.lsec+.lead{margin-bottom:18px}
+.klassen{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+@media(max-width:760px){.klassen{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){.klassen{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+.kbuch{display:flex;flex-direction:column;border:0;padding:0;text-align:left;font:inherit;color:var(--ink);background:var(--card);border-radius:16px;overflow:hidden;cursor:pointer;box-shadow:0 4px 16px rgba(22,50,92,.13)}
+.kbuch[aria-pressed=true]{outline:4px solid var(--mtgold);outline-offset:2px}
+.kcov{aspect-ratio:3/4;position:relative;color:#fff;padding:12px 12px 12px 20px;display:flex;flex-direction:column;justify-content:space-between}
+.kcov:before{content:"";position:absolute;left:0;top:0;bottom:0;width:10px;background:rgba(0,0,0,.2)}
+.kcov small{font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:10px;opacity:.85}.kcov svg{width:52%;align-self:center}.kcov b{font-size:21px;line-height:1.1;hyphens:manual}
+.kb-band .kcov{background:linear-gradient(160deg,#1f4580,#16325c)}.kb-sing .kcov{background:linear-gradient(160deg,#2a5aa8,#1d3f78)}.kb-blas .kcov{background:linear-gradient(160deg,#2c6e9e,#1a4a72)}.kb-klav .kcov{background:linear-gradient(160deg,#3b4f8f,#24345f)}.kb-allg .kcov{background:linear-gradient(160deg,#355f8f,#1e3b5f)}
+.ktxt{display:flex;flex-direction:column;gap:4px;padding:10px 12px 12px;flex:1}.ktxt>b{font-size:17px}.ktxt>span:not(.kmarke):not(.kgo){color:var(--mut);font-size:13px;line-height:1.35;flex:1}
+.kmarke{font-size:11px;font-weight:800;color:light-dark(var(--mtb2),#cfdcf3);background:light-dark(#eef3fa,#26324a);border-radius:999px;padding:2px 9px;align-self:flex-start}
+.kgo{margin-top:6px;text-align:center;background:var(--mtb);color:#fff;font-weight:800;border-radius:11px;padding:8px;font-size:14px}
+@media(max-width:520px){.ktxt>span:not(.kmarke):not(.kgo){display:none}.kcov b{font-size:18px}}
+.lfeat{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.lfeat div{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px}
+.lfeat i{font-style:normal;font-size:24px}.lfeat b{display:block;margin:4px 0 2px;color:light-dark(var(--mtb),#cfdcf3)}.lfeat span{color:var(--mut);font-size:14px}
+#areaDev.pick{border-color:var(--mtgold);box-shadow:0 0 0 4px color-mix(in srgb,var(--mtgold) 35%,transparent)}
+#lkLink{background:var(--mtb)!important;border-color:var(--mtb)!important}
 </style>
 </head>
 <body>
 <header class="top">
   <div class="brand"><button class="pill" id="hHome" hidden aria-label="Zum Menü"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="var(--ink)"/></svg>Menü</button><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18.5a3 3 0 1 1-2-2.8V4l12-2v13.5a3 3 0 1 1-2-2.8V6.3l-8 1.4z" fill="var(--acc)"/></svg><span id="brandT">Musiktrainer</span></div>
+  <nav class="lnav" aria-label="Startseite"><a href="#klassen" data-lnav="klassen">Die Klassen</a><a href="#ausstattung" data-lnav="ausstattung">Was drin ist</a><a href="#anmeldung" data-lnav="anmeldung" class="an">Anmeldung</a><a href="#lehrkraft">Für Lehrkräfte</a></nav>
   <div class="stats" id="stats" hidden>
     <button class="pill" data-go="win" title="Flammen"><svg viewBox="0 0 24 24"><use href="#i-flame"/></svg><span id="hFl">0</span></button>
     <button class="pill" data-go="win" title="Tage in Folge"><svg viewBox="0 0 24 24"><use href="#i-streak"/></svg><span id="hSt">0</span></button>
@@ -437,7 +490,7 @@ body.noprog #areaHi+.lead,body.noprog .pill[data-go=win],body.noprog .pall,body.
   <div class="panel" id="daily" hidden><b>☀️ Deine 5-Minuten-Übung für heute</b><span id="dailySub"></span><div id="dailyList"></div></div>
   <button type="button" class="mixgo" id="mixGo" data-areas="sing blas allg"><span class="pl"><svg viewBox="0 0 24 24"><path fill="#e0457b" d="M6 3.5v17a1 1 0 0 0 1.5.9l13.6-8.5a1 1 0 0 0 0-1.8L7.5 2.6A1 1 0 0 0 6 3.5z"/></svg></span><span><b>Mix-Training</b><span id="mixSub">4 Module gemischt – je eine Übung, die App führt dich durch</span></span></button>
   <div class="home">
-    <button class="tbtn tb-k" data-go="band" data-areas="band" style="background:#8b3fd1"><b>Unsere Band-Songs</b><span>Songs mit Spuren zum Mitspielen und Leadsheets mit Akkorden – in jede Tonart transponierbar</span><small id="homeBandN">Noch kein Song</small><svg viewBox="0 0 24 24"><g fill="#fff"><rect x="3" y="4" width="3" height="16" rx="1.5"/><rect x="8.5" y="8" width="3" height="12" rx="1.5"/><rect x="14" y="6" width="3" height="14" rx="1.5"/><rect x="19.5" y="10" width="2" height="10" rx="1"/></g></svg></button>
+    <button class="tbtn tb-k" data-go="band" data-areas="band" style="background:#2a5aa8"><b>Unsere Band-Songs</b><span>Songs mit Spuren zum Mitspielen und Leadsheets mit Akkorden – in jede Tonart transponierbar</span><small id="homeBandN">Noch kein Song</small><svg viewBox="0 0 24 24"><g fill="#fff"><rect x="3" y="4" width="3" height="16" rx="1.5"/><rect x="8.5" y="8" width="3" height="12" rx="1.5"/><rect x="14" y="6" width="3" height="14" rx="1.5"/><rect x="19.5" y="10" width="2" height="10" rx="1"/></g></svg></button>
     <button class="tbtn tb-ans" data-bl="a" data-areas="blas"><b>Ansatz&shy;trainer</b><span>Lange Töne, Bindungen und Tonumfang</span><small id="homeBA"></small><svg viewBox="0 0 24 24"><path fill="#fff" d="M3 12c3-6 6 6 9 0s6 6 9 0v3c-3 6-6-6-9 0s-6-6-9 0z"/></svg></button>
     <button class="tbtn tb-mel" data-bl="m" data-areas="blas"><b>Melodie&shy;trainer</b><span>Melodien von 1 bis 16 Takten vom Blatt spielen</span><small id="homeBM"></small><svg viewBox="0 0 24 24"><path d="M9 18.5a3 3 0 1 1-2-2.8V4l12-2v13.5a3 3 0 1 1-2-2.8V6.3l-8 1.4z" fill="#fff"/></svg></button>
     <button class="tbtn tb-har" data-bl="h" data-areas="blas"><b>Harmonie&shy;trainer</b><span>Intervalle, Akkordtöne und eine zweite Stimme zur Begleitung spielen</span><small id="homeBH"></small><svg viewBox="0 0 24 24"><g fill="#fff"><ellipse cx="8" cy="18" rx="4" ry="3"/><ellipse cx="8" cy="11" rx="4" ry="3"/><ellipse cx="16" cy="6" rx="4" ry="3"/></g></svg></button>
@@ -447,13 +500,13 @@ body.noprog #areaHi+.lead,body.noprog .pill[data-go=win],body.noprog .pall,body.
     <button class="tbtn tb-r" data-go="rhy" data-areas="sing blas allg band klav"><b>Rhythmus&shy;trainer</b><span>Rhythmen hören und nachklopfen</span><small id="homeR"></small><svg viewBox="0 0 24 24"><g fill="#fff"><rect x="3" y="14" width="4" height="7" rx="1"/><rect x="10" y="9" width="4" height="12" rx="1"/><rect x="17" y="4" width="4" height="17" rx="1"/></g></svg></button>
     <button class="tbtn tb-n" data-go="not" data-areas="sing blas allg band klav"><b>Noten&shy;trainer</b><span>Klaviertasten und Noten im Violinschlüssel benennen oder einzeichnen</span><small id="homeN"></small><svg viewBox="0 0 24 24"><g fill="#fff"><rect x="2" y="5" width="20" height="14" rx="2" opacity=".5"/><rect x="5" y="5" width="2.6" height="8"/><rect x="9.5" y="5" width="2.6" height="8"/><rect x="15.5" y="5" width="2.6" height="8"/></g></svg></button>
     <button class="tbtn tb-k" data-go="gehoer" data-areas="sing blas allg band klav" style="background:#2f7d4f"><b>Gehör&shy;bildung</b><span>Intervalle, Akkorde, Tonleitern und Schlüsse erkennen, Rhythmus-Diktat</span><small id="homeGh">Neu – jetzt ausprobieren</small><svg viewBox="0 0 24 24"><path fill="#fff" d="M12.5 2C8.4 2 5 5.3 5 9.5c0 1.2.3 2.3.8 3.3.5 1 .9 1.6.9 2.7 0 2.5 1.8 4.5 4.3 4.5 2 0 3.4-1.3 3.9-3h-2.2c-.3.6-.9 1-1.7 1-1.2 0-2.2-1.1-2.2-2.5 0-1.5-.5-2.4-1.1-3.5-.4-.8-.7-1.6-.7-2.5C7 6.4 9.5 4 12.5 4S18 6.4 18 9.5h2C20 5.3 16.6 2 12.5 2zm0 4C10.6 6 9 7.6 9 9.5c0 .9.4 1.7.9 2.4.6.8 1.1 1.4 1.1 2.6h2c0-1.7-.7-2.6-1.4-3.6-.3-.4-.6-.9-.6-1.4C11 8.7 11.7 8 12.5 8S14 8.7 14 9.5h2C16 7.6 14.4 6 12.5 6z"/></svg></button>
-    <button class="tbtn tb-k" data-go="bigband" data-areas="blas" style="background:#b45309"><b>Unsere Bigband-Songs</b><span>Noten für deine Stimme, Aufnahme zum Mitspielen und Leadsheets – automatisch für dein Instrument</span><small id="homeBigN">🔑 Mit Anmeldung</small><svg viewBox="0 0 24 24"><path fill="#fff" d="M2 10h3l2-2h7v-1.5h2V8h1.5l4.5-3v14l-4.5-3H16v1.5h-2V16H7l-2-2H2zm5 1v2h7v-2z"/></svg></button>
+    <button class="tbtn tb-k" data-go="bigband" data-areas="blas" style="background:#2c6e9e"><b>Unsere Bigband-Songs</b><span>Noten für deine Stimme, Aufnahme zum Mitspielen und Leadsheets – automatisch für dein Instrument</span><small id="homeBigN">🔑 Mit Anmeldung</small><svg viewBox="0 0 24 24"><path fill="#fff" d="M2 10h3l2-2h7v-1.5h2V8h1.5l4.5-3v14l-4.5-3H16v1.5h-2V16H7l-2-2H2zm5 1v2h7v-2z"/></svg></button>
     <div class="tbtn tb-l" id="homeBSongs" data-areas="blas" style="cursor:default"><b>Unsere Lieder</b><span id="homeBSongsT">Hier erscheinen bald die Stücke der Bläserklasse.</span><div class="songchips"><a class="songchip ttChip" href="#" hidden style="background:rgba(255,255,255,.32)">📝 Texttrainer<small>Liedtext lernen</small></a></div><small>Noch keine Stücke</small><svg viewBox="0 0 24 24"><path d="M9 18.5a3 3 0 1 1-2-2.8V4l12-2v13.5a3 3 0 1 1-2-2.8V6.3l-8 1.4z" fill="#fff"/></svg></div>
     <div class="tbtn tb-l" id="homeSongs" data-areas="sing"><a class="tl-main" id="songsMain" href="#"><b>Unsere Lieder</b><span id="songsTxt">Unsere Chorstücke: tippe auf ein Lied. Nach dem Passwort wählst du: mit Noten üben (jede Stimme vorgesungen, zum Mitsingen), im Texttrainer den Liedtext auswendig lernen oder die Aufnahme anhören.</span></a><div class="songchips" id="songChips"><small class="tl-load">Lade Lieder …</small></div><small id="songsLock">Mit Passwort</small><svg viewBox="0 0 24 24"><g fill="#fff"><circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><circle cx="12" cy="6" r="3"/><path d="M2 20c0-3.3 2.2-6 5-6s5 2.7 5 6zM12 20c0-3.3 2.2-6 5-6s5 2.7 5 6z"/></g></svg></div>
     <button class="tbtn tb-k" data-go="komp" data-areas="allg klav" style="background:#0e7c86"><b>Melodie komponieren</b><span>Schreib deine eigene Melodie in Noten und hör sie dir am Klavier an</span><small id="homeKomp">Noch keine Melodie</small><svg viewBox="0 0 24 24"><path fill="#fff" d="M3 5h12v1.6H3zm0 4h12v1.6H3zm0 4h7v1.6H3zm0 4h7v1.6H3zM20.7 9.3l-1-1a1 1 0 0 0-1.4 0L11 15.6V19h3.4l7.3-7.3a1 1 0 0 0 0-1.4z"/></svg></button>
     <button class="tbtn tb-k" data-go="klav" data-areas="allg klav" style="background:#b4532a"><b>Mein Klavier</b><span>Auf der Klaviatur spielen, aufnehmen und anhören</span><small>Einfach losspielen</small><svg viewBox="0 0 24 24"><path fill="#fff" d="M2 4h20v16H2zm2 2v12h2.5v-5H8v5h3v-5h2v5h3v-5h1.5v5H20V6h-1.5v6h-2V6h-1v6h-2V6h-3v6h-2V6h-1v6h-2V6z"/></svg></button>
     <button class="tbtn tb-k" data-go="kt" data-areas="klav band" style="background:#1f6f8b"><b>Klavier&shy;trainer</b><span>Tasten und Noten lernen – auf deinem echten Klavier oder Keyboard, bis du mit beiden Händen spielst</span><small id="homeKt">Neu – 250 Übungen</small><svg viewBox="0 0 24 24"><path fill="#fff" d="M2 4h20v16H2zm2 2v12h2.5v-5H8v5h3v-5h2v5h3v-5h1.5v5H20V6h-1.5v6h-2V6h-1v6h-2V6h-3v6h-2V6h-1v6h-2V6z"/></svg></button>
-    <button class="tbtn tb-k" data-go="lk" data-areas="sing blas allg" id="homeLk" hidden style="background:#6d4bb8;grid-column:1/-1;min-height:110px"><b>Von meiner Lehrkraft</b><span id="homeKT">Übungspakete, die deine Lehrkraft dir geschickt hat</span><small><span class="homeK" id="homeK">Noch kein Paket</span><span id="homeLkOwn"></span></small><svg viewBox="0 0 24 24"><path fill="#fff" d="M12 3 1 8l11 5 9-4.1V15h2V8zM5 12.2V16c0 1.7 3.1 3.5 7 3.5s7-1.8 7-3.5v-3.8l-7 3.2z"/></svg></button>
+    <button class="tbtn tb-k" data-go="lk" data-areas="sing blas allg" id="homeLk" hidden style="background:#1f4580;grid-column:1/-1;min-height:110px"><b>Von meiner Lehrkraft</b><span id="homeKT">Übungspakete, die deine Lehrkraft dir geschickt hat</span><small><span class="homeK" id="homeK">Noch kein Paket</span><span id="homeLkOwn"></span></small><svg viewBox="0 0 24 24"><path fill="#fff" d="M12 3 1 8l11 5 9-4.1V15h2V8zM5 12.2V16c0 1.7 3.1 3.5 7 3.5s7-1.8 7-3.5v-3.8l-7 3.2z"/></svg></button>
   </div>
   <div class="sub">
     <button class="btn ghost" data-go="win"><svg viewBox="0 0 24 24"><use href="#i-trophy"/></svg>Erfolge</button>
@@ -469,6 +522,17 @@ body.noprog #areaHi+.lead,body.noprog .pill[data-go=win],body.noprog .pall,body.
   <div class="panel" id="pwaHint" hidden style="margin:0 0 14px;padding:12px 14px;border-color:#2f6fd6">
     <div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap;gap:8px"><b>Tipp: Musiktrainer als App auf den Home-Bildschirm</b><button type="button" class="btn small ghost" id="pwaX" aria-label="Tipp schließen" style="padding:2px 10px">✕</button></div>
     <p style="margin:6px 0 0;font-size:15px;line-height:1.45">Dann öffnet sich der Musiktrainer ohne Safari-Leiste und ohne Zurück-Pfeil – man kann ihn nicht mehr aus Versehen verlassen. Und er funktioniert auch ohne WLAN, z. B. im Musiksaal.<br>So geht’s: unten auf <b>Teilen</b> <span aria-hidden="true">(□↑)</span> tippen → <b>„Zum Home-Bildschirm“</b> → <b>Hinzufügen</b>.</p>
+  </div>
+<div id="landing">
+  <div class="lhero"><div class="in"><div><h1>Üben, wann du willst.</h1><p>Singen, Blasinstrument, Band, Klavier und Musik allgemein – mit Mikrofon-Auswertung, direkt im Browser.</p><a class="lbtn" href="#klassen" data-lnav="klassen">Die Klassen ansehen</a><a class="lbtn leer" href="#anmeldung" data-lnav="anmeldung">Anmelden</a></div><div class="lbild"><svg viewBox="0 0 300 200" aria-hidden="true"><rect x="10" y="40" width="280" height="130" rx="18" fill="#fff" opacity=".95"/><g stroke="#16325c" stroke-width="1.4" opacity=".6"><line x1="30" x2="270" y1="80" y2="80"/><line x1="30" x2="270" y1="92" y2="92"/><line x1="30" x2="270" y1="104" y2="104"/><line x1="30" x2="270" y1="116" y2="116"/><line x1="30" x2="270" y1="128" y2="128"/></g><g fill="#16325c"><ellipse cx="90" cy="122" rx="8" ry="5.8" transform="rotate(-20 90 122)"/><ellipse cx="135" cy="110" rx="8" ry="5.8" transform="rotate(-20 135 110)"/><ellipse cx="180" cy="98" rx="8" ry="5.8" transform="rotate(-20 180 98)"/></g><ellipse cx="225" cy="86" rx="8" ry="5.8" transform="rotate(-20 225 86)" fill="#f2b632"/><g stroke="#16325c" stroke-width="1.8"><line x1="97" x2="97" y1="122" y2="84"/><line x1="142" x2="142" y1="110" y2="72"/><line x1="187" x2="187" y1="98" y2="60"/></g><line x1="232" x2="232" y1="86" y2="48" stroke="#f2b632" stroke-width="1.8"/><use href="#i-flame" x="236" y="4" width="48" height="48"/></svg></div></div></div>
+  <h2 class="lsec" id="klassen">Die Klassen</h2>
+  <p class="lead">Wähle deine Klasse – jede hat ihre eigenen Trainer.</p>
+  <div class="klassen" id="klassenGrid"><button type="button" class="kbuch kb-band" data-area="band"><span class="kcov"><small>Musiktrainer</small><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#fff"><rect x="3" y="4" width="3" height="16" rx="1.5"/><rect x="8.5" y="8" width="3" height="12" rx="1.5"/><rect x="14" y="6" width="3" height="14" rx="1.5"/><rect x="19.5" y="10" width="2" height="10" rx="1"/></g></svg><b>Band&shy;klasse</b></span><span class="ktxt"><span class="kmarke">Band</span><b>Bandklasse</b><span>Songs mit Spuren zum Mitspielen, Akkorde und Leadsheets.</span><span class="kgo">Klasse öffnen</span></span></button><button type="button" class="kbuch kb-sing" data-area="sing"><span class="kcov"><small>Musiktrainer</small><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#fff"><circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><circle cx="12" cy="6" r="3"/><path d="M2 20c0-3.3 2.2-6 5-6s5 2.7 5 6zM12 20c0-3.3 2.2-6 5-6s5 2.7 5 6z"/></g></svg><b>Chor&shy;klasse</b></span><span class="ktxt"><span class="kmarke">Singen</span><b>Chorklasse</b><span>Melodie, Harmonie, Auswendig, Texttrainer und unsere Lieder.</span><span class="kgo">Klasse öffnen</span></span></button><button type="button" class="kbuch kb-blas" data-area="blas"><span class="kcov"><small>Musiktrainer</small><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M2 10h3l2-2h7v-1.5h2V8h1.5l4.5-3v14l-4.5-3H16v1.5h-2V16H7l-2-2H2zm5 1v2h7v-2z"/></svg><b>Bläser&shy;klasse</b></span><span class="ktxt"><span class="kmarke">Blasinstrument</span><b>Bläserklasse</b><span>Trompete, Klarinette, Tenorhorn, Querflöte und Altsaxophon.</span><span class="kgo">Klasse öffnen</span></span></button><button type="button" class="kbuch kb-klav" data-area="klav"><span class="kcov"><small>Musiktrainer</small><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M2 4h20v16H2zm2 2v12h2.5v-5H8v5h3v-5h2v5h3v-5h1.5v5H20V6h-1.5v6h-2V6h-1v6h-2V6h-3v6h-2V6h-1v6h-2V6z"/></svg><b>Klavier&shy;klasse</b></span><span class="ktxt"><span class="kmarke">Klavier · 250 Übungen</span><b>Klavierklasse</b><span>Tasten und Noten lernen am echten Klavier oder Keyboard.</span><span class="kgo">Klasse öffnen</span></span></button><button type="button" class="kbuch kb-allg" data-area="allg"><span class="kcov"><small>Musiktrainer</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18.5a3 3 0 1 1-2-2.8V4l12-2v13.5a3 3 0 1 1-2-2.8V6.3l-8 1.4z" fill="#fff"/></svg><b>Musik Allgemein</b></span><span class="ktxt"><span class="kmarke">Allgemein</span><b>Musik Allgemein</b><span>Melodie, Rhythmus, Noten, Gehörbildung und komponieren.</span><span class="kgo">Klasse öffnen</span></span></button></div>
+  <h2 class="lsec" id="ausstattung">Was drin ist</h2>
+  <p class="lead">Alles läuft auf dem Gerät – Aufnahmen werden sofort ausgewertet und nicht gespeichert.</p>
+  <div class="lfeat"><div><i>🎙</i><b>Mit Mikrofon-Auswertung</b><span>Du siehst, welche Töne richtig, zu hoch oder zu spät waren.</span></div><div><i>🎼</i><b>Noten &amp; Gehör</b><span>Notentrainer, Rhythmus, Intervalle und Akkorde erkennen.</span></div><div><i>🔥</i><b>Flammen &amp; Pokale</b><span>Für 10 Punkte gibt es eine Flamme, dazu Wochen-Pokale und Kronen.</span></div><div><i>📶</i><b>Auch ohne WLAN</b><span>Als App auf dem Home-Bildschirm klappt es überall.</span></div></div>
+  <h2 class="lsec" id="anmeldung">Anmeldung</h2>
+  <p class="lead">Kennung und Passwort bekommst du von deiner Lehrkraft. Üben geht auch ohne Anmeldung.</p>
   </div>
   <div class="panel" id="areaDev" style="margin:0 0 16px">
     <h2 style="font-size:26px">Wem gehört dieses Gerät?</h2>
@@ -489,9 +553,9 @@ body.noprog #areaHi+.lead,body.noprog .pill[data-go=win],body.noprog .pall,body.
       <div class="row"><button type="button" class="btn primary" id="progOk">Alles klar</button></div></div>
   </div>
   <div id="stArea">
-  <h1 id="areaHi">Was möchtest du üben?</h1>
-  <p class="lead">Je nach Auswahl siehst du andere Trainer. Deine Flammen, Pokale und Kronen bleiben erhalten.</p>
-  <div class="areas" id="setArea"><button type="button" class="ar-sing" data-area="sing"><b>Ich singe</b><span>Singtrainer</span></button><button type="button" class="ar-blas" data-area="blas"><b>Ich spiele ein Blasinstrument</b><span>Bläsertrainer</span></button><button type="button" class="ar-allg" data-area="allg"><b>Musik allgemein</b><span>Musiktrainer</span></button><button type="button" class="ar-band" data-area="band"><b>Ich spiele in einer Band</b><span>Bandtrainer</span></button><button type="button" class="ar-klav" data-area="klav"><b>Ich spiele Klavier oder Keyboard</b><span>Klaviertrainer</span></button></div>
+  <h1 id="areaHi">Welche Klasse?</h1>
+  <p class="lead">Jede Klasse hat ihre eigenen Trainer. Deine Flammen, Pokale und Kronen bleiben erhalten.</p>
+  <div class="klassen" id="setArea"><button type="button" class="kbuch kb-band" data-area="band"><span class="kcov"><small>Musiktrainer</small><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#fff"><rect x="3" y="4" width="3" height="16" rx="1.5"/><rect x="8.5" y="8" width="3" height="12" rx="1.5"/><rect x="14" y="6" width="3" height="14" rx="1.5"/><rect x="19.5" y="10" width="2" height="10" rx="1"/></g></svg><b>Band&shy;klasse</b></span><span class="ktxt"><span class="kmarke">Band</span><b>Bandklasse</b><span>Songs mit Spuren zum Mitspielen, Akkorde und Leadsheets.</span><span class="kgo">Klasse öffnen</span></span></button><button type="button" class="kbuch kb-sing" data-area="sing"><span class="kcov"><small>Musiktrainer</small><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#fff"><circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><circle cx="12" cy="6" r="3"/><path d="M2 20c0-3.3 2.2-6 5-6s5 2.7 5 6zM12 20c0-3.3 2.2-6 5-6s5 2.7 5 6z"/></g></svg><b>Chor&shy;klasse</b></span><span class="ktxt"><span class="kmarke">Singen</span><b>Chorklasse</b><span>Melodie, Harmonie, Auswendig, Texttrainer und unsere Lieder.</span><span class="kgo">Klasse öffnen</span></span></button><button type="button" class="kbuch kb-blas" data-area="blas"><span class="kcov"><small>Musiktrainer</small><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M2 10h3l2-2h7v-1.5h2V8h1.5l4.5-3v14l-4.5-3H16v1.5h-2V16H7l-2-2H2zm5 1v2h7v-2z"/></svg><b>Bläser&shy;klasse</b></span><span class="ktxt"><span class="kmarke">Blasinstrument</span><b>Bläserklasse</b><span>Trompete, Klarinette, Tenorhorn, Querflöte und Altsaxophon.</span><span class="kgo">Klasse öffnen</span></span></button><button type="button" class="kbuch kb-klav" data-area="klav"><span class="kcov"><small>Musiktrainer</small><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M2 4h20v16H2zm2 2v12h2.5v-5H8v5h3v-5h2v5h3v-5h1.5v5H20V6h-1.5v6h-2V6h-1v6h-2V6h-3v6h-2V6h-1v6h-2V6z"/></svg><b>Klavier&shy;klasse</b></span><span class="ktxt"><span class="kmarke">Klavier · 250 Übungen</span><b>Klavierklasse</b><span>Tasten und Noten lernen am echten Klavier oder Keyboard.</span><span class="kgo">Klasse öffnen</span></span></button><button type="button" class="kbuch kb-allg" data-area="allg"><span class="kcov"><small>Musiktrainer</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18.5a3 3 0 1 1-2-2.8V4l12-2v13.5a3 3 0 1 1-2-2.8V6.3l-8 1.4z" fill="#fff"/></svg><b>Musik Allgemein</b></span><span class="ktxt"><span class="kmarke">Allgemein</span><b>Musik Allgemein</b><span>Melodie, Rhythmus, Noten, Gehörbildung und komponieren.</span><span class="kgo">Klasse öffnen</span></span></button></div>
   <div id="areaInst" hidden></div>
   <label class="recopt" id="recOptArea" style="margin-top:14px"><input type="checkbox" class="recChk">Möchtest du doch aufnehmen? Haken setzen – dann erscheint die Aufnahme wieder.</label>
   </div>
@@ -761,7 +825,7 @@ body.noprog #areaHi+.lead,body.noprog .pill[data-go=win],body.noprog .pall,body.
 <p class="note" id="schoolLine" style="text-align:center;margin:4px 0 0" hidden></p>
 <p class="note" id="byline" style="text-align:center;margin-top:4px">von M.Ehrensberger</p>
 <p class="note" id="legalLinks" style="text-align:center;margin:0" hidden></p>
-<p style="text-align:center;margin:14px 0 4px"><a href="#lehrkraft" id="lkLink" class="btn" style="background:#6d4bb8;color:#fff;border-color:#6d4bb8;text-decoration:none;display:inline-flex;align-items:center;gap:8px">🎓 Für Lehrkräfte</a></p>
+<p style="text-align:center;margin:14px 0 4px"><a href="#lehrkraft" id="lkLink" class="btn" style="background:#1f4580;color:#fff;border-color:#1f4580;text-decoration:none;display:inline-flex;align-items:center;gap:8px">🎓 Für Lehrkräfte</a></p>
 </main>
 <div id="overlay" class="overlay" hidden><div class="celebrate" role="dialog" aria-modal="true"><svg viewBox="0 0 24 24" id="cIcon"></svg><h2 id="cTitle"></h2><p id="cText"></p><button class="btn primary" id="cOk">Weiter</button></div></div>
 <div id="toast" class="toast" hidden></div>
@@ -1136,12 +1200,12 @@ function micOffSoon(){clearTimeout(micOffT);micOffT=setTimeout(()=>{if(loopFn||m
 
 /* ================= Navigation ================= */
 let VIEW='start';
-function show(v){hush();setTimeout(()=>{try{mixBar()}catch(e){}},0);try{progApply()}catch(e){}stopSession();recStop();try{BL.stop()}catch(e){}stopLoop();if(TEST&&!TEST.nav)testAbort(true);if(v!=='start'&&v!=='lkt'&&v!=='bandlk'&&v!=='bigbandlk'&&v!=='np'&&v!=='ttx'&&v!=='text'&&v!=='area'&&!P)v='start';if(v==='area'&&VIEW!=='area')AST=AST_FORCE?AST_FORCE:(!VIEW||VIEW==='start'||VIEW==='area'||!(SCHOOL||DB.device))?'dev':'area';if(v!=='start')editing=false;if((v==='mel'||v==='har'||v==='mem')&&!P.voice)v='voice';if(v==='bl'&&!P.inst)v='inst';VIEW=v;try{brand()}catch(e){}
+function show(v){hush();setTimeout(()=>{try{mixBar()}catch(e){}},0);try{progApply()}catch(e){}stopSession();recStop();try{BL.stop()}catch(e){}stopLoop();if(TEST&&!TEST.nav)testAbort(true);if(v!=='start'&&v!=='lkt'&&v!=='bandlk'&&v!=='bigbandlk'&&v!=='np'&&v!=='ttx'&&v!=='text'&&v!=='area'&&!P)v='start';if(v==='area'&&VIEW!=='area')AST=AST_FORCE?AST_FORCE:(!VIEW||VIEW==='start'||VIEW==='area'||!(SCHOOL||DB.device))?'dev':'area';if(v!=='start')editing=false;if((v==='mel'||v==='har'||v==='mem')&&!P.voice)v='voice';if(v==='bl'&&!P.inst)v='inst';VIEW=v;try{brand()}catch(e){}try{landingSync()}catch(e){}
   $$('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
   $('#stats').hidden=!P||(v==='start'&&!editing);$('#hHome').hidden=true;
   if(v==='home')renderHome();if(v==='test'){$('#testIntro').hidden=false;$('#testRes').hidden=true}
   if(v==='start')renderStart();if(v==='voice')renderVoice();if(v==='mel'){renderPicker('m');renderMel();resetTuner('m')}if(v==='har'){renderPicker('h');renderHar();resetTuner('h')}
-  if(v==='mem'){if(!MEMSRC)renderPicker('a');renderMem();resetTuner('a')}if(v==='cust')renderCust();if(window.LK)LK.show(v);if(window.KLAV)KLAV.show(v);if(window.GEHOER)GEHOER.show(v);if(window.KTRAIN)KTRAIN.show(v);if(window.NOTENSPIELER)NOTENSPIELER.show(v);if(window.TEXTT)TEXTT.show(v);if(window.BAND)BAND.show(v);if(window.BIGBAND)BIGBAND.show(v);if(window.KONTO)KONTO.show(v);if(window.FORT)FORT.show(v);if(v==='rhy'){renderPicker('r');loadRhythm()}if(v==='win')renderWin();if(v==='not')ntOpen();if(v==='inst')BL.renderInst();if(v==='bl')BL.renderEx();if(v==='area'){pwaHint();areaRender();brand();$('#adPriv').setAttribute('aria-pressed',!SCHOOL);$('#adSchool').setAttribute('aria-pressed',SCHOOL);$('#adNote').textContent='';$('#adSchool').dataset.sure='';$('#areaHi').textContent=ownName()?`Hallo ${P.name}! Was möchtest du machen?`:'Was möchtest du machen?';header()}if(v==='area')$$('#setArea button').forEach(b=>b.setAttribute('aria-pressed',!!(P||fArea)&&b.dataset.area===area()));if(P)header();syncSettings();testBar();window.scrollTo(0,0)}
+  if(v==='mem'){if(!MEMSRC)renderPicker('a');renderMem();resetTuner('a')}if(v==='cust')renderCust();if(window.LK)LK.show(v);if(window.KLAV)KLAV.show(v);if(window.GEHOER)GEHOER.show(v);if(window.KTRAIN)KTRAIN.show(v);if(window.NOTENSPIELER)NOTENSPIELER.show(v);if(window.TEXTT)TEXTT.show(v);if(window.BAND)BAND.show(v);if(window.BIGBAND)BIGBAND.show(v);if(window.KONTO)KONTO.show(v);if(window.FORT)FORT.show(v);if(v==='rhy'){renderPicker('r');loadRhythm()}if(v==='win')renderWin();if(v==='not')ntOpen();if(v==='inst')BL.renderInst();if(v==='bl')BL.renderEx();if(v==='area'){pwaHint();areaRender();brand();$('#adPriv').setAttribute('aria-pressed',!SCHOOL);$('#adSchool').setAttribute('aria-pressed',SCHOOL);$('#adNote').textContent='';$('#adSchool').dataset.sure='';$('#areaHi').textContent=ownName()?`Hallo ${P.name}! Welche Klasse?`:'Welche Klasse?';header()}if(v==='area')$$('#setArea button').forEach(b=>b.setAttribute('aria-pressed',!!(P||fArea)&&b.dataset.area===area()));if(P)header();syncSettings();testBar();window.scrollTo(0,0)}
 $$('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='mem'&&!b.closest('#v-mem'))MEMSRC=null;if(b.closest('#v-mem')&&MEMSRC){show(custBack(MEMSRC));return}show(b.dataset.go)});
 $('#hHome').onclick=()=>show('home');$('#hProf').onclick=$('#homeProf').onclick=()=>{editing=true;show('start')};
 const SONGS_URL=CFG.liederAdresse?String(CFG.liederAdresse).replace(/\/?$/,'/'):'';
@@ -1195,10 +1259,10 @@ $$('#fArea button').forEach(b=>b.onclick=()=>{fArea=b.dataset.area;fPicked=true;
 /* Startseite in Schritten: Gerät → (Fortschritt?) → Bereich → (Aufnahme?) → Instrument bzw. Menü */
 let AST='dev',progAsked=false;
 function areaSteps(){const st=['dev'];if(!SCHOOL&&(progPref()==null||progAsked))st.push('prog');st.push('area');if(recPref()==null||AST==='rec')st.push('rec');return st}
-let AST_FORCE='';function areaGo(st){AST=st;if(st==='prog')progAsked=true;if(VIEW!=='area'){AST_FORCE=st;show('area');AST_FORCE='';return}areaRender();window.scrollTo(0,0)}
+let AST_FORCE='',PRE='';function areaGo(st){if(st==='area'&&PRE&&!AST_FORCE){const a=PRE;PRE='';AST='area';if(VIEW!=='area'){AST_FORCE='area';show('area');AST_FORCE=''}else{areaRender();window.scrollTo(0,0)}areaPick(a);return}AST=st;if(st==='prog')progAsked=true;if(VIEW!=='area'){AST_FORCE=st;show('area');AST_FORCE='';return}areaRender();window.scrollTo(0,0)}
 function areaRender(){const st=areaSteps(),i=Math.max(0,st.indexOf(AST)),bl=(P?area():fArea)==='blas';
   $('#areaDev').hidden=AST!=='dev';$('#stArea').hidden=AST!=='area';progApply();recApply();$('#pwaHint').hidden=AST!=='dev'||$('#pwaHint').hidden;
-  $('#aBack').style.visibility=AST==='dev'?'hidden':'visible';$('#aStep').textContent=`Schritt ${i+1}`;void bl}
+  landingSync();$('#aBack').style.visibility=AST==='dev'?'hidden':'visible';$('#aStep').textContent=`Schritt ${i+1}`;void bl}
 $('#aBack').onclick=()=>{const st=areaSteps(),i=st.indexOf(AST);progShowC=false;areaGo(st[Math.max(0,i-1)])};
 /* Nach dem Bereich: Profil anlegen (nur eigenes Gerät, beim ersten Mal), Instrument oder direkt ins Menü */
 function areaFinish(){
@@ -1233,6 +1297,14 @@ $('#adSchool').onclick=()=>devChoose(true,'#adSchool','#adNote');
 $('#devPriv').onclick=()=>devChoose(false,'#devSchool','#devNote');
 $('#devSchool').onclick=()=>devChoose(true,'#devSchool','#devNote');
 $$('#setArea button').forEach(b=>b.onclick=()=>areaPick(b.dataset.area));
+/* Startseite: Klasse antippen merkt sie vor; nach der Geräte-Frage geht es direkt hinein */
+{const h=$('#pwaHint'),l=$('#landing .lhero');if(h&&l)l.after(h)}
+const KNAME={band:'Bandklasse',sing:'Chorklasse',blas:'Bläserklasse',klav:'Klavierklasse',allg:'Musik Allgemein'};
+function landingSync(){const on=VIEW==='area'&&AST==='dev';document.body.classList.toggle('landing',on);$('#landing').hidden=!on;if(!on){$('#areaDev').classList.remove('pick');$$('#klassenGrid button').forEach(x=>x.removeAttribute('aria-pressed'))}}
+$$('#klassenGrid button').forEach(b=>b.onclick=()=>{PRE=b.dataset.area;$$('#klassenGrid button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  const d=$('#areaDev');d.classList.add('pick');$('#adNote').textContent=KNAME[PRE]+' gewählt. Jetzt noch: Wem gehört dieses Gerät?';
+  const kb=d.previousElementSibling;(kb&&kb.classList.contains('ktBox')&&kb.innerHTML.trim()?kb:d).scrollIntoView({behavior:'smooth',block:'start'})});
+$$('[data-lnav]').forEach(a=>a.onclick=e=>{e.preventDefault();const t=$('#'+a.dataset.lnav);if(!t)return;if(VIEW!=='area'||AST!=='dev')areaGo('dev');setTimeout(()=>t.scrollIntoView({behavior:'smooth',block:'start'}),30)});
 $$('[data-bl]').forEach(b=>b.onclick=()=>BL.go(b.dataset.bl));
 $$('#fGender button').forEach(b=>b.onclick=()=>setGender(b.dataset.g));
 $('#fCancel').onclick=()=>show('home');

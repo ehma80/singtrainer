@@ -25,7 +25,8 @@ fi
 [ -s "$PKG/ANLEITUNG.pdf" ] || { echo "FEHLER: ANLEITUNG.pdf konnte nicht erstellt werden (Chrome fehlt?)" >&2; exit 1; }
 touch "$PKG/.nojekyll"
 STAND="$(git log -1 --format=%cd --date=format:'%d.%m.%Y')"
-printf 'Musiktrainer – Nachbau-Paket\nStand: %s (Version %s)\n' "$STAND" "$(git rev-parse --short HEAD)" > "$PKG/VERSION.txt"
+# Stand steht unten in der README.md (eigene VERSION.txt wäre Datei Nr. 101 – Browser-Upload schafft nur 100)
+printf '\n---\nMusiktrainer – Nachbau-Paket, Stand: %s (Version %s)\n' "$STAND" "$(git rev-parse --short HEAD)" >> "$PKG/README.md"
 
 # 3) Sicherheitsprüfung: nichts von Martins Domain/Konto darf drin sein
 if grep -rIlE 'grammarbox' "$PKG"; then echo "FEHLER: Persönliche Adressen im Paket (siehe oben)" >&2; exit 1; fi
