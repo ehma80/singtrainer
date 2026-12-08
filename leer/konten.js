@@ -20,6 +20,22 @@ const ALLE = () => GRUPPEN.map(x => x[0]).filter(grpOk);
 const gInfo = g => GRUPPEN.find(x => x[0] === g) || [g, g, g, g];
 const gList = gruppe => gruppe === 'lehrer' ? ALLE() : gruppe === 'beide' ? ['chor', 'band'] : String(gruppe || '').split('+').filter(x => GRUPPEN.some(y => y[0] === x));
 const gNames = (g, i) => (g || []).map(x => gInfo(x)[i || 2]).join(' + ');
+/* Die 6 Module als Gruppen (Martin 8.12.): Chor/Band/Bigband schalten zusätzlich den geschützten Bereich frei (Feld g),
+   Klavier/Schlagzeug sind Gruppen-Namen in der Liste (kl), „Musik allgemein“ haben alle Schüler automatisch. */
+const MODG = [['chor', '🎵 Chor', 'Chor'], ['band', '🎸 Band', 'Band'], ['bigband', '🎺 Bigband', 'Bigband'], ['klavier', '🎹 Klavier', 'Klavier'], ['schlagzeug', '🥁 Schlagzeug', 'Schlagzeug'], ['allg', '🎼 Musik allgemein', 'Musik allgemein']];
+const LMOD = ['klavier', 'schlagzeug'], ALLG = 'Musik allgemein';
+const modLabel = k => (MODG.find(m => m[0] === k) || [])[2];
+const modOk = k => LMOD.includes(k) || k === 'allg' || (GRUPPEN.some(g => g[0] === k) && grpOk(k));
+const isClass = k => /^\d{1,2}\s?[a-zäöü]?$/i.test(String(k || '').trim());
+const lc = s => String(s || '').trim().toLowerCase();
+// Gruppen eines Schüler-Zugangs: Gruppen-Namen aus der Liste + Module (Chor/Band/Bigband aus g) + immer „Musik allgemein“
+function memb(x) {
+  if (!x || x.r === 'l') return [];
+  const out = [];
+  [...(x.kl || []).filter(k => !isClass(k)), ...(x.g || []).map(modLabel).filter(Boolean), ALLG].forEach(k => { if (!out.some(o => lc(o) === lc(k))) out.push(k); });
+  return out;
+}
+const classesOf = x => !x || x.r === 'l' ? [] : (x.kl || []).filter(isClass);
 const DEMO = (window.EINSTELLUNGEN || {}).demoZugang || null; // { user, code, voll } – voll:true = darf alles wie eine Lehrkraft; – nur in der eigenen einstellungen.js, nie im Nachbau-Paket
 const CODE = 'schul_konten', LEER = /\/leer\//.test(location.pathname) ? 'Leer' : '';
 const KK = 'mtKonto' + LEER, AK = 'mtKontenAktiv' + LEER, ADM = 'mtAdminKey' + LEER, ITER = 100000;
@@ -602,7 +618,7 @@ function refresh() {
 }
 
 /* ================= Benutzerverwaltung (Lehrkräfte) ================= */
-const V = { gEdit: null, eigen: false, tab: 'list', gruppe: '', rolle: 's', kl: '', kf: '', print: null, text: '', busy: '', err: '', neu: null, filter: '' };
+const V = { gEdit: null, eigen: false, tab: 'list', gruppe: '', mods: [], rolle: 's', kl: '', kf: '', kc: '', all: false, print: null, text: '', busy: '', err: '', neu: null, filter: '' };
 const db = () => { const d = MT.db(); if (!d.konten || !Array.isArray(d.konten.liste)) d.konten = { liste: [] }; return d.konten; };
 /* Gruppen mit mehreren Lehrkräften (Martin 8.12.): z. B. „Großer Chor“ mit drei Lehrkräften. Gespeichert wie die Namensliste
    (nur auf Lehrkräfte-Geräten + verschlüsselt auf dem Webspace): { name, l: [Benutzernamen der Lehrkräfte], g: [chor|band|bigband], by, upd } */
@@ -611,13 +627,19 @@ const grpKey = n => String(n || '').trim().toLowerCase();
 const grpGet = n => { const x = grpDb()[grpKey(n)]; return x && !x.del ? x : null; };
 function grpSet(n, patch) { n = String(n || '').trim(); const k = grpKey(n), o = grpDb()[k] || { l: [], by: meU() }; const x = Object.assign({}, o, patch, { name: n, upd: Date.now() }); delete x.del; grpDb()[k] = x; MT.save(); syncListe(); }
 const myGroups = () => { const me = meU(); return Object.values(grpDb()).filter(x => x && !x.del && (x.l || []).includes(me)).map(x => grpKey(x.name)); };
+// Filter der Liste (Martin 8.12.): nach Gruppe und/oder Klasse – die Liste erscheint erst nach Filter, Suche oder „Alle anzeigen“
+const inF = x => (V.kf === '__l' ? x.r === 'l' : V.kf === '__0' ? x.r !== 'l' && !(x.kl || []).length : !V.kf || memb(x).some(k => lc(k) === lc(V.kf))) && (!V.kc || classesOf(x).some(k => lc(k) === lc(V.kc)));
+const inQ = x => { const q = lc(V.filter); return !q || x.name.toLowerCase().includes(q) || x.user.toLowerCase().includes(q); };
+const fActive = () => !!(V.kf || V.kc || lc(V.filter) || V.all);
+const fTitle = () => [V.kf === '__l' ? 'Lehrkräfte' : V.kf === '__0' ? 'Ohne Klasse' : V.kf, V.kc].filter(Boolean).join(' · ') || 'Alle Zugänge';
+const tKey = () => V.kf && V.kf[0] !== '_' ? V.kf : V.kc || '';
 const grpCanEdit = g => !!(ME && ME.m && !VIEW) || !g || !g.by || g.by === meU();
 // Welche Zugänge sieht die angemeldete Lehrkraft? Eigene + selbst angelegte, Master alle – dazu alle Schüler der Gruppen, denen sie zugewiesen ist.
 function mine(x) {
   const own = curSpace(), me = meU();
   if (ME && ME.m && !VIEW) return true;
   if (((x.t || '') === own || (x.sp && x.sp.t === own && own)) && (VIEW || !x.by || normUser(x.by) === me || normUser(x.user) === me)) return true;
-  if (x.r !== 'l' && !VIEW) { const mg = myGroups(); return (x.kl || []).some(k => mg.includes(grpKey(k))); }
+  if (x.r !== 'l' && !VIEW) { const mg = myGroups(); return [...memb(x), ...classesOf(x)].some(k => mg.includes(grpKey(k))); }
   return false;
 }
 async function saveKonten(mutate, mutateP) {
@@ -1013,7 +1035,7 @@ async function itemsFromFile(f) {
   return itemsFromRows(await rowsFromFile(f));
 }
 // Bereiche passend zum Gruppennamen vorschlagen: „Großer Chor“ → Chor (Unsere Lieder), „Bigband“ → Bigband, „Band 7“ → Band
-const autoG = name => { const n = String(name || '').toLowerCase(); return (/bigband/.test(n) ? ['bigband'] : /band/.test(n) ? ['band'] : /chor/.test(n) ? ['chor'] : []).filter(grpOk); };
+const autoG = name => { const n = String(name || '').toLowerCase(); return (/bigband/.test(n) ? ['bigband'] : /band/.test(n) ? ['band'] : /chor/.test(n) ? ['chor'] : /klavier|piano|keyboard/.test(n) ? ['klavier'] : /schlagzeug|drum|percussion/.test(n) ? ['schlagzeug'] : []).filter(modOk); };
 
 /* ---------- Liste zum Ausdrucken / als Datei ---------- */
 const appUrl = () => location.origin + location.pathname.replace(/index\.html$/, '');
@@ -1102,7 +1124,7 @@ function importHTML() {
     <p class="meta" style="margin:0 0 10px">Steht ein Kind in mehreren Spalten, bekommt es <b>einen</b> Zugang mit allen Gruppen. Eine Klasse hinter dem Namen (z. B. 7a) kommt in den Benutzernamen. ${vorh ? `<b>${vorh} ${vorh === 1 ? 'Name hat' : 'Namen haben'} schon einen Zugang</b> – sie behalten Benutzername und Passwort und bekommen nur die Gruppe dazu.` : ''}</p>
     <div class="plist">${I.groups.map((g, i) => `<div class="cust" style="display:block${g.on ? '' : ';opacity:.55'}">
       <div class="row" style="gap:8px;align-items:center"><input type="checkbox" data-ktimon="${i}"${g.on ? ' checked' : ''} aria-label="Gruppe übernehmen"><input type="text" data-ktimn="${i}" value="${esc(g.name)}" maxlength="40" style="flex:1;min-width:160px;max-width:300px;font-weight:700"><span class="meta">${g.people.length} Namen</span></div>
-      ${g.on ? `<p class="meta" style="margin:8px 0 4px">Sieht nach dem Anmelden:</p><div class="row" style="gap:6px">${GRUPPEN.filter(([k]) => grpOk(k)).map(([k, n, , m]) => `<button type="button" class="btn small${g.g.includes(k) ? ' primary' : ' ghost'}" data-ktimg="${i}:${k}" aria-pressed="${g.g.includes(k)}">${n} <span class="meta">${esc(m)}</span></button>`).join('')}</div>
+      ${g.on ? `<p class="meta" style="margin:8px 0 4px">Sieht nach dem Anmelden:</p><div class="row" style="gap:6px">${MODG.filter(([k]) => k !== 'allg' && modOk(k)).map(([k, n]) => `<button type="button" class="btn small${g.g.includes(k) ? ' primary' : ' ghost'}" data-ktimg="${i}:${k}" aria-pressed="${g.g.includes(k)}">${n}</button>`).join('')}<button type="button" class="btn small primary" aria-disabled="true" style="cursor:default" title="Alle Schüler sind automatisch in Musik allgemein">🎼 Musik allgemein</button></div>
       <p class="meta" style="margin:8px 0 4px">Lehrkräfte dieser Gruppe (sehen die Zugänge, Passwortzettel und den Fortschritt):</p>
       <div class="row" style="gap:4px 14px">${T.map(t => `<label class="meta" style="display:flex;gap:5px;align-items:center"><input type="checkbox" data-ktiml="${i}" value="${esc(normUser(t.user))}"${g.l.includes(normUser(t.user)) ? ' checked' : ''}> ${esc(t.name)}</label>`).join('') || '<span class="meta">Noch keine Lehrkräfte angelegt.</span>'}</div>
       <details style="margin-top:6px"><summary class="meta">Namen ansehen</summary><p class="meta" style="margin:4px 0 0">${g.people.map(p => esc(p.name) + (p.cls ? ' (' + esc(p.cls) + ')' : '')).join(', ')}</p></details>` : ''}</div>`).join('')}</div>
@@ -1120,7 +1142,7 @@ async function runImport(I, onp) {
   const ord = g => GRUPPEN.map(x => x[0]).filter(x => g.includes(x));
   const ex = new Map(db().liste.filter(x => x.r !== 'l').map(x => [x.name.toLowerCase(), x])), batches = new Map(), upd = [];
   for (const [k, o] of P) {
-    const kl = normKl([o.cls, ...o.kl].filter(Boolean).join(',')), g = ord(o.g);
+    const kl = normKl([o.cls, ...o.kl, ...o.g.filter(x => LMOD.includes(x)).map(modLabel)].filter(Boolean).join(',')), g = ord(o.g);
     if (ex.has(k)) { upd.push({ x: ex.get(k), kl, g }); continue; }
     const key = JSON.stringify([kl, g]); if (!batches.has(key)) batches.set(key, { kl, g, names: [] }); batches.get(key).names.push(o.name);
   }
@@ -1138,17 +1160,17 @@ async function runImport(I, onp) {
 function grpTeacherHTML(kf) {
   if (!kf || kf[0] === '_') return '';
   const G = grpGet(kf), l = (G && G.l) || [], edit = V.gl === kf;
-  const can = grpCanEdit(G);
-  if (edit && can) return `<div class="cust" style="display:block;border-color:#7c3aed;margin:0 0 8px"><b>🎓 Lehrkräfte der Gruppe „${esc(kf)}“</b><p class="meta" style="margin:2px 0 6px">Sie sehen die Zugänge dieser Gruppe, können Passwortzettel drucken und den Fortschritt ansehen.</p>
+  const can = grpCanEdit(G), was = isClass(kf) ? 'Klasse' : 'Gruppe';
+  if (edit && can) return `<div class="cust" style="display:block;border-color:#7c3aed;margin:0 0 8px"><b>🎓 Lehrkräfte der ${was} „${esc(kf)}“</b><p class="meta" style="margin:2px 0 6px">Sie sehen die Zugänge dieser ${was}, können Passwortzettel drucken und den Fortschritt ansehen.</p>
     <div class="row" style="gap:4px 14px">${teachersAll().map(t => `<label class="meta" style="display:flex;gap:5px;align-items:center"><input type="checkbox" data-ktgl value="${esc(normUser(t.user))}"${l.includes(normUser(t.user)) ? ' checked' : ''}> ${esc(t.name)}</label>`).join('')}</div>
     <div class="row" style="gap:6px;margin-top:8px"><button class="btn small primary" type="button" id="ktGlSave">Speichern</button><button class="btn small ghost" type="button" id="ktGlX">Abbrechen</button></div></div>`;
-  return `<div class="row" style="gap:6px;align-items:center;margin:0 0 8px"><span class="meta">🎓 Lehrkräfte der Gruppe: ${l.length ? l.map(u => '<b>' + esc(tName(u)) + '</b>').join(', ') : 'noch keine zugewiesen'}</span>${can ? `<button class="btn small ghost" type="button" id="ktGlEdit">✏️ Lehrkräfte zuweisen</button>` : ''}</div>`;
+  return `<div class="row" style="gap:6px;align-items:center;margin:0 0 8px"><span class="meta">🎓 Lehrkräfte der ${was} „${esc(kf)}“: ${l.length ? l.map(u => '<b>' + esc(tName(u)) + '</b>').join(', ') : 'noch keine zugewiesen'}</span>${can ? `<button class="btn small ghost" type="button" id="ktGlEdit">✏️ Lehrkräfte zuweisen</button>` : ''}</div>`;
 }
 function bindImport(root, rerender, say, fail) {
   const I = V.imp;
   root.querySelectorAll('[data-ktimn]').forEach(e => e.oninput = () => { if (I) I.groups[+e.dataset.ktimn].name = e.value; });
   root.querySelectorAll('[data-ktimon]').forEach(e => e.onchange = () => { if (I) { I.groups[+e.dataset.ktimon].on = e.checked; rerender(); } });
-  root.querySelectorAll('[data-ktimg]').forEach(b => b.onclick = () => { if (!I) return; const [i, k] = b.dataset.ktimg.split(':'), g = I.groups[+i]; g.g = g.g.includes(k) ? g.g.filter(x => x !== k) : GRUPPEN.map(x => x[0]).filter(x => x === k || g.g.includes(x)); rerender(); });
+  root.querySelectorAll('[data-ktimg]').forEach(b => b.onclick = () => { if (!I) return; const [i, k] = b.dataset.ktimg.split(':'), g = I.groups[+i]; g.g = g.g.includes(k) ? g.g.filter(x => x !== k) : MODG.map(x => x[0]).filter(x => x === k || g.g.includes(x)); rerender(); });
   root.querySelectorAll('[data-ktiml]').forEach(e => e.onchange = () => { if (!I) return; const g = I.groups[+e.dataset.ktiml]; g.l = e.checked ? [...new Set(g.l.concat(e.value))] : g.l.filter(x => x !== e.value); });
   const x = root.querySelector('#ktImpX'); if (x) x.onclick = () => { V.imp = null; V.err = ''; rerender(); };
   const go = root.querySelector('#ktImpGo'); if (go) go.onclick = async () => {
@@ -1158,10 +1180,10 @@ function bindImport(root, rerender, say, fail) {
       MT.toast(`${r.gr.length} ${r.gr.length === 1 ? 'Gruppe' : 'Gruppen'} angelegt · ${r.neu.length} neue Zugänge` + (r.alt ? ` · ${r.alt} vorhandene ergänzt` : '') + '.'); rerender(); window.scrollTo(0, 0); }
     catch (er) { fail(er.message); }
   };
-  const ge = root.querySelector('#ktGlEdit'); if (ge) ge.onclick = () => { V.gl = V.kf; rerender(); };
+  const ge = root.querySelector('#ktGlEdit'); if (ge) ge.onclick = () => { V.gl = tKey(); rerender(); };
   const gx = root.querySelector('#ktGlX'); if (gx) gx.onclick = () => { V.gl = null; rerender(); };
-  const gsv = root.querySelector('#ktGlSave'); if (gsv) gsv.onclick = () => { const l = [...root.querySelectorAll('[data-ktgl]')].filter(e => e.checked).map(e => e.value); const G = grpGet(V.kf);
-    grpSet(V.kf, { l, g: G && G.g ? G.g : [] }); V.gl = null; MT.toast('Lehrkräfte der Gruppe gespeichert.'); rerender(); };
+  const gsv = root.querySelector('#ktGlSave'); if (gsv) gsv.onclick = () => { const l = [...root.querySelectorAll('[data-ktgl]')].filter(e => e.checked).map(e => e.value), k = tKey(), G = grpGet(k); if (!k) return;
+    grpSet(k, { l, g: G && G.g ? G.g : [] }); V.gl = null; MT.toast('Lehrkräfte gespeichert.'); rerender(); };
 }
 
 /* ---------- Ansicht in der Lehrerverwaltung ---------- */
@@ -1190,12 +1212,16 @@ function adminHTML() {
   const L = db().liste.filter(mine);
   if (V.gruppe === 'lehrer') { V.rolle = 'l'; V.gruppe = ''; }
   V.gruppe = gList(V.gruppe).filter(grpOk).join('+');
-  // Gruppen mit Lehrkräften (z. B. „Großer Chor“) zuerst, dann die Klassen
-  const KL = [...new Set(L.flatMap(x => x.kl || []))].sort((a, b) => (grpGet(b) ? 1 : 0) - (grpGet(a) ? 1 : 0) || a.localeCompare(b, 'de', { numeric: true }));
-  if (V.kf && V.kf !== '__l' && V.kf !== '__0' && !KL.includes(V.kf)) V.kf = '';
-  const inKf = x => !V.kf ? true : V.kf === '__l' ? x.r === 'l' : V.kf === '__0' ? x.r !== 'l' && !(x.kl || []).length : (x.kl || []).includes(V.kf);
-  const q = V.filter.toLowerCase(), shown = L.filter(x => inKf(x) && (!q || x.name.toLowerCase().includes(q) || x.user.toLowerCase().includes(q)));
-  const kfTitel = !V.kf ? 'Alle Zugänge' : V.kf === '__l' ? 'Lehrkräfte' : V.kf === '__0' ? 'Ohne Klasse' : V.kf;
+  const KL = [...new Set(L.flatMap(x => x.kl || []))].sort((a, b) => a.localeCompare(b, 'de', { numeric: true }));
+  // Gruppen: zuerst die Module (Reihenfolge wie MODG), dann eigene Gruppen; Klassen getrennt
+  const GRS = []; L.forEach(x => memb(x).forEach(k => { if (!GRS.some(o => lc(o) === lc(k))) GRS.push(k); }));
+  const mi = k => { const i = MODG.findIndex(m => lc(m[2]) === lc(k)); return i < 0 ? 99 : i; };
+  GRS.sort((a, b) => mi(a) - mi(b) || a.localeCompare(b, 'de', { numeric: true }));
+  const KLS = [...new Set(L.flatMap(classesOf))].sort((a, b) => a.localeCompare(b, 'de', { numeric: true }));
+  if (V.kf && V.kf !== '__l' && V.kf !== '__0' && !GRS.some(k => lc(k) === lc(V.kf))) V.kf = '';
+  if (V.kc && !KLS.some(k => lc(k) === lc(V.kc))) V.kc = '';
+  const shown = fActive() ? L.filter(x => inF(x) && inQ(x)) : [];
+  const kfTitel = fTitle();
   if (V.print) return printViewHTML(V.print.list, V.print.titel);
   if (V.chk) return checkViewHTML(V.chk);
   if (V.fort && window.FORT) return FORT.teacherHTML(shown, kfTitel);
@@ -1212,21 +1238,27 @@ function adminHTML() {
     <div class="row" style="gap:6px;margin:0 0 10px"><button type="button" class="btn small${S ? ' primary' : ' ghost'}" data-ktrole="s">👧 Schülerinnen und Schüler</button><button type="button" class="btn small${S ? ' ghost' : ' primary'}" data-ktrole="l">🎓 Lehrkraft</button></div>
     ${S ? `<label style="display:block;font-weight:600;margin:0 0 4px">Klasse oder Gruppe <input type="text" id="ktKl" list="ktKlList" autocomplete="off" value="${esc(V.kl || '')}" placeholder="z. B. 7a – oder mehrere: 7a, Chor" style="display:block;width:100%;max-width:360px;margin-top:4px"></label><datalist id="ktKlList">${KL.map(k => `<option value="${esc(k)}">`).join('')}</datalist>
     <p class="meta" style="margin:0 0 8px">Mehrere mit Komma trennen – ein Kind kann in mehreren Klassen und Gruppen sein (z. B. „7a, Chor“). Die erste Klasse kommt in den Benutzernamen: <span id="ktEx" style="${mono}">Anna Muster in 7a → MusAnn7a</span>. Ohne Klassen-Kürzel bekommt der Name eine Zahl (MusAnn1).</p>
-    <p class="meta" style="margin:0 0 4px">Zusätzlich sehen sie nach dem Anmelden (optional):</p>
-    <div class="row" style="gap:6px;margin:0 0 8px">${GRUPPEN.filter(([k]) => grpOk(k)).map(([k, n, , m]) => `<button type="button" class="btn small${gList(V.gruppe).includes(k) ? ' primary' : ' ghost'}" data-ktg="${k}" aria-pressed="${gList(V.gruppe).includes(k)}" title="${esc(m)}">${n}</button>`).join('')}</div>` : `<p class="meta" style="margin:0 0 8px">Lehrkräfte bekommen ebenfalls Benutzername (z. B. EhrMar1) und Passwort (z. B. gp67-fw3u) und kommen damit in die Lehrerverwaltung. Mit Name + Kollegiums-Code können sie sich auch selbst registrieren.</p><label class="row" style="margin:0 0 8px;gap:6px;align-items:center;font-weight:600"><input type="checkbox" id="ktBereich"${V.bereich !== false ? ' checked' : ''}> Eigener leerer Bereich (eigene „Unsere Lieder“, „Band-Songs“, „Bigband-Songs“ – nur für ihre Schüler)</label>`}
+    <p class="meta" style="margin:0 0 4px">Module – die Schüler kommen automatisch in diese Gruppen (Chor, Band und Bigband schalten außerdem „Unsere Lieder“, „Unsere Band-Songs“ bzw. „Unsere Bigband-Songs“ frei):</p>
+    <div class="row" style="gap:6px;margin:0 0 8px">${MODG.filter(([k]) => modOk(k)).map(([k, n]) => { const on = k === 'allg' || gList(V.gruppe).includes(k) || V.mods.includes(k); return `<button type="button" class="btn small${on ? ' primary' : ' ghost'}" data-ktg="${k}" aria-pressed="${on}"${k === 'allg' ? ' aria-disabled="true" style="cursor:default" title="Alle Schüler sind automatisch in Musik allgemein"' : ''}>${n}</button>`; }).join('')}</div>` : `<p class="meta" style="margin:0 0 8px">Lehrkräfte bekommen ebenfalls Benutzername (z. B. EhrMar1) und Passwort (z. B. gp67-fw3u) und kommen damit in die Lehrerverwaltung. Mit Name + Kollegiums-Code können sie sich auch selbst registrieren.</p><label class="row" style="margin:0 0 8px;gap:6px;align-items:center;font-weight:600"><input type="checkbox" id="ktBereich"${V.bereich !== false ? ' checked' : ''}> Eigener leerer Bereich (eigene „Unsere Lieder“, „Band-Songs“, „Bigband-Songs“ – nur für ihre Schüler)</label>`}
     <p class="meta" style="margin:0 0 6px">Ein Name pro Zeile – oder eine Datei mit der Namensliste wählen (Word, Excel, PDF oder Text). Die App erkennt „Vorname Nachname“ und „Nachname, Vorname“. Hat die Liste mehrere Spalten mit Überschrift (z. B. „5c Chorklasse“, „Großer Chor“), wird jede Spalte eine eigene Gruppe – dann kannst du jeder Gruppe auch Lehrkräfte zuweisen.</p>
     <textarea id="ktNames" class="tt-ed" style="min-height:140px" placeholder="Anna Muster&#10;Ben Beispiel&#10;Huber, Clara">${esc(V.text)}</textarea>
     <div class="row" style="margin-top:8px"><label class="btn small" for="ktFile" tabindex="0">📄 Datei mit Namen wählen</label><input type="file" id="ktFile" accept=".docx,.xlsx,.pdf,.txt,.csv,application/pdf" hidden><span class="meta" id="ktCount"></span></div>
     <div class="row" style="margin-top:10px"><button class="btn primary" id="ktAdd" type="button">Zugänge erstellen</button></div>
     <p class="lead" id="ktBusy" style="margin:8px 0 0" ${V.busy ? '' : 'hidden'}>${esc(V.busy)}</p><p class="ferr" id="ktErr" ${V.err ? '' : 'hidden'}>${esc(V.err)}</p></div>`;
   // Liste
-  const nOf = f => L.filter(f).length, chip = (k, t, n) => `<button type="button" class="btn small${(V.kf || '') === k ? ' primary' : ' ghost'}" data-ktkf="${esc(k)}">${esc(t)} <span class="meta">(${n})</span></button>`;
+  const nOf = f => L.filter(f).length, opt = (k, t, n, cur) => `<option value="${esc(k)}"${lc(cur) === lc(k) ? ' selected' : ''}>${esc(t)}${n != null ? ' (' + n + ')' : ''}</option>`;
+  const nL = nOf(x => x.r === 'l'), n0 = nOf(x => x.r !== 'l' && !(x.kl || []).length);
+  const selSt = 'display:block;margin-top:4px;min-width:200px;font-size:16px;padding:6px 8px;border-radius:10px;border:1px solid #c7cfdb;background:#fff';
   h += `<div class="panel"><h2>📋 Meine Klassen und Zugänge</h2>
-    <div class="row" style="gap:6px;margin:0 0 8px">${chip('', 'Alle', L.length)}${KL.map(k => chip(k, k, nOf(x => (x.kl || []).includes(k)))).join('')}${nOf(x => x.r === 'l') ? chip('__l', '🎓 Lehrkräfte', nOf(x => x.r === 'l')) : ''}${nOf(x => x.r !== 'l' && !(x.kl || []).length) ? chip('__0', 'Ohne Klasse', nOf(x => x.r !== 'l' && !(x.kl || []).length)) : ''}</div>
-    ${grpTeacherHTML(V.kf)}
-    ${L.length > 8 ? `<input type="search" id="ktQ" placeholder="🔍 Name suchen" value="${esc(V.filter)}" style="margin:0 0 6px;width:100%;max-width:320px">` : ''}
+    <div class="row" style="gap:10px;align-items:flex-end;margin:0 0 8px">
+      <label class="meta" style="display:block;font-weight:600">Gruppe<select id="ktFg" style="${selSt}">${opt('', 'Alle Gruppen', null, V.kf)}${GRS.map(k => opt(k, (MODG.find(m => lc(m[2]) === lc(k)) || [, k])[1], nOf(x => memb(x).some(z => lc(z) === lc(k))), V.kf)).join('')}${nL ? opt('__l', '🎓 Lehrkräfte', nL, V.kf) : ''}${n0 ? opt('__0', 'Ohne Klasse und Gruppe', n0, V.kf) : ''}</select></label>
+      <label class="meta" style="display:block;font-weight:600">Klasse<select id="ktFc" style="${selSt}">${opt('', 'Alle Klassen', null, V.kc)}${KLS.map(k => opt(k, k, nOf(x => classesOf(x).some(z => lc(z) === lc(k))), V.kc)).join('')}</select></label>
+      <label class="meta" style="display:block;font-weight:600;flex:1;min-width:200px">Suchen<input type="search" id="ktQ" placeholder="🔍 Name oder Kennung" value="${esc(V.filter)}" style="${selSt};width:100%;max-width:320px;box-sizing:border-box"></label>
+    </div>
+    ${tKey() ? grpTeacherHTML(tKey()) : ''}
+    ${!fActive() ? `<div class="row" style="gap:8px;align-items:center;margin:0 0 6px"><p class="meta" style="margin:0">Wähle eine Gruppe oder Klasse oder suche einen Namen. Insgesamt ${L.length} ${L.length === 1 ? 'Zugang' : 'Zugänge'}.</p>${L.length ? `<button class="btn small ghost" type="button" id="ktAll">Alle anzeigen</button>` : ''}</div>` : `<p class="meta" style="margin:0 0 6px">${shown.length} ${shown.length === 1 ? 'Zugang' : 'Zugänge'} – ${esc(kfTitel)}${V.kf || V.kc || V.filter || V.all ? ' · <a href="#" id="ktFx">Filter zurücksetzen</a>' : ''}</p>`}
     ${shown.length ? `<div class="row" style="margin:0 0 8px"><button class="btn small primary" id="ktPrintKf" type="button">🖨️ Passwortzettel drucken – ${esc(kfTitel)}</button><button class="btn small" id="ktChkKf" type="button">📝 Liste mit Kästchen</button><button class="btn small" id="ktCsvKf" type="button">💾 Als Datei sichern</button>${window.FORT ? `<button class="btn small" id="ktFort" type="button">📈 Fortschritt ansehen</button>` : ''}</div>` : ''}
-    <div class="plist">${shown.map(x => `<div class="cust"><div><b>${esc(x.name)}</b>${normUser(x.user) === me ? ' <span class="meta">(du)</span>' : ''}<div class="meta">Kennung <span style="${mono};font-weight:700">${esc(x.user)}</span> · ${pwCell(x)}</div><div>${x.r === 'l' ? tag(x.m ? '👑 Master' : '🎓 Lehrkraft') : ''}${(x.kl || []).map(tag).join('')}${x.r !== 'l' ? (x.g || []).map(g => tag(gInfo(g)[1])).join('') : ''}</div></div><div class="row">${x.sp && ME && ME.m && !VIEW ? `<button class="btn small" data-ktsp="${esc(x.id)}" type="button">📂 Bereich öffnen</button>` : ''}${x.r !== 'l' && !x.m ? `<button class="btn small ghost" data-ktgr="${esc(x.id)}" type="button">✏️ Klassen &amp; Gruppen</button>` : ''}${x.m ? '' : `<button class="btn small ghost" data-ktnew="${esc(x.id)}" type="button">🔁 Neues Passwort</button>${normUser(x.user) === me ? '' : `<button class="btn small ghost" data-ktdel="${esc(x.id)}" type="button">⛔ Sperren</button>`}`}</div>${V.gEdit && V.gEdit.id === x.id ? `<div style="flex-basis:100%;margin-top:6px"><label class="meta" style="display:block;margin:0 0 6px">Klassen und Gruppen (mit Komma trennen) <input type="text" id="ktGkl" list="ktKlList2" value="${esc(V.gEdit.kl)}" style="display:block;width:100%;max-width:360px;margin-top:4px"></label><datalist id="ktKlList2">${KL.map(k => `<option value="${esc(k)}">`).join('')}</datalist><div class="row" style="gap:6px">${GRUPPEN.filter(([k]) => grpOk(k)).map(([k, n]) => `<button type="button" class="btn small${V.gEdit.g.includes(k) ? ' primary' : ' ghost'}" data-ktgt="${k}">${n}</button>`).join('')}<button type="button" class="btn small" data-ktgs="${esc(x.id)}">Speichern</button><button type="button" class="btn small ghost" data-ktgx>Abbrechen</button></div><p class="meta" style="margin:4px 0 0">Benutzername und Passwort bleiben gleich.${x.pwSet || !x.code ? ' Nur wenn du Chor/Band/Bigband änderst, bekommt diese Person ein neues Passwort.' : ' Ändert sich Chor/Band/Bigband, meldet sich die Person einmal ab und wieder an.'}</p></div>` : ''}</div>`).join('') || '<p class="meta" style="margin:0">Noch keine Zugänge.</p>'}</div>
+    <div class="plist">${shown.map(x => `<div class="cust"><div><b>${esc(x.name)}</b>${normUser(x.user) === me ? ' <span class="meta">(du)</span>' : ''}<div class="meta">Kennung <span style="${mono};font-weight:700">${esc(x.user)}</span> · ${pwCell(x)}</div><div>${x.r === 'l' ? tag(x.m ? '👑 Master' : '🎓 Lehrkraft') : ''}${(x.kl || []).map(tag).join('')}${x.r !== 'l' ? (x.g || []).map(g => tag(gInfo(g)[1])).join('') : ''}</div></div><div class="row">${x.sp && ME && ME.m && !VIEW ? `<button class="btn small" data-ktsp="${esc(x.id)}" type="button">📂 Bereich öffnen</button>` : ''}${x.r !== 'l' && !x.m ? `<button class="btn small ghost" data-ktgr="${esc(x.id)}" type="button">✏️ Klassen &amp; Gruppen</button>` : ''}${x.m ? '' : `<button class="btn small ghost" data-ktnew="${esc(x.id)}" type="button">🔁 Neues Passwort</button>${normUser(x.user) === me ? '' : `<button class="btn small ghost" data-ktdel="${esc(x.id)}" type="button">⛔ Sperren</button>`}`}</div>${V.gEdit && V.gEdit.id === x.id ? `<div style="flex-basis:100%;margin-top:6px"><label class="meta" style="display:block;margin:0 0 6px">Klassen und Gruppen (mit Komma trennen) <input type="text" id="ktGkl" list="ktKlList2" value="${esc(V.gEdit.kl)}" style="display:block;width:100%;max-width:360px;margin-top:4px"></label><datalist id="ktKlList2">${KL.map(k => `<option value="${esc(k)}">`).join('')}</datalist><div class="row" style="gap:6px">${GRUPPEN.filter(([k]) => grpOk(k)).map(([k, n]) => `<button type="button" class="btn small${V.gEdit.g.includes(k) ? ' primary' : ' ghost'}" data-ktgt="${k}">${n}</button>`).join('')}${LMOD.map(k => { const on = normKl(V.gEdit.kl).some(z => lc(z) === lc(modLabel(k))); return `<button type="button" class="btn small${on ? ' primary' : ' ghost'}" data-ktgm="${k}">${(MODG.find(m => m[0] === k) || [])[1]}</button>`; }).join('')}<button type="button" class="btn small" data-ktgs="${esc(x.id)}">Speichern</button><button type="button" class="btn small ghost" data-ktgx>Abbrechen</button></div><p class="meta" style="margin:4px 0 0">Benutzername und Passwort bleiben gleich.${x.pwSet || !x.code ? ' Nur wenn du Chor/Band/Bigband änderst, bekommt diese Person ein neues Passwort.' : ' Ändert sich Chor/Band/Bigband, meldet sich die Person einmal ab und wieder an.'}</p></div>` : ''}</div>`).join('') || (fActive() ? '<p class="meta" style="margin:0">Keine Treffer.</p>' : '')}</div>
     <p class="meta" style="margin:8px 0 0">Passwort vergessen? Tippe auf die Punkte, dann siehst du es. „Neues Passwort“ macht das alte ungültig. „Sperren“ löscht den Zugang auf dem Webspace.</p></div>`;
   h += masterHTML();
   h += `<div class="panel" style="border-color:#7c3aed"><h2>🎓 Kollegiums-Code</h2><p class="lead" style="margin:0 0 8px">Ein gemeinsamer Code fürs Kollegium (z. B. per Schulmanager verschicken). Lehrkräfte, die du oben unter „Neue Zugänge → 🎓 Lehrkraft“ angelegt hast, melden sich beim ersten Mal mit <b>Vorname, Nachname, E-Mail + Kollegiums-Code</b> an (Startseite → Registrieren) und bekommen Benutzername und Passwort angezeigt – Zettel brauchst du dann nicht zu verteilen. Gib ihn nur im Kollegium weiter, nicht an Schüler.</p>
@@ -1259,7 +1291,9 @@ function bindAdmin(root, rerender) {
   };
   const keep = () => { const t = root.querySelector('#ktNames'), k = root.querySelector('#ktKl'); if (t) V.text = t.value; if (k) V.kl = k.value; };
   root.querySelectorAll('[data-ktrole]').forEach(b => b.onclick = () => { keep(); V.rolle = b.dataset.ktrole; rerender(); });
-  root.querySelectorAll('[data-ktg]').forEach(b => b.onclick = () => { keep(); const k = b.dataset.ktg, cur = gList(V.gruppe), nx = cur.includes(k) ? cur.filter(x => x !== k) : cur.concat(k);
+  root.querySelectorAll('[data-ktg]').forEach(b => b.onclick = () => { keep(); const k = b.dataset.ktg; if (k === 'allg') return;
+    if (LMOD.includes(k)) { V.mods = V.mods.includes(k) ? V.mods.filter(x => x !== k) : V.mods.concat(k); rerender(); return; }
+    const cur = gList(V.gruppe), nx = cur.includes(k) ? cur.filter(x => x !== k) : cur.concat(k);
     V.gruppe = GRUPPEN.map(x => x[0]).filter(x => nx.includes(x)).join('+'); rerender(); });
   const ta = root.querySelector('#ktNames'), cnt = root.querySelector('#ktCount'), kli = root.querySelector('#ktKl'), ex = root.querySelector('#ktEx');
   const example = () => { if (!ex) return; const n = (ta && linesToNames(ta.value)[0]) || 'Anna Muster', k = normKl(kli ? kli.value : '')[0] || '', suf = klSuffix(k);
@@ -1283,20 +1317,22 @@ function bindAdmin(root, rerender) {
   on('#ktAdd', async () => {
     keep(); const names = linesToNames(ta.value); if (!names.length) return fail('Bitte mindestens einen Namen eintragen (Vorname Nachname).');
     if (names.length > 300) return fail('Höchstens 300 Namen auf einmal.');
-    const lehr = V.rolle === 'l', g = lehr ? ALLE() : gList(V.gruppe), kl = normKl(V.kl);
-    if (!lehr && !kl.length) return fail('Bitte eine Klasse oder Gruppe eintragen (z. B. 7a).');
+    const lehr = V.rolle === 'l', g = lehr ? ALLE() : gList(V.gruppe), kl = normKl([V.kl, ...V.mods.map(modLabel)].join(','));
+    if (!lehr && !kl.length && !g.length) return fail('Bitte eine Klasse oder Gruppe eintragen (z. B. 7a) oder ein Modul wählen.');
     V.err = ''; root.querySelector('#ktAdd').disabled = true;
     try { V.neu = await addPeople(names, g, lehr ? 'l' : 's', (i, n) => say(`Erstelle Zugänge … ${i} von ${n}`), false, lehr && V.bereich !== false, kl); V.text = ''; V.busy = '';
-      if (kl.length) V.kf = kl[0]; V.print = { list: V.neu.slice(), titel: lehr ? 'Lehrkräfte' : kl[0] };
+      const t0 = kl[0] || modLabel(g[0]) || 'Zugänge'; if (!lehr) { V.kf = isClass(t0) ? '' : t0; V.kc = isClass(t0) ? t0 : ''; } else { V.kf = '__l'; V.kc = ''; } V.print = { list: V.neu.slice(), titel: lehr ? 'Lehrkräfte' : t0 };
       MT.toast(V.neu.length + (V.neu.length === 1 ? ' Zugang erstellt.' : ' Zugänge erstellt.')); rerender(); window.scrollTo(0, 0); }
     catch (x) { fail(x.message); }
   });
   // Klassen-Filter, Drucken
-  root.querySelectorAll('[data-ktkf]').forEach(b => b.onclick = () => { keep(); V.kf = b.dataset.ktkf; V.gEdit = null; rerender(); });
-  const curList = () => { const q = V.filter.toLowerCase();
-    return db().liste.filter(x => mine(x)
-      && (!V.kf ? true : V.kf === '__l' ? x.r === 'l' : V.kf === '__0' ? x.r !== 'l' && !(x.kl || []).length : (x.kl || []).includes(V.kf)) && (!q || x.name.toLowerCase().includes(q) || x.user.toLowerCase().includes(q))); };
-  const kfT = () => !V.kf ? 'Alle Zugänge' : V.kf === '__l' ? 'Lehrkräfte' : V.kf === '__0' ? 'Ohne Klasse' : V.kf;
+  const fg = root.querySelector('#ktFg'), fc = root.querySelector('#ktFc');
+  if (fg) fg.onchange = () => { keep(); V.kf = fg.value; V.gEdit = null; V.gl = null; rerender(); };
+  if (fc) fc.onchange = () => { keep(); V.kc = fc.value; V.gEdit = null; V.gl = null; rerender(); };
+  on('#ktAll', () => { keep(); V.all = true; rerender(); });
+  const fx = root.querySelector('#ktFx'); if (fx) fx.onclick = e => { e.preventDefault(); keep(); V.kf = ''; V.kc = ''; V.filter = ''; V.all = false; V.gl = null; rerender(); };
+  const curList = () => fActive() ? db().liste.filter(x => mine(x) && inF(x) && inQ(x)) : [];
+  const kfT = fTitle;
   on('#ktPrintKf', () => { keep(); V.print = { list: curList(), titel: kfT() }; rerender(); window.scrollTo(0, 0); });
   on('#ktCsvKf', () => saveCsv(curList()));
   on('#ktChkKf', () => { keep(); V.chk = { list: curList(), titel: kfT(), n: 10, cols: '', ueb: '' }; rerender(); window.scrollTo(0, 0); });
@@ -1339,6 +1375,8 @@ function bindAdmin(root, rerender) {
   });
   root.querySelectorAll('[data-ktgr]').forEach(b => b.onclick = () => { const x = db().liste.find(y => y.id === b.dataset.ktgr); if (!x) return; V.gEdit = V.gEdit && V.gEdit.id === x.id ? null : { id: x.id, g: (x.g || []).slice(), kl: (x.kl || []).join(', ') }; rerender(); });
   root.querySelectorAll('[data-ktgt]').forEach(b => b.onclick = () => { const k = b.dataset.ktgt, G = V.gEdit; if (!G) return; const ki = root.querySelector('#ktGkl'); if (ki) G.kl = ki.value; G.g = G.g.includes(k) ? G.g.filter(y => y !== k) : GRUPPEN.map(y => y[0]).filter(y => y === k || G.g.includes(y)); rerender(); });
+  root.querySelectorAll('[data-ktgm]').forEach(b => b.onclick = () => { const G = V.gEdit; if (!G) return; const ki = root.querySelector('#ktGkl'); if (ki) G.kl = ki.value; const lab = modLabel(b.dataset.ktgm), cur = normKl(G.kl);
+    G.kl = (cur.some(z => lc(z) === lc(lab)) ? cur.filter(z => lc(z) !== lc(lab)) : cur.concat(lab)).join(', '); rerender(); });
   root.querySelectorAll('[data-ktgx]').forEach(b => b.onclick = () => { V.gEdit = null; rerender(); });
   root.querySelectorAll('[data-ktgs]').forEach(b => b.onclick = async () => { b.disabled = true; b.textContent = 'Speichere …';
     try { const ki = root.querySelector('#ktGkl'); setKlassen(b.dataset.ktgs, ki ? ki.value : V.gEdit.kl);
