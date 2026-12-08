@@ -21,7 +21,7 @@ const school = () => !!(MT.school && MT.school());
 const TICK = 15, IDLE = 180, KEEP_DAYS = 120, KEEP_LOG = 150;
 // Ansichten, die nicht als Üben zählen (Start, Bereichswahl, Lehrerverwaltung)
 const NOCOUNT = new Set(['start', 'area', 'lkt', 'lehrkraft', 'np', 'ttx', 'bandlk']);
-const NAMES = { home: 'Menü', mel: 'Melodie', har: 'Harmonie', mem: 'Auswendig', rhy: 'Rhythmus', not: 'Noten', lieder: 'Unsere Lieder', cust: 'Eigene Melodien', bl: 'Bläser-Übungen', inst: 'Instrument', gehoer: 'Gehörbildung', kt: 'Klaviertrainer', klav: 'Mein Klavier', komp: 'Melodie komponieren', band: 'Band', bigband: 'Bigband', chords: 'Leadsheets', tt: 'Texttrainer', win: 'Erfolge', prof: 'Profil' };
+const NAMES = { home: 'Menü', mel: 'Melodie', har: 'Harmonie', mem: 'Auswendig', rhy: 'Rhythmus', not: 'Noten', lieder: 'Unsere Lieder', cust: 'Eigene Melodien', bl: 'Bläser-Übungen', inst: 'Instrument', gehoer: 'Gehörbildung', kt: 'Klaviertrainer', dr: 'Schlagzeugtrainer', drk: 'Mein Schlagzeug', beat: 'Beat-Generator', klav: 'Mein Klavier', komp: 'Melodie komponieren', band: 'Band', bigband: 'Bigband', chords: 'Leadsheets', tt: 'Texttrainer', win: 'Erfolge', prof: 'Profil' };
 const modName = m => NAMES[m] || m;
 
 /* ---------- lokaler Speicher (im Geräte-Speicher der App; Leihgerät: nur für diese Sitzung) ---------- */
