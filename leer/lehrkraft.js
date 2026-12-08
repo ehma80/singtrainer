@@ -228,7 +228,7 @@ const pwNote = () => { try { return localStorage.getItem(PWN) || ''; } catch (e)
 function chorPwHTML() {
   if (!LIEDER_URL) return '';
   const n = pwNote(), canSet = !!SYNC;
-  return `<div class="panel" id="ltChorPw" style="border-color:#0e9f6e"><h2>🔑 Passwort für „Unsere Lieder“</h2>
+  return `<div class="panel" id="ltChorPw" style="border-color:#1f4580"><h2>🔑 Passwort für „Unsere Lieder“</h2>
     <p class="lead" style="margin:0 0 8px">Ohne dieses Passwort können Schüler „Unsere Lieder“ nicht öffnen. Wer es vergessen hat, wird gebeten, dir zu schreiben – hier kannst du es nachsehen.</p>
     ${n ? `<div class="row" style="align-items:center"><b id="ltChorPwT" style="font-size:20px;letter-spacing:1px">••••••••</b><button class="btn small" id="ltChorPwShow" type="button">👁️ Zeigen</button><button class="btn small ghost" id="ltChorPwEdit" type="button">Anderes eintragen</button></div>
       ${canSet ? `<details class="help" style="margin-top:10px"><summary>Neues Passwort für alle festlegen</summary>
@@ -502,7 +502,7 @@ function chorPackHTML() {
   const cl = window.TEXTT && window.TEXTT.chorList ? window.TEXTT.chorList() : null;
   if (!LIEDER_URL || !cl || !cl.length) return '';
   const pk = ownPacks();
-  return `<div class="panel" style="border-color:#0e9f6e"><h2>🎵 Chorlieder ohne Passwort weitergeben</h2><p class="lead" style="margin:0 0 10px">Leg die Liedtexte der Chorlieder in ein Paket. Wer dein Paket hat (Klassen-Code, Link, QR-Code), lernt sie dann im Texttrainer ohne das Chor-Passwort.</p><div class="row" style="align-items:center"><select id="ltUlPack">${pk.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}<option value="">Neues Paket „Chorlieder“</option></select><button class="btn small primary" id="ltUlAdd" type="button">Chorlieder ins Paket legen</button></div></div>`;
+  return `<div class="panel" style="border-color:#1f4580"><h2>🎵 Chorlieder ohne Passwort weitergeben</h2><p class="lead" style="margin:0 0 10px">Leg die Liedtexte der Chorlieder in ein Paket. Wer dein Paket hat (Klassen-Code, Link, QR-Code), lernt sie dann im Texttrainer ohne das Chor-Passwort.</p><div class="row" style="align-items:center"><select id="ltUlPack">${pk.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}<option value="">Neues Paket „Chorlieder“</option></select><button class="btn small primary" id="ltUlAdd" type="button">Chorlieder ins Paket legen</button></div></div>`;
 }
 // Audio hinzufügen (Singen): Dateien wählen, die App hängt sie am gleichen Titel an die passenden Noten
 const audNorm = s => String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
@@ -540,7 +540,7 @@ const liederRoom = () => !!(liederRoomOn() && SCL().rawKey('lieder'));
 const chorHas = titel => (chorTitles() || []).some(x => audNorm(x.title) === audNorm(titel));
 function schulLiederHTML() {
   if (!liederRoomOn()) return '';
-  if (liederRoom()) return '<div class="panel" style="border-color:#0e9f6e"><h2>✅ Automatisch in „Unsere Lieder“</h2><p class="lead" style="margin:0">Was du hier hochlädst – Noten schreiben, Foto-Scan, Liedtext und Audio –, erscheint ohne Klassen-Code bei allen Schülern unter „Unsere Lieder“ (mit dem Schüler-Passwort). Gleicher Titel = gleiches Lied: Eine Aufnahme „Bruder Jakob.mp3“ kommt zum Lied „Bruder Jakob“, und die Noten laufen beim Anhören mit.</p></div>';
+  if (liederRoom()) return '<div class="panel" style="border-color:#1f4580"><h2>✅ Automatisch in „Unsere Lieder“</h2><p class="lead" style="margin:0">Was du hier hochlädst – Noten schreiben, Foto-Scan, Liedtext und Audio –, erscheint ohne Klassen-Code bei allen Schülern unter „Unsere Lieder“ (mit dem Schüler-Passwort). Gleicher Titel = gleiches Lied: Eine Aufnahme „Bruder Jakob.mp3“ kommt zum Lied „Bruder Jakob“, und die Noten laufen beim Anhören mit.</p></div>';
   return '<div class="panel" style="border-color:#e9a514"><h2>🔑 Einmal das Passwort von „Unsere Lieder“ eintragen</h2><p class="lead" style="margin:0 0 6px">Dann erscheint alles, was du hier hochlädst, automatisch bei allen Schülern unter „Unsere Lieder“ – ohne Klassen-Code.</p></div>' + chorPwHTML();
 }
 // Noten zum Lied in die Schul-Bibliothek, wenn die Chor-Seite keine hat
@@ -582,16 +582,16 @@ async function migrateSchul() {
 const AUP = {}; // wartende Dateien ohne passende Noten
 function audioPanelHTML() {
   if (liederRoomOn()) {
-    let a = '<div class="panel" style="border-color:#2563c9"><h2>🎧 Audio hinzufügen</h2><p class="lead" style="margin:0 0 10px">Einfach Aufnahmen wählen (MP3, M4A, WAV – oder ein Video, dann holt die App den Ton heraus; auch mehrere auf einmal). <b>Der Dateiname ist der Liedtitel</b> – „Bruder Jakob.mp3“ kommt zum Lied „Bruder Jakob“. Die Schüler hören sie unter „Unsere Lieder“ → „🎧 Aufnahme anhören“, auch langsamer.</p>';
+    let a = '<div class="panel" style="border-color:#1f4580"><h2>🎧 Audio hinzufügen</h2><p class="lead" style="margin:0 0 10px">Einfach Aufnahmen wählen (MP3, M4A, WAV – oder ein Video, dann holt die App den Ton heraus; auch mehrere auf einmal). <b>Der Dateiname ist der Liedtitel</b> – „Bruder Jakob.mp3“ kommt zum Lied „Bruder Jakob“. Die Schüler hören sie unter „Unsere Lieder“ → „🎧 Aufnahme anhören“, auch langsamer.</p>';
     if (!liederRoom()) return a + '<p class="meta" style="margin:0">Bitte oben zuerst das Passwort von „Unsere Lieder“ eintragen.</p></div>';
-    a += `<div class="row"><label class="btn primary" for="ltAuFile" tabindex="0" style="background:#2563c9;border-color:#2563c9">🎧 Audios wählen</label><input type="file" id="ltAuFile" accept="audio/*,video/*,.mp3,.m4a,.wav,.ogg,.mp4,.mov" multiple hidden></div><p class="lead" id="ltAuMsg" style="margin:8px 0 0" hidden></p>`;
+    a += `<div class="row"><label class="btn primary" for="ltAuFile" tabindex="0" style="background:#2563c9;border-color:#1f4580">🎧 Audios wählen</label><input type="file" id="ltAuFile" accept="audio/*,video/*,.mp3,.m4a,.wav,.ogg,.mp4,.mov" multiple hidden></div><p class="lead" id="ltAuMsg" style="margin:8px 0 0" hidden></p>`;
     const res = T.auRes || [];
     if (res.length) a += '<div class="plist" style="margin-top:10px">' + res.map(r => `<div class="row" style="gap:8px;align-items:flex-start"><span>${r.ok ? '✅' : '⚠️'}</span><span><b>${esc(r.name)}</b><br><small class="meta">${esc(r.text)}</small></span></div>`).join('') + '</div>';
     return a + '</div>';
   }
-  let h = '<div class="panel" style="border-color:#2563c9"><h2>🎧 Audio hinzufügen</h2><p class="lead" style="margin:0 0 10px">Einfach Aufnahmen wählen (MP3, M4A, WAV – oder ein Video, dann holt die App den Ton heraus; auch mehrere auf einmal). <b>Heißt die Datei wie ein Stück in deinen Noten</b> – z. B. „Bruder Jakob.mp3“ –, hängt die App sie automatisch dort an. Die Schüler hören sie unter „Von meiner Lehrkraft“ beim Stück, auch langsamer.</p>';
+  let h = '<div class="panel" style="border-color:#1f4580"><h2>🎧 Audio hinzufügen</h2><p class="lead" style="margin:0 0 10px">Einfach Aufnahmen wählen (MP3, M4A, WAV – oder ein Video, dann holt die App den Ton heraus; auch mehrere auf einmal). <b>Heißt die Datei wie ein Stück in deinen Noten</b> – z. B. „Bruder Jakob.mp3“ –, hängt die App sie automatisch dort an. Die Schüler hören sie unter „Von meiner Lehrkraft“ beim Stück, auch langsamer.</p>';
   if (!SYNC) return h + '<p class="meta" style="margin:0">Dafür braucht die App einen eigenen Webspace für Klassen-Codes (Einstellung „syncAdresse“).</p></div>';
-  h += `<div class="row"><label class="btn primary" for="ltAuFile" tabindex="0" style="background:#2563c9;border-color:#2563c9">🎧 Audios wählen</label><input type="file" id="ltAuFile" accept="audio/*,video/*,.mp3,.m4a,.wav,.ogg,.mp4,.mov" multiple hidden></div><p class="lead" id="ltAuMsg" style="margin:8px 0 0" hidden></p>`;
+  h += `<div class="row"><label class="btn primary" for="ltAuFile" tabindex="0" style="background:#2563c9;border-color:#1f4580">🎧 Audios wählen</label><input type="file" id="ltAuFile" accept="audio/*,video/*,.mp3,.m4a,.wav,.ogg,.mp4,.mov" multiple hidden></div><p class="lead" id="ltAuMsg" style="margin:8px 0 0" hidden></p>`;
   const res = T.auRes || [];
   if (res.length) {
     const opts = LK().pakete.filter(p => !p.tmp).map(p => p.stuecke.map(st => `<option value="${esc(p.id)}|${esc(st.id)}">${esc(st.titel)} (${esc(p.name)})</option>`).join('') + (p.auto ? '' : `<option value="${esc(p.id)}|">Nur die Aufnahme, ins Paket „${esc(p.name)}“</option>`)).join('');
@@ -691,7 +691,7 @@ function ltAddHTML() {
   }
   if (ar === 'sing') h += ltPanel('#7c3aed', '📝 Liedtext für den Texttrainer', 'Noten-PDF oder MusicXML hochladen – die App holt den Liedtext für jede Stimme heraus. Die Schüler lernen ihn Zeile für Zeile auswendig (unter „Unsere Lieder“ → „Texttrainer“).', ltBtn('ltTxNew', '📝 Liedtext hinzufügen', '#7c3aed')) + audioPanelHTML() + chorPackHTML();
   if (ar === 'band') {
-    h += ltPanel('#2563c9', '🎧 Audio hinzufügen', 'MP3, M4A, WAV oder ein Video wählen – die App trennt den Song auf diesem Gerät in 6 Spuren (Gesang, Schlagzeug, Bass, Gitarre, Klavier, Rest). Er kommt zu deinen Band-Songs. Mehrere Songs wählen die Schüler im Band-Bereich aus einer Liste.', '<label class="btn primary" for="ltBandAud" tabindex="0" style="background:#2563c9;border-color:#2563c9">🎧 Audio wählen und trennen</label><input type="file" id="ltBandAud" accept="audio/*,video/*,.mp3,.m4a,.wav,.aac,.aif,.aiff,.flac,.mp4,.mov" hidden>');
+    h += ltPanel('#2563c9', '🎧 Audio hinzufügen', 'MP3, M4A, WAV oder ein Video wählen – die App trennt den Song auf diesem Gerät in 6 Spuren (Gesang, Schlagzeug, Bass, Gitarre, Klavier, Rest). Er kommt zu deinen Band-Songs. Mehrere Songs wählen die Schüler im Band-Bereich aus einer Liste.', '<label class="btn primary" for="ltBandAud" tabindex="0" style="background:#2563c9;border-color:#1f4580">🎧 Audio wählen und trennen</label><input type="file" id="ltBandAud" accept="audio/*,video/*,.mp3,.m4a,.wav,.aac,.aif,.aiff,.flac,.mp4,.mov" hidden>');
     h += ltPanel('#2a5aa8', '🎸 Meine Band-Songs', 'Fertig getrennte Songs anhören, umbenennen und als Song-Datei an die Schüler weitergeben.', ltBtn('ltBand', '🎸 Band-Songs öffnen', '#2a5aa8'));
     h += ltPanel('#2a5aa8', '🎼 Leadsheet mit Akkorden', 'Foto, PDF oder Text mit Akkorden – die App erkennt Text und Akkorde, die Schüler können transponieren. Leadsheets reisen in deinen Klassen-Paketen.', ltBtn('ltLsNew', '+ Leadsheet hinzufügen', '#2a5aa8'));
     h += ltPanel('#2a5aa8', '🎬 Video zum Üben (YouTube)', 'YouTube-Link einfügen – die Schüler sehen das Video in „Unsere Band-Songs“, können es langsamer oder schneller stellen und Stellen wiederholen.', ltBtn('ltVidNew', '+ YouTube-Video hinzufügen', '#2a5aa8'));
@@ -768,7 +768,7 @@ const bandPwOn = () => !!(window.BAND && SCL() && SCL().on());
 const bandNote = () => { try { return localStorage.getItem('mtBandPwNotiz') || ''; } catch (e) { return ''; } };
 function bandPwHTML() {
   if (!bandPwOn()) return '';
-  if (window.KONTO && window.KONTO.aktiv()) return '<div class="panel" style="border-color:#2563c9"><h2>🔑 Schüler-Zugänge</h2><p class="lead" style="margin:0 0 8px">Schüler melden sich jetzt mit eigenem Benutzernamen und Code an – die gemeinsamen Passwörter für „Unsere Lieder“ und „Unsere Band-Songs“ brauchen sie in der App nicht mehr.</p><button class="btn primary" type="button" data-ltsec="users">👥 Zur Benutzerverwaltung</button></div>';
+  if (window.KONTO && window.KONTO.aktiv()) return '<div class="panel" style="border-color:#1f4580"><h2>🔑 Schüler-Zugänge</h2><p class="lead" style="margin:0 0 8px">Schüler melden sich jetzt mit eigenem Benutzernamen und Code an – die gemeinsamen Passwörter für „Unsere Lieder“ und „Unsere Band-Songs“ brauchen sie in der App nicht mehr.</p><button class="btn primary" type="button" data-ltsec="users">👥 Zur Benutzerverwaltung</button></div>';
   const n = bandNote(), open = SCL().bandOpen();
   return `<div class="panel" id="ltBandPw" style="border-color:#2a5aa8"><h2>🎸 Band-Passwort für „Unsere Band-Songs“</h2>
     <p class="lead" style="margin:0 0 8px">Schüler öffnen „Unsere Band-Songs“ (Songs mit Spuren und Leadsheets) nur mit diesem Passwort. Was du im Band-Bereich hochlädst, erscheint dort automatisch – ohne Klassen-Code.</p>
