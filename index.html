@@ -1141,7 +1141,7 @@ function show(v){hush();setTimeout(()=>{try{mixBar()}catch(e){}},0);try{progAppl
   $('#stats').hidden=!P||(v==='start'&&!editing);$('#hHome').hidden=true;
   if(v==='home')renderHome();if(v==='test'){$('#testIntro').hidden=false;$('#testRes').hidden=true}
   if(v==='start')renderStart();if(v==='voice')renderVoice();if(v==='mel'){renderPicker('m');renderMel();resetTuner('m')}if(v==='har'){renderPicker('h');renderHar();resetTuner('h')}
-  if(v==='mem'){if(!MEMSRC)renderPicker('a');renderMem();resetTuner('a')}if(v==='cust')renderCust();if(window.LK)LK.show(v);if(window.KLAV)KLAV.show(v);if(window.GEHOER)GEHOER.show(v);if(window.KTRAIN)KTRAIN.show(v);if(window.NOTENSPIELER)NOTENSPIELER.show(v);if(window.TEXTT)TEXTT.show(v);if(window.BAND)BAND.show(v);if(window.BIGBAND)BIGBAND.show(v);if(window.KONTO)KONTO.show(v);if(v==='rhy'){renderPicker('r');loadRhythm()}if(v==='win')renderWin();if(v==='not')ntOpen();if(v==='inst')BL.renderInst();if(v==='bl')BL.renderEx();if(v==='area'){pwaHint();areaRender();brand();$('#adPriv').setAttribute('aria-pressed',!SCHOOL);$('#adSchool').setAttribute('aria-pressed',SCHOOL);$('#adNote').textContent='';$('#adSchool').dataset.sure='';$('#areaHi').textContent=ownName()?`Hallo ${P.name}! Was möchtest du machen?`:'Was möchtest du machen?';header()}if(v==='area')$$('#setArea button').forEach(b=>b.setAttribute('aria-pressed',!!(P||fArea)&&b.dataset.area===area()));if(P)header();syncSettings();testBar();window.scrollTo(0,0)}
+  if(v==='mem'){if(!MEMSRC)renderPicker('a');renderMem();resetTuner('a')}if(v==='cust')renderCust();if(window.LK)LK.show(v);if(window.KLAV)KLAV.show(v);if(window.GEHOER)GEHOER.show(v);if(window.KTRAIN)KTRAIN.show(v);if(window.NOTENSPIELER)NOTENSPIELER.show(v);if(window.TEXTT)TEXTT.show(v);if(window.BAND)BAND.show(v);if(window.BIGBAND)BIGBAND.show(v);if(window.KONTO)KONTO.show(v);if(window.FORT)FORT.show(v);if(v==='rhy'){renderPicker('r');loadRhythm()}if(v==='win')renderWin();if(v==='not')ntOpen();if(v==='inst')BL.renderInst();if(v==='bl')BL.renderEx();if(v==='area'){pwaHint();areaRender();brand();$('#adPriv').setAttribute('aria-pressed',!SCHOOL);$('#adSchool').setAttribute('aria-pressed',SCHOOL);$('#adNote').textContent='';$('#adSchool').dataset.sure='';$('#areaHi').textContent=ownName()?`Hallo ${P.name}! Was möchtest du machen?`:'Was möchtest du machen?';header()}if(v==='area')$$('#setArea button').forEach(b=>b.setAttribute('aria-pressed',!!(P||fArea)&&b.dataset.area===area()));if(P)header();syncSettings();testBar();window.scrollTo(0,0)}
 $$('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='mem'&&!b.closest('#v-mem'))MEMSRC=null;if(b.closest('#v-mem')&&MEMSRC){show(custBack(MEMSRC));return}show(b.dataset.go)});
 $('#hHome').onclick=()=>show('home');$('#hProf').onclick=$('#homeProf').onclick=()=>{editing=true;show('start')};
 const SONGS_URL=CFG.liederAdresse?String(CFG.liederAdresse).replace(/\/?$/,'/'):'';
@@ -1587,7 +1587,9 @@ function testBar(){$$('.testbar').forEach(b=>b.hidden=true);$$('.view').forEach(
     <div class="row"><button class="btn small" data-t="fail">Schaffe ich nicht – weiter</button><button class="btn small" data-t="stop">Test abbrechen</button></div>`;
   tb.querySelector('[data-t=fail]').onclick=()=>testResult(false,true);tb.querySelector('[data-t=stop]').onclick=()=>{testAbort(false);show('home')}}
 function testAbort(silent){if(!TEST)return;Object.assign(P.cur,TEST.prevCur);TEST=null;save();testBar();if(!silent)toast('Test abgebrochen – du kannst ihn jederzeit im Menü neu starten.')}
-function testHook(k,idx,ok,sight){if(!TEST||TEST.k!==k||TEST.idx!==idx||TEST.wait)return;if(ok)return testResult(true,false,sight);TEST.tries++;
+const FL_MOD={m:'mel',h:'har',r:'rhy',a:'mem',c:'mem'},FL_N={m:'Melodie',h:'Harmonie',r:'Rhythmus',a:'Auswendig',c:'Auswendig'};
+function fortLog(k,idx,ok){try{if(MT.fortLog)MT.fortLog(FL_MOD[k]||k,(FL_N[k]||'Übung')+(typeof idx==='number'?' '+(idx+1):''),ok)}catch(e){}}
+function testHook(k,idx,ok,sight){fortLog(k,idx,ok);if(!TEST||TEST.k!==k||TEST.idx!==idx||TEST.wait)return;if(ok)return testResult(true,false,sight);TEST.tries++;
   if(TEST.tries>=2)testResult(false);else{testBar();toast('Noch ein Versuch – du schaffst das!')}}
 function testResult(ok,now,sight){const k=TEST.k;(TEST.res[k]=TEST.res[k]||[]).push(ok?(sight?2:1):0);TEST.wait=true;
   const next=()=>{if(!TEST)return;TEST.wait=false;stopSession();if(ok&&TEST.ii<4){TEST.ii++;testGo()}else if(TEST.pi<3){TEST.pi++;TEST.ii=0;testGo()}else testDone()};
@@ -1778,7 +1780,7 @@ function ntAnswers(kind,oct){const box=$('#ntAns'),adv=ntAdv();
 function ntCheck(ans,btn){if(NT.done||(ans.d==null&&ans.pc==null))return;NT.done=true;
   const{kind,d,a}=NT.cur,oct=$('#ntOct').checked&&kind!=='keys',m=ntMidi(d,a);
   if($('#ntCheck'))$('#ntCheck').disabled=true;const ok=kind==='keys'?ans.pc===m%12:ans.a===a&&(oct?ans.d===d:ans.d%7===d%7);let ev=null;
-  if(ok){NT.right++;NT.run++;if(NT.run>=NT_RUN){NT.run=0;const D=ntData();D.pts=(D.pts||0)+1;ev=addPts(1)}}else{NT.run=0;NT.wrong.push(NT.cur)}
+  try{MT.fortLog&&MT.fortLog('not','Note erkennen',ok)}catch(e){}if(ok){NT.right++;NT.run++;if(NT.run>=NT_RUN){NT.run=0;const D=ntData();D.pts=(D.pts||0)+1;ev=addPts(1)}}else{NT.run=0;NT.wrong.push(NT.cur)}
   const nm=kind==='keys'?(a?ntLetter(d,a)+' oder '+ntLetter(d+1,-1):ntLetter(d)):ntName(d,a,oct);
   if(kind==='keys'){ntKeys(m,ok?'good':'bad');ntTone(m)}
   else if(kind==='name')ntStaff({note:[d,a],cls:ok?'good':'bad'});
@@ -2291,8 +2293,8 @@ function tick(now){if(now-lastTick<25)return;const dt=Math.min(100,now-lastTick)
 function nextTarget(now){S.idx++;hist=[];if(S.idx<S.tg.length){startTarget(false);return}
   const n=S.tg.length,sk=S.skips,sec=((now-S.t0)/1000).toFixed(0),mode=S.mode,cs=S.cs,brk=S.breaks,tgs=S.tg;stopSession();if(mode==='a'&&!sk)ansatzReport(cs,brk,tgs);
   const h=$('#tHint');needle(null);$('#tHold').style.width='0';
-  if((n-sk)/n>=0.75){$('#exMsg').textContent=(sk?`🎉 ${n-sk} von ${n} Tönen geschafft – Übung geschafft!`:n>1?`🌟 Super – alle ${n} Töne geschafft!`:'🌟 Super – geschafft!')+` (${sec} s)`;h.textContent='Geschafft! Weiter geht’s mit „Nächste Übung“ ➡️';h.className='hint ok';award(mode,C()[mode])}
-  else{$('#exMsg').textContent=`💪 ${n-sk} von ${n} Tönen geschafft – ab 75 % ist die Übung geschafft.`;h.textContent='Fast! Probier es gleich nochmal – du schaffst das! 🔁';h.className='hint'}
+  if((n-sk)/n>=0.75){$('#exMsg').textContent=(sk?`🎉 ${n-sk} von ${n} Tönen geschafft – Übung geschafft!`:n>1?`🌟 Super – alle ${n} Töne geschafft!`:'🌟 Super – geschafft!')+` (${sec} s)`;h.textContent='Geschafft! Weiter geht’s mit „Nächste Übung“ ➡️';h.className='hint ok';award(mode,C()[mode]);try{MT.fortLog&&MT.fortLog('bl',({a:'Ansatz',m:'Melodie',h:'Harmonie'}[mode]||'Übung')+' '+(C()[mode]+1),true)}catch(e){}}
+  else{try{MT.fortLog&&MT.fortLog('bl',({a:'Ansatz',m:'Melodie',h:'Harmonie'}[mode]||'Übung')+' '+(C()[mode]+1),false)}catch(e){}$('#exMsg').textContent=`💪 ${n-sk} von ${n} Tönen geschafft – ab 75 % ist die Übung geschafft.`;h.textContent='Fast! Probier es gleich nochmal – du schaffst das! 🔁';h.className='hint'}
   drawEx()}
 
 /* ================= Einstellungen ================= */
@@ -2419,6 +2421,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
 <script src="texttrainer.js"></script>
 <script src="schule.js"></script>
 <script src="konten.js"></script>
+<script src="fortschritt.js"></script>
 <script src="akkorde.js"></script>
 <script src="band.js"></script>
 </body>
