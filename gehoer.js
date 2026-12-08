@@ -198,6 +198,7 @@ function answer(a, btn) {
     if (!ok) { G.wrong.push('Takt ' + G.n); const sv = document.createElement('div'); sv.className = 'sheet'; sv.innerHTML = '<svg id="ghSol" role="img" aria-label="Richtige Lösung"></svg>'; $('#ghFb').after(sv); MT.drawRhy($('#ghSol'), MT.parseRhy(q.tok.join(' ')), -1); }
   }
   if (ok) G.right++;
+  try { if (MT.fortLog) MT.fortLog('gehoer', ({ iv: 'Intervalle', dm: 'Dur/Moll', sc: 'Tonleitern', kd: 'Kadenzen', rd: 'Rhythmus-Diktat' })[G.mode] || 'Gehörbildung', ok); } catch (e) {}
   document.querySelectorAll('#ghBox [data-a]').forEach(b => { b.disabled = true; const good = G.mode === 'iv' ? +b.dataset.a === q.s : b.dataset.a === q.k; if (good) b.classList.add('ghok'); else if (b === btn) b.classList.add('ghbad'); });
   const fb = $('#ghFb'); fb.textContent = txt; fb.className = 'msg ' + (ok ? 'ok' : 'bad');
   $('#ghNext').hidden = false; $('#ghNext').focus({ preventScroll: true });

@@ -544,6 +544,7 @@ function finishRun() {
   }
   S.res = { ok, stars };
   const D = data();
+  try { if (!e.free && MT.fortLog) MT.fortLog('kt', 'Übung ' + e.n + (e.title ? ' · ' + e.title : ''), ok); } catch (x) {}
   if (!e.free) { D.runs = (D.runs || 0) + 1; if (ok) { D.done[e.n] = Math.max(D.done[e.n] || 0, stars); if (e.n < 250) D.cur = e.n + 1; } MT.save(); if (ok) MT.gain(stars === 3 ? 2 : 1, stars === 3 ? '+2 Punkte – fehlerfrei!' : undefined); }
   $('#ktSay').textContent = ''; const r = $('#ktRes'); r.hidden = false; r.className = 'kt-res ' + (ok ? 'ok' : 'no');
   r.innerHTML = `<div class="kt-stars">${ok ? '★'.repeat(stars) + '<span>' + '★'.repeat(3 - stars) + '</span>' : '💪'}</div><div><b>${ok ? 'Geschafft!' : 'Noch nicht ganz.'}</b> ${txt}</div>
