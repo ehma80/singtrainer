@@ -1057,7 +1057,7 @@ async function startMic(){if(analyser&&micStream&&micStream.getTracks().some(t=>
      if(ts&&Math.abs(ctx.sampleRate-ts)>1){try{const nc=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive',sampleRate:ts});const old=ctx;ctx=nc;masterBus=null;noiseBuf=null;try{old.close().catch(()=>{})}catch(e){}DIAG.fixed=true}catch(e){}}}
     const src=ctx.createMediaStreamSource(st),hp=ctx.createBiquadFilter(),mute=ctx.createGain();micSrc=src;hp.type='highpass';hp.frequency.value=60;mute.gain.value=0;
     analyser=ctx.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=0;src.connect(hp);hp.connect(analyser);analyser.connect(mute);mute.connect(ctx.destination);
-    buf=new Float32Array(analyser.fftSize);dsBuf=new Float32Array(analyser.fftSize>>1);micUsedCtx=true;zeroSince=0;micFixes=0;micDead=false;if(ctx.state!=='running'){try{await ctx.resume()}catch(e){}}$('#micErr').hidden=true;return true;
+    noiseFloor=0.0006;buf=new Float32Array(analyser.fftSize);dsBuf=new Float32Array(analyser.fftSize>>1);micUsedCtx=true;zeroSince=0;micFixes=0;micDead=false;if(ctx.state!=='running'){try{await ctx.resume()}catch(e){}}$('#micErr').hidden=true;return true;
   }catch(e){const el=$('#micErr');el.hidden=false;
     el.innerHTML='<b>Kein Zugriff aufs Mikrofon.</b> Erlaube den Mikrofonzugriff, wenn der Browser fragt. Auf Handy und Tablet braucht die App eine https-Adresse; am PC geht auch die lokal geöffnete Datei in Chrome oder Edge.';
     el.scrollIntoView({behavior:'smooth',block:'center'});return false}}
@@ -1066,7 +1066,7 @@ const SENS={normal:{g:0.003,y:0.15},hoch:{g:0.0011,y:0.18},max:{g:0.0005,y:0.22}
 const SENSN={normal:'Normal',hoch:'Hoch',max:'Sehr hoch'};const INST_NAME={trp:'deiner Trompete',kla:'deiner Klarinette',flt:'deiner Querflöte',thr:'deinem Tenorhorn',sax:'deinem Altsaxophon'};
 function setSens(m,quiet){if(P){P.micSens=m;(P.sensBy=P.sensBy||{})[micKey()]=m;save()}try{localStorage.setItem('micSens',m)}catch(e){}noiseFloor=0.0006;syncSens();if(!quiet)toast('🎤 Mikrofon-Empfindlichkeit: '+SENSN[m])}
 function syncSens(){const m=(P&&P.micSens)||sensDef()||'hoch';document.querySelectorAll('.qsens button,#mtSens button,.sSens button,.bSens button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.qs||b.dataset.m)===m))}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.qsens button');if(b)setSens(b.dataset.qs)});let noiseFloor=0.0006;
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.qsens button');if(b)setSens(b.dataset.qs)});let noiseFloor=0.0006;const NF_MAX=0.0014; /* höchstens Schwelle ≈ 0,003 (wie „Normal“) */
 function yin(b,sr,gate=0.003,thr=0.15){let r=0;for(let i=0;i<b.length;i++)r+=b[i]*b[i];if(Math.sqrt(r/b.length)<gate)return null;
   const W=b.length>>1,tMin=Math.floor(sr/1000),tMax=Math.min(W-1,Math.floor(sr/70)),d=new Float32Array(tMax+1);
   for(let t=1;t<=tMax;t++){let s=0;for(let i=0;i<W;i++){const x=b[i]-b[i+t];s+=x*x}d[t]=s}
@@ -1087,7 +1087,10 @@ function readPitch(){if(!analyser||!ctx)return null;if(ctx.state!=='running')ctx
   {const t=performance.now();if(mx>0){zeroSince=0;micFixes=0;micDead=false}else{if(!zeroSince)zeroSince=t;else if(t-zeroSince>1200){if(micFixes<2)micReconnect();else{if(!micDead)toast(MICDEAD);micDead=true}}}}
   if(sr>32000){for(let i=0;i<dsBuf.length;i++)dsBuf[i]=(buf[2*i]+buf[2*i+1])*0.5;data=dsBuf;sr/=2}
   const S=sens(),gate=Math.max(S.g,noiseFloor*2.2),f=yin(data,sr,gate,S.y),now=performance.now();
-  if(!f&&micLevel<0.01)noiseFloor=noiseFloor*0.97+micLevel*0.03; /* Raumgeräusch mitlernen */
+  /* Raumgeräusch mitlernen – nur aus wirklich stillen Momenten (unter der Schwelle) und nach oben gedeckelt.
+     Früher lernte es auch leise Gesangsmomente mit: Bei leisen Mikrofonen (z. B. iPhone) stieg die Schwelle
+     dann über die Stimme und die App meldete dauerhaft „Ich höre dich kaum“. */
+  if(!f&&micLevel<gate){const a=micLevel<noiseFloor?0.05:0.01;noiseFloor=Math.min(NF_MAX,noiseFloor*(1-a)+micLevel*a)}
   if(micLevel<gate){if(!quietSince)quietSince=now}else quietSince=0;
   if(f){const raw=69+12*Math.log2(f/440);if(calBuf)calBuf.push(raw);hist.push(raw-micCal/100);if(hist.length>5)hist.shift();lastSeen=now}else if(now-lastSeen>200)hist=[];
   if(!hist.length){sm=null;return null}const md=med(hist.length>=3?hist.slice(-3):hist);
