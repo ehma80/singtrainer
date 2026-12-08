@@ -693,7 +693,7 @@ function clickRun(on) {
 function recStart() { MT.hush && MT.hush(); MT.wake && MT.wake(); ensureBuf(); K.rec = true; K.taps = []; K.t0 = now(); if (K.click) { clickRun(true); K.t0 = K.clickT; } kitBtns(); const n = $('#dkCount'); if (n) n.textContent = 'Los – spiel einfach!'; }
 function recStop() {
   K.rec = false; clickRun(false);
-  if (K.taps.length) { const D = data(); const name = 'Aufnahme ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); D.recs.unshift({ name, bpm: K.bpm, click: K.click, taps: K.taps.map(x => [Math.round(x.t * 1000), x.k]) }); D.recs = D.recs.slice(0, 6); MT.save(); K.sel = 0; }
+  if (K.taps.length) { const D = data(); const name = 'Aufnahme ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); D.recs.unshift({ name, bpm: K.bpm, click: K.click, taps: K.taps.map(x => [Math.round(x.t * 1000), x.k]) }); D.recs = D.recs.slice(0, 6); MT.save(); K.sel = 0; if (K.taps.length >= 4) try { MT.daily && MT.daily('dk'); } catch (x) {} }
   kitBtns(); renderRecs();
 }
 function recPlay(i) {
