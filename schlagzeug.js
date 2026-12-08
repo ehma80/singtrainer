@@ -360,6 +360,67 @@ function Kit(box, id, onHit) {
   svg.addEventListener('touchstart', ev => { if (ev.cancelable) ev.preventDefault(); }, { passive: false });
   return api;
 }
+/* ================= Trocken üben: Figur klopft auf die Oberschenkel (Martin 8.12., Übungen 1–50) =================
+   Spiegelbild: die rechte Hand der Figur ist auf DEINER rechten Seite – einfach wie im Spiegel mitmachen. */
+const DRY_MAX = 50;
+function drySVG() {
+  return `<svg class="dry-svg" viewBox="0 0 360 270" role="img" aria-label="Figur übt den Rhythmus auf den Oberschenkeln">
+  <ellipse cx="180" cy="256" rx="120" ry="8" fill="#0a1628" opacity=".55"/>
+  <g class="dry-stamp" opacity="0"><path d="M222 256 l-14 -8 M246 256 l14 -8 M234 258 v-12" stroke="#f2b632" stroke-width="3" stroke-linecap="round"/></g>
+  <rect x="118" y="166" width="124" height="14" rx="6" fill="#8a5a2b"/><path d="M128 180 l-8 72 M232 180 l8 72" stroke="#6b4420" stroke-width="7" stroke-linecap="round"/>
+  <path d="M146 90 q-6 0 -8 10 l-6 66 h96 l-6 -66 q-2 -10 -8 -10 z" fill="#2e6fd1"/>
+  <path d="M168 90 l12 14 l12 -14" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" opacity=".7"/>
+  <g class="dry-leg" data-h="L"><rect x="141" y="184" width="26" height="58" rx="10" fill="#27364f"/><ellipse cx="150" cy="247" rx="20" ry="9" fill="#e9eef7"/></g>
+  <g class="dry-leg" data-h="F"><rect x="193" y="184" width="26" height="58" rx="10" fill="#27364f"/><ellipse cx="210" cy="247" rx="20" ry="9" fill="#e9eef7"/><text x="206" y="232" class="dry-lbl">Fuß</text></g>
+  <ellipse class="dry-th" data-h="L" cx="154" cy="178" rx="27" ry="15" fill="#33476a"/>
+  <ellipse class="dry-th" data-h="R" cx="206" cy="178" rx="27" ry="15" fill="#33476a"/>
+  <rect x="172" y="74" width="16" height="18" rx="6" fill="#f1c7a1"/>
+  <circle cx="180" cy="52" r="27" fill="#f6d2b0"/>
+  <path d="M153 50 q2 -30 27 -30 q26 0 27 30 q-8 -14 -27 -14 q-19 0 -27 14 z" fill="#5a3a22"/>
+  <circle cx="170" cy="54" r="3" fill="#1b2433"/><circle cx="190" cy="54" r="3" fill="#1b2433"/>
+  <path class="dry-mouth" d="M171 64 q9 7 18 0" fill="none" stroke="#a5482f" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M146 98 L124 140" stroke="#2e6fd1" stroke-width="15" stroke-linecap="round"/>
+  <path d="M214 98 L236 140" stroke="#2e6fd1" stroke-width="15" stroke-linecap="round"/>
+  <g class="dry-arm" data-h="L"><path d="M124 140 L152 170" stroke="#f1c7a1" stroke-width="12" stroke-linecap="round"/><circle cx="154" cy="172" r="10" fill="#f6d2b0"/><text x="154" y="176.5" class="dry-hl">L</text></g>
+  <g class="dry-arm" data-h="R"><path d="M236 140 L208 170" stroke="#f1c7a1" stroke-width="12" stroke-linecap="round"/><circle cx="206" cy="172" r="10" fill="#f6d2b0"/><text x="206" y="176.5" class="dry-hl">R</text></g>
+  <g class="dry-bub"><rect x="236" y="12" width="64" height="44" rx="14" fill="#fff"/><path d="M244 52 l-12 12 l22 -10 z" fill="#fff"/><text x="268" y="44" class="dry-cnt"></text></g>
+</svg>`;
+}
+function Dry(box) {
+  box.innerHTML = `<div class="dry-wrap">${drySVG()}<div class="dry-txt"><b>🦵 Ohne Schlagzeug üben</b><span>Setz dich gerade hin. Klopf mit den Händen auf die Oberschenkel und tipp mit dem rechten Fuß auf den Boden statt der Bass Drum. Mach es wie im Spiegel und zähl laut mit.</span></div></div>`;
+  const svg = box.querySelector('svg'), arm = {}, th = {}, cnt = svg.querySelector('.dry-cnt'), stamp = svg.querySelector('.dry-stamp'), foot = svg.querySelector('.dry-leg[data-h=F]'); const bub = svg.querySelector('.dry-bub'); bub.style.display = 'none';
+  svg.querySelectorAll('.dry-arm').forEach(g => { arm[g.dataset.h] = g; }); svg.querySelectorAll('.dry-th').forEach(g => { th[g.dataset.h] = g; });
+  const lab = { L: arm.L.querySelector('text'), R: arm.R.querySelector('text') }, HD = { L: [154, 172], R: [206, 172] };
+  const EL = { L: [124, 140], R: [236, 140] }, UP = { L: -62, R: 62 }, PRE = 120, POST = 170, C = { R: [], L: [], F: [] };
+  let raf = 0;
+  /* f = 0 (oben) … 1 (Kontakt) */
+  const amt = (list, t) => { let m = 0; for (const c of list) { const d = t - c.t; let f = 0; if (d >= -PRE && d <= 0) f = 1 + d / PRE; else if (d > 0 && d <= POST) f = 1 - d / POST; m = Math.max(m, f * c.v); } return Math.min(1, m); };
+  const draw = () => {
+    const t = performance.now();
+    ['L', 'R'].forEach(h => { const f = amt(C[h], t), a = UP[h] * (1 - f); arm[h].setAttribute('transform', `rotate(${a.toFixed(1)} ${EL[h][0]} ${EL[h][1]})`); lab[h].setAttribute('transform', `rotate(${(-a).toFixed(1)} ${HD[h][0]} ${HD[h][1]})`); th[h].classList.toggle('on', C[h].some(c => t >= c.t && t - c.t < 150)); });
+    const ff = amt(C.F, t); foot.setAttribute('transform', `translate(0 ${(-16 * (1 - ff) * (C.F.some(c => Math.abs(t - c.t) < PRE + POST) ? 1 : 0)).toFixed(1)})`);
+    stamp.setAttribute('opacity', C.F.some(c => t >= c.t && t - c.t < 160) ? '1' : '0');
+    Object.keys(C).forEach(h => { C[h] = C[h].filter(c => t - c.t < POST + 20); });
+    raf = (C.R.length || C.L.length || C.F.length) ? requestAnimationFrame(draw) : 0;
+  };
+  const kick = () => { if (!raf) raf = requestAnimationFrame(draw); };
+  draw();
+  return {
+    /* wird PRE ms vor dem Schlag aufgerufen */
+    pat(h, v) { const k = h === 'F' ? 'F' : h === 'L' ? 'L' : 'R'; C[k].push({ t: performance.now() + PRE, v: v < 0.6 ? 0.55 : 1 }); kick(); },
+    count(s) { cnt.textContent = s || ''; bub.style.display = s ? '' : 'none'; svg.classList.toggle('dry-beat', s && /\d/.test(s)); },
+    reset() { C.R = []; C.L = []; C.F = []; cnt.textContent = ''; bub.style.display = 'none'; draw(); },
+    PRE: PRE / 1000
+  };
+}
+function dryOn() { const e = S.e; return !!(e && !e.free && e.n <= DRY_MAX && data().dry !== false); }
+function dryFeed(L, vis, t0, tot, step, e) {
+  if (!S.dry || !dryOn()) return;
+  const d = S.dry; d.reset();
+  L.forEach(x => vis.push({ t: x.t - d.PRE, f: () => d.pat(x.h, x.v) }));
+  for (let s = 0; s < tot; s++) { const ss = s % e.p.len; if (ss % 2) continue; const t = t0 + s * step + stepTime(ss, step, e.swing, swingIs8(e.p)) - ss * step; vis.push({ t, f: () => d.count(CNT[ss]) }); }
+  vis.push({ t: t0 + tot * step + 0.1, f: () => d.count('') });
+}
 /* Tastatur (am Computer) */
 let KEYH = null; document.addEventListener('keydown', ev => { if (!KEYH || ev.repeat || ev.metaKey || ev.ctrlKey || ev.altKey) return; const t = ev.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return; const k = KEYMAP[ev.code]; if (!k) return; ev.preventDefault(); KEYH(k, ev); });
 
@@ -450,10 +511,11 @@ function demo(onEnd) {
   vis.push({ t: t0, f: () => setSay('🎬 So geht es – schau auf die Stöcke') });
   L.forEach(x => { hit(x.k, x.t, x.v); vis.push({ t: x.t, f: () => { S.kit.flash(x.k); if (x.h !== 'F') S.kit.stick(x.h, x.k); } }); });
   const tot = e.reps * e.p.len; for (let s = 0; s < tot; s++) { const t = t0 + s * step + stepTime(s % e.p.len, step, e.swing, swingIs8(e.p)) - (s % e.p.len) * step; vis.push({ t, f: () => { const ss = s % e.p.len; gridNow($('#drGrid'), ss); notationNow($('#drNotes'), e.p, ss); } }); }
+  dryFeed(L, vis, t0, tot, step, e);
   vis.push({ t: t0 + tot * step + 0.3, f: () => {} });
   visStart(vis, () => { MT.pbDone(); endMode(); if (onEnd) onEnd(); });
 }
-function endMode() { S.mode = ''; gridNow($('#drGrid'), null); notationNow($('#drNotes'), S.e && S.e.p, null); if (S.kit) { S.kit.target(null); S.kit.showSticks(false); } btns(); }
+function endMode() { S.mode = ''; if (S.dry) S.dry.reset(); gridNow($('#drGrid'), null); notationNow($('#drNotes'), S.e && S.e.p, null); if (S.kit) { S.kit.target(null); S.kit.showSticks(false); } btns(); }
 function stopAll() { visStop(); if (S.mode === 'play') { S.mode = ''; } KEYH = KEYH; }
 function play() {
   const e = S.e; if (!e) return; stopAll();
@@ -473,6 +535,7 @@ function play() {
   Object.values(byStep).forEach(arr => { const t = arr[0].t; vis.push({ t: t - Math.min(0.35, beat * 0.5), f: () => S.kit.target(arr.map(a => a.k)) }); });
   for (let s = 0; s < tot; s++) { const t = S.t0 + s * step; vis.push({ t, f: () => { const ss = s % e.p.len; gridNow($('#drGrid'), ss); notationNow($('#drNotes'), e.p, ss); } }); }
   vis.push({ t: end + 0.25, f: () => { S.kit.target(null); } });
+  dryFeed(S.exp, vis, S.t0, tot, step, e);
   visStart(vis, () => { MT.pbDone(); if (S.mode === 'play') finish(); });
 }
 function onTap(k, ev) {
@@ -542,10 +605,11 @@ function render() {
       <p id="drTip" class="dr-tip"></p>
       <div class="dr-show"><div class="dr-notes" id="drNotes"></div><div class="dr-gridbox" id="drGrid"></div></div>
       <div id="drSay" class="dr-say" aria-live="polite"></div>
+      <div class="dr-dry" id="drDry" hidden></div>
       <div class="dr-kit" id="drKit"></div>
       <div class="dr-bar"><button class="btn primary" id="drDemo" type="button"></button><button class="btn" id="drPlay" type="button"></button><button class="btn ghost" id="drFs" type="button">⛶ Vollbild</button>
         <span class="dr-tempo">Tempo <input type="range" id="drBpm" min="40" max="160" step="2"> <b id="drBpmV"></b></span></div>
-      <div class="dr-opt"><label><input type="checkbox" id="drClick" ${S.click ? 'checked' : ''}> Metronom beim Mitspielen</label><label><input type="checkbox" id="drHelp" ${S.help ? 'checked' : ''}> Übung leise mitlaufen lassen (Hilfe)</label><label><input type="checkbox" id="drNoteOn" ${D.notes === false ? '' : 'checked'}> Noten zeigen</label></div>
+      <div class="dr-opt"><label><input type="checkbox" id="drClick" ${S.click ? 'checked' : ''}> Metronom beim Mitspielen</label><label><input type="checkbox" id="drHelp" ${S.help ? 'checked' : ''}> Übung leise mitlaufen lassen (Hilfe)</label><label id="drDryL"><input type="checkbox" id="drDryOn" ${D.dry === false ? '' : 'checked'}> Figur zum Üben ohne Schlagzeug</label><label><input type="checkbox" id="drNoteOn" ${D.notes === false ? '' : 'checked'}> Noten zeigen</label></div>
       <div class="dr-res" id="drRes" hidden></div>
       <p class="dr-hint">${TOUCH ? 'Tipp: Leg das iPad flach auf den Tisch und tippe mit zwei Fingern wie mit zwei Stöcken. Für genaues Timing Kopfhörer mit Kabel nehmen (Bluetooth verzögert).' : 'Am Computer geht es auch mit der Tastatur: Leertaste = Bass Drum, F = Snare, D = Hi-Hat, E = Hi-Hat offen, R = Crash, U/I = Tom 1/2, K = Stand-Tom, O = Ride.'}</p>
     </div>`;
@@ -558,8 +622,9 @@ function render() {
   $('#drBpm').oninput = ev => { S.bpm = +ev.target.value; $('#drBpmV').textContent = S.bpm; };
   $('#drClick').onchange = ev => { S.click = ev.target.checked; };
   $('#drHelp').onchange = ev => { S.help = ev.target.checked; };
+  $('#drDryOn').onchange = ev => { data().dry = ev.target.checked; MT.save(); renderEx(); };
   $('#drNoteOn').onchange = ev => { data().notes = ev.target.checked; MT.save(); renderEx(); };
-  S.kit = Kit($('#drKit'), 'drKitSvg', onTap); KEYH = onTap;
+  S.kit = Kit($('#drKit'), 'drKitSvg', onTap); KEYH = onTap; S.dry = Dry($('#drDry'));
   if (S.custom) { if (!S.e || S.e !== S.custom) load(S.custom); }
   else if (!S.e || S.e.free) load(ex(Math.min(250, D.cur || 1)));
   nav(); renderEx();
@@ -604,6 +669,7 @@ function renderEx() {
   $('#drNotes').hidden = D.notes === false; $('#drNotes').innerHTML = D.notes === false ? '' : notationSVG(e.p);
   $('#drGrid').innerHTML = gridHTML(e.p, rows, { stick: st });
   S.kit && S.kit.use(rows);
+  { const dd = $('#drDry'), dl = $('#drDryL'); if (dd) dd.hidden = !dryOn(); if (dl) dl.hidden = !!(e.free || e.n > DRY_MAX); }
   $('#drBpm').value = S.bpm; $('#drBpmV').textContent = S.bpm; $('#drRes').hidden = !S.res; setSay(''); btns();
   if (!e.free) $$('#drNav .dr-nums button').forEach(b => b.classList.toggle('cur', +b.dataset.n === e.n));
 }
@@ -817,6 +883,13 @@ function css() {
 .dg-c.q-hit{box-shadow:0 0 0 3px #3fd17a}.dg-c.q-ok{box-shadow:0 0 0 3px #ffd23f}.dg-c.q-miss{box-shadow:0 0 0 3px #ff5050;opacity:.6}
 .dr-legend{display:flex;gap:12px;margin-top:6px;font-size:13px}.dr-legend span::before{content:'';display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}.dr-legend .q-hit::before{background:#3fd17a}.dr-legend .q-ok::before{background:#ffd23f}.dr-legend .q-miss::before{background:#ff5050}
 .dr-say{min-height:30px;font-size:17px;margin:8px 0 4px}.dr-big{font-size:28px;color:var(--brand)}
+.dr-dry[hidden],#drDryL[hidden]{display:none!important}.dry-wrap{display:flex;align-items:center;gap:14px;background:linear-gradient(180deg,#1a3360,#0e1d36);border-radius:18px;padding:8px 14px;margin:4px 0;color:#e9eef7}
+.dry-svg{width:min(52%,380px);height:auto;flex:0 0 auto}.dry-txt{display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:1.4}.dry-txt b{font-size:17px;color:#f2b632}
+.dry-th{transition:fill .08s}.dry-th.on[data-h=R]{fill:#5b9bff}.dry-th.on[data-h=L]{fill:#ff9a3c}
+.dry-hl{font:700 12px system-ui,sans-serif;fill:#16325c;text-anchor:middle}.dry-lbl{font:600 11px system-ui,sans-serif;fill:#c9d4e6;text-anchor:middle}
+.dry-cnt{font:800 30px system-ui,sans-serif;fill:#16325c;text-anchor:middle}.dry-svg:not(.dry-beat) .dry-cnt{font-size:24px;fill:#7a8aa6}
+@media (max-width:640px){.dry-wrap{flex-direction:column;gap:4px}.dry-svg{width:min(100%,300px)}.dry-txt{font-size:14px}}
+.dr-fs .dr-dry{display:none!important}
 .dr-kit{background:radial-gradient(ellipse at 50% 30%,#22406f,#0e1d36 70%);border-radius:18px;padding:6px;margin:4px 0}.dr-kit[hidden]{display:none}
 .dk-svg{display:block;width:100%;max-height:62vh;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .dk-floor{fill:rgba(0,0,0,.28)}.dk-st{stroke:#8a94a8;stroke-width:5}.dk-p{cursor:pointer}
