@@ -542,6 +542,7 @@ async function renderTeacher() {
     try { await sc.saveVid({ titel: t, yt: id }); MT.toast(`„${t}“ ist jetzt in „Unsere Band-Songs“.`); renderTeacher(); }
     catch (er) { e.textContent = er.message || 'Speichern hat nicht geklappt. Bitte Internet prüfen.'; e.hidden = false; b.disabled = false; b.textContent = '+ Video hinzufügen'; }
   });
+  if (LT.vidFocus) { LT.vidFocus = false; const pn = $('#btlVidP'); if (pn) setTimeout(() => { pn.scrollIntoView({ behavior: 'smooth', block: 'start' }); const i = $('#btlVidUrl'); if (i) i.focus({ preventScroll: true }); }, 60); }
   $$('[data-btlvdel]').forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich entfernen?'; return; } b.disabled = true; try { await sc.removeVid(b.dataset.btlvdel); MT.toast('Entfernt.'); } catch (e) { MT.toast(e.message); } renderTeacher(); });
   const err = m => { const e = $('#btlErr'); if (e) { e.textContent = m; e.hidden = false; } };
   const f1 = $('#btlFile'); if (f1) f1.onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) separateFile(f).catch(er => { LT.busy = null; wakeOff(); renderTeacher().then(() => err(er.message || String(er))); }); };
@@ -768,6 +769,8 @@ window.BAND = {
     if (v === 'home') homeInfo();
   },
   editLs,
+  // Lehrerverwaltung → Musik hinzufügen → Band: direkt zu „Videos zum Üben“
+  openVideos() { if (!teacherOk()) return; LT.ed = null; LT.vidFocus = true; if (MT.view() === 'bandlk') renderTeacher(); else MT.show('bandlk'); },
   addAudio(f) { if (!teacherOk()) return; LT.ed = null; MT.show('bandlk'); separateFile(f).catch(er => { LT.busy = null; wakeOff(); renderTeacher().then(() => { const e = $('#btlErr'); if (e) { e.textContent = er.message || String(er); e.hidden = false; } }); }); },
   songs: listSongs,
   delSong: id => delSong(id).then(() => homeInfo())
