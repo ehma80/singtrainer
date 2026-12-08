@@ -604,6 +604,22 @@ function refresh() {
 /* ================= Benutzerverwaltung (Lehrkräfte) ================= */
 const V = { gEdit: null, eigen: false, tab: 'list', gruppe: '', rolle: 's', kl: '', kf: '', print: null, text: '', busy: '', err: '', neu: null, filter: '' };
 const db = () => { const d = MT.db(); if (!d.konten || !Array.isArray(d.konten.liste)) d.konten = { liste: [] }; return d.konten; };
+/* Gruppen mit mehreren Lehrkräften (Martin 8.12.): z. B. „Großer Chor“ mit drei Lehrkräften. Gespeichert wie die Namensliste
+   (nur auf Lehrkräfte-Geräten + verschlüsselt auf dem Webspace): { name, l: [Benutzernamen der Lehrkräfte], g: [chor|band|bigband], by, upd } */
+const grpDb = () => { const k = db(); if (!k.gruppen || typeof k.gruppen !== 'object' || Array.isArray(k.gruppen)) k.gruppen = {}; return k.gruppen; };
+const grpKey = n => String(n || '').trim().toLowerCase();
+const grpGet = n => { const x = grpDb()[grpKey(n)]; return x && !x.del ? x : null; };
+function grpSet(n, patch) { n = String(n || '').trim(); const k = grpKey(n), o = grpDb()[k] || { l: [], by: meU() }; const x = Object.assign({}, o, patch, { name: n, upd: Date.now() }); delete x.del; grpDb()[k] = x; MT.save(); syncListe(); }
+const myGroups = () => { const me = meU(); return Object.values(grpDb()).filter(x => x && !x.del && (x.l || []).includes(me)).map(x => grpKey(x.name)); };
+const grpCanEdit = g => !!(ME && ME.m && !VIEW) || !g || !g.by || g.by === meU();
+// Welche Zugänge sieht die angemeldete Lehrkraft? Eigene + selbst angelegte, Master alle – dazu alle Schüler der Gruppen, denen sie zugewiesen ist.
+function mine(x) {
+  const own = curSpace(), me = meU();
+  if (ME && ME.m && !VIEW) return true;
+  if (((x.t || '') === own || (x.sp && x.sp.t === own && own)) && (VIEW || !x.by || normUser(x.by) === me || normUser(x.user) === me)) return true;
+  if (x.r !== 'l' && !VIEW) { const mg = myGroups(); return (x.kl || []).some(k => mg.includes(grpKey(k))); }
+  return false;
+}
 async function saveKonten(mutate, mutateP) {
   if (!ADMIN) throw new Error('Bitte als Lehrkraft anmelden.');
   const f = await fetchKonten(), p = f.paket && f.paket.konten ? f.paket : { stuecke: [], v: 1, konten: {} };
@@ -620,9 +636,9 @@ const makeEntry = (code, data) => makeEntryRaw(normCode(code), data);
 async function listKey() { return crypto.subtle.importKey('raw', await sha('mt-liste:', ADMIN), 'AES-GCM', false, ['encrypt', 'decrypt']); }
 async function encList(list) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await listKey(), te.encode(JSON.stringify(list)))); return b64e(iv) + '.' + b64e(ct); }
 async function decList(s) { const [iv, ct] = String(s).split('.'); return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(iv) }, await listKey(), b64d(ct)))); }
-let listing = false;
+let listing = false, listAgain = false;
 async function syncListe() {
-  if (!ADMIN || school() || listing || isTest()) return; listing = true;
+  if (!ADMIN || school() || isTest()) return; if (listing) { listAgain = true; return; } listing = true; listAgain = false;
   try {
     const f = await fetchKonten(), p = f.paket; if (!p || !p.konten) return;
     let remote = []; if (p.liste) { try { remote = await decList(p.liste); } catch (e) { remote = []; } }
@@ -632,12 +648,17 @@ async function syncListe() {
     const sig = l => JSON.stringify(l.map(x => [x.id, t(x), x.code, !!x.pwSet]));
     const localChanged = sig(merged) !== sig(db().liste);
     if (localChanged) { db().liste = merged; MT.save(); }
-    if (sig(merged) !== sig(remote)) {
-      p.liste = await encList(merged);
+    let rg = {}; if (p.gruppen) { try { rg = await decList(p.gruppen) || {}; } catch (e) { rg = {}; } }
+    const lg = grpDb(), mg = {};
+    for (const k of new Set([...Object.keys(rg), ...Object.keys(lg)])) { const a = rg[k], b = lg[k]; mg[k] = !a ? b : !b ? a : (b.upd || 0) >= (a.upd || 0) ? b : a; }
+    const gs = o => JSON.stringify(Object.keys(o).sort().map(k => [k, o[k].upd || 0]));
+    const gLocal = gs(mg) !== gs(lg); if (gLocal) { db().gruppen = mg; MT.save(); }
+    if (sig(merged) !== sig(remote) || gs(mg) !== gs(rg)) {
+      p.liste = await encList(merged); if (Object.keys(mg).length) p.gruppen = await encList(mg);
       await fetch(SYNC, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ code: CODE, key: await adminWrite(CODE), paket: p }) });
     }
-    if (localChanged && MT.view() === 'lkt' && window.LK && window.LK.rerender) window.LK.rerender();
-  } catch (e) { console.warn(e); } finally { listing = false; }
+    if ((localChanged || gLocal) && MT.view() === 'lkt' && window.LK && window.LK.rerender) window.LK.rerender();
+  } catch (e) { console.warn(e); } finally { listing = false; if (listAgain) setTimeout(syncListe, 50); }
 }
 async function makeEntryRaw(secret, data) {
   const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
@@ -936,6 +957,64 @@ function namesFromRows(rows) {
 }
 const linesToNames = t => namesFromRows(String(t || '').split(/\r?\n/).map(l => /\t|;/.test(l) ? l.split(/[\t;]/) : [l]));
 
+/* ---------- Listen mit mehreren Gruppen (Martin 8.12., Beispiel „Chor alle 2026“) ----------
+   Spalten mit Überschrift (z. B. „5c Chorklasse“, „6c Chorklasse“, „Großer Chor“), darunter nummerierte Einträge
+   „1 Nachname, Vorname [+] [Klasse]“. Jede Spalte wird eine Gruppe, die Klasse hinter dem Namen (6a, 10b) kommt dazu. */
+const ENTRY_RE = /^\s*\d{1,3}[.)]?\s+(\p{L}.*)$/u;
+function parseEntry(t, commaStyle) {
+  const m = ENTRY_RE.exec(String(t || '').replace(/\s+/g, ' ')); if (!m) return null;
+  let s = m[1].replace(/(^|\s)[+*]+(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim(), cls = '';
+  const c = /\s(\d{1,2}\s?[a-z]?)$/i.exec(s); if (c) { cls = c[1].replace(/\s/g, '').toLowerCase(); s = s.slice(0, c.index).trim(); }
+  let vor, nach;
+  if (s.includes(',')) { const i = s.indexOf(','); nach = s.slice(0, i).trim(); vor = s.slice(i + 1).trim(); }
+  else { const w = s.split(' '); if (w.length < 2) return null; if (commaStyle) { nach = w[0]; vor = w.slice(1).join(' '); } else { vor = w[0]; nach = w.slice(1).join(' '); } }
+  vor = vor.split(' ').filter(x => !/^\p{L}\.?$/u.test(x)).join(' '); // Einzelbuchstaben wie „Anna M“ weglassen
+  const name = (vor + ' ' + nach).replace(/\s+/g, ' ').trim(), w = name.split(' ');
+  if (!vor || !nach || w.length < 2 || w.length > 5 || !w.every(x => NAME_RE.test(x))) return null;
+  return { name, cls };
+}
+// items: [{ p: Seite, x, y, t }] – aus PDF (Position) oder Tabellen (Spalte/Zeile)
+function groupsFromItems(items) {
+  items = items.map(i => Object.assign({}, i, { t: String(i.t || '').replace(/\s+/g, ' ').trim() })).filter(i => i.t);
+  const isE = i => ENTRY_RE.test(i.t);
+  const ents = items.filter(isE); if (ents.length < 3) return null;
+  const commaStyle = ents.filter(i => i.t.includes(',')).length > ents.length / 2;
+  const pages = [...new Set(items.map(i => i.p))].sort((a, b) => a - b), out = new Map();
+  let heads = null;
+  for (const p of pages) {
+    const pe = ents.filter(i => i.p === p); if (!pe.length) continue;
+    const y0 = Math.min(...pe.map(i => i.y)), above = items.filter(i => i.p === p && !isE(i) && i.y < y0);
+    if (above.length) { const yh = Math.max(...above.map(i => i.y)), hs = above.filter(i => Math.abs(i.y - yh) <= 4).sort((a, b) => a.x - b.x); if (hs.length >= 2) heads = hs.map(h => ({ x: h.x, name: h.t.replace(/[:：]\s*$/, '').trim() })); }
+    if (!heads) return null;
+    for (const e of pe) {
+      const pr = parseEntry(e.t, commaStyle); if (!pr) continue;
+      let h = heads.filter(k => k.x <= e.x + 15).pop() || heads[0];
+      if (!out.has(h.name)) out.set(h.name, []);
+      const arr = out.get(h.name); if (!arr.some(z => z.name === pr.name)) arr.push(pr);
+    }
+  }
+  const groups = [...out.entries()].filter(([, a]) => a.length).map(([name, people]) => ({ name, people }));
+  return groups.length >= 2 ? groups : null;
+}
+function itemsFromRows(rows) {
+  const items = [];
+  rows.forEach((r, y) => { const c = r.map(v => String(v || '').trim());
+    for (let i = 0; i < c.length; i++) { let t = c[i]; if (/^\d{1,3}[.)]?$/.test(t) && c[i + 1] && /^\p{L}/u.test(c[i + 1])) { t = t + ' ' + c[i + 1]; c[i + 1] = ''; } if (t) items.push({ p: 0, x: i * 100, y, t }); } });
+  return items;
+}
+async function itemsFromFile(f) {
+  if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
+    const mu = await import(new URL('lib/mupdf/mupdf.js', location.href).href);
+    const doc = mu.Document.openDocument(new Uint8Array(await f.arrayBuffer()), 'application/pdf'), items = [];
+    for (let i = 0; i < Math.min(doc.countPages(), 30); i++) { const j = JSON.parse(doc.loadPage(i).toStructuredText('preserve-whitespace').asJSON());
+      (j.blocks || []).forEach(b => (b.lines || []).forEach(l => items.push({ p: i, x: l.bbox.x, y: l.bbox.y, t: l.text }))); }
+    return items;
+  }
+  return itemsFromRows(await rowsFromFile(f));
+}
+// Bereiche passend zum Gruppennamen vorschlagen: „Großer Chor“ → Chor (Unsere Lieder), „Bigband“ → Bigband, „Band 7“ → Band
+const autoG = name => { const n = String(name || '').toLowerCase(); return (/bigband/.test(n) ? ['bigband'] : /band/.test(n) ? ['band'] : /chor/.test(n) ? ['chor'] : []).filter(grpOk); };
+
 /* ---------- Liste zum Ausdrucken / als Datei ---------- */
 const appUrl = () => location.origin + location.pathname.replace(/index\.html$/, '');
 /* Zugangsliste + Passwortzettel (Martin 8.12., wie im Beispiel „Zugänge für Bandklasse 5e“):
@@ -948,7 +1027,7 @@ function sheetHTML(list, titel) {
   return `<div class="kts"><h1>${esc(titel)} – Zugänge</h1>
     <table><thead><tr><th></th><th>Kennung</th><th>Passwort</th><th>Name</th>${mix ? '<th>Klasse / Gruppe</th>' : ''}</tr></thead><tbody>${list.map((x, i) => `<tr><td>${i + 1}</td><td class="m">${esc(x.user)}</td><td class="m">${esc(pwOf(x))}</td><td>${esc(x.name)}</td>${mix ? `<td>${esc(kl(x))}</td>` : ''}</tr>`).join('')}</tbody></table>
     <p class="foot">Anmeldung unter ${esc(host())} · Dieses Blatt gehört nicht in Schülerhände.</p>
-    <div class="cuts">${list.map(x => `<div class="slip"><div class="k">${esc(x.r === 'l' ? 'Lehrkraft' : (V.kf && V.kf[0] !== '_' && (x.kl || []).includes(V.kf) ? V.kf : (x.kl || [])[0] || titel))}</div><h3>Deine Anmeldung für den Musiktrainer</h3><div class="nm">${esc(x.name)}</div><div class="r2"><span>Kennung</span><b class="m">${esc(x.user)}</b></div><div class="r2"><span>Passwort</span><b class="m">${esc(pwOf(x))}</b></div><small>Anmelden auf <b>${esc(host())}</b><br>Bitte gut aufbewahren und niemandem weitergeben.</small></div>`).join('')}</div></div>`;
+    <div class="cuts">${list.map(x => `<div class="slip"><div class="k">${esc(x.r === 'l' ? 'Lehrkraft' : (V.kf && V.kf[0] !== '_' && (x.kl || []).includes(V.kf) ? V.kf : (x.kl || []).find(k => ((V.print && V.print.gr) || []).includes(k)) || (x.kl || [])[0] || titel))}</div><h3>Deine Anmeldung für den Musiktrainer</h3><div class="nm">${esc(x.name)}</div><div class="r2"><span>Kennung</span><b class="m">${esc(x.user)}</b></div><div class="r2"><span>Passwort</span><b class="m">${esc(pwOf(x))}</b></div><small>Anmelden auf <b>${esc(host())}</b><br>Bitte gut aufbewahren und niemandem weitergeben.</small></div>`).join('')}</div></div>`;
 }
 function printCss() {
   if ($('#ktPrintCss')) return;
@@ -983,6 +1062,81 @@ function saveCsv(list) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Musiktrainer-Zugaenge.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
 }
 
+/* ---------- Liste mit Gruppen einlesen (Martin 8.12.) ---------- */
+const teachersAll = () => db().liste.filter(x => x.r === 'l').sort((a, b) => a.name.localeCompare(b.name, 'de'));
+const tName = u => { const x = db().liste.find(y => y.r === 'l' && normUser(y.user) === u); return x ? x.name : u; };
+function importHTML() {
+  const I = V.imp; if (!I) return '';
+  const T = teachersAll(), ex = new Set(db().liste.filter(x => x.r !== 'l').map(x => x.name.toLowerCase())), all = new Set();
+  I.groups.forEach(g => { if (g.on) g.people.forEach(p => all.add(p.name.toLowerCase())); });
+  const vorh = [...all].filter(n => ex.has(n)).length;
+  return `<div class="panel" style="border-color:#16a34a"><h2>📄 Liste „${esc(I.titel)}“ einlesen</h2>
+    <p class="lead" style="margin:0 0 8px">Die App hat <b>${I.groups.length} Gruppen</b> mit zusammen <b>${all.size} Namen</b> gefunden. Bitte kurz prüfen: Gruppenname, was die Gruppe nach dem Anmelden sieht, und welche Lehrkräfte die Gruppe betreuen.</p>
+    <p class="meta" style="margin:0 0 10px">Steht ein Kind in mehreren Spalten, bekommt es <b>einen</b> Zugang mit allen Gruppen. Eine Klasse hinter dem Namen (z. B. 7a) kommt in den Benutzernamen. ${vorh ? `<b>${vorh} ${vorh === 1 ? 'Name hat' : 'Namen haben'} schon einen Zugang</b> – sie behalten Benutzername und Passwort und bekommen nur die Gruppe dazu.` : ''}</p>
+    <div class="plist">${I.groups.map((g, i) => `<div class="cust" style="display:block${g.on ? '' : ';opacity:.55'}">
+      <div class="row" style="gap:8px;align-items:center"><input type="checkbox" data-ktimon="${i}"${g.on ? ' checked' : ''} aria-label="Gruppe übernehmen"><input type="text" data-ktimn="${i}" value="${esc(g.name)}" maxlength="40" style="flex:1;min-width:160px;max-width:300px;font-weight:700"><span class="meta">${g.people.length} Namen</span></div>
+      ${g.on ? `<p class="meta" style="margin:8px 0 4px">Sieht nach dem Anmelden:</p><div class="row" style="gap:6px">${GRUPPEN.filter(([k]) => grpOk(k)).map(([k, n, , m]) => `<button type="button" class="btn small${g.g.includes(k) ? ' primary' : ' ghost'}" data-ktimg="${i}:${k}" aria-pressed="${g.g.includes(k)}">${n} <span class="meta">${esc(m)}</span></button>`).join('')}</div>
+      <p class="meta" style="margin:8px 0 4px">Lehrkräfte dieser Gruppe (sehen die Zugänge, Passwortzettel und den Fortschritt):</p>
+      <div class="row" style="gap:4px 14px">${T.map(t => `<label class="meta" style="display:flex;gap:5px;align-items:center"><input type="checkbox" data-ktiml="${i}" value="${esc(normUser(t.user))}"${g.l.includes(normUser(t.user)) ? ' checked' : ''}> ${esc(t.name)}</label>`).join('') || '<span class="meta">Noch keine Lehrkräfte angelegt.</span>'}</div>
+      <details style="margin-top:6px"><summary class="meta">Namen ansehen</summary><p class="meta" style="margin:4px 0 0">${g.people.map(p => esc(p.name) + (p.cls ? ' (' + esc(p.cls) + ')' : '')).join(', ')}</p></details>` : ''}</div>`).join('')}</div>
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="ktImpGo" type="button">✅ Gruppen und Zugänge anlegen</button><button class="btn ghost" id="ktImpX" type="button">Abbrechen</button></div>
+    <p class="lead" id="ktBusy" style="margin:8px 0 0" ${V.busy ? '' : 'hidden'}>${esc(V.busy)}</p><p class="ferr" id="ktErr" ${V.err ? '' : 'hidden'}>${esc(V.err)}</p></div>`;
+}
+async function runImport(I, onp) {
+  const gs = I.groups.filter(g => g.on && g.name.trim());
+  if (!gs.length) throw new Error('Bitte mindestens eine Gruppe auswählen.');
+  const P = new Map();
+  for (const g of gs) for (const p of g.people) {
+    const k = p.name.toLowerCase(), o = P.get(k) || { name: p.name, cls: '', kl: [], g: [] };
+    if (p.cls && !o.cls) o.cls = p.cls; o.kl.push(g.name.trim()); g.g.forEach(x => { if (!o.g.includes(x)) o.g.push(x); }); P.set(k, o);
+  }
+  const ord = g => GRUPPEN.map(x => x[0]).filter(x => g.includes(x));
+  const ex = new Map(db().liste.filter(x => x.r !== 'l').map(x => [x.name.toLowerCase(), x])), batches = new Map(), upd = [];
+  for (const [k, o] of P) {
+    const kl = normKl([o.cls, ...o.kl].filter(Boolean).join(',')), g = ord(o.g);
+    if (ex.has(k)) { upd.push({ x: ex.get(k), kl, g }); continue; }
+    const key = JSON.stringify([kl, g]); if (!batches.has(key)) batches.set(key, { kl, g, names: [] }); batches.get(key).names.push(o.name);
+  }
+  const total = [...batches.values()].reduce((a, b) => a + b.names.length, 0), neu = [], neuPw = []; let done = 0;
+  for (const b of batches.values()) { neu.push(...await addPeople(b.names, b.g, 's', i => onp(done + i, total), false, false, b.kl)); done += b.names.length; }
+  for (const u of upd) {
+    setKlassen(u.x.id, normKl([...(u.x.kl || []), ...u.kl].join(',')).join(','));
+    const g = ord([...(u.x.g || []), ...u.g]);
+    if (g.length !== (u.x.g || []).length) { const r = await setGroups(u.x.id, g); if (r && r.neu) { const y = db().liste.find(z => z.id === u.x.id); if (y) neuPw.push(y); } }
+  }
+  for (const g of gs) grpSet(g.name, { l: g.l.slice(), g: g.g.slice() });
+  return { neu, alt: upd.length, neuPw, gr: gs.map(g => g.name.trim()) };
+}
+// Kasten über der Liste, wenn eine Gruppe gewählt ist: Lehrkräfte der Gruppe ansehen und zuweisen
+function grpTeacherHTML(kf) {
+  if (!kf || kf[0] === '_') return '';
+  const G = grpGet(kf), l = (G && G.l) || [], edit = V.gl === kf;
+  const can = grpCanEdit(G);
+  if (edit && can) return `<div class="cust" style="display:block;border-color:#7c3aed;margin:0 0 8px"><b>🎓 Lehrkräfte der Gruppe „${esc(kf)}“</b><p class="meta" style="margin:2px 0 6px">Sie sehen die Zugänge dieser Gruppe, können Passwortzettel drucken und den Fortschritt ansehen.</p>
+    <div class="row" style="gap:4px 14px">${teachersAll().map(t => `<label class="meta" style="display:flex;gap:5px;align-items:center"><input type="checkbox" data-ktgl value="${esc(normUser(t.user))}"${l.includes(normUser(t.user)) ? ' checked' : ''}> ${esc(t.name)}</label>`).join('')}</div>
+    <div class="row" style="gap:6px;margin-top:8px"><button class="btn small primary" type="button" id="ktGlSave">Speichern</button><button class="btn small ghost" type="button" id="ktGlX">Abbrechen</button></div></div>`;
+  return `<div class="row" style="gap:6px;align-items:center;margin:0 0 8px"><span class="meta">🎓 Lehrkräfte der Gruppe: ${l.length ? l.map(u => '<b>' + esc(tName(u)) + '</b>').join(', ') : 'noch keine zugewiesen'}</span>${can ? `<button class="btn small ghost" type="button" id="ktGlEdit">✏️ Lehrkräfte zuweisen</button>` : ''}</div>`;
+}
+function bindImport(root, rerender, say, fail) {
+  const I = V.imp;
+  root.querySelectorAll('[data-ktimn]').forEach(e => e.oninput = () => { if (I) I.groups[+e.dataset.ktimn].name = e.value; });
+  root.querySelectorAll('[data-ktimon]').forEach(e => e.onchange = () => { if (I) { I.groups[+e.dataset.ktimon].on = e.checked; rerender(); } });
+  root.querySelectorAll('[data-ktimg]').forEach(b => b.onclick = () => { if (!I) return; const [i, k] = b.dataset.ktimg.split(':'), g = I.groups[+i]; g.g = g.g.includes(k) ? g.g.filter(x => x !== k) : GRUPPEN.map(x => x[0]).filter(x => x === k || g.g.includes(x)); rerender(); });
+  root.querySelectorAll('[data-ktiml]').forEach(e => e.onchange = () => { if (!I) return; const g = I.groups[+e.dataset.ktiml]; g.l = e.checked ? [...new Set(g.l.concat(e.value))] : g.l.filter(x => x !== e.value); });
+  const x = root.querySelector('#ktImpX'); if (x) x.onclick = () => { V.imp = null; V.err = ''; rerender(); };
+  const go = root.querySelector('#ktImpGo'); if (go) go.onclick = async () => {
+    if (!I) return; V.err = ''; go.disabled = true;
+    try { const r = await runImport(I, (i, n) => say(`Erstelle Zugänge … ${i} von ${n}`)); V.imp = null; V.busy = ''; V.kf = r.gr[0];
+      const list = r.neu.concat(r.neuPw); if (list.length) V.print = { list, titel: I.titel, gr: r.gr };
+      MT.toast(`${r.gr.length} ${r.gr.length === 1 ? 'Gruppe' : 'Gruppen'} angelegt · ${r.neu.length} neue Zugänge` + (r.alt ? ` · ${r.alt} vorhandene ergänzt` : '') + '.'); rerender(); window.scrollTo(0, 0); }
+    catch (er) { fail(er.message); }
+  };
+  const ge = root.querySelector('#ktGlEdit'); if (ge) ge.onclick = () => { V.gl = V.kf; rerender(); };
+  const gx = root.querySelector('#ktGlX'); if (gx) gx.onclick = () => { V.gl = null; rerender(); };
+  const gsv = root.querySelector('#ktGlSave'); if (gsv) gsv.onclick = () => { const l = [...root.querySelectorAll('[data-ktgl]')].filter(e => e.checked).map(e => e.value); const G = grpGet(V.kf);
+    grpSet(V.kf, { l, g: G && G.g ? G.g : [] }); V.gl = null; MT.toast('Lehrkräfte der Gruppe gespeichert.'); rerender(); };
+}
+
 /* ---------- Ansicht in der Lehrerverwaltung ---------- */
 // Zugang vergessen? Auf dem Gerät, auf dem die Zugänge angelegt wurden, liegen sie in der Liste (geschützt durch das Lehrkräfte-Passwort dieses Geräts)
 function ownTeacherHTML() {
@@ -1006,10 +1160,11 @@ function adminHTML() {
   if (!ADMIN) return `<div class="panel" style="border-color:#1f4580"><h2>👥 Benutzerverwaltung</h2>${intro}<p class="lead" style="margin:0 0 6px">Die Benutzerverwaltung ist eingerichtet. Melde dich mit deinem <b>Lehrkräfte-Zugang</b> an – den bekommst du von der Lehrkraft, die sie eingerichtet hat.</p></div>` + ownTeacherHTML() + (REG ? '<div class="panel">' + regHTML() + '</div>' : '') + loginHTML('🔑 Als Lehrkraft anmelden', 'Mit deinem Lehrkräfte-Zugang (Benutzername und Code).');
   const own = curSpace(), me = meU(), seeAll = !!(ME && ME.m && !VIEW);
   // Jede Lehrkraft sieht ihren eigenen Zugang und die Zugänge, die sie angelegt hat; der Master sieht alle.
-  const L = db().liste.filter(x => seeAll || (((x.t || '') === own || (x.sp && x.sp.t === own && own)) && (VIEW || !x.by || normUser(x.by) === me || normUser(x.user) === me)));
+  const L = db().liste.filter(mine);
   if (V.gruppe === 'lehrer') { V.rolle = 'l'; V.gruppe = ''; }
   V.gruppe = gList(V.gruppe).filter(grpOk).join('+');
-  const KL = [...new Set(L.flatMap(x => x.kl || []))].sort((a, b) => a.localeCompare(b, 'de', { numeric: true }));
+  // Gruppen mit Lehrkräften (z. B. „Großer Chor“) zuerst, dann die Klassen
+  const KL = [...new Set(L.flatMap(x => x.kl || []))].sort((a, b) => (grpGet(b) ? 1 : 0) - (grpGet(a) ? 1 : 0) || a.localeCompare(b, 'de', { numeric: true }));
   if (V.kf && V.kf !== '__l' && V.kf !== '__0' && !KL.includes(V.kf)) V.kf = '';
   const inKf = x => !V.kf ? true : V.kf === '__l' ? x.r === 'l' : V.kf === '__0' ? x.r !== 'l' && !(x.kl || []).length : (x.kl || []).includes(V.kf);
   const q = V.filter.toLowerCase(), shown = L.filter(x => inKf(x) && (!q || x.name.toLowerCase().includes(q) || x.user.toLowerCase().includes(q)));
@@ -1024,13 +1179,14 @@ function adminHTML() {
   if (VIEW) h += `<div class="panel" style="border-color:#7c3aed"><p class="lead" style="margin:0 0 8px">📂 Du bist gerade im Bereich von <b>${esc(VIEW.name)}</b>. Was du jetzt hochlädst oder anlegst, landet dort.</p><button class="btn primary" type="button" id="ktSpBack">↩ Zurück zu meinem Bereich</button></div>`;
   // Neue Zugänge
   const S = V.rolle !== 'l';
+  if (V.imp) h += importHTML(); else
   h += `<div class="panel" style="border-color:#1f4580"><h2>➕ Neue Zugänge anlegen</h2>
     <div class="row" style="gap:6px;margin:0 0 10px"><button type="button" class="btn small${S ? ' primary' : ' ghost'}" data-ktrole="s">👧 Schülerinnen und Schüler</button><button type="button" class="btn small${S ? ' ghost' : ' primary'}" data-ktrole="l">🎓 Lehrkraft</button></div>
     ${S ? `<label style="display:block;font-weight:600;margin:0 0 4px">Klasse oder Gruppe <input type="text" id="ktKl" list="ktKlList" autocomplete="off" value="${esc(V.kl || '')}" placeholder="z. B. 7a – oder mehrere: 7a, Chor" style="display:block;width:100%;max-width:360px;margin-top:4px"></label><datalist id="ktKlList">${KL.map(k => `<option value="${esc(k)}">`).join('')}</datalist>
     <p class="meta" style="margin:0 0 8px">Mehrere mit Komma trennen – ein Kind kann in mehreren Klassen und Gruppen sein (z. B. „7a, Chor“). Die erste Klasse kommt in den Benutzernamen: <span id="ktEx" style="${mono}">Anna Muster in 7a → MusAnn7a</span>. Ohne Klassen-Kürzel bekommt der Name eine Zahl (MusAnn1).</p>
     <p class="meta" style="margin:0 0 4px">Zusätzlich sehen sie nach dem Anmelden (optional):</p>
     <div class="row" style="gap:6px;margin:0 0 8px">${GRUPPEN.filter(([k]) => grpOk(k)).map(([k, n, , m]) => `<button type="button" class="btn small${gList(V.gruppe).includes(k) ? ' primary' : ' ghost'}" data-ktg="${k}" aria-pressed="${gList(V.gruppe).includes(k)}" title="${esc(m)}">${n}</button>`).join('')}</div>` : `<p class="meta" style="margin:0 0 8px">Lehrkräfte bekommen ebenfalls Benutzername (z. B. EhrMar1) und Passwort (z. B. gp67-fw3u) und kommen damit in die Lehrerverwaltung. Mit Name + Kollegiums-Code können sie sich auch selbst registrieren.</p><label class="row" style="margin:0 0 8px;gap:6px;align-items:center;font-weight:600"><input type="checkbox" id="ktBereich"${V.bereich !== false ? ' checked' : ''}> Eigener leerer Bereich (eigene „Unsere Lieder“, „Band-Songs“, „Bigband-Songs“ – nur für ihre Schüler)</label>`}
-    <p class="meta" style="margin:0 0 6px">Ein Name pro Zeile – oder eine Datei mit der Namensliste wählen (Word, Excel, PDF oder Text). Die App erkennt „Vorname Nachname“ und „Nachname, Vorname“.</p>
+    <p class="meta" style="margin:0 0 6px">Ein Name pro Zeile – oder eine Datei mit der Namensliste wählen (Word, Excel, PDF oder Text). Die App erkennt „Vorname Nachname“ und „Nachname, Vorname“. Hat die Liste mehrere Spalten mit Überschrift (z. B. „5c Chorklasse“, „Großer Chor“), wird jede Spalte eine eigene Gruppe – dann kannst du jeder Gruppe auch Lehrkräfte zuweisen.</p>
     <textarea id="ktNames" class="tt-ed" style="min-height:140px" placeholder="Anna Muster&#10;Ben Beispiel&#10;Huber, Clara">${esc(V.text)}</textarea>
     <div class="row" style="margin-top:8px"><label class="btn small" for="ktFile" tabindex="0">📄 Datei mit Namen wählen</label><input type="file" id="ktFile" accept=".docx,.xlsx,.pdf,.txt,.csv,application/pdf" hidden><span class="meta" id="ktCount"></span></div>
     <div class="row" style="margin-top:10px"><button class="btn primary" id="ktAdd" type="button">Zugänge erstellen</button></div>
@@ -1039,6 +1195,7 @@ function adminHTML() {
   const nOf = f => L.filter(f).length, chip = (k, t, n) => `<button type="button" class="btn small${(V.kf || '') === k ? ' primary' : ' ghost'}" data-ktkf="${esc(k)}">${esc(t)} <span class="meta">(${n})</span></button>`;
   h += `<div class="panel"><h2>📋 Meine Klassen und Zugänge</h2>
     <div class="row" style="gap:6px;margin:0 0 8px">${chip('', 'Alle', L.length)}${KL.map(k => chip(k, k, nOf(x => (x.kl || []).includes(k)))).join('')}${nOf(x => x.r === 'l') ? chip('__l', '🎓 Lehrkräfte', nOf(x => x.r === 'l')) : ''}${nOf(x => x.r !== 'l' && !(x.kl || []).length) ? chip('__0', 'Ohne Klasse', nOf(x => x.r !== 'l' && !(x.kl || []).length)) : ''}</div>
+    ${grpTeacherHTML(V.kf)}
     ${L.length > 8 ? `<input type="search" id="ktQ" placeholder="🔍 Name suchen" value="${esc(V.filter)}" style="margin:0 0 6px;width:100%;max-width:320px">` : ''}
     ${shown.length ? `<div class="row" style="margin:0 0 8px"><button class="btn small primary" id="ktPrintKf" type="button">🖨️ Passwortzettel drucken – ${esc(kfTitel)}</button><button class="btn small" id="ktCsvKf" type="button">💾 Als Datei sichern</button>${window.FORT ? `<button class="btn small" id="ktFort" type="button">📈 Fortschritt ansehen</button>` : ''}</div>` : ''}
     <div class="plist">${shown.map(x => `<div class="cust"><div><b>${esc(x.name)}</b>${normUser(x.user) === me ? ' <span class="meta">(du)</span>' : ''}<div class="meta">Kennung <span style="${mono};font-weight:700">${esc(x.user)}</span> · ${pwCell(x)}</div><div>${x.r === 'l' ? tag(x.m ? '👑 Master' : '🎓 Lehrkraft') : ''}${(x.kl || []).map(tag).join('')}${x.r !== 'l' ? (x.g || []).map(g => tag(gInfo(g)[1])).join('') : ''}</div></div><div class="row">${x.sp && ME && ME.m && !VIEW ? `<button class="btn small" data-ktsp="${esc(x.id)}" type="button">📂 Bereich öffnen</button>` : ''}${x.r !== 'l' && !x.m ? `<button class="btn small ghost" data-ktgr="${esc(x.id)}" type="button">✏️ Klassen &amp; Gruppen</button>` : ''}${x.m ? '' : `<button class="btn small ghost" data-ktnew="${esc(x.id)}" type="button">🔁 Neues Passwort</button>${normUser(x.user) === me ? '' : `<button class="btn small ghost" data-ktdel="${esc(x.id)}" type="button">⛔ Sperren</button>`}`}</div>${V.gEdit && V.gEdit.id === x.id ? `<div style="flex-basis:100%;margin-top:6px"><label class="meta" style="display:block;margin:0 0 6px">Klassen und Gruppen (mit Komma trennen) <input type="text" id="ktGkl" list="ktKlList2" value="${esc(V.gEdit.kl)}" style="display:block;width:100%;max-width:360px;margin-top:4px"></label><datalist id="ktKlList2">${KL.map(k => `<option value="${esc(k)}">`).join('')}</datalist><div class="row" style="gap:6px">${GRUPPEN.filter(([k]) => grpOk(k)).map(([k, n]) => `<button type="button" class="btn small${V.gEdit.g.includes(k) ? ' primary' : ' ghost'}" data-ktgt="${k}">${n}</button>`).join('')}<button type="button" class="btn small" data-ktgs="${esc(x.id)}">Speichern</button><button type="button" class="btn small ghost" data-ktgx>Abbrechen</button></div><p class="meta" style="margin:4px 0 0">Benutzername und Passwort bleiben gleich.${x.pwSet || !x.code ? ' Nur wenn du Chor/Band/Bigband änderst, bekommt diese Person ein neues Passwort.' : ' Ändert sich Chor/Band/Bigband, meldet sich die Person einmal ab und wieder an.'}</p></div>` : ''}</div>`).join('') || '<p class="meta" style="margin:0">Noch keine Zugänge.</p>'}</div>
@@ -1086,9 +1243,12 @@ function bindAdmin(root, rerender) {
     kli.onchange = () => { V.kl = kli.value; const add = normKl(kli.value).map(x => x.toLowerCase()).filter(x => GRUPPEN.some(g => g[0] === x) && grpOk(x)), cur = gList(V.gruppe);
       if (add.some(x => !cur.includes(x))) { keep(); V.gruppe = GRUPPEN.map(x => x[0]).filter(x => cur.includes(x) || add.includes(x)).join('+'); rerender(); } }; }
   example();
+  bindImport(root, rerender, say, fail);
   const fi = root.querySelector('#ktFile'); if (fi) fi.onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return; V.err = ''; say('Lese „' + f.name + '“ …');
-    try { const names = namesFromRows(await rowsFromFile(f)); if (!names.length) throw new Error('In der Datei wurden keine Namen gefunden. Bitte die Namen einfügen – ein Name pro Zeile.');
+    try { const gr = await itemsFromFile(f).then(groupsFromItems).catch(() => null);
+      if (gr) { const me = meU(); V.imp = { titel: f.name.replace(/\.[a-z0-9]+$/i, ''), groups: gr.map(g => ({ name: g.name, people: g.people, on: true, g: autoG(g.name), l: me ? [me] : [] })) }; V.busy = ''; rerender(); MT.toast(gr.length + ' Gruppen gefunden – bitte kurz prüfen.'); return; }
+      const names = namesFromRows(await rowsFromFile(f)); if (!names.length) throw new Error('In der Datei wurden keine Namen gefunden. Bitte die Namen einfügen – ein Name pro Zeile.');
       V.text = (V.text.trim() ? V.text.trim() + '\n' : '') + names.join('\n'); V.busy = ''; rerender(); MT.toast(names.length + ' Namen gefunden – bitte kurz prüfen.'); }
     catch (x) { fail(x.message); }
   };
@@ -1105,8 +1265,8 @@ function bindAdmin(root, rerender) {
   });
   // Klassen-Filter, Drucken
   root.querySelectorAll('[data-ktkf]').forEach(b => b.onclick = () => { keep(); V.kf = b.dataset.ktkf; V.gEdit = null; rerender(); });
-  const curList = () => { const own = curSpace(), me = meU(), seeAll = !!(ME && ME.m && !VIEW), q = V.filter.toLowerCase();
-    return db().liste.filter(x => (seeAll || (((x.t || '') === own || (x.sp && x.sp.t === own && own)) && (VIEW || !x.by || normUser(x.by) === me || normUser(x.user) === me)))
+  const curList = () => { const q = V.filter.toLowerCase();
+    return db().liste.filter(x => mine(x)
       && (!V.kf ? true : V.kf === '__l' ? x.r === 'l' : V.kf === '__0' ? x.r !== 'l' && !(x.kl || []).length : (x.kl || []).includes(V.kf)) && (!q || x.name.toLowerCase().includes(q) || x.user.toLowerCase().includes(q))); };
   const kfT = () => !V.kf ? 'Alle Zugänge' : V.kf === '__l' ? 'Lehrkräfte' : V.kf === '__0' ? 'Ohne Klasse' : V.kf;
   on('#ktPrintKf', () => { keep(); V.print = { list: curList(), titel: kfT() }; rerender(); window.scrollTo(0, 0); });
