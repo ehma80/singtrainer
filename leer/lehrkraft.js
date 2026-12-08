@@ -1018,7 +1018,7 @@ function renderTeacher() {
   if (T.draft && T.draft.kind === 'edit' && T.draft.step === 'write') openEditor();
 }
 /* Noten selbst schreiben */
-/* Noten per Instrument (Mikrofon) eingeben – Knopf im Klaviatur-Kasten, siehe mikronoten.js */
+/* Noten per Instrument (Mikrofon) eingeben – Knopf im Klaviatur-Kasten, siehe klaviertrainer.js (Ende) */
 function micRow(det, add) { if (!det || !window.MicNoten || det.querySelector('.mn-box')) return; const sm = det.querySelector('summary'), d = document.createElement('div'); d.className = 'mn-box'; if (sm) { sm.textContent = '🎹 Mit der Klaviatur oder 🎤 am Instrument schreiben'; sm.after(d); } else det.prepend(d); window.MicNoten.attach(d, add); }
 let EDI = null;
 async function openEditor() {
