@@ -369,7 +369,12 @@ body.landing .lnav{display:flex}
 @media(max-width:520px){.ktxt>span:not(.kmarke):not(.kgo){display:none}.kcov b{font-size:18px}}
 .lfeat{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.lfeat div{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px}
 .lfeat i{font-style:normal;font-size:24px}.lfeat b{display:block;margin:4px 0 2px;color:light-dark(var(--mtb),#cfdcf3)}.lfeat span{color:var(--mut);font-size:14px}
-#areaDev.pick{border-color:var(--mtgold);box-shadow:0 0 0 4px color-mix(in srgb,var(--mtgold) 35%,transparent)}
+/* Geräte-Frage erscheint auf der Startseite erst nach Antippen einer Klasse, als Fenster (Martin 8.12.) */
+body.landing #areaDev{display:none}
+body.landing.devask #areaDev{display:block;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:31;width:min(92vw,580px);max-height:90vh;overflow:auto;margin:0!important;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+#devBack{display:none}body.landing.devask #devBack{display:block;position:fixed;inset:0;z-index:30;background:rgba(10,20,40,.55)}
+#adX{display:none}body.landing.devask #adX{display:inline-flex;float:right;margin:-4px -4px 0 8px}
+#adKl{display:none;color:var(--mut);font-weight:800;margin:0 0 4px}body.landing.devask #adKl{display:block}
 #lkLink{background:var(--mtb)!important;border-color:var(--mtb)!important}
 </style>
 </head>
@@ -535,7 +540,7 @@ body.landing .lnav{display:flex}
   <p class="lead">Kennung und Passwort bekommst du von deiner Lehrkraft. Üben geht auch ohne Anmeldung.</p>
   </div>
   <div class="panel" id="areaDev" style="margin:0 0 16px">
-    <h2 style="font-size:26px">Wem gehört dieses Gerät?</h2>
+    <button type="button" class="btn small ghost" id="adX" aria-label="Schließen">✕</button><p id="adKl"></p><h2 style="font-size:26px">Wem gehört dieses Gerät?</h2>
     <div class="areas" id="adBtns" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><button type="button" class="ar-allg" id="adPriv"><b>Mein eigenes Gerät</b><span>Fortschritt, Flammen und Pokale werden gespeichert.</span></button><button type="button" class="ar-blas" style="background:#2f3340" id="adSchool"><b>Leihgerät der Schule</b><span>Es wird nichts gespeichert, alle Übungen sind frei wählbar.</span></button></div>
     <p id="adNote" class="msg" aria-live="polite" style="margin:10px 0 0"></p>
   </div>
@@ -1300,10 +1305,12 @@ $$('#setArea button').forEach(b=>b.onclick=()=>areaPick(b.dataset.area));
 /* Startseite: Klasse antippen merkt sie vor; nach der Geräte-Frage geht es direkt hinein */
 {const h=$('#pwaHint'),l=$('#landing .lhero');if(h&&l)l.after(h)}
 const KNAME={band:'Bandklasse',sing:'Chorklasse',blas:'Bläserklasse',klav:'Klavierklasse',allg:'Musik Allgemein'};
-function landingSync(){const on=VIEW==='area'&&AST==='dev';document.body.classList.toggle('landing',on);$('#landing').hidden=!on;if(!on){$('#areaDev').classList.remove('pick');$$('#klassenGrid button').forEach(x=>x.removeAttribute('aria-pressed'))}}
+function landingSync(){const on=VIEW==='area'&&AST==='dev';document.body.classList.toggle('landing',on);$('#landing').hidden=!on;if(!on){document.body.classList.remove('devask');$$('#klassenGrid button').forEach(x=>x.removeAttribute('aria-pressed'))}}
 $$('#klassenGrid button').forEach(b=>b.onclick=()=>{PRE=b.dataset.area;$$('#klassenGrid button').forEach(x=>x.setAttribute('aria-pressed',x===b));
-  const d=$('#areaDev');d.classList.add('pick');$('#adNote').textContent=KNAME[PRE]+' gewählt. Jetzt noch: Wem gehört dieses Gerät?';
-  const kb=d.previousElementSibling;(kb&&kb.classList.contains('ktBox')&&kb.innerHTML.trim()?kb:d).scrollIntoView({behavior:'smooth',block:'start'})});
+  $('#adKl').textContent=KNAME[PRE];$('#adNote').textContent='';document.body.classList.add('devask')});
+{const bk=document.createElement('div');bk.id='devBack';document.body.appendChild(bk);
+ const close=()=>{document.body.classList.remove('devask');PRE='';$$('#klassenGrid button').forEach(x=>x.removeAttribute('aria-pressed'))};
+ bk.onclick=close;$('#adX').onclick=close}
 $$('[data-lnav]').forEach(a=>a.onclick=e=>{e.preventDefault();const t=$('#'+a.dataset.lnav);if(!t)return;if(VIEW!=='area'||AST!=='dev')areaGo('dev');setTimeout(()=>t.scrollIntoView({behavior:'smooth',block:'start'}),30)});
 $$('[data-bl]').forEach(b=>b.onclick=()=>BL.go(b.dataset.bl));
 $$('#fGender button').forEach(b=>b.onclick=()=>setGender(b.dataset.g));
