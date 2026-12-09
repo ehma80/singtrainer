@@ -1575,14 +1575,14 @@ function EX10allg() { return [
 ]; }
 /* ================= 5. Klasse, Teil 2 (Martin 9.12.: Reihenfolge nach LehrplanPLUS Realschule 5–7) =================
    Rhythmus-Schreibweise: 'q q e e h' · 'q.' punktiert · 'rq' Pause · '|' Taktstrich · w h q e s = Ganze … Sechzehntel */
-const RV = { w: 4, h: 2, q: 1, e: 0.5, s: 0.25 }, RREST = { w: 'r1', h: 'r2', q: 'r4', e: 'r8', s: 'r16' };
+const RV = { w: 4, h: 2, q: 1, e: 0.5, s: 0.25, t: 1 / 3 }, RREST = { w: 'r1', h: 'r2', q: 'r4', e: 'r8', s: 'r16', t: 'r8' };
 function rparse(str) { return str.trim().split(/\s+/).map(t => { if (t === '|') return { bar: true }; const rest = t[0] === 'r', k = rest ? t[1] : t[0], dot = /\.$/.test(t); return { k, rest, dot, len: RV[k] * (dot ? 1.5 : 1) }; }); }
 function rOn(str) { let x = 0; const on = []; rparse(str).forEach(n => { if (n.bar) return; if (!n.rest) on.push(x); x += n.len; }); return on; }
 function rLen(str) { return rparse(str).reduce((a, n) => a + (n.len || 0), 0); }
 function rStaff(str, o = {}) {
   const ns = rparse(str), x0 = (o.clef ? 50 : 14) + (o.time ? 30 : 0) + 16, step = o.step || 34;
   let x = x0; const notes = [], bars = [];
-  ns.forEach(n => { if (n.bar) { bars.push(x - step / 2 + 4); x += 6; return; } notes.push({ s: o.s != null ? o.s : 3, d: n.rest ? RREST[n.k] : n.k, dot: n.dot, x, up: true, lab: o.labs ? o.labs[notes.length] : undefined }); x += step * (o.prop ? Math.max(0.7, Math.sqrt(n.len)) : 1); });
+  ns.forEach(n => { if (n.bar) { bars.push(x - step / 2 + 4); x += 6; return; } notes.push({ s: o.s != null ? o.s : 3, d: n.rest ? RREST[n.k] : n.k === 't' ? 'e' : n.k, dot: n.dot, x, up: true, lab: o.labs ? o.labs[notes.length] : undefined }); x += step * (o.prop ? Math.max(0.7, Math.sqrt(n.len)) : 1); });
   return staff({ w: o.w || Math.max(180, x + 10), clef: o.clef, time: o.time, notes, bar: bars, end: o.end, h: o.h || (o.labs ? 110 : 90), aria: o.aria || 'Rhythmus in Noten' });
 }
 /* Rhythmus anhören: leiser Puls-Klick + Rhythmus (Holzblock oder Instrument) */
@@ -2296,6 +2296,383 @@ Object.assign(REVIEW, {
   w6: { sum: () => [['Stimme', 'Stimmlippen im Kehlkopf. Sopran, Alt, Tenor, Bass. Stimmwechsel: Kehlkopf wächst, Jungen etwa eine Oktave tiefer.'], ['Intervalle', 'Prime, Sekunde, Terz, Quarte, Quinte, Sexte, Septime, Oktave – erster Ton zählt mit.'], ['Dreiklang', 'Grundton + Terz + Quinte. Dur: große Terz unten (hell), Moll: kleine Terz unten (dunkel).'], ['Popinstrumente', 'Schlagzeug, E-Bass (4 Saiten), E-Gitarre (6), Keyboard, Synthesizer. Tonabnehmer + Verstärker.']] }
 });
 
+/* ================= 7. Klasse (LehrplanPLUS Realschule Musik 7) ================= */
+const chord = (inst, ms, t, d, v) => ms.forEach(m => I(inst, m, t, d, v));
+const CHM = { C: [48, 60, 64, 67], F: [53, 60, 65, 69], G: [55, 59, 62, 67], Am: [57, 60, 64, 69], Dm: [50, 62, 65, 69], Em: [52, 59, 64, 67], G7: [55, 59, 62, 65], D: [50, 62, 66, 69], A: [57, 61, 64, 69], E: [52, 59, 64, 68] };
+const cinst = () => AR() === 'band' ? 'guitar' : AR() === 'klav' ? 'piano' : AR() === 'sing' ? 'piano' : 'piano';
+const prog = (l, names, inst, sec) => ({ l, f: t => { const d = sec || 1; names.forEach((n, i) => { if (inst === 'guitar') CHM[n].forEach((m, k) => I('guitar', m, t + i * d + k * 0.03, d * 0.95, 0.8)); else chord(inst || 'piano', CHM[n], t + i * d, d * 0.95, 0.8); }); return names.length * d + 0.8; } });
+const leadLine = (chs, txt) => `<div class="th-lead"><div>${chs.map(([c, x]) => `<b style="left:${x}%">${c}</b>`).join('')}</div><span>${txt}</span></div>`;
+
+/* ---------- Akkordsymbole lesen ---------- */
+LESSONS.l28 = () => { const inst = cinst();
+  return { t: TITLES().l28,
+  pages: [
+    { h: 'Buchstaben über dem Text', x: p('In Liederbüchern, Songbooks und Leadsheets stehen über dem Text oft Buchstaben wie <b>C</b>, <b>Am</b> oder <b>G7</b>. Das sind <b>Akkordsymbole</b>. Sie sagen, welcher Akkord zur Begleitung gespielt wird – auf Gitarre, Klavier, Keyboard oder Ukulele.',
+      'Der Akkord wechselt genau an der Stelle, über der das Symbol steht.'),
+      fig: leadLine([['C', 0], ['Am', 50]], 'Heute ist ein schöner Tag,') + leadLine([['F', 0], ['G', 50]], 'komm, wir singen miteinander.'), snd: [prog('C – Am – F – G', ['C', 'Am', 'F', 'G'], inst, 1.2)] },
+    { h: 'Dur, Moll und Sept', x: p('Ein <b>großer Buchstabe allein</b> bedeutet einen <b>Durakkord</b>: C = C-Dur (c – e – g).',
+      'Ein <b>kleines m</b> dahinter bedeutet <b>Moll</b>: Am = a-Moll (a – c – e), Dm = d-Moll.',
+      'Eine <b>7</b> bedeutet: Zum Dreiklang kommt noch ein vierter Ton dazu, die <b>Septime</b>. G7 = g – h – d – f. Der Septakkord klingt spannend und will weiter.') + box('Merke: C = C-Dur, Am = a-Moll (m = Moll), G7 = G-Dur mit Septime. Achtung: Im Englischen heißt h „B“ – in Songbooks steht für h-Moll oft „Bm“, für unser b steht „Bb“.'),
+      fig: row(...['C', 'Am', 'G7'].map(c => `<figure class="th-ic">${keyboard({ from: 55, to: 72, ww: 14, wh: 60, mark: Object.fromEntries(CHM[c].slice(1).concat(c === 'G7' ? [65] : []).map(m => [m < 55 ? m + 12 : m, '#e0457b'])) })}<figcaption>${c}</figcaption></figure>`)),
+      snd: [prog('C', ['C'], inst, 1.4), prog('Am', ['Am'], inst, 1.4), prog('G7', ['G7'], inst, 1.4)] },
+    { h: 'Akkorde wechseln im Takt', x: p('Meistens hält ein Akkord einen ganzen oder einen halben Takt lang. Beim Begleiten zählst du mit und wechselst, sobald ein neues Symbol kommt. Am Anfang hilft es, nur auf die <b>1</b> jedes Taktes einmal anzuschlagen.') ,
+      fig: `<div class="th-chart">${['C', 'C', 'F', 'G', 'C', 'Am', 'Dm', 'G7'].map(c => `<span>${c}</span>`).join('')}</div>`, snd: [prog('C | C | F | G | C | Am | Dm | G7', ['C', 'C', 'F', 'G', 'C', 'Am', 'Dm', 'G7'], inst, 0.9)] }
+  ],
+  quiz: [
+    { q: 'Was bedeutet das Akkordsymbol „C“?', o: ['C-Dur', 'c-Moll', 'der Ton c allein'], a: 0, w: 'Großer Buchstabe allein = Dur.' },
+    { q: 'Was bedeutet „Am“?', o: ['a-Moll', 'A-Dur', 'a mit Metronom'], a: 0, w: 'm = Moll.' },
+    { q: 'Welche Töne hat der Akkord „Am“?', o: ['a – c – e', 'a – cis – e', 'a – h – c'], a: 0, w: 'a-Moll-Dreiklang.' },
+    { q: 'Was bedeutet die 7 in „G7“?', o: ['Es kommt die Septime dazu', '7-mal spielen', 'im 7. Bund'], a: 0, w: 'Vierklang mit Septime.' },
+    { q: 'Wo wechselt man den Akkord?', o: ['dort, wo das neue Symbol über dem Text steht', 'am Ende des Liedes', 'nach jedem Wort'], a: 0, w: 'Genau an der Stelle des Symbols.' },
+    { q: 'Wie heißt unser h in englischen Songbooks?', o: ['B', 'H', 'Bb'], a: 0, w: 'B = h, Bb = b.' },
+    { q: 'Hör zu: Dur- oder Mollakkord?', snd: prog('Anhören', ['Am'], 'piano', 1.5), o: ['Moll (z. B. Am)', 'Dur (z. B. C)'], a: 0, w: 'Das war Am.' }
+  ] }; };
+
+/* ---------- Hauptstufen und Kadenz ---------- */
+LESSONS.l29 = () => { const inst = cinst();
+  return { t: TITLES().l29,
+  pages: [
+    { h: 'Die drei Hauptstufen', x: p('Die wichtigsten Akkorde einer Tonart stehen auf der <b>1., 4. und 5. Stufe</b>. Man schreibt sie mit römischen Zahlen: <b>I – IV – V</b>.',
+      'In C-Dur sind das <b>C</b> (I), <b>F</b> (IV) und <b>G</b> (V). Mit diesen drei Akkorden kann man sehr viele Lieder begleiten!'),
+      fig: staff({ w: 300, clef: 'g', h: 110, notes: [['c4', 'I (C)'], ['f4', 'IV (F)'], ['g4', 'V (G)']].flatMap(([r, lab], i) => { const k = NN.indexOf(r[0]); return [0, 2, 4].map(j => ({ n: NN[(k + j) % 7] + (4 + Math.floor((k + j) / 7)), d: 'w', x: 100 + i * 70, lab: j ? undefined : lab })); }) }), snd: [prog('C – F – G', ['C', 'F', 'G'], inst, 1.2)] },
+    { h: 'Tonika, Subdominante, Dominante', x: p('Die drei Hauptstufen haben eigene Namen und eine eigene Wirkung:',
+      '<b>Tonika (T)</b> – I. Stufe: Hier ist die Musik „zu Hause“, sie klingt ruhig und fertig.',
+      '<b>Subdominante (S)</b> – IV. Stufe: Sie führt weg von zu Hause.',
+      '<b>Dominante (D)</b> – V. Stufe: Sie baut Spannung auf und will unbedingt zurück zur Tonika. Mit Septime (G7) noch stärker.'),
+      fig: `<div class="th-chart th-tsd"><span>T<small>C</small></span><span>S<small>F</small></span><span>D<small>G7</small></span><span>T<small>C</small></span></div>`, snd: [prog('Mit Schluss: C – F – G7 – C', ['C', 'F', 'G7', 'C'], inst, 1.1), prog('Ohne Schluss: C – F – C – G7', ['C', 'F', 'C', 'G7'], inst, 1.1)] },
+    { h: 'Die Kadenz', x: p('Die Akkordfolge <b>T – S – D – T</b> (in C-Dur: C – F – G – C) heißt <b>Kadenz</b>. Sie ist wie ein musikalischer Satz mit Punkt am Ende. Viele Lieder enden genau so.',
+      V({ band: 'In der Band spielt man oft auch I – V – vi – IV (C – G – Am – F) – das ist die berühmteste Pop-Akkordfolge.', klav: 'Am Klavier kannst du die Kadenz mit der linken Hand im Bass spielen: c – f – g – c.', def: 'Hör genau hin: Nach der Dominante wartet dein Ohr auf die Tonika.' })) + box('Merke: Hauptstufen I – IV – V. Tonika (I) = zu Hause, Subdominante (IV) = weg, Dominante (V) = Spannung, will zurück. Kadenz = T – S – D – T, in C-Dur C – F – G – C.'),
+      fig: '', snd: [prog('Kadenz in C-Dur', ['C', 'F', 'G', 'C'], inst, 1.1), { l: 'Kadenz in G-Dur', f: t => { [[55, 59, 62, 67], [48, 60, 64, 67], [50, 62, 66, 69], [55, 59, 62, 67]].forEach((c, i) => chord('piano', c, t + i * 1.1, 1.05, 0.8)); return 5.2; } }] }
+  ],
+  quiz: [
+    { q: 'Welche Stufen sind die Hauptstufen?', o: ['I, IV und V', 'I, II und III', 'II, V und VI'], a: 0, w: 'Erste, vierte und fünfte Stufe.' },
+    { q: 'Welche Akkorde sind in C-Dur die Hauptstufen?', o: ['C, F, G', 'C, D, E', 'Am, Dm, Em'], a: 0, w: 'I = C, IV = F, V = G.' },
+    { q: 'Wie heißt die I. Stufe?', o: ['Tonika', 'Dominante', 'Subdominante'], a: 0, w: 'Tonika = zu Hause.' },
+    { q: 'Wie heißt die V. Stufe?', o: ['Dominante', 'Tonika', 'Subdominante'], a: 0, w: 'Dominante = Spannung.' },
+    { q: 'Welche Stufe will zurück zur Tonika?', o: ['die Dominante', 'die Tonika', 'keine'], a: 0, w: 'Sie baut Spannung auf.' },
+    { q: 'Was ist eine Kadenz?', o: ['die Akkordfolge T – S – D – T', 'ein schneller Tanz', 'eine Pause am Ende'], a: 0, w: 'Wie ein Satz mit Punkt.' },
+    { q: 'Wie heißt die Dominante in G-Dur?', o: ['D', 'C', 'A'], a: 0, w: 'g a h c d: 5. Stufe = D.' },
+    { q: 'Hör zu: Klingt das fertig oder offen?', snd: prog('Anhören', ['C', 'F', 'C', 'G7'], 'piano', 1), o: ['offen – es endet auf der Dominante', 'fertig – es endet auf der Tonika'], a: 0, w: 'Endet auf G7 – das Ohr wartet auf C.' }
+  ] }; };
+
+/* ---------- Tonarten und Quintenzirkel ---------- */
+function circleFig() {
+  const D = ['C', 'G', 'D', 'A', 'E', 'H', 'Fis/Ges', 'Des', 'As', 'Es', 'B', 'F'], M = ['a', 'e', 'h', 'fis', 'cis', 'gis', 'dis/es', 'b', 'f', 'c', 'g', 'd'], A = ['', '1♯', '2♯', '3♯', '4♯', '5♯', '6♯/6♭', '5♭', '4♭', '3♭', '2♭', '1♭'];
+  const pt = (r, i) => { const a = (i / 12) * 2 * Math.PI - Math.PI / 2; return [160 + r * Math.cos(a), 160 + r * Math.sin(a)]; };
+  let g = `<div class="th-anim"><svg viewBox="0 0 320 320" role="img" aria-label="Quintenzirkel"><circle cx="160" cy="160" r="150" fill="#f1ecf8"/><circle cx="160" cy="160" r="88" fill="#fff"/><circle cx="160" cy="160" r="52" fill="#f1ecf8"/>`;
+  D.forEach((d, i) => { const [x, y] = pt(122, i), [x2, y2] = pt(70, i), [x3, y3] = pt(140, i), hot = i < 3 || i > 10;
+    g += `<text x="${x}" y="${y + 6}" text-anchor="middle" style="font:800 ${d.length > 3 ? 12 : 17}px Nunito,sans-serif;fill:${hot ? '#6a3fa0' : '#333'}">${d}</text><text x="${x2}" y="${y2 + 5}" text-anchor="middle" style="font:700 ${M[i].length > 3 ? 10 : 13}px Nunito,sans-serif;fill:#e0457b">${M[i]}</text><text x="${pt(102, i)[0]}" y="${pt(102, i)[1] + 4}" text-anchor="middle" style="font:600 9px Nunito,sans-serif;fill:#888">${A[i]}</text>`; });
+  return g + `<text x="160" y="157" text-anchor="middle" style="font:700 10px Nunito,sans-serif;fill:#6a3fa0">Dur außen</text><text x="160" y="171" text-anchor="middle" style="font:700 10px Nunito,sans-serif;fill:#e0457b">Moll innen</text></svg></div>`;
+}
+LESSONS.l25 = () => ({ t: TITLES().l25,
+  pages: [
+    { h: 'Tonart und Vorzeichen', x: p('Die <b>Tonart</b> sagt, auf welchem Ton ein Stück „zu Hause“ ist und ob es Dur oder Moll ist. Du erkennst sie an den <b>Vorzeichen am Anfang</b> jeder Notenzeile und meistens auch am <b>letzten Ton</b>.',
+      'Ein Kreuz am Anfang: G-Dur oder e-Moll. Ein Be am Anfang: F-Dur oder d-Moll.'),
+      fig: row(`<figure class="th-ic">${staff({ w: 120, clef: 'g', ks: [[8, '#']] })}<figcaption>G-Dur / e-Moll</figcaption></figure>`, `<figure class="th-ic">${staff({ w: 120, clef: 'g', ks: [[4, 'b']] })}<figcaption>F-Dur / d-Moll</figcaption></figure>`), snd: [majSnd('G-Dur', 67), majSnd('F-Dur', 65)] },
+    { h: 'Der Quintenzirkel', x: p('Im <b>Quintenzirkel</b> sind alle Tonarten im Kreis angeordnet – wie auf einer Uhr. Oben steht <b>C-Dur</b> (keine Vorzeichen).',
+      '<b>Im Uhrzeigersinn</b> geht es immer eine <b>Quinte höher</b> und es kommt ein <b>Kreuz</b> dazu: C – G – D – A – E …',
+      '<b>Gegen den Uhrzeigersinn</b> geht es eine Quinte tiefer und es kommt ein <b>Be</b> dazu: C – F – B – Es – As …'),
+      fig: circleFig(), snd: [{ l: 'C – G – D – A (Quinten aufwärts)', f: t => { [60, 67, 74, 81].forEach((m, i) => I('piano', m - (i > 1 ? 12 : 0), t + i * 0.7, 0.65)); return 3.3; } }] },
+    { h: 'Merksprüche', x: p('Die Reihenfolge der Kreuze: <b>f – c – g – d – a – e – h</b>. Merkspruch: „<b>F</b>rische <b>C</b>roissants <b>g</b>ibt <b>d</b>er <b>A</b>rme <b>e</b>rst <b>h</b>eute.“',
+      'Die Reihenfolge der Be: <b>b – es – as – des – ges – ces</b>. Merkspruch: „<b>B</b>eim <b>Es</b>sen <b>As</b> <b>Des</b>sen <b>Ges</b>ellen …“',
+      'Innen im Kreis stehen die <b>Moll-Paralleltonarten</b> mit denselben Vorzeichen.') + box('Merke: Tonart erkennt man an den Vorzeichen am Anfang und am Schlusston. Quintenzirkel: im Uhrzeigersinn je ein ♯ mehr (C, G, D, A, E, H), gegen den Uhrzeigersinn je ein ♭ mehr (F, B, Es, As, Des). Innen die Moll-Parallelen.'),
+      fig: '', snd: [] }
+  ],
+  quiz: [
+    { q: 'Wo stehen im Quintenzirkel die Kreuz-Tonarten?', o: ['im Uhrzeigersinn rechts von C', 'gegen den Uhrzeigersinn', 'in der Mitte'], a: 0, w: 'C – G – D – A …' },
+    { q: 'Welche Tonart folgt im Quintenzirkel nach G-Dur (im Uhrzeigersinn)?', o: ['D-Dur', 'A-Dur', 'F-Dur'], a: 0, w: 'Immer eine Quinte höher: g → d.' },
+    { q: 'Wie viele Kreuze hat D-Dur?', o: ['2', '1', '3'], a: 0, w: 'fis und cis.' },
+    { q: 'Wie viele Be hat Es-Dur?', o: ['3', '2', '1'], a: 0, w: 'b, es, as.' },
+    { q: 'Was ist das erste Kreuz, das vorgezeichnet wird?', o: ['fis', 'cis', 'gis'], a: 0, w: 'Frische Croissants …' },
+    { q: 'Was ist das erste Be, das vorgezeichnet wird?', o: ['b', 'es', 'as'], a: 0, w: 'b – es – as – des …' },
+    { q: 'Welche Moll-Tonart hat dieselben Vorzeichen wie D-Dur?', o: ['h-Moll', 'd-Moll', 'a-Moll'], a: 0, w: 'Innen im Kreis.' }
+  ] });
+
+/* ---------- 2/4- und 6/8-Takt ---------- */
+LESSONS.l18 = () => { const inst = ins();
+  const polka = { l: 'Polka im 2/4-Takt', f: t => { const b = 0.36; for (let i = 0; i < 16; i++) { if (i % 2 === 0) I('bass', i % 4 ? 43 : 36, t + i * b, b * 0.8); else chord('piano', [64, 67, 72], t + i * b, b * 0.5, 0.5); } [[72, 1], [76, 1], [79, 2], [77, 1], [74, 1], [71, 2], [72, 1], [74, 1], [76, 2], [72, 4]].reduce((x, [m, l]) => { I(inst, m, t + x * b, l * b * 0.9, 0.7); return x + l; }, 0); return 16 * b + 0.6; } };
+  const six = { l: 'Lied im 6/8-Takt', f: t => { const e = 0.22; for (let i = 0; i < 24; i++) { if (i % 3 === 0) P(i % 6 ? 'holzblock' : 'handtrommel', t + i * e, i % 6 ? 0.6 : 1); } [[67, 2], [69, 1], [67, 2], [65, 1], [64, 3], [60, 3], [62, 2], [64, 1], [65, 2], [62, 1], [60, 6]].reduce((x, [m, l]) => { I(inst, m, t + x * e, l * e * 0.95, 0.75); return x + l; }, 0); return 24 * e + 0.6; } };
+  return { t: TITLES().l18,
+  pages: [
+    { h: 'Der 2/4-Takt', x: p('Der <b>2/4-Takt</b> hat zwei Viertel pro Takt: <b>1</b> – 2 | <b>1</b> – 2. Er klingt wie Gehen oder Marschieren: links – rechts.',
+      'Viele Polkas, Märsche und Kinderlieder stehen im 2/4-Takt.'),
+      fig: rStaff('q q | e e q | h', { time: [2, 4], w: 300, end: true }), snd: [polka, accSnd('Zählen: 1 2', 8, 2, 100)] },
+    { h: 'Der 6/8-Takt', x: p('Im <b>6/8-Takt</b> hat jeder Takt <b>sechs Achtel</b>. Man zählt „<b>1</b> 2 3 <b>4</b> 5 6“. Betont sind die 1 und (etwas schwächer) die 4.',
+      'Gefühlt hat der 6/8-Takt also <b>zwei große Schläge</b>, die jeweils in drei Teile geteilt sind. Das klingt schaukelnd – wie ein Boot auf Wellen oder ein Pferd im Galopp.'),
+      fig: rStaff('e e e e e e | q. q.', { time: [6, 8], w: 330, labs: ['1', '2', '3', '4', '5', '6', '1', '4'], step: 30 }), snd: [six, { l: 'Zählen: 1 2 3 4 5 6', f: t => { for (let i = 0; i < 12; i++) P(i % 3 ? 'click' : 'clickA', t + i * 0.25, i % 6 ? 0.6 : 1); return 3.3; } }] },
+    { h: 'Zweier oder Dreier?', x: p('2/4 und 6/8 haben beide zwei Hauptschläge. Der Unterschied: Im 2/4-Takt wird jeder Schlag in <b>zwei</b> Teile geteilt (1 und 2 und), im 6/8-Takt in <b>drei</b> (1 2 3 4 5 6).') + box('Merke: 2/4 = zwei Viertel (1 – 2), z. B. Polka und Marsch. 6/8 = sechs Achtel (1 2 3 4 5 6), betont 1 und 4, klingt schaukelnd. Unten steht der Notenwert: 4 = Viertel, 8 = Achtel.'),
+      fig: '', snd: [polka, six] }
+  ],
+  quiz: [
+    { q: 'Wie viele Viertel hat ein 2/4-Takt?', o: ['2', '4', '3'], a: 0, w: 'Zwei Viertel.' },
+    { q: 'Wie viele Achtel hat ein 6/8-Takt?', o: ['6', '8', '3'], a: 0, w: 'Sechs Achtel.' },
+    { q: 'Welche Zählzeiten sind im 6/8-Takt betont?', o: ['1 und 4', '1 und 3', 'alle gleich'], a: 0, w: '1 2 3 4 5 6.' },
+    { q: 'Was bedeutet die 8 unten in 6/8?', o: ['Ein Schlag ist eine Achtel', 'Es gibt 8 Takte', '8 Schläge pro Takt'], a: 0, w: 'Unten = Notenwert.' },
+    { q: 'Wie klingt ein 6/8-Takt oft?', o: ['schaukelnd, wiegend', 'wie ein Marsch', 'ganz ohne Rhythmus'], a: 0, w: 'Zwei Schläge, je dreigeteilt.' },
+    { q: 'Welcher Tanz steht oft im 2/4-Takt?', o: ['Polka', 'Walzer', 'Menuett'], a: 0, w: 'Polka – schnell und hüpfend.' },
+    { q: 'Hör zu: 2/4 oder 6/8?', snd: six, o: ['6/8 (schaukelnd)', '2/4 (marschierend)'], a: 0, w: 'Jeder Schlag dreigeteilt – 6/8.' }
+  ] }; };
+
+/* ---------- Der Auftakt ---------- */
+LESSONS.l19 = () => { const inst = ins();
+  return { t: TITLES().l19,
+  pages: [
+    { h: 'Ein Lied fängt vor der 1 an', x: p('Viele Lieder beginnen nicht auf der betonten 1, sondern schon <b>vorher</b> – mit einem oder mehreren Tönen. Diesen unvollständigen ersten Takt nennt man <b>Auftakt</b>.',
+      'Sprich mal: „Der <b>Mond</b> ist auf-ge-<b>gan</b>-gen.“ Das „Der“ kommt vor der Betonung – es ist ein Auftakt.'),
+      fig: rStaff('q | q q q q | h h', { time: [4, 4], w: 330, labs: ['Der', 'Mond', 'ist', 'auf', 'ge', 'gan', 'gen'] }), snd: [S.seq('Der Mond ist aufgegangen', inst, [[60, 1], [60, 1], [62, 1], [60, 1], [65, 1], [64, 2], [null, 2]], 90)] },
+    { h: 'Der Schlusstakt ergänzt den Auftakt', x: p('Beim Auftakt fehlen im ersten Takt Schläge. Dafür ist der <b>letzte Takt</b> meistens genau um diese Schläge <b>kürzer</b>. Auftakt + Schlusstakt ergeben zusammen einen vollen Takt.',
+      'Beim Zählen sagst du vor dem Auftakt leise die fehlenden Zahlen: „(1 2 3) <b>4</b> | <b>1</b> 2 3 4“.') + box('Merke: Auftakt = unvollständiger Takt am Anfang, das Lied beginnt vor der 1. Der Schlusstakt ist entsprechend kürzer. Beim Einzählen die fehlenden Schläge mitdenken.'),
+      fig: rStaff('q | h h | h. ||', { time: [4, 4], w: 300, labs: ['4', '1', '3', '1'] }).replace('||', ''), snd: [{ l: 'Einzählen mit Auftakt', f: t => { const b = 0.6; ['clickA', 'click', 'click'].forEach((k, i) => P(k, t + i * b)); I(inst, 67, t + 3 * b, b * 0.9); I(inst, 72, t + 4 * b, b * 1.9); I(inst, 71, t + 6 * b, b * 1.9); I(inst, 72, t + 8 * b, b * 2.8); return 11.5 * b; } }] }
+  ],
+  quiz: [
+    { q: 'Was ist ein Auftakt?', o: ['ein unvollständiger Takt am Anfang', 'der lauteste Takt', 'das Ende des Liedes'], a: 0, w: 'Das Lied beginnt vor der 1.' },
+    { q: 'Auf welcher Zählzeit beginnt ein Lied mit einem Viertel-Auftakt im 4/4-Takt?', o: ['auf der 4', 'auf der 1', 'auf der 2'], a: 0, w: 'Die 4 kommt direkt vor der 1.' },
+    { q: 'Was passiert mit dem letzten Takt?', o: ['Er ist um die Auftakt-Schläge kürzer', 'Er ist doppelt so lang', 'Er fällt weg'], a: 0, w: 'Auftakt + Schlusstakt = ein voller Takt.' },
+    { q: 'Wo liegt bei „Der Mond ist aufgegangen“ der Auftakt?', o: ['auf „Der“', 'auf „Mond“', 'auf „gangen“'], a: 0, w: 'Die Betonung liegt auf „Mond“.' },
+    { q: 'Wie zählt man einen Viertel-Auftakt im 4/4-Takt ein?', o: ['(1 2 3) 4 | 1', '1 2 3 4 | 1', '4 3 2 1'], a: 0, w: 'Die fehlenden Schläge denkt man mit.' }
+  ] }; };
+
+/* ---------- Synkopen und Triolen ---------- */
+LESSONS.l20 = () => ({ t: TITLES().l20,
+  pages: [
+    { h: 'Die Synkope', x: p('Normalerweise sind die Zählzeiten 1, 2, 3, 4 betont. Bei einer <b>Synkope</b> wird ein Ton <b>zwischen</b> den Zählzeiten betont – auf dem „und“ – und klingt in die nächste Zählzeit hinein.',
+      'Das klingt „verschoben“ und spannend. In Pop, Jazz, Latin und Rock gibt es ganz viele Synkopen.'),
+      fig: rStaff('e q e q q', { time: [4, 4], w: 300, labs: ['1', '+ (2)', '+', '3', '4'] }), snd: [rSnd('Synkope: ti – ta – ti', 'e q e q q', 80), rSnd('Zum Vergleich ohne Synkope', 'e e q q q', 80)] },
+    { h: 'Die Triole', x: p('Eine <b>Triole</b> teilt einen Schlag in <b>drei</b> gleiche Teile statt in zwei. Über den drei Noten steht eine kleine <b>3</b>.',
+      'Achteltriolen sprichst du „<b>tri-o-le</b>“ oder „<b>Ana-nas</b>“. Drei Triolen-Achtel sind genau so lang wie eine Viertel.') + box('Merke: Synkope = Betonung zwischen den Zählzeiten (auf „und“), klingt verschoben. Triole = drei Noten in der Zeit von zwei, mit einer 3 darüber („tri-o-le“).'),
+      fig: rStaff('q t t t q t t t', { time: [4, 4], w: 330, labs: ['ta', 'tri', 'o', 'le', 'ta', 'tri', 'o', 'le'], step: 30 }).replace('</svg>', '<text class="th-lab2" x="132" y="18" text-anchor="middle">3</text><text class="th-lab2" x="282" y="18" text-anchor="middle">3</text></svg>'),
+      snd: [rSnd('ta – tri-o-le – ta – tri-o-le', 'q t t t q t t t', 70), rSnd('Zum Vergleich: ti-ti', 'q e e q e e', 70)] }
+  ],
+  quiz: [
+    { q: 'Was ist eine Synkope?', o: ['eine Betonung zwischen den Zählzeiten', 'eine sehr lange Pause', 'ein Taktwechsel'], a: 0, w: 'Auf dem „und“ betont.' },
+    { q: 'Wie klingt eine Synkope?', o: ['verschoben, spannend', 'ganz gleichmäßig', 'ganz leise'], a: 0, w: 'Typisch für Pop und Jazz.' },
+    { q: 'Was ist eine Triole?', o: ['drei Noten in der Zeit von zwei', 'drei Takte', 'ein Instrument'], a: 0, w: 'Mit einer 3 darüber.' },
+    { q: 'Wie viele Triolen-Achtel passen in eine Viertel?', o: ['3', '2', '4'], a: 0, w: 'tri-o-le = 1 Schlag.' },
+    { q: 'Was steht über einer Triole?', o: ['eine kleine 3', 'ein Punkt', 'ein Bogen mit 2'], a: 0, w: 'Die 3 zeigt die Dreiteilung.' },
+    { q: 'Hör zu: Triole oder zwei Achtel?', snd: rSnd('Anhören', 't t t t t t t t t t t t', 70), o: ['Triolen (dreigeteilt)', 'Achtel (zweigeteilt)'], a: 0, w: 'tri-o-le, tri-o-le …' }
+  ] });
+
+/* ---------- Formen ---------- */
+const formFig = (parts, cols) => `<div class="th-form">${parts.map(p => `<span style="background:${(cols || {})[p[0]] || ({ A: '#6a3fa0', B: '#e0457b', C: '#178a4a', D: '#c98a00' })[p[0]] || '#2f6fb5'}">${p}</span>`).join('')}</div>`;
+LESSONS.l35 = () => { const inst = ins(), A = [[67, 1], [64, 1], [65, 1], [67, 1], [69, 2], [67, 2]], B = [[72, 1], [71, 1], [69, 1], [67, 1], [65, 2], [64, 2]], C = [[60, 0.5], [62, 0.5], [64, 0.5], [65, 0.5], [67, 1], [60, 1], [62, 2], [60, 2]];
+  const form = (l, seq) => S.seq(l, inst, seq.flat(), 140);
+  return { t: TITLES().l35,
+  pages: [
+    { h: 'Wiederholung und Kontrast', x: p('Musikstücke sind gebaut wie Häuser: aus Teilen, die sich <b>wiederholen</b> oder sich <b>abwechseln</b>. Gleiche Teile bekommen den gleichen Buchstaben, neue Teile einen neuen.',
+      'Die <b>dreiteilige Liedform A – B – A</b>: ein Teil, ein anderer Teil, dann wieder der erste. So sind viele Volkslieder und kurze Stücke gebaut.'),
+      fig: formFig(['A', 'B', 'A']), snd: [form('A – B – A', [A, B, A])] },
+    { h: 'Das Rondo', x: p('Beim <b>Rondo</b> kehrt ein Teil immer wieder zurück, dazwischen kommen neue Teile: <b>A – B – A – C – A</b>. Der Teil A heißt <b>Refrain</b> (oder Ritornell), die anderen Teile heißen <b>Couplets</b>.'),
+      fig: formFig(['A', 'B', 'A', 'C', 'A']), snd: [form('A – B – A – C – A', [A, B, A, C, A])] },
+    { h: 'Strophe und Refrain', x: p('Lieder und Popsongs bestehen oft aus <b>Strophen</b> (gleiche Melodie, neuer Text) und dem <b>Refrain</b> (gleiche Melodie, gleicher Text).',
+      'Im Pop gibt es noch mehr Teile: <b>Intro</b> (Einleitung), <b>Strophe</b> (engl. Verse), <b>Pre-Chorus</b> (Überleitung), <b>Refrain</b> (engl. Chorus), <b>Bridge</b> (neuer Teil zur Abwechslung) und <b>Outro</b> (Schluss).') + box('Merke: Gleiche Teile = gleicher Buchstabe. Liedform A – B – A. Rondo A – B – A – C – A. Popsong: Intro – Strophe – Refrain – Strophe – Refrain – Bridge – Refrain – Outro.'),
+      fig: formFig(['Intro', 'Strophe', 'Refrain', 'Strophe', 'Refrain', 'Bridge', 'Refrain', 'Outro'], { I: '#888', S: '#2f6fb5', R: '#e0457b', B: '#c98a00', O: '#888' }), snd: [] }
+  ],
+  quiz: [
+    { q: 'Was bedeutet A – B – A?', o: ['Teil A, ein anderer Teil B, dann wieder A', 'drei gleiche Teile', 'drei verschiedene Teile'], a: 0, w: 'Dreiteilige Liedform.' },
+    { q: 'Wie ist ein Rondo gebaut?', o: ['A – B – A – C – A', 'A – A – A', 'A – B – C – D'], a: 0, w: 'A kehrt immer wieder.' },
+    { q: 'Was ist beim Refrain gleich?', o: ['Melodie und Text', 'nur die Melodie', 'gar nichts'], a: 0, w: 'Strophe: neuer Text, Refrain: gleicher Text.' },
+    { q: 'Was ist eine Bridge im Popsong?', o: ['ein neuer Teil zur Abwechslung', 'der Anfang', 'eine Pause'], a: 0, w: 'Meist vor dem letzten Refrain.' },
+    { q: 'Wie heißt die Einleitung eines Songs?', o: ['Intro', 'Outro', 'Bridge'], a: 0, w: 'Intro = Einleitung, Outro = Schluss.' },
+    { q: 'Hör zu: Welche Form?', snd: form('Anhören', [A, B, A]), o: ['A – B – A', 'A – A – B', 'A – B – C'], a: 0, w: 'Der Anfang kam am Ende wieder.' }
+  ] }; };
+
+/* ---------- Wiederholungszeichen und Wegweiser ---------- */
+function repFig(kind) {
+  const W = 340, y0 = 30, L = (x, w) => `<line class="th-l" x1="${x}" x2="${x}" y1="${y0}" y2="${y0 + 40}" ${w ? `style="stroke-width:${w}"` : ''}/>`, dots = x => `<circle class="th-f" cx="${x}" cy="${y0 + 15}" r="2.6"/><circle class="th-f" cx="${x}" cy="${y0 + 25}" r="2.6"/>`;
+  let ex = '';
+  if (kind === 'rep') ex = L(64, 4) + L(70) + dots(77) + dots(W - 30) + L(W - 22) + L(W - 16, 4);
+  if (kind === 'volta') ex = L(64, 4) + L(70) + dots(77) + `<path class="th-st" d="M150 22 V12 H245 V22"/><text class="th-lab2" x="155" y="24">1.</text>` + dots(237) + L(244) + L(250, 4) + `<path class="th-st" d="M252 22 V12 H330"/><text class="th-lab2" x="258" y="24">2.</text>`;
+  return staff({ w: W, h: 96, clef: 'g', notes: kind === 'volta' ? [{ n: 'e4', x: 100 }, { n: 'g4', x: 130 }, { n: 'a4', x: 175 }, { n: 'g4', x: 210 }, { n: 'f4', x: 280 }, { n: 'c4', d: 'h', x: 310 }] : [{ n: 'c4', x: 100 }, { n: 'e4', x: 150 }, { n: 'g4', x: 200 }, { n: 'e4', x: 250 }, { n: 'c4', d: 'h', x: 295 }], extra: ex, aria: kind === 'volta' ? 'Wiederholung mit 1. und 2. Klammer' : 'Wiederholungszeichen' });
+}
+LESSONS.l34 = () => { const inst = ins();
+  return { t: TITLES().l34,
+  pages: [
+    { h: 'Das Wiederholungszeichen', x: p('Damit man nicht alles zweimal aufschreiben muss, gibt es <b>Wiederholungszeichen</b>: ein Doppelstrich mit <b>zwei Punkten</b>. Alles zwischen ‖: und :‖ wird <b>zweimal</b> gespielt.',
+      'Fehlt das Anfangszeichen, wiederholt man von ganz vorne.'),
+      fig: repFig('rep'), snd: [S.seq('Zweimal gespielt', inst, [[60, 1], [64, 1], [67, 1], [64, 1], [60, 2], [60, 1], [64, 1], [67, 1], [64, 1], [60, 2]], 120)] },
+    { h: 'Erste und zweite Klammer', x: p('Manchmal ist nur das <b>Ende</b> bei der Wiederholung anders. Dann gibt es <b>Klammern</b> (Volten): Beim ersten Mal spielst du die <b>1. Klammer</b> und wiederholst. Beim zweiten Mal springst du über die 1. Klammer und spielst gleich die <b>2. Klammer</b>.'),
+      fig: repFig('volta'), snd: [S.seq('1. Klammer, dann 2. Klammer', inst, [[64, 1], [67, 1], [69, 1], [67, 2], [64, 1], [67, 1], [65, 1], [60, 2]], 120)] },
+    { h: 'D.C., D.S., Fine und Coda', x: p('Für größere Sprünge gibt es italienische Wegweiser:',
+      '<b>D.C. al Fine</b> (Da Capo) = „vom Kopf“: zurück zum Anfang und bis <b>Fine</b> (Ende) spielen.',
+      '<b>D.S. al Fine</b> (Dal Segno) = zurück zum Zeichen <b>𝄋</b> (Segno) und bis Fine.',
+      '<b>Coda</b> 𝄌 = Schlussteil: Beim Zeichen „to Coda“ springst du zum Coda-Zeichen.') + box('Merke: ‖: :‖ = Wiederholung. 1./2. Klammer = beim 2. Mal die 1. Klammer überspringen. D.C. = von vorne, D.S. = vom Zeichen 𝄋, Fine = Ende, Coda 𝄌 = Schlussteil.'),
+      fig: `<div class="th-dyn"><span>D.C.</span><span>D.S.</span><span>Fine</span><span>𝄋</span><span>𝄌</span></div>`, snd: [] }
+  ],
+  quiz: [
+    { q: 'Was bedeuten die Zeichen ‖: und :‖?', o: ['Alles dazwischen zweimal spielen', 'Pause machen', 'leiser werden'], a: 0, w: 'Wiederholungszeichen.' },
+    { q: 'Was machst du beim 2. Durchgang mit der 1. Klammer?', o: ['überspringen und die 2. Klammer spielen', 'nochmal spielen', 'ganz aufhören'], a: 0, w: '1. Klammer nur beim ersten Mal.' },
+    { q: 'Was bedeutet „D.C. al Fine“?', o: ['von vorne bis Fine', 'vom Zeichen bis zum Schluss', 'ganz leise'], a: 0, w: 'Da Capo = vom Kopf.' },
+    { q: 'Was bedeutet „Fine“?', o: ['Ende', 'fein spielen', 'schneller'], a: 0, w: 'Fine = Ende.' },
+    { q: 'Was bedeutet „D.S.“?', o: ['zurück zum Zeichen 𝄋', 'zurück zum Anfang', 'doppelt so schnell'], a: 0, w: 'Dal Segno = vom Zeichen.' },
+    { q: 'Was ist die Coda?', o: ['ein Schlussteil', 'ein Notenschlüssel', 'ein Instrument'], a: 0, w: 'Coda = Schwanz, Schlussteil.' }
+  ] }; };
+
+/* ---------- Artikulation ---------- */
+LESSONS.l33 = () => { const inst = AR() === 'drum' ? 'xylo' : ins(), m = AR() === 'band' ? 57 : 67;
+  const art = (l, kind) => ({ l, f: t => { const ns = [0, 2, 4, 5, 7, 5, 4, 2], b = 0.36; ns.forEach((x, i) => { const d = kind === 'stacc' ? b * 0.25 : kind === 'leg' ? b * 1.05 : kind === 'ten' ? b * 0.98 : b * 0.7, v = kind === 'acc' ? (i % 4 === 0 ? 1.4 : 0.45) : 0.8; I(inst, m + x - (AR() === 'band' ? 0 : 0), t + i * b, d, v); }); if (kind === 'ferm') I(inst, m, t + 8 * b, 2.2, 0.8); return 8 * b + (kind === 'ferm' ? 2.6 : 0.6); } });
+  const sym = (s, lab) => `<figure class="th-ic">${staff({ w: 110, notes: [{ s: 3, d: 'q', x: 55, up: false }], extra: s })}<figcaption>${lab}</figcaption></figure>`;
+  return { t: TITLES().l33,
+  pages: [
+    { h: 'Wie wird ein Ton gespielt?', x: p('<b>Artikulation</b> heißt: <b>wie</b> ein Ton gespielt oder gesungen wird – kurz oder lang, getrennt oder gebunden, betont oder nicht. Dafür gibt es kleine Zeichen über oder unter den Noten.'),
+      fig: row(sym('<circle class="th-f" cx="49" cy="38" r="2.6"/>', 'staccato'), sym('<path d="M44 26 Q70 14 96 26" stroke="currentColor" stroke-width="2" fill="none"/>', 'legato'), sym('<path class="th-st" d="M42 22 L58 27 L42 32"/>', 'Akzent'), sym('<line class="th-st" x1="42" x2="58" y1="28" y2="28"/>', 'tenuto')),
+      snd: [art('ohne Zeichen', 'norm')] },
+    { h: 'Staccato und legato', x: p('<b>Staccato</b> (Punkt über oder unter der Note) = <b>kurz und getrennt</b>, wie hüpfende Bälle.',
+      '<b>Legato</b> (Bogen über mehreren Noten) = <b>gebunden</b>, die Töne gehen ohne Lücke ineinander über – wie eine Wellenbewegung.'),
+      fig: '', snd: [art('staccato', 'stacc'), art('legato', 'leg')] },
+    { h: 'Akzent, Tenuto und Fermate', x: p('<b>Akzent</b> &gt; = diesen Ton <b>betonen</b> (lauter anspielen).', '<b>Tenuto</b> – (ein kleiner Strich) = den Ton <b>voll aushalten</b>, etwas breiter.',
+      '<b>Fermate</b> 𝄐 = hier den Ton <b>länger aushalten</b>, als er eigentlich dauert – oft am Ende. Der Dirigent zeigt, wann es weitergeht.') + box('Merke: staccato (Punkt) = kurz, legato (Bogen) = gebunden, Akzent (&gt;) = betont, tenuto (–) = voll aushalten, Fermate (𝄐) = länger halten.'),
+      fig: '<div class="th-dyn"><span>&gt;</span><span>–</span><span>𝄐</span></div>', snd: [art('Akzente', 'acc'), art('Mit Fermate am Schluss', 'ferm')] }
+  ],
+  quiz: [
+    { q: 'Was bedeutet ein Punkt über oder unter einer Note?', o: ['staccato – kurz', 'länger halten', 'lauter'], a: 0, w: 'Staccato = kurz und getrennt.' },
+    { q: 'Was bedeutet legato?', o: ['gebunden, ohne Lücke', 'kurz und getrennt', 'sehr laut'], a: 0, w: 'Legato = gebunden.' },
+    { q: 'Was bedeutet das Zeichen &gt; über einer Note?', o: ['Akzent – betonen', 'leiser werden', 'Pause'], a: 0, w: 'Akzent.' },
+    { q: 'Was macht man bei einer Fermate?', o: ['den Ton länger aushalten', 'schneller spielen', 'aufhören zu spielen'], a: 0, w: 'Fermate = länger halten.' },
+    { q: 'Was bedeutet tenuto?', o: ['den Ton voll aushalten', 'ganz kurz', 'ganz leise'], a: 0, w: 'Ein kleiner Strich.' },
+    { q: 'Hör zu: staccato oder legato?', snd: art('Anhören', 'stacc'), o: ['staccato', 'legato'], a: 0, w: 'Kurz und getrennt.' },
+    { q: 'Hör zu: staccato oder legato?', snd: art('Anhören', 'leg'), o: ['legato', 'staccato'], a: 0, w: 'Gebunden.' }
+  ] }; };
+
+/* ---------- Streich- und Zupfinstrumente ---------- */
+LESSONS.l44 = () => ({ t: TITLES().l44,
+  pages: [
+    { h: 'Die Streichinstrumente', x: p('Zur Familie der Streicher gehören (von hoch nach tief) <b>Violine</b> (Geige), <b>Viola</b> (Bratsche), <b>Violoncello</b> (Cello) und <b>Kontrabass</b>. Geige und Bratsche hält man unter dem Kinn, Cello und Kontrabass stehen auf dem Boden.',
+      'Die Saiten werden mit einem <b>Bogen</b> aus Pferdehaar gestrichen. Der hohle Holzkörper verstärkt den Klang.'),
+      fig: row(icon('violin', 'Violine', 48), icon('violin', 'Viola', 56), icon('violin', 'Cello', 70), icon('violin', 'Kontrabass', 84)),
+      snd: [S.seq('Violine', 'violin', [[76, 1], [79, 1], [84, 2]], 90), S.seq('Viola', 'violin', [[64, 1], [67, 1], [72, 2]], 90), S.seq('Cello', 'cello', [[48, 1], [52, 1], [55, 2]], 90), S.seq('Kontrabass', 'cello', [[33, 1], [36, 1], [40, 2]], 90)] },
+    { h: 'Arco, pizzicato, vibrato', x: p('<b>Arco</b> = mit dem Bogen streichen (lange, singende Töne).', '<b>Pizzicato</b> (pizz.) = die Saiten mit dem Finger <b>zupfen</b> (kurze, tupfende Töne).', '<b>Vibrato</b> = die Finger der linken Hand bewegen sich leicht hin und her. Der Ton wird lebendiger und „schwingt“.'),
+      fig: '', snd: [S.seq('arco (gestrichen)', 'violin', [[67, 1], [71, 1], [74, 2]], 80), S.seq('pizzicato (gezupft)', 'harp', [[67, 1], [71, 1], [74, 2]], 80), { l: 'mit Vibrato', f: t => { const c = ctx(), o = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.value = mf(74); lfo.frequency.value = 5.5; lg.gain.value = 6; lfo.connect(lg); lg.connect(o.frequency); const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2500; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.08, t + 0.15); g.gain.setValueAtTime(0.08, t + 1.8); g.gain.linearRampToValueAtTime(0.0001, t + 2.2); o.connect(f); f.connect(g); g.connect(out()); o.start(t); lfo.start(t); o.stop(t + 2.3); lfo.stop(t + 2.3); return 2.6; } }] },
+    { h: 'Die Zupfinstrumente', x: p('Bei <b>Zupfinstrumenten</b> werden die Saiten mit den Fingern oder einem Plektrum gezupft: <b>Gitarre</b>, <b>Harfe</b>, <b>Zither</b> (typisch für Bayern und die Alpen), <b>Mandoline</b>, <b>Ukulele</b> und die <b>Saz</b> (Langhalslaute aus der Türkei).',
+      'Die Harfe hat die meisten Saiten – eine Konzertharfe etwa 47!') + box('Merke: Streicher (hoch → tief): Violine, Viola, Violoncello, Kontrabass. arco = gestrichen, pizzicato = gezupft, vibrato = Ton schwingt. Zupfinstrumente: Gitarre, Harfe, Zither, Mandoline, Ukulele, Saz.'),
+      fig: row(icon('guitar', 'Gitarre'), icon('guitar', 'Ukulele', 44)), snd: [S.seq('Gitarre', 'guitar', [[52, 0.5], [59, 0.5], [64, 0.5], [67, 0.5], [71, 2]], 100), S.seq('Harfe', 'harp', [[60, 0.25], [64, 0.25], [67, 0.25], [72, 0.25], [76, 0.25], [79, 0.25], [84, 2]], 100), S.seq('Mandoline (Tremolo)', 'harp', Array.from({ length: 12 }, () => [76, 0.25]), 100)] }
+  ],
+  quiz: [
+    { q: 'Welches ist das tiefste Streichinstrument?', o: ['Kontrabass', 'Violine', 'Viola'], a: 0, w: 'Von hoch nach tief: Violine, Viola, Cello, Kontrabass.' },
+    { q: 'Wie heißt die Bratsche noch?', o: ['Viola', 'Violoncello', 'Violine'], a: 0, w: 'Viola = Bratsche.' },
+    { q: 'Was bedeutet pizzicato?', o: ['Saiten mit dem Finger zupfen', 'mit dem Bogen streichen', 'sehr schnell spielen'], a: 0, w: 'pizz. = gezupft.' },
+    { q: 'Was bedeutet arco?', o: ['mit dem Bogen streichen', 'zupfen', 'klopfen'], a: 0, w: 'arco = Bogen.' },
+    { q: 'Was ist Vibrato?', o: ['der Ton schwingt durch Fingerbewegung', 'ganz leise spielen', 'eine Pause'], a: 0, w: 'Macht den Ton lebendig.' },
+    { q: 'Welches Instrument ist ein Zupfinstrument?', o: ['Harfe', 'Cello', 'Trompete'], a: 0, w: 'Die Harfe wird gezupft.' },
+    { q: 'Welches Zupfinstrument ist typisch für Bayern?', o: ['Zither', 'Saz', 'Ukulele'], a: 0, w: 'Die Zither.' },
+    { q: 'Hör zu: gestrichen oder gezupft?', snd: S.seq('Anhören', 'harp', [[67, 1], [71, 1], [74, 2]], 80), o: ['gezupft (pizzicato)', 'gestrichen (arco)'], a: 0, w: 'Kurze, tupfende Töne.' }
+  ] });
+
+/* ---------- Lektion 30 je Bereich ---------- */
+LESSONS.l30 = () => ({ drum: l30drum, klav: l30klav, sing: l30sing, blas: l30blas, band: l30band, allg: l30allg }[AR()] || l30allg)();
+const songParts = [['Intro', 'x.x.x.x.x.x.x.x.', '................', 'x.......x.......'], ['Strophe', 'x.x.x.x.x.x.x.x.', '....x.......x...', 'x.......x.x.....'], ['Refrain', 'x.x.x.x.x.x.x.x.', '....x.......x...', 'x...x...x...x...']];
+function l30drum() { return { t: TITLES().l30, pages: [
+  { h: 'Der Song hat Teile – das Schlagzeug zeigt sie', x: p('Ein Schlagzeuger muss wissen, wo im Song er gerade ist. Oft spielt er in der <b>Strophe</b> zurückhaltend (z. B. Hi-Hat geschlossen) und im <b>Refrain</b> kräftiger (Ride- oder Crash-Becken, mehr Bass Drum).',
+    'Vor einem neuen Teil kommt oft ein <b>Fill</b> – ein kurzes Zwischenspiel auf Snare und Toms.'),
+    fig: formFig(['Intro', 'Strophe', 'Refrain', 'Strophe', 'Refrain'], { I: '#888', S: '#2f6fb5', R: '#e0457b' }), snd: songParts.map(([n, hh, sn, bd]) => S.grid(n, { hh, sn, bd }, 96, 2)) },
+  { h: 'Akkordwechsel hören', x: p('Auch die Harmonie hilft beim Zählen: Akkorde wechseln meist am <b>Taktanfang</b>, oft alle 4 oder 8 Takte beginnt ein neuer Teil. Wer die Akkordwechsel hört, verliert sich nicht.') + box('Merke: Strophe ruhiger, Refrain kräftiger. Fill = Übergang zum neuen Teil. Akkorde wechseln meist am Taktanfang, neue Teile oft nach 4 oder 8 Takten.'),
+    fig: '', snd: [{ l: 'Beat + Akkorde: C – G – Am – F', f: t => { const st = 60 / 96 / 4; for (let i = 0; i < 64; i++) { if (i % 2 === 0) P('hh', t + i * st, 0.5); if (i % 8 === 4) P('sn', t + i * st); if (i % 8 === 0) P('bd', t + i * st); } ['C', 'G', 'Am', 'F'].forEach((c, k) => chord('epiano', CHM[c].slice(1), t + k * 16 * st, 16 * st * 0.95, 0.5)); return 64 * st + 0.6; } }] }
+], quiz: [{ q: 'Wie spielt der Schlagzeuger oft im Refrain?', o: ['kräftiger, mit Becken', 'gar nicht', 'nur mit Besen'], a: 0, w: 'Der Refrain ist der Höhepunkt.' }, { q: 'Was ist ein Fill?', o: ['ein kurzes Zwischenspiel vor einem neuen Teil', 'ein Becken', 'ein langsamer Teil'], a: 0, w: 'Übergang auf Snare und Toms.' }, { q: 'Wann wechseln Akkorde meistens?', o: ['am Taktanfang', 'mitten im Schlag', 'nie'], a: 0, w: 'Auf der 1.' }, { q: 'Nach wie vielen Takten beginnt oft ein neuer Teil?', o: ['nach 4 oder 8 Takten', 'nach 3 Takten', 'nach 1 Takt'], a: 0, w: 'Viele Songs sind in 4er- oder 8er-Gruppen gebaut.' }, { q: 'Wie spielt man oft in der Strophe?', o: ['zurückhaltend', 'so laut wie möglich', 'nur Becken'], a: 0, w: 'Damit der Refrain wirken kann.' }] }; }
+function l30klav() { return { t: TITLES().l30, pages: [
+  { h: 'Begleiten mit Akkorden', x: p('Mit den drei Hauptstufen kannst du viele Lieder begleiten. Die <b>linke Hand</b> spielt den <b>Grundton</b> im Bass, die <b>rechte Hand</b> den Akkord.',
+    'Damit die rechte Hand nicht springen muss, nimmt man <b>nahe Lagen</b>: C (c – e – g), F (c – f – a), G (h – d – g). So bleibt die Hand fast an einer Stelle.'),
+    fig: row(...[['C', [60, 64, 67]], ['F', [60, 65, 69]], ['G', [59, 62, 67]]].map(([c, ms]) => `<figure class="th-ic">${keyboard({ from: 57, to: 72, ww: 14, wh: 60, mark: Object.fromEntries(ms.map(m => [m, '#e0457b'])) })}<figcaption>${c}</figcaption></figure>`)),
+    snd: [{ l: 'C – F – G – C in naher Lage', f: t => { [[48, [60, 64, 67]], [53, [60, 65, 69]], [43, [59, 62, 67]], [48, [60, 64, 67]]].forEach(([b, ms], i) => { I('piano', b, t + i * 1.1, 1.05); chord('piano', ms, t + i * 1.1, 1.05, 0.7); }); return 5; } }] },
+  { h: 'Begleitmuster', x: p('Statt den Akkord nur lang zu halten, kannst du ihn <b>rhythmisch</b> spielen: Bass auf der 1, Akkord auf 2, 3 und 4 (wie ein Marsch) – oder Bass auf 1, Akkord auf 2 und 3 im 3/4-Takt (wie ein Walzer). Oder du spielst die Töne nacheinander: <b>Arpeggio</b>.') + box('Merke: Links Grundton, rechts Akkord. Nahe Lagen: C = c e g, F = c f a, G = h d g. Begleitmuster: Bass – Akkord – Akkord, oder Arpeggio (Töne nacheinander).'),
+    fig: '', snd: [{ l: 'Marsch: Bass – Akkord', f: t => { const b = 0.42; [[48, [60, 64, 67]], [53, [60, 65, 69]], [43, [59, 62, 67]], [48, [60, 64, 67]]].forEach(([bs, ms], k) => { I('piano', bs, t + k * 4 * b, b); [1, 2, 3].forEach(j => chord('piano', ms, t + (k * 4 + j) * b, b * 0.6, 0.5)); }); return 16 * b + 0.5; } }, { l: 'Arpeggio', f: t => { const b = 0.2; [[48, 55, 60, 64, 67, 64, 60, 55], [53, 60, 65, 69, 72, 69, 65, 60]].forEach((ar, k) => ar.forEach((m, j) => I('piano', m, t + (k * 8 + j) * b, b * 2, 0.6))); return 16 * b + 0.8; } }] }
+], quiz: [{ q: 'Was spielt die linke Hand beim Begleiten meistens?', o: ['den Grundton im Bass', 'die Melodie', 'gar nichts'], a: 0, w: 'Bass = Grundton.' }, { q: 'Was ist eine „nahe Lage“?', o: ['Akkorde so greifen, dass die Hand kaum springt', 'ganz tiefe Töne', 'nur schwarze Tasten'], a: 0, w: 'F als c – f – a.' }, { q: 'Was ist ein Arpeggio?', o: ['Akkordtöne nacheinander', 'alle Töne gleichzeitig', 'eine Pause'], a: 0, w: 'Gebrochener Akkord.' }, { q: 'Welche Töne hat F in naher Lage zu C?', o: ['c – f – a', 'f – a – c', 'f – g – a'], a: 0, w: 'Der Daumen bleibt auf c.' }, { q: 'Wie begleitet man einen Walzer?', o: ['Bass auf 1, Akkord auf 2 und 3', 'Akkord nur auf 4', 'gar nicht'], a: 0, w: 'Bumm – tschak – tschak.' }] }; }
+function l30sing() { return { t: TITLES().l30, pages: [
+  { h: 'Mehrstimmig singen', x: p('Wenn mehrere Stimmen <b>gleichzeitig verschiedene Töne</b> singen, entsteht <b>Harmonie</b>. Am leichtesten ist der <b>Kanon</b>: Alle singen dieselbe Melodie, aber nacheinander versetzt.',
+    'Schwieriger, aber schön: Zwei Stimmen singen im Abstand einer <b>Terz</b> – das klingt besonders warm.'),
+    fig: '', snd: [{ l: 'Kanon (2 Stimmen)', f: t => { const mel = [[60, 1], [62, 1], [64, 1], [60, 1], [60, 1], [62, 1], [64, 1], [60, 1], [64, 1], [65, 1], [67, 2], [64, 1], [65, 1], [67, 2]], b = 0.42; let x = 0; mel.forEach(([m, l]) => { I('voice', m, t + x * b, l * b * 0.95, 0.7); x += l; }); x = 0; mel.slice(0, 8).forEach(([m, l]) => { I('voice_o', m, t + (8 + x) * b, l * b * 0.95, 0.55); x += l; }); return 16 * b + 0.6; } }, { l: 'In Terzen', f: t => { [[64, 60], [65, 62], [67, 64], [65, 62], [64, 60]].forEach(([a, c], i) => { I('voice', a, t + i * 0.5, 0.48, 0.65); I('voice_o', c, t + i * 0.5, 0.48, 0.55); }); return 3; } }] },
+  { h: 'Die eigene Stimme halten', x: p('Beim mehrstimmigen Singen ist das Schwierigste, bei der eigenen Stimme zu bleiben. Tipps: Hör auf deine <b>Nachbarn aus der gleichen Stimme</b>, nicht auf die anderen. Halte dir ein Ohr leicht zu, um dich selbst besser zu hören. Und: Lerne deine Stimme zuerst allein sicher.') + box('Merke: Harmonie = verschiedene Töne gleichzeitig. Kanon = gleiche Melodie versetzt. Terzen klingen warm. Eigene Stimme: erst allein lernen, auf die eigene Stimmgruppe hören.'),
+    fig: '', snd: [S.seq('Oberstimme allein', 'voice', [[64, 1], [65, 1], [67, 1], [65, 1], [64, 2]], 100), S.seq('Unterstimme allein', 'voice_o', [[60, 1], [62, 1], [64, 1], [62, 1], [60, 2]], 100)] }
+], quiz: [{ q: 'Was ist ein Kanon?', o: ['dieselbe Melodie, versetzt gesungen', 'ein sehr lautes Lied', 'ein Solo'], a: 0, w: 'Alle singen dasselbe, aber nacheinander.' }, { q: 'Welcher Abstand klingt beim zweistimmigen Singen besonders warm?', o: ['die Terz', 'die Sekunde', 'die Septime'], a: 0, w: 'Terzen klingen warm.' }, { q: 'Was hilft, bei der eigenen Stimme zu bleiben?', o: ['auf die eigene Stimmgruppe hören', 'besonders laut singen', 'die anderen nachmachen'], a: 0, w: 'Und die Stimme erst allein lernen.' }, { q: 'Was entsteht, wenn verschiedene Töne gleichzeitig klingen?', o: ['Harmonie', 'Rhythmus', 'Tempo'], a: 0, w: 'Zusammenklang.' }, { q: 'Wie lernt man eine neue Chorstimme am besten?', o: ['erst allein, dann mit den anderen', 'gleich mit allen zusammen', 'nur zuhören'], a: 0, w: 'Erst sicher, dann zusammen.' }] }; }
+function l30blas() { return { t: TITLES().l30, pages: [
+  { h: 'Harmonie im Bläsersatz', x: p('Im Blasorchester und in der Bläserklasse spielen nicht alle die Melodie. Die Stimmen sind verteilt: <b>Melodie</b> (oft Trompete, Klarinette, Flöte), <b>Begleitung</b> mit Akkordtönen (Tenorhorn, Altsaxophon, Horn) und <b>Bass</b> (Tuba, Posaune, Bariton).',
+    'Zusammen ergeben die Töne einen Akkord – jedes Instrument spielt einen Teil davon.'),
+    fig: '', snd: [{ l: 'Bläsersatz', f: t => { const b = 0.5; [[70, 65, 62, 46], [72, 65, 63, 51], [70, 65, 62, 53], [70, 65, 62, 46]].forEach(([s, a, t2, bs], i) => { I('trumpet', s, t + i * 2 * b, 2 * b * 0.95, 0.7); I('sax', a, t + i * 2 * b, 2 * b * 0.95, 0.5); I('horn', t2, t + i * 2 * b, 2 * b * 0.95, 0.5); I('tuba', bs - 12, t + i * 2 * b, 2 * b * 0.95, 0.8); }); return 8 * b + 0.6; } }, S.seq('nur Melodie', 'trumpet', [[70, 2], [72, 2], [70, 2], [70, 2]], 120)] },
+  { h: 'Aufeinander hören', x: p('Damit ein Akkord schön klingt, müssen alle <b>sauber intonieren</b> (genau die richtige Tonhöhe treffen) und <b>gleich laut</b> sein. Die Melodie darf etwas herausklingen, die Begleitung bleibt etwas zurück. Lange Akkorde zum Einspielen („Choräle“) trainieren genau das.') + box('Merke: Bläsersatz = Melodie, Begleitung (Akkordtöne) und Bass. Jeder spielt einen Teil des Akkords. Sauber intonieren, Lautstärke abstimmen, aufeinander hören.'),
+    fig: '', snd: [{ l: 'Sauber gestimmt', f: t => { [58, 62, 65].forEach(m => I('horn', m, t, 2, 0.6)); return 2.4; } }, { l: 'Verstimmt (ein Ton zu hoch)', f: t => { [58, 62].forEach(m => I('horn', m, t, 2, 0.6)); I('horn', 65.4, t, 2, 0.6); return 2.4; } }] }
+], quiz: [{ q: 'Welche Instrumente spielen im Bläsersatz oft den Bass?', o: ['Tuba und Posaune', 'Querflöte und Klarinette', 'Trompete'], a: 0, w: 'Die tiefen Blechbläser.' }, { q: 'Was bedeutet „sauber intonieren“?', o: ['genau die richtige Tonhöhe treffen', 'sehr laut spielen', 'schnell spielen'], a: 0, w: 'Sonst schwebt der Akkord.' }, { q: 'Was spielt die Begleitung im Bläsersatz?', o: ['Akkordtöne', 'nur Pausen', 'immer die Melodie'], a: 0, w: 'Zusammen ein Akkord.' }, { q: 'Wozu spielt man Choräle zum Einspielen?', o: ['um sauberes Zusammenspiel zu üben', 'um schneller zu werden', 'als Pause'], a: 0, w: 'Lange Akkorde, aufeinander hören.' }, { q: 'Hör zu: sauber oder verstimmt?', snd: { l: 'Anhören', f: t => { [58, 62].forEach(m => I('horn', m, t, 2, 0.6)); I('horn', 65.4, t, 2, 0.6); return 2.4; } }, o: ['verstimmt', 'sauber'], a: 0, w: 'Ein Ton war zu hoch – es „schwebt“.' }] }; }
+function l30band() { return { t: TITLES().l30, pages: [
+  { h: 'Akkordfolgen in Songs', x: p('Viele Popsongs benutzen nur <b>vier Akkorde</b>, die sich immer wiederholen. Die berühmteste Folge ist <b>I – V – vi – IV</b>, in C-Dur: <b>C – G – Am – F</b>. Hunderte bekannte Songs klingen danach!',
+    'Eine andere beliebte Folge: <b>vi – IV – I – V</b> (Am – F – C – G).'),
+    fig: `<div class="th-chart">${['C', 'G', 'Am', 'F'].map(c => `<span>${c}</span>`).join('')}</div>`, snd: [prog('C – G – Am – F', ['C', 'G', 'Am', 'F', 'C', 'G', 'Am', 'F'], 'guitar', 0.9), prog('Am – F – C – G', ['Am', 'F', 'C', 'G'], 'guitar', 0.9)] },
+  { h: 'Transponieren mit Stufen', x: p('Wenn man Akkorde als <b>Stufen</b> denkt (I, IV, V, vi), kann man einen Song ganz leicht in eine andere Tonart <b>transponieren</b> – zum Beispiel, wenn er für den Sänger zu hoch ist. In G-Dur heißt I – V – vi – IV: <b>G – D – Em – C</b>.') + box('Merke: I – V – vi – IV (C – G – Am – F) ist die bekannteste Pop-Akkordfolge. Mit Stufen kann man transponieren: In G-Dur G – D – Em – C. Kleine römische Zahl = Mollakkord.'),
+    fig: `<div class="th-chart">${['G', 'D', 'Em', 'C'].map(c => `<span>${c}</span>`).join('')}</div>`, snd: [prog('G – D – Em – C', ['C', 'G', 'Am', 'F'].map(c => c), 'guitar', 0.9)] }
+], quiz: [{ q: 'Wie heißt die bekannteste Pop-Akkordfolge in C-Dur?', o: ['C – G – Am – F', 'C – D – E – F', 'Am – Bm – Cm – Dm'], a: 0, w: 'I – V – vi – IV.' }, { q: 'Was bedeutet „vi“ (klein geschrieben)?', o: ['Mollakkord auf der 6. Stufe', 'Durakkord auf der 6. Stufe', '6-mal spielen'], a: 0, w: 'In C-Dur: Am.' }, { q: 'Was heißt transponieren?', o: ['in eine andere Tonart versetzen', 'schneller spielen', 'die Form ändern'], a: 0, w: 'Gleiche Stufen, andere Akkorde.' }, { q: 'Wie heißt I – V – vi – IV in G-Dur?', o: ['G – D – Em – C', 'G – C – D – Em', 'C – G – Am – F'], a: 0, w: 'g a h c d e: I = G, V = D, vi = Em, IV = C.' }, { q: 'Warum transponiert man einen Song?', o: ['z. B. damit er für den Sänger passt', 'damit er kürzer wird', 'damit er Moll wird'], a: 0, w: 'Höher oder tiefer.' }] }; }
+function l30allg() { return { t: TITLES().l30, pages: [
+  { h: 'Melodie und Begleitung', x: p('In den meisten Musikstücken gibt es eine <b>Melodie</b> (die man mitsingen kann) und eine <b>Begleitung</b>, die sie trägt: Akkorde, Bass und Rhythmus. Die Melodie steht im Vordergrund, die Begleitung im Hintergrund – wie Hauptperson und Kulisse im Theater.'),
+    fig: '', snd: [S.seq('nur Melodie', 'flute', [[72, 1], [74, 1], [76, 2], [74, 1], [72, 1], [71, 2], [72, 4]], 110), { l: 'Melodie mit Begleitung', f: t => { const b = 60 / 110; [[72, 1], [74, 1], [76, 2], [74, 1], [72, 1], [71, 2], [72, 4]].reduce((x, [m, l]) => { I('flute', m, t + x * b, l * b * 0.95, 0.8); return x + l; }, 0); [['C', 0], ['G', 4], ['C', 8]].forEach(([c, x]) => { I('cello', CHM[c][0] - 12, t + x * b, 4 * b * 0.95, 0.6); chord('piano', CHM[c].slice(1), t + x * b, 4 * b * 0.95, 0.45); }); return 12 * b + 0.6; } }] },
+  { h: 'Wer spielt was?', x: p('Im Orchester spielen oft die Violinen oder die Flöte die Melodie, Celli und Kontrabässe den Bass, die anderen Akkorde. Mit Orff-Instrumenten: Glockenspiel = Melodie, Xylophon = Akkordtöne (Bordun), Pauke oder Bassstäbe = Bass.') + box('Merke: Melodie = Vordergrund, zum Mitsingen. Begleitung = Hintergrund: Akkorde, Bass, Rhythmus. Bordun = liegende Quinte (z. B. c – g) als einfache Begleitung.'),
+    fig: '', snd: [{ l: 'Orff: Glockenspiel + Bordun', f: t => { const b = 0.45; for (let i = 0; i < 4; i++) { I('xylo', 48, t + i * 2 * b, b); I('xylo', 55, t + i * 2 * b, b); I('xylo', 48, t + (i * 2 + 1) * b, b); I('xylo', 55, t + (i * 2 + 1) * b, b); } [[72, 1], [74, 1], [76, 2], [79, 2], [76, 2]].reduce((x, [m, l]) => { I('glock', m, t + x * b, l * b); return x + l; }, 0); return 8 * b + 1; } }] }
+], quiz: [{ q: 'Was steht meistens im Vordergrund?', o: ['die Melodie', 'der Bass', 'das Schlagzeug'], a: 0, w: 'Die Melodie kann man mitsingen.' }, { q: 'Was gehört zur Begleitung?', o: ['Akkorde, Bass und Rhythmus', 'nur die Melodie', 'der Text'], a: 0, w: 'Sie trägt die Melodie.' }, { q: 'Was ist ein Bordun?', o: ['eine liegende Quinte als Begleitung', 'ein Blasinstrument', 'eine Pause'], a: 0, w: 'Zum Beispiel c – g.' }, { q: 'Wer spielt im Orchester oft den Bass?', o: ['Celli und Kontrabässe', 'Flöten', 'Violinen'], a: 0, w: 'Die tiefen Streicher.' }, { q: 'Welches Orff-Instrument spielt oft die Melodie?', o: ['Glockenspiel', 'Pauke', 'Bassstäbe'], a: 0, w: 'Hell und klar.' }] }; }
+
+/* ---------- Übungen 7. Klasse ---------- */
+Object.assign(EXF, {
+  l28: () => [
+    [X.drill('Hör zu: Dur oder Moll?', GG.durMoll(cinst() === 'guitar' ? 'guitar' : 'piano'), 4), X.do('Sing „Heute ist ein schöner Tag“ auf eine erfundene Melodie und klatsch bei jedem Akkordsymbol einmal.')],
+    [X.key('Spiel die Akkorde C, Am und G7.', [{ lab: 'C (c, e, g)', ms: [60, 64, 67] }, { lab: 'Am (a, c, e)', ms: [57, 60, 64] }, { lab: 'G7 (g, h, d, f)', ms: [55, 59, 62, 65] }], 55, 72, { inst: AR() === 'band' ? 'epiano' : 'piano' }), X.drill('Was bedeutet das Symbol?', () => { const L = [['C', 'C-Dur'], ['Am', 'a-Moll'], ['G7', 'G-Dur mit Septime'], ['Dm', 'd-Moll'], ['F', 'F-Dur']], i = rnd(5), o = shuffle(L.map(x => x[1])); return { q: 'Was bedeutet „' + L[i][0] + '“?', o, a: o.indexOf(L[i][1]), w: L[i][0] + ' = ' + L[i][1] + '.' }; }, 4)],
+    [X.tap('Schlag auf jeder 1 einen Akkord an (die App spielt die Akkorde mit).', 90, [0, 4, 8, 12], { snd: 'handtrommel', bg: { f: (t, b) => ['C', 'C', 'F', 'G'].forEach((c, k) => chord('piano', CHM[c], t + k * 4 * b, 4 * b * 0.9, 0.4)) } }), X.do('Such im Liederbuch oder Songbook ein Lied mit Akkordsymbolen. Welche Akkorde kommen vor?')]
+  ],
+  l29: () => [
+    [X.key('Spiel die Hauptstufen in C-Dur: C – F – G.', [{ lab: 'C', ms: [60, 64, 67] }, { lab: 'F', ms: [65, 69, 72] }, { lab: 'G', ms: [67, 71, 74] }], 60, 76), X.drill('Welcher Akkord ist die IV. Stufe?', () => { const L = [['C-Dur', 'F'], ['G-Dur', 'C'], ['F-Dur', 'B'], ['D-Dur', 'G']], i = rnd(4); return { q: 'IV. Stufe in ' + L[i][0] + '?', o: ['F', 'C', 'B', 'G'], a: ['F', 'C', 'B', 'G'].indexOf(L[i][1]), w: 'Vier Töne aufwärts zählen: ' + L[i][1] + '.' }; }, 3)],
+    [X.drill('Hör zu: fertig oder offen?', () => { const end = Math.random() < 0.5; return { q: 'Endet die Akkordfolge fertig (Tonika) oder offen (Dominante)?', snd: prog('Anhören', end ? ['C', 'F', 'G7', 'C'] : ['C', 'F', 'C', 'G7'], 'piano', 1), o: ['fertig (Tonika)', 'offen (Dominante)'], a: end ? 0 : 1, w: end ? 'Endet auf C – zu Hause.' : 'Endet auf G7 – das Ohr wartet.' }; }, 4), X.do('Stell dich bei der Tonika hin, geh bei der Subdominante einen Schritt weg, stell dich bei der Dominante auf die Zehenspitzen – und spring bei der Tonika zurück!')],
+    [X.echo(S.seq('Bass der Kadenz: c – f – g – c', 'voice', [[48, 1], [53, 1], [55, 1], [48, 2]], 80), 'Sing die Basstöne der Kadenz nach: c – f – g – c (tief, auf „bum“).'), X.pick('Wie heißt die Kadenz in Funktionen?', ['T – S – D – T', 'D – T – S – D', 'S – S – T – D'], 0, 'Tonika – Subdominante – Dominante – Tonika.')]
+  ],
+  l25: () => [
+    [X.drill('Welche Tonart ist vorgezeichnet?', () => { const L = [[[], 'C-Dur / a-Moll'], [[[8, '#']], 'G-Dur / e-Moll'], [[[4, 'b']], 'F-Dur / d-Moll'], [[[8, '#'], [5, '#']], 'D-Dur / h-Moll'], [[[4, 'b'], [7, 'b']], 'B-Dur / g-Moll']], i = rnd(5); return { q: 'Welche Tonart?', fig: staff({ w: 150, clef: 'g', ks: L[i][0] }), o: L.map(x => x[1]), a: i, w: L[i][1] + '.' }; }, 4), X.do('Nimm ein Notenblatt aus deinem Unterricht: Wie viele Vorzeichen stehen am Anfang? Welche Tonart ist es?')],
+    [X.drill('Welche Tonart kommt im Quintenzirkel als nächste?', () => { const R = ['C', 'G', 'D', 'A', 'E', 'H'], i = rnd(5); return { q: 'Im Uhrzeigersinn nach ' + R[i] + '-Dur?', o: R.map(x => x + '-Dur'), a: i + 1, w: 'Eine Quinte höher: ' + R[i + 1] + '-Dur.' }; }, 4), X.do('Zeichne den Quintenzirkel als Uhr auf ein Blatt: C oben, dann im Uhrzeigersinn G, D, A, E, H …')],
+    [X.drill('Wie viele Vorzeichen?', () => { const L = [['G-Dur', '1 ♯'], ['D-Dur', '2 ♯'], ['A-Dur', '3 ♯'], ['F-Dur', '1 ♭'], ['B-Dur', '2 ♭'], ['Es-Dur', '3 ♭']], i = rnd(6); return { q: 'Vorzeichen von ' + L[i][0] + '?', o: L.map(x => x[1]), a: i, w: L[i][0] + ': ' + L[i][1] + '.' }; }, 4), X.do('Erfinde deinen eigenen Merkspruch für f – c – g – d – a – e – h!')]
+  ],
+  l18: () => [
+    [rTap('Tippe im 2/4-Takt und betone die 1.', 'q q | q q | e e q | h', 100, { snd: 'handtrommel', time: [2, 4] }), X.do('Marschier auf der Stelle und zähl laut „EINS zwei, EINS zwei“.')],
+    [X.tap('Tippe im 6/8-Takt auf 1 und 4 (die App spielt die Achtel).', 80, [0, 1.5, 3, 4.5], { snd: 'handtrommel', bg: { f: (t, b) => { for (let i = 0; i < 12; i++) P('click', t + i * b / 2, 0.4); } }, noClick: true }), X.do('Schaukel im 6/8-Takt hin und her: bei 1 nach links, bei 4 nach rechts. Zähl dazu „1 2 3 4 5 6“.')],
+    [X.drill('Hör zu: 2/4 oder 6/8?', () => { const six = Math.random() < 0.5; return { q: 'Zweigeteilt (2/4) oder dreigeteilt (6/8)?', snd: { l: 'Anhören', f: t => { if (six) { for (let i = 0; i < 12; i++) P(i % 3 ? 'holzblock' : 'handtrommel', t + i * 0.22, i % 3 ? 0.6 : 1); } else { for (let i = 0; i < 8; i++) P(i % 2 ? 'holzblock' : 'handtrommel', t + i * 0.33, i % 2 ? 0.6 : 1); } return 3; } }, o: ['2/4', '6/8'], a: six ? 1 : 0, w: six ? 'Je drei Schläge – 6/8.' : 'Je zwei Schläge – 2/4.' }; }, 4), X.pick('Wie viele Hauptschläge hat ein 6/8-Takt?', ['2', '6', '3'], 0, 'Zwei große Schläge, je dreigeteilt.')]
+  ],
+  l19: () => [
+    [X.tap('Zähl ein und tippe ab dem Auftakt: (1 2 3) 4 | 1 – 3 –', 90, [3, 4, 6, 8, 10], { snd: 'holzblock' }), X.do('Sprich laut mit Betonung: „Der MOND ist AUF-ge-GAN-gen.“ Klatsch nur auf die betonten Silben.')],
+    [X.pick('Ein Lied beginnt mit einem Viertel-Auftakt im 3/4-Takt. Wie lang ist der Schlusstakt?', ['2 Viertel', '3 Viertel', '1 Viertel'], 0, 'Auftakt 1 + Schlusstakt 2 = 3.'), X.do('Finde ein Lied mit Auftakt (z. B. „Kommt ein Vogel geflogen“) und sing es. Auf welcher Silbe liegt die erste Betonung?')]
+  ],
+  l20: () => [
+    [rTap('Tippe die Synkope: ti – ta – ti – ta – ta.', 'e q e q q | e q e q q', 76), X.do('Klatsch auf 1 2 3 4 und sag dazu „BUM ba DA ba“. Jetzt klatsch nur auf die „und“ – das ist der Offbeat!')],
+    [rTap('Tippe: ta – tri-o-le – ta – tri-o-le.', 'q t t t q t t t', 66), X.drill('Hör zu: Triole oder Achtel?', () => { const tr = Math.random() < 0.5; return { q: 'Triolen oder Achtel?', snd: rSnd('Anhören', tr ? 't t t t t t t t t t t t' : 'e e e e e e e e', 70), o: ['Triolen', 'Achtel'], a: tr ? 0 : 1, w: tr ? 'Dreigeteilt: tri-o-le.' : 'Zweigeteilt: ti-ti.' }; }, 4)]
+  ],
+  l35: L => [
+    [X.drill('Hör zu: Welche Form?', G.which('Welche Form?', [['A – B – A', L.pages[0].snd[0]], ['A – B – A – C – A', L.pages[1].snd[0]]]), 3), X.do('Baut mit Bewegungen eine A-B-A-Form: A = klatschen, B = stampfen, A = klatschen.')],
+    [X.do('Rondo in der Klasse: Alle klatschen gemeinsam den Teil A. Dazwischen erfindet je eine Person ein kurzes Solo (B, C, D …).'), X.pick('Wie heißt der immer wiederkehrende Teil im Rondo?', ['Refrain (Ritornell)', 'Couplet', 'Coda'], 0, 'Die anderen Teile heißen Couplets.')],
+    [X.drill('Welcher Song-Teil?', () => { const L = [['Intro', 'die Einleitung am Anfang'], ['Strophe', 'neuer Text, gleiche Melodie'], ['Refrain', 'gleicher Text und gleiche Melodie'], ['Bridge', 'ein neuer Teil zur Abwechslung'], ['Outro', 'der Schluss']], i = rnd(5); return { q: 'Was ist „' + L[i][1] + '“?', o: L.map(x => x[0]), a: i, w: L[i][0] + '.' }; }, 4), X.do('Hör deinen Lieblingssong und schreib die Teile auf: Intro – Strophe – Refrain …')]
+  ],
+  l34: () => [
+    [X.pick('Wie oft spielst du den Teil zwischen ‖: und :‖?', ['zweimal', 'einmal', 'dreimal'], 0, 'Wiederholungszeichen = zweimal.'), X.do('Klatsch einen Rhythmus, dann rufe „Wiederholung!“ und klatsch ihn noch einmal genau gleich.')],
+    [X.pick('Erster Durchgang: Welche Klammer spielst du?', ['die 1. Klammer', 'die 2. Klammer', 'beide'], 0, 'Beim zweiten Mal die 2. Klammer.', { mix: false }), X.do('Sing ein Lied mit zwei Strophen und unterschiedlichem Schluss – zeig mit 1 oder 2 Fingern, welche Klammer gerade dran ist.')],
+    [X.drill('Was bedeutet das Zeichen?', () => { const L = [['D.C. al Fine', 'von vorne bis Fine'], ['D.S. al Fine', 'vom Zeichen bis Fine'], ['Fine', 'Ende'], ['Coda', 'Schlussteil']], i = rnd(4); return { q: 'Was bedeutet „' + L[i][0] + '“?', o: L.map(x => x[1]), a: i, w: L[i][0] + ' = ' + L[i][1] + '.' }; }, 4), X.do('Such in deinen Noten Wiederholungszeichen, Klammern oder D.C. und fahr den Weg mit dem Finger nach.')]
+  ],
+  l33: L => [
+    [X.pick('Was bedeutet Artikulation?', ['wie ein Ton gespielt wird', 'wie hoch ein Ton ist', 'wie schnell ein Stück ist'], 0, 'Kurz, lang, gebunden, betont …'), X.do('Sprich „la la la la“ einmal ganz kurz (staccato) und einmal ganz gebunden (legato).')],
+    [X.drill('Hör zu: staccato oder legato?', G.which('Staccato oder legato?', [['staccato', L.pages[1].snd[0]], ['legato', L.pages[1].snd[1]]]), 4), X.echo(S.seq('staccato', 'voice', [[67, 0.25], [null, 0.75], [64, 0.25], [null, 0.75], [60, 0.25], [null, 0.75]], 90), 'Sing kurz und getrennt nach – staccato!')],
+    [X.tap('Tippe acht Schläge und betone jeden ersten von vier (Akzent).', 100, [0, 1, 2, 3, 4, 5, 6, 7], { snd: 'handtrommel' }), X.do('Fermate-Spiel: Alle singen einen Ton. Die Dirigentin hält die Hand oben – erst wenn sie die Faust schließt, hören alle auf.')]
+  ],
+  l44: L => [
+    [X.drill('Hör zu: Welches Streichinstrument?', G.which('Hoch oder tief?', [['Violine (hoch)', L.pages[0].snd[0]], ['Cello (tief)', L.pages[0].snd[2]], ['Kontrabass (sehr tief)', L.pages[0].snd[3]]]), 4), X.do('Stell dir vor, du hältst eine Geige unter dem Kinn – und dann ein Cello zwischen den Knien. Spiel pantomimisch mit dem Bogen.')],
+    [X.drill('Hör zu: arco oder pizzicato?', G.which('Gestrichen oder gezupft?', [['arco (gestrichen)', L.pages[1].snd[0]], ['pizzicato (gezupft)', L.pages[1].snd[1]]]), 4), X.do('Spann ein Gummiband zwischen zwei Fingern und zupf es: pizzicato! Je straffer, desto höher.')],
+    [X.drill('Welches Instrument wird gezupft?', () => { const L = [['Harfe', 'Violine'], ['Zither', 'Cello'], ['Ukulele', 'Kontrabass (arco)'], ['Saz', 'Viola']], i = rnd(4), o = shuffle(L[i]); return { q: 'Welches ist ein Zupfinstrument?', o, a: o.indexOf(L[i][0]), w: L[i][0] + ' wird gezupft.' }; }, 3), X.do('Frag zu Hause oder in der Klasse: Wer spielt ein Streich- oder Zupfinstrument? Lass es dir zeigen!')]
+  ],
+  l30: L => (A => A[AR()] || A.allg)({
+    drum: [[X.tap('Spiel den Strophen-Beat: Bass Drum auf 1 und 3, Snare kommt von der App.', 96, [0, 2, 4, 6], { snd: 'bd', bg: { f: (t, b) => { [1, 3, 5, 7].forEach(x => P('sn', t + x * b)); for (let i = 0; i < 16; i++) P('hh', t + i * b / 2, 0.5); } }, noClick: true }), X.do('Hör einen Song und heb die Hand, sobald der Refrain beginnt. Was macht das Schlagzeug anders?')],
+      [X.tap('Zähl 4 Takte mit: Tippe nur auf jede 1 – die Akkorde helfen dir.', 96, [0, 4, 8, 12], { snd: 'cr', bg: { f: (t, b) => ['C', 'G', 'Am', 'F'].forEach((c, k) => chord('epiano', CHM[c].slice(1), t + k * 4 * b, 4 * b * 0.95, 0.4)) } }), X.kit('Spiel ein kurzes Fill: Snare, Tom 1, Tom 2, Stand-Tom, Crash.', ['sn', 't1', 't2', 'ft', 'cr'])]],
+    klav: [[X.key('Spiel C, F und G in naher Lage.', [{ lab: 'C (c, e, g)', ms: [60, 64, 67] }, { lab: 'F (c, f, a)', ms: [60, 65, 69] }, { lab: 'G (h, d, g)', ms: [59, 62, 67] }], 55, 72), X.do('Linke Hand: Spiel die Grundtöne c – f – g – c im Bass, während du die Akkorde mit rechts greifst.')],
+      [X.do('Spiel das Marsch-Begleitmuster: links Bass auf 1, rechts Akkord auf 2, 3, 4. Erst mit C, dann F, G, C.'), X.key('Spiel ein Arpeggio: c – e – g – c (nacheinander).', [60, 64, 67, 72].map(m => ({ lab: cn(m), ms: [m] })), 55, 76)]],
+    sing: [[X.echo(S.seq('Unterstimme in Terzen', 'voice', [[60, 1], [62, 1], [64, 1], [62, 1], [60, 2]], 100), 'Sing die Unterstimme nach – später singt jemand die Oberstimme dazu.'), X.do('Singt in der Klasse einen Kanon (z. B. „Bruder Jakob“) in zwei Gruppen.')],
+      [X.do('Halt dir ein Ohr leicht zu und sing deine Stimme, während die anderen ihre singen. Hörst du dich besser?'), X.pick('Wie lernt man eine neue Chorstimme?', ['erst allein sicher, dann zusammen', 'gleich mit allen', 'nur zuhören'], 0, 'Schritt für Schritt.')]],
+    blas: [[X.drill('Hör zu: nur Melodie oder ganzer Satz?', G.which('Was hörst du?', [['ganzer Bläsersatz', L.pages[0].snd[0]], ['nur Melodie', L.pages[0].snd[1]]]), 3), X.do('Spielt in der Bläserklasse einen langen B-Dur-Akkord: Jede Gruppe spielt einen anderen Ton (b, d oder f). Hört aufeinander!')],
+      [X.drill('Hör zu: sauber oder verstimmt?', G.which('Sauber oder verstimmt?', [['sauber', L.pages[1].snd[0]], ['verstimmt', L.pages[1].snd[1]]]), 4), X.do('Spiel einen langen Ton zusammen mit einem Partner. Hört ihr ein „Schweben“? Dann ist einer zu hoch oder zu tief.')]],
+    band: [[X.key('Spiel C – G – Am – F auf dem Keyboard.', ['C', 'G', 'Am', 'F'].map(c => ({ lab: c, ms: CHM[c].slice(1) })), 55, 72, { inst: 'epiano' }), X.do('Wenn du eine Gitarre hast: Übe den Wechsel C – G – Am – F, erst ganz langsam, je vier Schläge pro Akkord.')],
+      [X.drill('Transponiere I – V – vi – IV.', () => { const L = [['C-Dur', 'C – G – Am – F'], ['G-Dur', 'G – D – Em – C'], ['D-Dur', 'D – A – Hm – G'], ['F-Dur', 'F – C – Dm – B']], i = rnd(4); return { q: 'I – V – vi – IV in ' + L[i][0] + '?', o: L.map(x => x[1]), a: i, w: L[i][0] + ': ' + L[i][1] + '.' }; }, 3), X.do('Such einen Song mit den Akkorden C, G, Am, F und spielt ihn gemeinsam.')]],
+    allg: [[X.drill('Hör zu: nur Melodie oder mit Begleitung?', G.which('Was hörst du?', [['nur Melodie', L.pages[0].snd[0]], ['Melodie mit Begleitung', L.pages[0].snd[1]]]), 3), X.do('Eine Gruppe summt eine Melodie, die andere patscht dazu einen gleichmäßigen Rhythmus als Begleitung.')],
+      [X.key('Spiel einen Bordun: c und g gleichzeitig.', [{ lab: 'c und g', ms: [48, 55] }], 48, 60), X.do('Begleitet ein Lied mit einem Bordun auf Xylophon oder Klavier: c und g immer wieder auf der 1.')]]
+  })
+});
+Object.assign(REVIEW, {
+  w7: { sum: () => [['Akkordsymbole', 'C = Dur, Am = Moll, G7 = mit Septime. Wechsel an der Stelle des Symbols.'], ['Kadenz', 'Hauptstufen I – IV – V: Tonika (zu Hause), Subdominante, Dominante (Spannung). T – S – D – T = C – F – G – C.'], ['Quintenzirkel', 'Im Uhrzeigersinn je ein ♯ mehr (G, D, A …), gegen den Uhrzeigersinn je ein ♭ (F, B, Es …). Innen Moll.'], ['2/4 und 6/8', '2/4: 1 – 2 (Polka, Marsch). 6/8: 1 2 3 4 5 6, betont 1 und 4, schaukelnd.'], ['Auftakt', 'Unvollständiger Anfangstakt, der Schlusstakt ergänzt ihn.'], ['Synkope und Triole', 'Synkope = Betonung auf „und“. Triole = drei Noten in der Zeit von zwei, mit 3 darüber.']] },
+  w9: { sum: () => [['Formen', 'A – B – A, Rondo A – B – A – C – A, Strophe und Refrain, Intro, Bridge, Outro.'], ['Wegweiser', '‖: :‖ zweimal, 1./2. Klammer, D.C. = von vorne, D.S. = vom Zeichen, Fine = Ende, Coda = Schlussteil.'], ['Artikulation', 'staccato kurz, legato gebunden, Akzent betont, tenuto ausgehalten, Fermate länger.'], ['Streich und Zupf', 'Violine, Viola, Cello, Kontrabass; arco, pizzicato, vibrato. Gitarre, Harfe, Zither, Mandoline, Ukulele, Saz.'], [TITLES().l30, V({ drum: 'Strophe ruhiger, Refrain kräftiger, Fill als Übergang.', klav: 'Links Grundton, rechts Akkord in naher Lage, Begleitmuster und Arpeggio.', sing: 'Kanon, Terzen, eigene Stimme halten.', blas: 'Melodie, Begleitung, Bass; sauber intonieren.', band: 'I – V – vi – IV, transponieren mit Stufen.', allg: 'Melodie im Vordergrund, Begleitung im Hintergrund, Bordun.', def: '' })]] }
+});
+
 function attachEx(id, L) {
   if (!EXF[id] || L.review) return;
   let ex = []; try { ex = EXF[id](L) || []; } catch (e) { console.error(e); }
@@ -2466,11 +2843,17 @@ function exKit(b, e) {
   show();
 }
 
+/* Musik-Symbole, die nicht jede Schrift hat (Segno, Coda, Fermate), als kleine Bilder */
+const SYMS = { '𝄋': '<svg class="th-sym" viewBox="0 0 30 30" aria-label="Segno"><text x="15" y="25" text-anchor="middle" style="font:italic 700 27px Georgia,serif;fill:currentColor">S</text><path d="M6 27 L24 3" stroke="currentColor" stroke-width="2.2"/><circle cx="7" cy="12" r="2.4" fill="currentColor"/><circle cx="23" cy="18" r="2.4" fill="currentColor"/></svg>',
+  '𝄌': '<svg class="th-sym" viewBox="0 0 30 30" aria-label="Coda"><ellipse cx="15" cy="15" rx="7" ry="9" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15 1V29M2 15H28" stroke="currentColor" stroke-width="2"/></svg>',
+  '𝄐': '<svg class="th-sym" viewBox="0 0 30 22" aria-label="Fermate"><path d="M3 19 A12 12 0 0 1 27 19" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="15" cy="16" r="2.6" fill="currentColor"/></svg>' };
+const symFix = h => typeof h === 'string' ? h.replace(/𝄋|𝄌|𝄐/gu, m => SYMS[m]) : h;
+function fixSym(L) { (L.pages || []).forEach(pg => { pg.x = symFix(pg.x); pg.fig = symFix(pg.fig); }); (L.quiz || []).forEach(q => { q.q = symFix(q.q); if (q.o) q.o = q.o.map(symFix); }); }
 function open(id) {
   speakStop(); try { MT.hush(); } catch (e) {}
   const L = id[0] === 'w' ? buildReview(id) : LESSONS[id] && LESSONS[id]();
   if (!L) { MT.toast('Diese Lektion kommt bald.'); return; }
-  attachEx(id, L);
+  attachEx(id, L); fixSym(L);
   ST.id = id; ST.L = L; ST.page = 0; ST.mode = 'page'; data().last = id; MT.save(); render();
 }
 function startQuiz() {
@@ -2743,7 +3126,9 @@ function css() {
 #v-theo .th-pair{display:flex;align-items:center;justify-content:center;gap:8px}#v-theo .th-pair>svg{width:150px;height:auto}#v-theo .th-accd{font:700 20px 'Noto Music','Segoe UI Symbol',serif;fill:currentColor}#v-theo .th-gf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}#v-theo .th-gf span{font-weight:700;margin-right:4px}#v-theo .th-gf button{border:2px solid var(--th-c);background:var(--card);color:var(--th-c);border-radius:999px;padding:6px 12px;font:inherit;font-weight:800;cursor:pointer}#v-theo .th-gf button[aria-pressed="true"]{background:var(--th-c);color:#fff}#v-theo .th-tempo{display:grid;gap:5px;width:100%;max-width:380px}#v-theo .th-tempo div{display:grid;grid-template-columns:86px 1fr 62px;gap:6px;align-items:center;font-size:13px}#v-theo .th-tempo i{display:block;height:12px;width:var(--w);border-radius:6px;background:var(--th-c)}#v-theo .th-tempo span{color:var(--mut)}
 #v-theo .th-vr{display:grid;gap:6px;width:100%;max-width:380px}#v-theo .th-vr div{display:grid;grid-template-columns:60px 1fr;align-items:center;font-size:14px}#v-theo .th-vr i{display:block;height:16px;border-radius:8px}#v-theo .th-vr small{text-align:center;color:var(--mut)}
 #v-theo .th-vf{animation:thVf .12s ease-in-out infinite alternate;transform-origin:40px 45px}#v-theo .th-vf2{animation-direction:alternate-reverse}@keyframes thVf{from{transform:scaleX(1)}to{transform:scaleX(.6)}}
-#v-theo .th-q{font-family:'Noto Music','Segoe UI Symbol','Apple Symbols',serif;font-size:1.25em;line-height:1}#v-theo .th-mini{width:120px;max-width:100%;margin:0 auto}#v-theo .th-mini svg{width:100%;height:auto;display:block}#v-theo .th-exfig{max-width:240px;margin:4px 0 8px}
+#v-theo .th-q{font-family:'Noto Music','Segoe UI Symbol','Apple Symbols',serif;font-size:1.25em;line-height:1}#v-theo .th-chart{display:flex;flex-wrap:wrap;gap:6px;max-width:400px}#v-theo .th-chart span{display:grid;place-items:center;min-width:52px;height:46px;border:2px solid var(--th-c);border-radius:10px;font:800 18px Nunito,sans-serif;color:var(--th-c)}#v-theo .th-tsd span{height:58px;font-size:22px}#v-theo .th-tsd small{display:block;font-size:12px;color:var(--mut)}
+#v-theo .th-form{display:flex;flex-wrap:wrap;gap:5px;max-width:420px}#v-theo .th-form span{color:#fff;font-weight:800;border-radius:8px;padding:10px 12px;min-width:38px;text-align:center}
+#v-theo .th-sym{display:inline-block;width:1.3em;height:1.3em;vertical-align:-0.3em}#v-theo .th-dyn .th-sym{width:30px;height:30px}#v-theo .th-mini{width:120px;max-width:100%;margin:0 auto}#v-theo .th-mini svg{width:100%;height:auto;display:block}#v-theo .th-exfig{max-width:240px;margin:4px 0 8px}
 #v-theo .th-exo{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:8px}
 #v-theo .th-exo .th-opt{min-height:44px;padding:8px 12px;font-size:16px}
 #v-theo .th-exm{margin:8px 0 0;min-height:1em}
