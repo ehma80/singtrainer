@@ -23,7 +23,7 @@ const school = () => !!(MT.school && MT.school());
 const TICK = 15, IDLE = 180, KEEP_DAYS = 120, KEEP_LOG = 150;
 // Ansichten, die nicht als Üben zählen (Start, Bereichswahl, Lehrerverwaltung)
 const NOCOUNT = new Set(['start', 'area', 'lkt', 'lehrkraft', 'np', 'ttx', 'bandlk']);
-const NAMES = { home: 'Menü', mel: 'Melodie', har: 'Harmonie', mem: 'Auswendig', rhy: 'Rhythmus', not: 'Noten', lieder: 'Unsere Lieder', cust: 'Eigene Melodien', bl: 'Bläser-Übungen', inst: 'Instrument', gehoer: 'Gehörbildung', theo: 'Theorie', kt: 'Klaviertrainer', dr: 'Schlagzeugtrainer', drk: 'Mein Schlagzeug', beat: 'Beat-Generator', klav: 'Mein Klavier', komp: 'Melodie komponieren', band: 'Band', bigband: 'Bigband', chords: 'Leadsheets', tt: 'Texttrainer', win: 'Erfolge', prof: 'Profil' };
+const NAMES = { home: 'Menü', mel: 'Melodie', har: 'Harmonie', mem: 'Auswendig', rhy: 'Rhythmus', not: 'Noten', lieder: 'Unsere Lieder', cust: 'Eigene Melodien', bl: 'Bläser-Übungen', inst: 'Instrument', gehoer: 'Gehörbildung', theo: 'Theorie', mg: 'Musikgeschichte', kt: 'Klaviertrainer', dr: 'Schlagzeugtrainer', drk: 'Mein Schlagzeug', beat: 'Beat-Generator', klav: 'Mein Klavier', komp: 'Melodie komponieren', band: 'Band', bigband: 'Bigband', chords: 'Leadsheets', tt: 'Texttrainer', win: 'Erfolge', prof: 'Profil' };
 const modName = m => NAMES[m] || m;
 
 /* ---------- lokaler Speicher (im Geräte-Speicher der App; Leihgerät: nur für diese Sitzung) ---------- */
@@ -217,6 +217,7 @@ function profRows(p) {
   if (p.th && p.th.d && n(p.th.d)) { const d = p.th.d, ok = Object.values(d).filter(x => x && (x.s || 0) >= 70).length; let last = '';
     const pt = p.pos && p.pos.theo; if (pt && pt.id) { try { const L = window.THEO && window.THEO._build(pt.id); last = L ? 'zuletzt: ' + L.t : ''; } catch (e) {} }
     rows.push(['Theorie', ok + ' von ' + n(d) + ' Lektionen bestanden (ab 70 %)', last]); }
+  if (p.mg && p.mg.d && n(p.mg.d)) { const d = p.mg.d, ok = Object.values(d).filter(x => x && (x.ok || (x.ok == null && (x.s || 0) >= 70))).length; rows.push(['Musikgeschichte', ok + ' von ' + n(d) + ' Lektionen bestanden', '']); }
   if (p.gh) { const nm = { iv: 'Intervalle', dm: 'Akkorde', sc: 'Tonleitern', kd: 'Kadenzen', rd: 'Rhythmus-Diktat' }, s = Object.entries(nm).filter(([k]) => p.gh[k] && (p.gh[k].lvl || 1) > 1).map(([k, t]) => t + ' Stufe ' + p.gh[k].lvl);
     if (s.length) rows.push(['Gehörbildung', s.join(' · '), '']); }
   if (p.done.c && n(p.done.c)) rows.push(['Eigene Melodien / Lieder', n(p.done.c) + ' geübt', '']);
