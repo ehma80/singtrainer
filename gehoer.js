@@ -112,7 +112,7 @@ function render() {
   </div>
   <div class="panel" id="ghBox"></div>`;
   $('#ghBack').onclick = () => { stop(); MT.show('home'); };
-  v.querySelectorAll('[data-ghm]').forEach(b => b.onclick = () => { G.mode = b.dataset.ghm; if (MT.pos) MT.pos('gehoer', { m: G.mode }); newRound(); render(); });
+  v.querySelectorAll('[data-ghm]').forEach(b => b.onclick = () => { G.mode = b.dataset.ghm; newRound(); render(); });
   v.querySelectorAll('#ghLvl button').forEach(b => b.onclick = () => { data()[G.mode].lvl = +b.dataset.l; MT.save(); newRound(); render(); });
   if ($('#ghHarm')) $('#ghHarm').onchange = e => { data().iv.harm = e.target.checked; MT.save(); newRound(); renderQ(); };
   renderQ();
@@ -223,9 +223,6 @@ function homeText() { const el = $('#homeGh'); if (!el || !MT.P()) return; const
 function score() { const d = data(); let sum = 0, cnt = 0; MK.forEach(k => { const b = d[k].best || {}; let v = 0; [1, 2, 3].forEach(L => { if (b[L] != null) v = Math.max(v, (L - 1) * 10 + b[L]); }); if (d[k].rounds) { sum += v / 30 * 100; cnt++; } });
   let top = 0; MK.forEach(k => Object.values(d[k].best || {}).forEach(v => { top = Math.max(top, v); }));
   return { val: cnt ? Math.round(sum / MK.length) : 0, rounds: MK.reduce((a, k) => a + (d[k].rounds || 0), 0), top }; }
-/* Weitermachen (Martin 9.12.): zuletzt gewählte Übungsart */
-if (MT.resume) MT.resume.gehoer = () => { const p = MT.posGet && MT.posGet('gehoer'); if (!p || !p.m || p.m === G.mode || !MODES.some(x => x[0] === p.m)) return null;
-  const D = data()[p.m] || {}; return { l: 'Gehörbildung – ' + MODES.find(x => x[0] === p.m)[1] + ', Stufe ' + (D.lvl || 1), go() { G.mode = p.m; newRound(); render(); }, nl: 'Nein, hier bleiben' }; };
 window.GEHOER = { score, show(v) { if (v === 'gehoer') { newRound(); render(); if (window.Klavier && window.Klavier.grandLoad) window.Klavier.grandLoad(); } else stop(); if (v === 'home') homeText(); } };
 })();
 
@@ -391,8 +388,21 @@ function vScore(v) { const n = v.name || ''; let s = 0;
   if (/Anna|Helena|Petra|Markus|Yannick|Martin|Katja|Conrad|Hedda|Stefan/i.test(n)) s += 5; if (/de-DE/i.test(v.lang)) s += 3;
   if (/Grandma|Grandpa|Oma|Opa|Eddy|Flo|Reed|Rocko|Sandy|Shelley|Bahh|Bells|Boing|Bubbles|Cellos|Wobble|News|Jester|Organ|Superstar|Trinoids|Whisper|Zarvox|Albert|Fred|Junior|Ralph|Kathy/i.test(n)) s -= 80;
   return s; }
-function deVoice() { const vs = deVoices(); let id = ''; try { id = localStorage.getItem(VKEY) || ''; } catch (e) {} return vs.find(v => v.voiceURI === id) || vs.slice().sort((a, b) => vScore(b) - vScore(a))[0] || null; }
-const vLabel = v => v.name.replace(/\s*\((Deutsch|German)[^)]*\)/i, '') + (/Premium|Enhanced|Erweitert/i.test(v.name) ? ' ★' : '');
+/* Auswahl-Liste: echte Gerätestimmen (doppelte zusammengefasst, Variante dazugeschrieben) + für die beste Stimme
+   zwei Spielarten „etwas tiefer“ und „langsamer“, damit es immer mindestens eine zweite Wahl gibt (Martin 9.12.). */
+const vVariant = v => { const t = (v.name || '') + ' ' + (v.voiceURI || ''); return /premium/i.test(t) ? 'Premium' : /enhanced|erweitert|verbessert|optimiert/i.test(t) ? 'Erweitert' : /eloquence/i.test(t) ? '' : /compact|kompakt/i.test(t) ? 'Kompakt' : ''; };
+const vRegion = v => ({ 'de-at': 'Österreich', 'de-ch': 'Schweiz', 'de-li': 'Liechtenstein', 'de-lu': 'Luxemburg', 'de-be': 'Belgien' })[(v.lang || '').toLowerCase().replace('_', '-')] || '';
+const vName = v => (v.name || 'Stimme').replace(/\s*\(.*$/, '').replace(/^Microsoft\s+|\s+Online.*$|\s*-\s*German.*$/ig, '').trim();
+function voiceOpts() {
+  const vs = deVoices().slice().sort((a, b) => vScore(b) - vScore(a)), seen = {}, out = [];
+  const cnt = {}; vs.forEach(v => { cnt[vName(v)] = (cnt[vName(v)] || 0) + 1; });
+  vs.forEach(v => { const lab = [vName(v), vVariant(v) || (cnt[vName(v)] > 1 ? 'Standard' : ''), vRegion(v)].filter(Boolean).join(' · '); if (seen[lab]) return; seen[lab] = 1;
+    out.push({ id: v.voiceURI, v, pitch: 1, rate: /Premium|Erweitert/.test(vVariant(v)) ? 1 : 0.96, label: lab + (vVariant(v) === 'Premium' || vVariant(v) === 'Erweitert' ? ' ★' : ''), more: vScore(v) <= -50 }); });
+  const best = out.find(o => !o.more) || out[0];
+  if (best) { const n = best.label.replace(' ★', ''); out.splice(out.indexOf(best) + 1, 0, { id: best.id + '|tief', v: best.v, pitch: 0.78, rate: best.rate * 0.97, label: n + ' · etwas tiefer' }, { id: best.id + '|langsam', v: best.v, pitch: 1, rate: best.rate * 0.82, label: n + ' · langsamer' }); }
+  return out;
+}
+function deVoice() { const os = voiceOpts(); let id = ''; try { id = localStorage.getItem(VKEY) || ''; } catch (e) {} return os.find(o => o.id === id) || os.find(o => !o.more) || os[0] || null; }
 function speakStop() { SP.on = false; try { speechSynthesis.cancel(); } catch (e) {} document.querySelectorAll('.th-say').forEach(e => e.classList.remove('th-say')); if (SP.btn) { SP.btn.innerHTML = SP.html; SP.btn.classList.remove('pbstop'); } SP.btn = null; }
 function speak(parts, btn) {
   if (!('speechSynthesis' in window)) { MT.toast('Dieses Gerät kann leider nicht vorlesen.'); return; }
@@ -401,7 +411,7 @@ function speak(parts, btn) {
   SP.on = true; SP.btn = btn; if (btn) { SP.html = btn.innerHTML; btn.innerHTML = '■ Stopp'; btn.classList.add('pbstop'); }
   let i = 0; const v = deVoice();
   const next = () => { if (!SP.on) return; document.querySelectorAll('.th-say').forEach(e => e.classList.remove('th-say')); if (i >= parts.length) { speakStop(); return; }
-    const p = parts[i++]; if (p.el) { p.el.classList.add('th-say'); } const u = new SpeechSynthesisUtterance(p.t); u.lang = 'de-DE'; if (v) u.voice = v; u.rate = /Premium|Enhanced|Erweitert/i.test((v && v.name) || '') ? 1 : 0.96; u.pitch = 1; u.onend = next; u.onerror = next; speechSynthesis.speak(u); };
+    const p = parts[i++]; if (p.el) { p.el.classList.add('th-say'); } const u = new SpeechSynthesisUtterance(p.t); u.lang = 'de-DE'; if (v) { u.voice = v.v; u.rate = v.rate; u.pitch = v.pitch; } else { u.rate = 0.96; u.pitch = 1; } u.onend = next; u.onerror = next; speechSynthesis.speak(u); };
   try { speechSynthesis.cancel(); } catch (e) {} setTimeout(next, 60);
 }
 const sayText = el => (el.dataset.say || el.textContent || '').replace(/\s+/g, ' ').trim();
@@ -423,8 +433,8 @@ function staff(o) {
   let g = `<svg class="th-svg${o.cls ? ' ' + o.cls : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria || 'Notensystem')}">`;
   if (o.hlLines) o.hlLines.forEach(([s, c]) => { g += s % 2 === 0 ? `<line x1="${x0 - 8}" x2="${W - 6}" y1="${y(s)}" y2="${y(s)}" stroke="${c}" stroke-width="5" opacity=".55" stroke-linecap="round"/>` : `<rect x="${x0 - 8}" y="${y(s + 1)}" width="${W - x0 + 2}" height="${LS}" fill="${c}" opacity=".3" rx="3"/>`; });
   for (let i = 0; i < (o.lines || 5); i++) g += `<line class="th-l" x1="6" x2="${W - 6}" y1="${y0 + i * LS}" y2="${y0 + i * LS}"/>`;
-  if (o.clef === 'g') g += `<g class="${o.clefCls || ''}" transform="translate(26,${y(2)}) scale(.84)"><path class="th-clef" d="${TREBLE}"/><circle class="th-f" cx="-4" cy="25" r="3"/></g>`;
-  if (o.clef === 'f') g += `<g class="${o.clefCls || ''}" transform="translate(20,${y(6)})"><circle class="th-f" cx="0" cy="0" r="4"/><path class="th-clef" d="M-3,1 C-6,-9 10,-12 14,-3 C18,8 6,20 -6,26" stroke-width="3.2"/><circle class="th-f" cx="21" cy="-5" r="2.4"/><circle class="th-f" cx="21" cy="5" r="2.4"/></g>`;
+  if (o.clef === 'g') g += `<g class="${o.clefCls || ''}" transform="translate(26,${y(2)}) scale(.84)"><path class="th-clef" pathLength="100" d="${TREBLE}"/><circle class="th-f" cx="-4" cy="25" r="3"/></g>`;
+  if (o.clef === 'f') g += `<g class="${o.clefCls || ''}" transform="translate(20,${y(6)})"><circle class="th-f" cx="0" cy="0" r="4"/><path class="th-clef" pathLength="100" d="M-3,1 C-6,-9 10,-12 14,-3 C18,8 6,20 -6,26" stroke-width="3.2"/><circle class="th-f" cx="21" cy="-5" r="2.4"/><circle class="th-f" cx="21" cy="5" r="2.4"/></g>`;
   if (o.clef === 'perc') g += `<rect class="th-f" x="20" y="${y0 + LS}" width="5" height="${2 * LS}"/><rect class="th-f" x="30" y="${y0 + LS}" width="5" height="${2 * LS}"/>`;
   if (o.time) g += `<text class="th-time" x="${x0 + 4}" y="${y0 + LS * 1.85}">${o.time[0]}</text><text class="th-time" x="${x0 + 4}" y="${y0 + LS * 3.85}">${o.time[1]}</text>`;
   const ns = o.notes || [], span = W - x0 - 20 - (o.time ? 26 : 0), dx = ns.length ? span / ns.length : 0;
@@ -500,7 +510,7 @@ const box = (h) => `<div class="th-box" data-read>${h}</div>`;
 const LESSONS = {};
 const BLOCKS = [
   { n: 'Klang und Töne', ids: ['l1', 'l2', 'l3', 'l4', 'l5', 'w1'] },
-  { n: 'Noten lesen', ids: ['l6', 'l7', 'l8', 'l9', 'l10', 'w2'] },
+  { n: 'Noten lesen', ids: ['l6', 'l7', 'l8', 'l8b', 'l8c', 'l9', 'l10', 'w2'] },
   { n: 'Rhythmus', ids: ['l11', 'l12', 'l13', 'l14', 'l15', 'w3'] },
   { n: 'Takt', ids: ['l16', 'l17', 'l18', 'l19', 'l20', 'w4'] },
   { n: 'Tonleitern und Vorzeichen', ids: ['l21', 'l22', 'l23', 'l24', 'l25', 'w5'] },
@@ -512,8 +522,8 @@ const BLOCKS = [
 const TITLES = () => ({
   l1: 'Ton, Klang, Geräusch – und Stille', l2: 'Hoch und tief', l3: 'Laut und leise', l4: 'Lang und kurz, Puls und Tempo',
   l5: V({ drum: 'Das Schlagzeug', klav: 'Die Geschichte des Klaviers', sing: 'Wie die Stimme funktioniert', blas: 'Blasinstrumente: Holz und Blech', band: 'Die Band und ihre Instrumente', allg: 'Die Instrumentenfamilien', def: 'Mein Instrument' }),
-  l6: 'Die Geschichte der Notenschrift', l7: 'Fünf Linien: das Notensystem', l8: 'Die Notenschlüssel', l9: 'Die Notennamen',
-  l10: V({ drum: 'Schlagzeugnoten', klav: 'Klaviernoten für zwei Hände', sing: 'Chornoten und Stimmlagen', blas: 'Noten für mein Blasinstrument', band: 'Akkorde und Tabulatur', allg: 'Oktaven und Hilfslinien', def: 'Noten für mein Instrument' }),
+  l6: 'Die Geschichte der Notenschrift', l7: 'Fünf Linien: das Notensystem', l8: 'Der Violinschlüssel', l8b: 'Der Bassschlüssel', l8c: 'Der Schlagzeugschlüssel', l9: 'Die Notennamen',
+  l10: V({ drum: 'Die Schlagzeugnotation', klav: 'Klaviernoten für zwei Hände', sing: 'Chornoten und Stimmlagen', blas: 'Noten für mein Blasinstrument', band: 'Akkorde und Tabulatur', allg: 'Oktaven und Hilfslinien', def: 'Noten für mein Instrument' }),
   l11: 'Ganze, Halbe und Viertel', l12: 'Achtel und Sechzehntel', l13: 'Die Pausen', l14: 'Punktierte Noten und Haltebogen',
   l15: V({ drum: 'Rhythmus am Schlagzeug: zählen und spielen', klav: 'Rhythmus mit beiden Händen', sing: 'Rhythmus mit Sprache und Bodypercussion', blas: 'Rhythmus mit der Zunge', band: 'Der Groove', allg: 'Rhythmus mit Orff-Instrumenten', def: 'Rhythmus auf meinem Instrument' }),
   l16: 'Takt und Taktstrich', l17: 'Der 4/4- und der 3/4-Takt', l18: 'Der 2/4- und der 6/8-Takt', l19: 'Der Auftakt', l20: 'Synkopen und Triolen',
@@ -987,41 +997,126 @@ LESSONS.l7 = () => {
     ] };
 };
 
-/* ---------- Lektion 8: Die Notenschlüssel ---------- */
+/* ---------- Lektion 8: Der Violinschlüssel (Martin 9.12.: eigene Lektion, „Taufpate der Noten“, aussieht wie eine aufgestellte Violine) ---------- */
+function clefBig(k, cls) { /* großer Schlüssel allein (für Bilder) */
+  return staff({ w: 120, h: 110, clef: k, clefCls: cls || '', aria: k === 'g' ? 'Violinschlüssel' : k === 'f' ? 'Bassschlüssel' : 'Schlagzeugschlüssel' });
+}
+function violinFig() {
+  const vio = `<figure class="th-ic"><svg viewBox="0 0 80 170" width="74" height="157" role="img" aria-label="aufgestellte Violine"><circle cx="40" cy="10" r="6" fill="#7a3a18"/><circle cx="40" cy="10" r="2.5" fill="#c97a3a"/><rect x="36" y="14" width="8" height="52" rx="3" fill="#2a2d36"/>
+    <path d="M40 60c-14 0-22 6-21 17 1 7 6 9 6 14s-9 8-9 23c0 22 12 34 24 34s24-12 24-34c0-15-9-18-9-23s5-7 6-14c1-11-7-17-21-17z" fill="#b4532a"/><path d="M28 98c3 4 3 12 0 16M52 98c-3 4-3 12 0 16" stroke="#3b1d0c" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <rect x="33" y="122" width="14" height="4" rx="1" fill="#e9c58a"/><path d="M37.5 14V140M40 14V140M42.5 14V140" stroke="#f2e6cf" stroke-width=".7"/><path d="M36 140h8l-1 14h-6z" fill="#2a2d36"/></svg><figcaption>Violine (Geige)</figcaption></figure>`;
+  return `<div class="th-vio">${vio}<span class="th-vioeq">≈</span><figure class="th-ic">${staff({ w: 110, h: 110, clef: 'g', aria: 'Violinschlüssel' })}<figcaption>Violinschlüssel</figcaption></figure></div>`;
+}
 LESSONS.l8 = () => {
-  const myClef = V({ drum: 'Schlagzeuger lesen den neutralen Schlüssel (zwei dicke Striche). Er zeigt keinen Ton, sondern sagt: Jede Linie steht für ein Instrument des Schlagzeugs.',
-    klav: 'Beim Klavier brauchst du beide: Die rechte Hand liest meist im Violinschlüssel, die linke Hand im Bassschlüssel. Zwei Systeme werden mit einer Klammer verbunden – das heißt Akkolade.',
-    sing: 'Sopran und Alt singen im Violinschlüssel. Der Tenor liest auch den Violinschlüssel, singt aber eine Oktave tiefer (dann steht eine kleine 8 unter dem Schlüssel). Der Bass liest den Bassschlüssel.',
-    blas: 'Trompete, Klarinette, Querflöte, Saxophon und Tenorhorn (in der Bläserklasse) lesen den Violinschlüssel. Posaune, Bariton und Tuba lesen oft den Bassschlüssel.',
-    band: 'Die Gitarre liest den Violinschlüssel (klingt aber eine Oktave tiefer), der E-Bass den Bassschlüssel. Das Keyboard braucht beide. Das Schlagzeug hat den neutralen Schlüssel.',
-    allg: 'Hohe Instrumente wie Geige, Flöte und Trompete lesen den Violinschlüssel, tiefe wie Cello, Fagott und Tuba den Bassschlüssel. Die Bratsche hat sogar einen eigenen: den C-Schlüssel.', def: '' });
+  const who = V({ drum: 'Als Schlagzeuger brauchst du den Violinschlüssel nur selten – zum Beispiel für Xylophon, Glockenspiel oder wenn du mit der Band die Melodie mitlesen willst. Dein eigener Schlüssel kommt in der nächsten Lektion.',
+    klav: 'Am Klavier liest die rechte Hand meistens im Violinschlüssel. Für die linke Hand lernst du in der nächsten Lektion den Bassschlüssel.',
+    sing: 'Sopran und Alt singen im Violinschlüssel. Auch der Tenor liest ihn – mit einer kleinen 8 darunter, denn er singt eine Oktave tiefer.',
+    blas: 'Trompete, Klarinette, Querflöte, Saxophon und in der Bläserklasse auch das Tenorhorn lesen den Violinschlüssel.',
+    band: 'Gesang, Gitarre und die rechte Hand am Keyboard lesen den Violinschlüssel. Die Gitarre klingt dabei eine Oktave tiefer, als sie notiert ist.',
+    allg: 'Geige, Querflöte, Trompete, Klarinette, Blockflöte, Glockenspiel und die rechte Hand am Klavier lesen den Violinschlüssel.', def: '' });
   return { t: TITLES().l8,
     pages: [
-      { h: 'Wozu ein Schlüssel?', x: p('Fünf Linien allein sagen noch nicht, welcher Ton wo steht. Dafür gibt es den <b>Notenschlüssel</b> ganz am Anfang jeder Zeile.',
-        'Der Schlüssel „schließt“ das Notensystem auf: Er legt fest, welcher Ton auf einer bestimmten Linie liegt. Von dort aus kann man alle anderen Töne abzählen.'), fig: staff({ w: 320, clef: 'g', clefCls: 'th-drawclef' }), snd: [] },
-      { h: 'Der Violinschlüssel (G-Schlüssel)', x: p('Der bekannteste Schlüssel ist der <b>Violinschlüssel</b>. Er ist aus einem verschnörkelten Buchstaben G entstanden und heißt darum auch <b>G-Schlüssel</b>.',
-        'Seine Schnecke kringelt sich um die <b>2. Linie</b>. Dort liegt der Ton <b>g’</b> (eingestrichenes g). Er wird für hohe Töne benutzt.'),
-        fig: staff({ w: 320, clef: 'g', hlLines: [[2, '#e0457b']], notes: [{ n: 'g4', d: 'w', lab: "g'", x: 200 }] }), snd: [S.one("Der Ton g'", MEL(), AR() === 'band' ? 55 : 67, 1.5)] },
-      { h: 'Der Bassschlüssel (F-Schlüssel)', x: p('Für tiefe Töne gibt es den <b>Bassschlüssel</b>. Er ist aus dem Buchstaben F entstanden und heißt auch <b>F-Schlüssel</b>.',
-        'Seine zwei Punkte umrahmen die <b>4. Linie</b>. Dort liegt der Ton <b>f</b> (kleines f) – tiefer als alle Töne im Violinschlüssel-System.'),
-        fig: staff({ w: 320, clef: 'f', hlLines: [[6, '#2f6fb5']], notes: [{ n: 'f3', d: 'w', lab: 'f', x: 200 }] }),
-        snd: [S.one('Der Ton f', AR() === 'band' ? 'bass' : AR() === 'blas' ? 'horn' : AR() === 'sing' ? 'voice' : 'piano', 53, 1.5)] },
-      { h: 'Noch mehr Schlüssel', x: p('Es gibt noch weitere Schlüssel: Der <b>C-Schlüssel</b> zeigt, wo das c’ liegt – ihn benutzt zum Beispiel die Bratsche.',
-        'Der <b>neutrale Schlüssel</b> (zwei dicke Striche) steht vor Noten für Schlaginstrumente ohne Tonhöhe, zum Beispiel für das Schlagzeug.'),
-        fig: row(staff({ w: 150, clef: 'perc', notes: [{ s: 3, x9: false, d: 'q', x: 90 }, { s: 3, d: 'q', x: 120 }] }), ''), snd: AR() === 'drum' ? [S.hit('Schlaginstrument', 'sn', 4, 0.4)] : [S.hit('Schlaginstrument', 'handtrommel', 4, 0.4)] },
-      { h: 'Welchen Schlüssel brauchst du?', x: p(myClef) + box('Merke: Violinschlüssel = G-Schlüssel, kringelt um die 2. Linie (g’), für hohe Töne. Bassschlüssel = F-Schlüssel, Punkte um die 4. Linie (f), für tiefe Töne. Neutraler Schlüssel = Schlagzeug.'),
-        fig: AR() === 'klav' ? `<div class="th-akk">${staff({ w: 320, clef: 'g', notes: [{ n: 'e4' }, { n: 'g4' }, { n: 'c5', d: 'h' }] })}${staff({ w: 320, clef: 'f', notes: [{ n: 'c3', d: 'h' }, { n: 'g2', d: 'h' }] })}</div>` : AR() === 'drum' ? staff({ w: 320, clef: 'perc' }) : row(staff({ w: 160, clef: 'g' }), staff({ w: 160, clef: 'f' })), snd: [] }
+      { h: 'Der Taufpate der Noten', x: p('Fünf Linien allein sagen noch nicht, welcher Ton wo steht. Dafür gibt es den <b>Notenschlüssel</b> ganz am Anfang jeder Zeile.',
+        'Der Schlüssel „schließt“ das Notensystem auf: Er legt fest, welcher Ton auf einer bestimmten Linie liegt. Von dort aus kann man alle anderen Töne abzählen.',
+        'Darum ist der Notenschlüssel so etwas wie der <b>Taufpate der Noten</b>: Erst er gibt ihnen ihre Namen. Ohne Notenschlüssel kann man keine Note genau benennen.'),
+        fig: `<p class="th-cap">ohne Schlüssel: Welcher Ton ist das?</p>${staff({ w: 320, notes: [{ s: 2, d: 'w', lab: '?', x: 200 }] })}<p class="th-cap">mit Violinschlüssel: Das ist ein g’!</p>${staff({ w: 320, clef: 'g', clefCls: 'th-drawclef', notes: [{ n: 'g4', d: 'w', lab: "g'", x: 200 }] })}`,
+        snd: [S.one("Der Ton g'", MEL() === 'egit' ? 'guitar' : MEL(), AR() === 'band' ? 55 : 67, 1.5)] },
+      { h: 'Warum „Violinschlüssel“?', x: p('Man nennt ihn <b>Violinschlüssel</b>, weil er ein bisschen aussieht wie eine <b>aufgestellte Violine</b>: oben der schlanke Hals, unten der runde Bauch.',
+        'Außerdem lesen die Violinen (Geigen) ihre Noten in genau diesem Schlüssel. Er ist der bekannteste Notenschlüssel überhaupt.'),
+        fig: violinFig(), snd: [S.seq('Violine', 'violin', [[67, 1], [71, 1], [74, 1], [79, 2]], 90)] },
+      { h: 'Warum „G-Schlüssel“?', x: p('Der Violinschlüssel heißt auch <b>G-Schlüssel</b>. Er ist aus einem verschnörkelten Buchstaben G entstanden – und er legt die Lage des Tones <b>g’</b> (eingestrichenes g, man schreibt auch g¹) im Notensystem fest.',
+        'Seine Schnecke kringelt sich um die <b>2. Linie</b>. Genau dort liegt das g’. Von dort zählst du ab: eine Stufe höher liegt a’, eine Stufe tiefer f’.'),
+        fig: staff({ w: 320, clef: 'g', hlLines: [[2, '#e0457b']], notes: [{ n: 'f4', d: 'w', lab: "f'", x: 130 }, { n: 'g4', d: 'w', lab: "g'", x: 200 }, { n: 'a4', d: 'w', lab: "a'", x: 270 }] }),
+        snd: [S.seq("f’ – g’ – a’", MEL() === 'egit' ? 'guitar' : MEL(), AR() === 'band' ? [[53, 1], [55, 1.5], [57, 1]] : [[65, 1], [67, 1.5], [69, 1]], 80)] },
+      { h: 'So zeichnest du den Violinschlüssel', x: p('1. Setz den Stift auf die <b>2. Linie</b> (dort liegt das g’) und kringle dich wie eine Schnecke nach außen.',
+        '2. Zieh den Bogen nach oben, über die 5. Linie hinaus, und mach oben eine kleine Schlaufe.',
+        '3. Zieh die Linie gerade nach unten, bis unter das System, und mach unten einen kleinen Haken mit einem Punkt.'),
+        fig: staff({ w: 200, h: 120, clef: 'g', clefCls: 'th-drawclef', hlLines: [[2, '#e0457b']], aria: 'Violinschlüssel wird gezeichnet' }), snd: [] },
+      { h: 'Wer liest den Violinschlüssel?', x: p('Den Violinschlüssel benutzt man für <b>hohe Töne</b>.', who) + box('Merke: Violinschlüssel = G-Schlüssel. Er sieht aus wie eine aufgestellte Violine und kringelt sich um die 2. Linie – dort liegt g’. Der Notenschlüssel ist der Taufpate der Noten: Ohne ihn hat keine Note einen Namen.'),
+        fig: row(icon('violin', 'Geige'), icon('flute', 'Querflöte'), icon('trumpet', 'Trompete'), icon('voice', 'hohe Stimmen')), snd: [] }
     ],
     quiz: [
+      { q: 'Warum heißt der Violinschlüssel so?', o: ['Er sieht aus wie eine aufgestellte Violine', 'Er wurde von einem Geigenbauer erfunden', 'Er klingt wie eine Violine'], a: 0, w: 'Oben schlanker Hals, unten runder Bauch – und Geigen lesen ihn.' },
       { q: 'Wie heißt der Violinschlüssel noch?', o: ['G-Schlüssel', 'F-Schlüssel', 'C-Schlüssel'], a: 0, w: 'Er ist aus dem Buchstaben G entstanden.' },
+      { q: 'Welchen Ton legt der Violinschlüssel fest?', o: ['g’ (eingestrichenes g)', 'c’', 'f'], a: 0, w: 'Er legt die Lage des g’ fest.' },
       { q: 'Um welche Linie kringelt sich der Violinschlüssel?', o: ['2. Linie', '1. Linie', '4. Linie'], a: 0, w: 'Um die 2. Linie – dort liegt g’.' },
+      { q: 'Warum nennt man den Notenschlüssel „Taufpate der Noten“?', o: ['Ohne ihn kann man keine Note genau benennen', 'Er wird bei Taufen gespielt', 'Er steht ganz am Ende'], a: 0, w: 'Erst der Schlüssel gibt den Noten ihre Namen.' },
+      { q: 'Welcher Schlüssel ist das?', fig: staff({ w: 160, clef: 'g' }), o: ['Violinschlüssel', 'Bassschlüssel', 'Schlagzeugschlüssel'], a: 0, w: 'Das ist der Violinschlüssel.' },
+      { q: 'Wie heißt diese Note?', fig: staff({ w: 200, clef: 'g', notes: [{ n: 'g4', d: 'w', x: 130 }] }), o: ['g’', 'e’', 'h’'], a: 0, w: 'Auf der 2. Linie liegt im Violinschlüssel das g’.' },
+      { q: 'Wo fängst du an, wenn du einen Violinschlüssel zeichnest?', o: ['Auf der 2. Linie', 'Ganz oben über dem System', 'Auf der 5. Linie'], a: 0, w: 'Du startest beim g’ auf der 2. Linie und kringelst dich nach außen.' },
+      { q: 'Für welche Töne benutzt man den Violinschlüssel?', o: ['Für hohe Töne', 'Für sehr tiefe Töne', 'Für Schlagzeug'], a: 0, w: 'Für tiefe Töne gibt es den Bassschlüssel.' }
+    ] };
+};
+
+/* ---------- Lektion 9: Der Bassschlüssel (F-Schlüssel) – eigene Lektion (Martin 9.12.) ---------- */
+LESSONS.l8b = () => {
+  const lowI = AR() === 'band' ? 'bass' : AR() === 'blas' ? 'tuba' : AR() === 'sing' ? 'voice' : AR() === 'allg' ? 'cello' : 'piano';
+  const who = V({ drum: 'Als Schlagzeuger liest du den Bassschlüssel vor allem, wenn du mit dem Bassisten zusammen den Groove planst – oder bei Pauken im Orchester.',
+    klav: 'Am Klavier liest die <b>linke Hand</b> meistens im Bassschlüssel. Die beiden Systeme für rechts und links werden mit einer geschweiften Klammer verbunden – sie heißt <b>Akkolade</b>.',
+    sing: 'Im Chor liest der <b>Bass</b> den Bassschlüssel – manchmal auch der Tenor.',
+    blas: 'Posaune, Bariton, Euphonium und Tuba lesen oft den Bassschlüssel. Das Tenorhorn der Bläserklasse liest dagegen den Violinschlüssel.',
+    band: 'Der <b>E-Bass</b> liest den Bassschlüssel, am Keyboard die linke Hand.',
+    allg: 'Cello, Kontrabass, Fagott, Posaune, Tuba, Pauke und die linke Hand am Klavier lesen den Bassschlüssel.', def: '' });
+  return { t: TITLES().l8b,
+    pages: [
+      { h: 'Ein Schlüssel für tiefe Töne', x: p('Viele Instrumente und Stimmen klingen so tief, dass ihre Noten im Violinschlüssel weit unter dem System stehen würden – mit vielen Hilfslinien. Das kann niemand gut lesen.',
+        'Darum gibt es für tiefe Töne einen eigenen Schlüssel: den <b>Bassschlüssel</b>. Schau dir an, wie derselbe tiefe Ton in beiden Schlüsseln aussieht.'),
+        fig: `<p class="th-cap">Violinschlüssel: viele Hilfslinien</p>${staff({ w: 300, h: 110, clef: 'g', notes: [{ n: 'c3', d: 'w', x: 200 }] })}<p class="th-cap">Bassschlüssel: ganz einfach</p>${staff({ w: 300, clef: 'f', notes: [{ n: 'c3', d: 'w', x: 200, lab: 'c' }] })}`,
+        snd: [S.one('Der tiefe Ton c', lowI, 48, 1.6)] },
+      { h: 'Warum „F-Schlüssel“?', x: p('Der Bassschlüssel heißt auch <b>F-Schlüssel</b>. Er ist aus dem Buchstaben F entstanden – und er legt die Lage des Tones <b>f</b> (kleines f) fest.',
+        'Seine <b>zwei Punkte</b> umrahmen die <b>4. Linie</b>. Genau dort liegt das f. Von dort zählst du ab: eine Stufe höher g, eine Stufe tiefer e.'),
+        fig: staff({ w: 320, clef: 'f', hlLines: [[6, '#2f6fb5']], notes: [{ n: 'e3', d: 'w', lab: 'e', x: 130 }, { n: 'f3', d: 'w', lab: 'f', x: 200 }, { n: 'g3', d: 'w', lab: 'g', x: 270 }] }),
+        snd: [S.seq('e – f – g', lowI, [[52, 1], [53, 1.5], [55, 1]], 80)] },
+      { h: 'So zeichnest du den Bassschlüssel', x: p('1. Setz einen dicken <b>Punkt auf die 4. Linie</b> (dort liegt das f).',
+        '2. Zieh von dort einen Bogen nach oben und rechts herum – wie ein umgedrehtes C – und lass ihn nach unten bis etwa zur 2. Linie auslaufen.',
+        '3. Setz rechts daneben <b>zwei Punkte</b>: einen über und einen unter der 4. Linie.'),
+        fig: staff({ w: 200, h: 100, clef: 'f', clefCls: 'th-drawclef', hlLines: [[6, '#2f6fb5']], aria: 'Bassschlüssel wird gezeichnet' }), snd: [] },
+      { h: 'Die Noten im Bassschlüssel', x: p('Im Bassschlüssel liegen die Töne anders als im Violinschlüssel. Auf den Linien von unten: <b>G – H – D – F – A</b>. Merksatz: „<b>G</b>rüne <b>H</b>unde <b>D</b>ürfen <b>F</b>ast <b>A</b>lles“.',
+        'In den Zwischenräumen von unten: <b>A – C – E – G</b>. Merksatz: „<b>A</b>lle <b>C</b>owboys <b>E</b>ssen <b>G</b>urken“.'),
+        fig: staff({ w: 340, clef: 'f', notes: [{ n: 'g2', d: 'w', lab: 'G' }, { n: 'h2', d: 'w', lab: 'H' }, { n: 'd3', d: 'w', lab: 'd' }, { n: 'f3', d: 'w', lab: 'f' }, { n: 'a3', d: 'w', lab: 'a' }] }) + staff({ w: 340, clef: 'f', notes: [{ n: 'a2', d: 'w', lab: 'A' }, { n: 'c3', d: 'w', lab: 'c' }, { n: 'e3', d: 'w', lab: 'e' }, { n: 'g3', d: 'w', lab: 'g' }] }),
+        snd: [S.seq('Linien: G – H – d – f – a', lowI, [[43, 1], [47, 1], [50, 1], [53, 1], [57, 1.5]], 90), S.seq('Zwischenräume: A – c – e – g', lowI, [[45, 1], [48, 1], [52, 1], [55, 1.5]], 90)] },
+      { h: 'Wer liest den Bassschlüssel?', x: p(who, 'Es gibt noch mehr Schlüssel: Der <b>C-Schlüssel</b> zeigt, wo das c’ liegt – ihn liest zum Beispiel die Bratsche. Und der <b>Schlagzeugschlüssel</b> (zwei dicke Striche) steht vor Noten für Schlaginstrumente.') +
+        box('Merke: Bassschlüssel = F-Schlüssel, für tiefe Töne. Seine zwei Punkte umrahmen die 4. Linie – dort liegt f. Linien: G – H – D – F – A, Zwischenräume: A – C – E – G.'),
+        fig: AR() === 'klav' ? `<div class="th-akk">${staff({ w: 320, clef: 'g', notes: [{ n: 'e4' }, { n: 'g4' }, { n: 'c5', d: 'h' }] })}${staff({ w: 320, clef: 'f', notes: [{ n: 'c3', d: 'h' }, { n: 'g2', d: 'h' }] })}</div>` : row(icon('violin', 'Cello', 80), icon('bass', 'E-Bass'), icon('horn', 'Tuba'), icon('voice', 'Bass', 70)), snd: [] }
+    ],
+    quiz: [
       { q: 'Wie heißt der Bassschlüssel noch?', o: ['F-Schlüssel', 'G-Schlüssel', 'Neutraler Schlüssel'], a: 0, w: 'Er ist aus dem Buchstaben F entstanden.' },
       { q: 'Welche Linie umrahmen die Punkte des Bassschlüssels?', o: ['4. Linie', '2. Linie', '3. Linie'], a: 0, w: 'Die 4. Linie – dort liegt f.' },
-      { q: 'Welcher Schlüssel ist das?', fig: staff({ w: 160, clef: 'f' }), o: ['Bassschlüssel', 'Violinschlüssel', 'Neutraler Schlüssel'], a: 0, w: 'Schnörkel mit zwei Punkten = Bassschlüssel.' },
-      { q: 'Welcher Schlüssel ist das?', fig: staff({ w: 160, clef: 'g' }), o: ['Violinschlüssel', 'Bassschlüssel', 'C-Schlüssel'], a: 0, w: 'Das ist der Violinschlüssel.' },
-      { q: 'Welcher Schlüssel steht vor Schlagzeugnoten?', o: ['Der neutrale Schlüssel', 'Der Violinschlüssel', 'Gar keiner'], a: 0, w: 'Zwei dicke Striche – der neutrale Schlüssel.' },
-      { q: V({ klav: 'Welchen Schlüssel liest die linke Hand am Klavier meistens?', sing: 'Welchen Schlüssel liest der Bass im Chor?', band: 'Welchen Schlüssel liest der E-Bass?', blas: 'Welchen Schlüssel lesen Trompete und Klarinette?', drum: 'Was zeigen die Linien beim neutralen Schlüssel?', allg: 'Welchen Schlüssel liest das Cello?' }),
-        o: V({ klav: ['Bassschlüssel', 'Violinschlüssel'], sing: ['Bassschlüssel', 'Violinschlüssel'], band: ['Bassschlüssel', 'Violinschlüssel'], blas: ['Violinschlüssel', 'Bassschlüssel'], drum: ['Welches Instrument gespielt wird', 'Welcher Ton gespielt wird'], allg: ['Bassschlüssel', 'Violinschlüssel'] }), a: 0, w: myClef }
+      { q: 'Welchen Ton legt der Bassschlüssel fest?', o: ['f (kleines f)', 'g’', 'c’'], a: 0, w: 'Die Punkte zeigen auf das f.' },
+      { q: 'Wozu braucht man den Bassschlüssel?', o: ['Für tiefe Töne, damit man nicht so viele Hilfslinien braucht', 'Für besonders laute Töne', 'Nur für das Schlagzeug'], a: 0, w: 'Tiefe Töne lassen sich im Bassschlüssel viel besser lesen.' },
+      { q: 'Welcher Schlüssel ist das?', fig: staff({ w: 160, clef: 'f' }), o: ['Bassschlüssel', 'Violinschlüssel', 'Schlagzeugschlüssel'], a: 0, w: 'Bogen mit zwei Punkten = Bassschlüssel.' },
+      { q: 'Wie heißen die Töne auf den Linien im Bassschlüssel (von unten)?', o: ['G – H – D – F – A', 'E – G – H – D – F', 'A – C – E – G'], a: 0, w: '„Grüne Hunde dürfen fast alles“.' },
+      { q: 'Wie heißt diese Note im Bassschlüssel?', fig: staff({ w: 200, clef: 'f', notes: [{ n: 'f3', d: 'w', x: 130 }] }), o: ['f', 'g', 'd'], a: 0, w: 'Auf der 4. Linie zwischen den Punkten liegt f.' },
+      { q: V({ klav: 'Welche Hand liest am Klavier meistens den Bassschlüssel?', sing: 'Welche Stimme liest im Chor den Bassschlüssel?', band: 'Welches Band-Instrument liest den Bassschlüssel?', blas: 'Welches Blasinstrument liest oft den Bassschlüssel?', def: 'Welches Instrument liest den Bassschlüssel?' }),
+        o: V({ klav: ['die linke Hand', 'die rechte Hand'], sing: ['der Bass', 'der Sopran'], band: ['der E-Bass', 'die Hi-Hat'], blas: ['die Tuba', 'die Querflöte'], def: ['das Cello', 'die Querflöte'] }), a: 0, w: 'Genau – tiefe Instrumente und Stimmen lesen den Bassschlüssel.' }
+    ] };
+};
+
+/* ---------- Nur Schlagzeug: Der Schlagzeugschlüssel – eigene Lektion (Martin 9.12.) ---------- */
+LESSONS.l8c = () => {
+  if (AR() !== 'drum') return null;
+  return { t: TITLES().l8c,
+    pages: [
+      { h: 'Ein Schlüssel ohne Töne', x: p('Trommeln und Becken haben keinen genauen Ton wie ein Klavier. Darum braucht das Schlagzeug einen eigenen Schlüssel: den <b>Schlagzeugschlüssel</b>. Man nennt ihn auch <b>neutralen Schlüssel</b>.',
+        'Er besteht aus <b>zwei dicken, senkrechten Strichen</b> in der Mitte des Systems. Er legt keinen Ton fest – er sagt nur: Hier kommen Noten für Schlaginstrumente.'),
+        fig: row(clefBig('perc'), clefBig('g')) + '<p class="th-cap">links: Schlagzeugschlüssel · rechts: Violinschlüssel</p>', snd: [S.hit('Snare', 'sn', 4, 0.4)] },
+      { h: 'Jedes Instrument hat seinen Platz', x: p('Beim Schlagzeugschlüssel bedeutet jede Linie und jeder Zwischenraum ein <b>Instrument</b>. Die Regel ist leicht: <b>unten</b> die tiefen Trommeln, die man mit dem Fuß spielt, <b>in der Mitte</b> Snare und Toms, <b>oben</b> die Becken.'),
+        fig: staff({ w: 340, clef: 'perc', h: 110, notes: [{ s: 1, lab: 'Bass', up: false }, { s: 3, lab: 'Stand-Tom', up: false }, { s: 5, lab: 'Snare' }, { s: 7, lab: 'Tom 1' }, { s: 9, x9: true, lab: 'Hi-Hat' }, { s: 11, x9: true, lab: 'Crash' }].map(n => ({ ...n, d: 'q' })) }),
+        snd: [S.hit('Bass Drum', 'bd', 2, 0.5), S.hit('Stand-Tom', 'ft', 2, 0.5), S.hit('Snare', 'sn', 2, 0.5), S.hit('Tom 1', 't1', 2, 0.5), S.hit('Hi-Hat', 'hh', 4, 0.3), S.hit('Crash', 'cr', 1, 1.5)] },
+      { h: 'Köpfe und Kreuze', x: p('<b>Trommeln</b> (Bass Drum, Snare, Toms) bekommen einen <b>runden Notenkopf</b>.', '<b>Becken</b> und <b>Hi-Hat</b> bekommen ein <b>Kreuz (x)</b>. So siehst du sofort, ob du auf eine Trommel oder ein Becken schlägst.'),
+        fig: staff({ w: 320, clef: 'perc', notes: [{ s: 5, d: 'q', lab: 'Trommel', x: 130 }, { s: 9, d: 'q', x9: true, lab: 'Becken', x: 230 }] }), snd: [S.hit('Trommel (Snare)', 'sn', 2, 0.5), S.hit('Becken (Hi-Hat)', 'hh', 4, 0.3)] },
+      { h: 'So zeichnest du den Schlagzeugschlüssel', x: p('Zeichne <b>zwei dicke, senkrechte Striche</b> nebeneinander. Sie reichen von der <b>2. bis zur 4. Linie</b> – genau in die Mitte des Systems.') +
+        box('Merke: Schlagzeugschlüssel = neutraler Schlüssel = zwei dicke Striche. Er legt keinen Ton fest. Jede Linie ist ein Instrument: unten Bass Drum, Mitte Snare, oben Becken. Trommeln = runder Kopf, Becken = Kreuz.'),
+        fig: staff({ w: 200, h: 100, clef: 'perc', hlLines: [[2, '#e0457b'], [6, '#e0457b']] }), snd: [] }
+    ],
+    quiz: [
+      { q: 'Wie sieht der Schlagzeugschlüssel aus?', o: ['Zwei dicke, senkrechte Striche', 'Wie eine aufgestellte Violine', 'Ein Bogen mit zwei Punkten'], a: 0, w: 'Zwei dicke Striche in der Mitte des Systems.' },
+      { q: 'Wie heißt der Schlagzeugschlüssel noch?', o: ['Neutraler Schlüssel', 'G-Schlüssel', 'F-Schlüssel'], a: 0, w: 'Er ist „neutral“, weil er keinen Ton festlegt.' },
+      { q: 'Was bedeutet beim Schlagzeugschlüssel eine Linie?', o: ['Ein Instrument', 'Einen Ton', 'Eine Lautstärke'], a: 0, w: 'Jede Linie und jeder Zwischenraum ist ein Instrument.' },
+      { q: 'Welches Instrument steht ganz unten?', o: ['Bass Drum', 'Crash-Becken', 'Hi-Hat'], a: 0, w: 'Unten die tiefen Trommeln – ganz unten die Bass Drum.' },
+      { q: 'Welchen Notenkopf bekommen Becken?', o: ['Ein Kreuz (x)', 'Einen runden Kopf', 'Gar keinen'], a: 0, w: 'Becken und Hi-Hat bekommen ein Kreuz.' },
+      { q: 'Welcher Schlüssel ist das?', fig: staff({ w: 160, clef: 'perc' }), o: ['Schlagzeugschlüssel', 'Violinschlüssel', 'Bassschlüssel'], a: 0, w: 'Zwei dicke Striche = Schlagzeugschlüssel.' },
+      { q: 'Warum legt der Schlagzeugschlüssel keinen Ton fest?', o: ['Weil Trommeln und Becken keinen genauen Ton haben', 'Weil Schlagzeuger keine Noten lesen', 'Weil er zu klein ist'], a: 0, w: 'Schlaginstrumente ohne genaue Tonhöhe brauchen keinen Ton-Schlüssel.' }
     ] };
 };
 
@@ -1217,23 +1312,28 @@ function l10allg() {
 /* ---------- Wiederholungen ---------- */
 const REVIEW = {
   w1: { ids: ['l1', 'l2', 'l3', 'l4', 'l5'], sum: () => [['Klang', 'Schall entsteht durch Schwingung. Ton = gleichmäßig, Klang = mit Obertönen, Geräusch = unregelmäßig, Stille gehört dazu.'], ['Hoch und tief', 'Schnelle Schwingung = hoch, langsame = tief. Gemessen in Hertz, a’ = 440 Hz.'], ['Laut und leise', 'p = leise, f = laut, crescendo = lauter, decrescendo = leiser.'], ['Puls und Tempo', 'Der Puls ist der gleichmäßige Grundschlag, das Tempo misst man in BPM.'], [TITLES().l5, V({ drum: 'Bass Drum, Snare, Hi-Hat, Toms und Becken.', klav: 'Cembalo zupft, Cristofori erfand um 1700 das Pianoforte mit Hämmerchen.', sing: 'Lunge → Stimmlippen im Kehlkopf → Mund und Nase.', blas: 'Blech: Lippen schwingen. Holz: Rohrblatt oder Kante.', band: 'Schlagzeug = Rhythmus, Bass = Fundament, Gitarre/Keyboard = Akkorde, Gesang = Melodie.', allg: 'Saiten, Holz, Blech, Schlagwerk (Orff), Tasten, Stimme.', def: '' })]] },
-  w2: { ids: ['l6', 'l7', 'l8', 'l9', 'l10'], sum: () => [['Notenschrift', 'Musik gibt es, seit es Menschen gibt – lange nur mündlich überliefert. Dann Neumen (ab 800) → Guido von Arezzo: Linien und ut-re-mi (um 1000) → Notenwerte → 5 Linien (ab 1600).'], ['Notensystem', '5 Linien, 4 Zwischenräume, gezählt von unten. Hilfslinien für sehr hohe und tiefe Töne.'], ['Schlüssel', 'Violinschlüssel = G-Schlüssel (2. Linie), Bassschlüssel = F-Schlüssel (4. Linie), neutraler Schlüssel für Schlagzeug.'], ['Notennamen', 'c d e f g a h c. Das c liegt links neben den zwei schwarzen Tasten.'], [TITLES().l10, V({ drum: 'Bass Drum unten, Snare im 3. Zwischenraum, Hi-Hat mit x oben.', klav: 'Akkolade: oben Violinschlüssel (rechts), unten Bassschlüssel (links). Fingersatz 1–5.', sing: 'Sopran, Alt, Tenor, Bass – SATB.', blas: 'Griffe, Tonumfang, notiert und klingend.', band: 'C = Dur, Am = Moll. Tab: Linien = Saiten, Zahlen = Bünde.', allg: 'Große, kleine, eingestrichene, zweigestrichene Oktave.', def: '' })]] }
+  w2: { ids: ['l6', 'l7', 'l8', 'l8b', 'l8c', 'l9', 'l10'], sum: () => [['Notenschrift', 'Musik gibt es, seit es Menschen gibt – lange nur mündlich überliefert. Dann Neumen (ab 800) → Guido von Arezzo: Linien und ut-re-mi (um 1000) → Notenwerte → 5 Linien (ab 1600).'], ['Notensystem', '5 Linien, 4 Zwischenräume, gezählt von unten. Hilfslinien für sehr hohe und tiefe Töne.'], ['Schlüssel', 'Violinschlüssel = G-Schlüssel (2. Linie), Bassschlüssel = F-Schlüssel (4. Linie), neutraler Schlüssel für Schlagzeug.'], ['Notennamen', 'c d e f g a h c. Das c liegt links neben den zwei schwarzen Tasten.'], [TITLES().l10, V({ drum: 'Bass Drum unten, Snare im 3. Zwischenraum, Hi-Hat mit x oben.', klav: 'Akkolade: oben Violinschlüssel (rechts), unten Bassschlüssel (links). Fingersatz 1–5.', sing: 'Sopran, Alt, Tenor, Bass – SATB.', blas: 'Griffe, Tonumfang, notiert und klingend.', band: 'C = Dur, Am = Moll. Tab: Linien = Saiten, Zahlen = Bünde.', allg: 'Große, kleine, eingestrichene, zweigestrichene Oktave.', def: '' })]] }
 };
 function buildReview(id) {
   const R = REVIEW[id]; if (!R) return null; let qs = [];
-  R.ids.forEach(l => { const L = LESSONS[l] && LESSONS[l](); if (L) qs = qs.concat(shuffle(L.quiz).slice(0, 2)); });
+  R.ids.filter(inArea).forEach(l => { const L = LESSONS[l] && LESSONS[l](); if (L) qs = qs.concat(shuffle(L.quiz).slice(0, 2)); });
   return { t: TITLES()[id], review: true, pages: [{ h: 'Das hast du gelernt', x: R.sum().map(([h, t]) => `<div class="th-sum" data-read><b>${h}</b><span>${t}</span></div>`).join('') + p('Jetzt kommen 10 gemischte Fragen aus den letzten fünf Lektionen. Ab 7 richtigen hast du die Wiederholung geschafft.'), fig: '', snd: [] }], quiz: shuffle(qs).slice(0, 10) };
 }
 
 /* ================= Ablauf und Anzeige ================= */
 const ST = { id: null, L: null, page: 0, mode: 'list', qi: 0, qs: [], right: 0, ans: false, kit: null };
 function data() { const P = MT.P(); if (!P) return { d: {} }; P.th = P.th || { d: {} }; P.th.d = P.th.d || {}; return P.th; }
-const built = id => !!(LESSONS[id] || REVIEW[id]);
-const allIds = () => BLOCKS.flatMap(b => b.ids);
-const lessonNo = id => id[0] === 'l' ? +id.slice(1) : null;
+/* Lektionen nur für einzelne Bereiche (Martin 9.12.: Schlagzeugschlüssel als eigenes Kapitel) */
+const AREA_ONLY = { l8c: ['drum'] };
+const inArea = id => !AREA_ONLY[id] || AREA_ONLY[id].includes(AR());
+const built = id => inArea(id) && !!(LESSONS[id] || REVIEW[id]);
+const bIds = b => b.ids.filter(inArea);
+const allIds = () => BLOCKS.flatMap(bIds);
+const lessonNo = id => { if (id[0] !== 'l') return null; const i = allIds().filter(x => x[0] === 'l').indexOf(id); return i < 0 ? null : i + 1; };
+const TOT = () => allIds().filter(x => x[0] === 'l').length;
 const isDone = id => { const r = data().d[id]; return !!(r && r.s >= PASS * 100); };
 function nextId() { const ids = allIds().filter(built); return ids.find(id => !isDone(id)) || ids[0]; }
-function homeText() { const el = $('#homeTh'); if (!el) return; const n = allIds().filter(id => id[0] === 'l' && isDone(id)).length; el.textContent = n ? `${n} von 40 Lektionen geschafft` : 'Neu – 40 Lektionen'; }
+function homeText() { const el = $('#homeTh'); if (!el) return; const n = allIds().filter(id => id[0] === 'l' && isDone(id)).length; el.textContent = n ? `${n} von ${TOT()} Lektionen geschafft` : 'Neu – ' + TOT() + ' Lektionen'; }
 
 /* ================= Mitmachen: auf jeder Seite 1–3 kleine praktische Übungen (Martin 9.12.) =================
    Arten: do (selbst ausprobieren, Haken setzen, evtl. Stoppuhr/Hörbeispiel), drill (kleine Hör-/Lese-Runden mit sofortiger Rückmeldung),
@@ -1247,7 +1347,8 @@ const X = {
   key: (t, steps, from, to, o) => Object.assign({ k: 'key', t, steps, from, to }, o || {}),
   kit: (t, seq) => ({ k: 'kit', t, seq }),
   echo: (s, t, h) => ({ k: 'echo', s, t, h }),
-  draw: (t, snd, text) => ({ k: 'draw', t, snd, text })
+  draw: (t, snd, text) => ({ k: 'draw', t, snd, text }),
+  clef: (t, clef, n) => ({ k: 'clef', t, clef, n })
 };
 const DRN = { bd: 'Bass Drum', sn: 'Snare', hh: 'Hi-Hat', t1: 'Tom 1', t2: 'Tom 2', ft: 'Stand-Tom', cr: 'Crash-Becken', ri: 'Ride-Becken' };
 const kname = m => NN[SEMI.indexOf(((m % 12) + 12) % 12)] || '';
@@ -1345,11 +1446,24 @@ const EXF = {
     [X.drill('Wo steht die Note?', G.ledger(), 4), X.pick('Wofür braucht man Hilfslinien?', ['Für Töne, die zu hoch oder zu tief für die fünf Linien sind', 'Für besonders laute Töne', 'Damit die Noten schöner aussehen'], 0, 'Hilfslinien verlängern das System nach oben oder unten.')]
   ],
   l8: () => [
-    [X.pick('Was sagt dir der Notenschlüssel?', ['Welcher Ton auf welcher Linie liegt', 'Wie schnell man spielt', 'Wie laut man spielt'], 0, 'Erst der Schlüssel legt fest, welche Töne wo liegen.'), X.drill('Welcher Schlüssel ist das?', G.clef(), 3)],
-    [X.do('Mal mit dem Finger einen Violinschlüssel in die Luft: Starte in der Mitte auf der 2. Linie, kringle dich herum, zieh nach oben und dann den langen Bogen nach unten.'), X.drill('Wie heißt die Note im Violinschlüssel?', G.name(['g4', 'g4', 'a4', 'f4', 'e4']), 3)],
-    [X.do('Auf deiner Notenhand: Die zwei Punkte des Bassschlüssels umschließen die 4. Linie. Welcher Finger ist das? Zeig ihn!'), X.drill('Wie heißt die Note im Bassschlüssel?', G.name(['f3', 'f3', 'g3', 'e3'], 'f'), 3)],
-    [X.pick('Welchen Schlüssel liest ein Schlagzeuger?', ['den neutralen Schlüssel', 'den Violinschlüssel', 'den Bassschlüssel'], 0, 'Zwei dicke Striche – jede Linie ist ein Instrument.'), X.drill('Welcher Schlüssel ist das?', G.clef(), 3)],
-    [X.pick('Welchen Schlüssel brauchst du meistens?', V({ drum: ['den neutralen Schlüssel', 'den Bassschlüssel'], klav: ['Violin- und Bassschlüssel', 'nur den neutralen Schlüssel'], blas: ['den Violinschlüssel (Tenorhorn auch)', 'nur den neutralen Schlüssel'], band: ['je nach Instrument: Bass im Bassschlüssel, Gitarre und Gesang im Violinschlüssel', 'alle nur den neutralen Schlüssel'], sing: ['Violinschlüssel (tiefe Männerstimmen: Bassschlüssel)', 'nur den neutralen Schlüssel'], def: ['den Violinschlüssel, für tiefe Instrumente den Bassschlüssel', 'nur den neutralen Schlüssel'] }), 0, 'Genau – so steht es in deinen Noten.'), X.do('Schau in deine Noten: Welcher Schlüssel steht am Anfang jeder Zeile?')]
+    [X.pick('Warum nennt man den Notenschlüssel den „Taufpaten der Noten“?', ['Erst er gibt den Noten ihre Namen', 'Er steht bei jeder Taufe in der Kirche', 'Er ist der älteste Notenschlüssel'], 0, 'Ohne Schlüssel kann man keine Note genau benennen.'), X.drill('Welcher Schlüssel ist das?', G.clef(), 3)],
+    [X.do('Stell dich hin wie eine aufgestellte Violine: Arme über dem Kopf zusammen (der Hals), Beine leicht gebeugt (der Bauch). Und jetzt mal mit dem Finger einen Violinschlüssel in die Luft!'), X.pick('Woran erinnert die Form des Violinschlüssels?', ['an eine aufgestellte Violine', 'an eine Trompete', 'an eine Trommel'], 0, 'Oben schlanker Hals, unten runder Bauch.')],
+    [X.drill('Wie heißt die Note im Violinschlüssel?', G.name(['g4', 'g4', 'a4', 'f4']), 4), X.do('Auf deiner Notenhand (linke Hand quer, kleiner Finger = 1. Linie): Zeig auf die 2. Linie – den Ringfinger. Dort liegt das g’. Sing es: „g’“!')],
+    [X.clef('Zeichne zehn Violinschlüssel in die Notenzeile – in jedes Feld einen. Starte immer auf der 2. Linie! Danach tippst du auf „Auswerten“ und die App zeigt dir deinen besten.', 'g', 10)],
+    [X.pick('Welchen Schlüssel brauchst du meistens?', V({ drum: ['meistens den Schlagzeugschlüssel, für Xylophon den Violinschlüssel', 'nur den Bassschlüssel'], klav: ['rechts den Violinschlüssel, links den Bassschlüssel', 'nur den Schlagzeugschlüssel'], blas: ['den Violinschlüssel (Tenorhorn auch)', 'nur den Schlagzeugschlüssel'], band: ['Gesang und Gitarre: Violinschlüssel, Bass: Bassschlüssel', 'alle nur den Schlagzeugschlüssel'], sing: ['Violinschlüssel (tiefe Männerstimmen: Bassschlüssel)', 'nur den Schlagzeugschlüssel'], def: ['den Violinschlüssel, für tiefe Instrumente den Bassschlüssel', 'nur den Schlagzeugschlüssel'] }), 0, 'Genau – so steht es in deinen Noten.'), X.do('Schau in deine Noten oder ein Liederbuch: Steht am Anfang jeder Zeile ein Violinschlüssel? Zähl, wie viele du auf einer Seite findest.')]
+  ],
+  l8b: () => [
+    [X.do('Sing einen ganz tiefen Ton – so tief wie ein Bär – und dann einen ganz hohen wie eine Maus. Die tiefen Töne schreibt man im Bassschlüssel.'), X.pick('Warum gibt es den Bassschlüssel?', ['Damit tiefe Töne ohne viele Hilfslinien lesbar sind', 'Damit die Noten lauter klingen', 'Weil er schöner aussieht'], 0, 'Tiefe Töne passen im Bassschlüssel genau ins System.')],
+    [X.drill('Wie heißt die Note im Bassschlüssel?', G.name(['f3', 'f3', 'e3', 'g3'], 'f'), 4), X.do('Auf deiner Notenhand: Die 4. Linie ist dein Zeigefinger. Dort liegt im Bassschlüssel das f. Tipp zweimal auf den Zeigefinger – das sind die zwei Punkte!')],
+    [X.clef('Zeichne fünf Bassschlüssel in die Notenzeile: Punkt auf die 4. Linie, Bogen nach rechts herum, dann die zwei Punkte. Danach tippst du auf „Auswerten“.', 'f', 5)],
+    [X.drill('Wie heißt die Note im Bassschlüssel?', G.name(['g2', 'h2', 'd3', 'f3', 'a3', 'a2', 'c3', 'e3', 'g3'], 'f')), X.do('Sag die Merksätze dreimal laut: „Grüne Hunde dürfen fast alles“ (Linien) und „Alle Cowboys essen Gurken“ (Zwischenräume). Klatsch bei jedem Wort einmal!')],
+    [X.drill('Welcher Schlüssel ist das?', G.clef(), 3), X.pick(V({ klav: 'Welche Hand liest meistens den Bassschlüssel?', sing: 'Welche Chorstimme liest den Bassschlüssel?', band: 'Wer liest in der Band den Bassschlüssel?', blas: 'Welches Blasinstrument liest oft den Bassschlüssel?', def: 'Welches Instrument liest den Bassschlüssel?' }), V({ klav: ['die linke Hand', 'die rechte Hand'], sing: ['der Bass', 'der Sopran'], band: ['der E-Bass', 'der Gesang'], blas: ['die Tuba', 'die Querflöte'], def: ['das Cello', 'die Querflöte'] }), 0, 'Tiefe Instrumente und Stimmen lesen den Bassschlüssel.')]
+  ],
+  l8c: () => [
+    [X.drill('Welcher Schlüssel ist das?', G.clef(), 3), X.do('Trommle mit beiden Händen auf deine Oberschenkel (patschen): Hörst du einen genauen Ton? Nein – darum braucht das Schlagzeug einen Schlüssel ohne Töne.')],
+    [X.drill('Welches Instrument ist hier notiert?', G.drumPos()), X.kit('Von unten nach oben im System: Bass Drum, Stand-Tom, Snare, Tom 1, Hi-Hat.', ['bd', 'ft', 'sn', 't1', 'hh'])],
+    [X.drill('Trommel oder Becken?', () => { const cy = Math.random() < 0.5, s = cy ? 9 : [1, 5, 7][rnd(3)]; return { q: 'Trommel oder Becken?', fig: staff({ w: 200, clef: 'perc', notes: [{ s, d: 'q', x9: cy, x: 120, up: s > 2 }] }), o: ['Trommel (runder Kopf)', 'Becken (Kreuz)'], a: cy ? 1 : 0, w: cy ? 'Ein Kreuz bedeutet Becken oder Hi-Hat.' : 'Ein runder Kopf bedeutet Trommel.', after: S.hit('', cy ? 'hh' : ['bd', 'sn', 't1'][[1, 5, 7].indexOf(s)], 2, 0.35) }; }, 4), X.do('Patsch-Spiel: Runder Kopf = auf die Oberschenkel patschen, Kreuz = in die Hände klatschen. Lies: Kopf – Kopf – Kreuz – Kopf.')],
+    [X.clef('Zeichne fünf Schlagzeugschlüssel: zwei dicke Striche von der 2. bis zur 4. Linie. Danach tippst du auf „Auswerten“.', 'perc', 5)]
   ],
   l9: L => { const ar = AR();
     const last = ar === 'klav' ? [X.key('Finde jedes d – es liegt genau zwischen den zwei schwarzen Tasten:', [{ lab: 'alle d', ms: [50, 62] }], 48, 72), X.key('Und jetzt jedes h – rechts neben den drei schwarzen Tasten:', [{ lab: 'alle h', ms: [59, 71] }], 48, 72)]
@@ -1459,7 +1573,7 @@ function exHTML(pg) {
 function exBind(v, pg) {
   if (!pg.ex) return;
   v.querySelectorAll('.th-exc').forEach(card => { const e = pg.ex[+card.dataset.ex], b = card.querySelector('.th-exb');
-    if (e.k === 'do') exDo(b, e); else if (e.k === 'drill') exDrill(b, e); else if (e.k === 'tap') exTap(b, e); else if (e.k === 'key') exKey(b, e); else if (e.k === 'kit') exKit(b, e); else if (e.k === 'echo') echoBind(e); else if (e.k === 'draw') exDraw(b, e); });
+    if (e.k === 'do') exDo(b, e); else if (e.k === 'drill') exDrill(b, e); else if (e.k === 'tap') exTap(b, e); else if (e.k === 'key') exKey(b, e); else if (e.k === 'kit') exKit(b, e); else if (e.k === 'echo') echoBind(e); else if (e.k === 'draw') exDraw(b, e); else if (e.k === 'clef') exClef(b, e); });
 }
 const exDone = (b, ok) => { const c = b.closest('.th-exc'); if (c && ok) c.classList.add('ok'); };
 function exDo(b, e) {
@@ -1531,7 +1645,7 @@ function exKey(b, e) {
 /* Selbst zeichnen (Neumen): Finger/Stift auf einer Fläche mit Text darunter */
 function exDraw(b, e) {
   b.innerHTML = `<p data-read>${e.t}</p><div class="row"><button type="button" class="btn small primary" data-s>▶ ${esc(e.snd.l)}</button><button type="button" class="btn small ghost" data-clr>🧽 Löschen</button><button type="button" class="btn small ghost" data-ok>✓ Fertig</button></div>
-    <div class="th-draw"><canvas width="640" height="220" aria-label="Zeichenfläche"></canvas><div class="th-drawtxt">${esc(e.text || '')}</div></div>`;
+    <div class="th-drawbox"><canvas width="640" height="220" aria-label="Zeichenfläche"></canvas><div class="th-drawtxt">${esc(e.text || '')}</div></div>`;
   const cv = b.querySelector('canvas'), g = cv.getContext('2d'); let on = false;
   const col = () => getComputedStyle(b).color || '#222';
   const pos = ev => { const r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) * cv.width / r.width, (ev.clientY - r.top) * cv.height / r.height]; };
@@ -1541,6 +1655,67 @@ function exDraw(b, e) {
   b.querySelector('[data-s]').onclick = () => play(e.snd);
   b.querySelector('[data-clr]').onclick = () => g.clearRect(0, 0, cv.width, cv.height);
   b.querySelector('[data-ok]').onclick = () => exDone(b, true);
+}
+/* Notenschlüssel selbst zeichnen (Martin 9.12.): n Felder in einer Notenzeile, danach bewertet die App jede Zeichnung
+   (Abstand zur Vorlage in beide Richtungen, waagrecht verschiebbar) und zeigt den besten Schlüssel. */
+const CLEFT = {
+  g: { o: 2, sc: 0.84, path: TREBLE, dots: [[-4, 25, 3]] },
+  f: { o: 6, sc: 1, path: 'M-3,1 C-6,-9 10,-12 14,-3 C18,8 6,20 -6,26', dots: [[0, 0, 4], [21, -5, 2.4], [21, 5, 2.4]], dx: -6 },
+  perc: { o: 4, sc: 1, path: 'M-5,-10 L-5,10 M5,-10 L5,10', dots: [] }
+};
+const CLEFN = { g: 'Violinschlüssel', f: 'Bassschlüssel', perc: 'Schlagzeugschlüssel' };
+let CLEFSVG = null;
+function clefPts(k) { /* Vorlage als Punktwolke in Schlüssel-Koordinaten (Einheit: Linienabstand 10) */
+  const T = CLEFT[k]; if (T.pts) return T.pts;
+  if (!CLEFSVG) { CLEFSVG = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); CLEFSVG.setAttribute('style', 'position:absolute;width:0;height:0;overflow:hidden'); document.body.appendChild(CLEFSVG); }
+  const pts = [];
+  T.path.split(/(?=M)/).forEach(seg => { const pe = document.createElementNS('http://www.w3.org/2000/svg', 'path'); pe.setAttribute('d', seg); CLEFSVG.appendChild(pe);
+    const L = pe.getTotalLength(), n = Math.max(8, Math.round(L / 1.5)); for (let i = 0; i <= n; i++) { const q = pe.getPointAtLength(L * i / n); pts.push([q.x * T.sc + (T.dx || 0), q.y * T.sc]); } pe.remove(); });
+  T.dots.forEach(([x, y, r]) => { for (let a = 0; a < 6.28; a += 0.9) pts.push([(x + Math.cos(a) * r * 0.6) * T.sc + (T.dx || 0), (y + Math.sin(a) * r * 0.6) * T.sc]); });
+  return (T.pts = pts);
+}
+function exClef(b, e) {
+  const n = e.n || 10, W = 100 * n, H = 210, LS = 16, top = 62, lineY = i => top + (4 - i) * LS, k = LS / 10;   /* i = 0 … 4 = 1. … 5. Linie */
+  const T = CLEFT[e.clef], oy = lineY(0) - T.o * LS / 2;
+  b.innerHTML = `<p data-read>${e.t}</p><div class="row"><button type="button" class="btn small ghost" data-help>👁 Vorlage einblenden</button><button type="button" class="btn small ghost" data-clr>🧽 Alles löschen</button><button type="button" class="btn small primary" data-ev>⭐ Auswerten</button></div>
+    <div class="th-drawbox th-clefbox"><canvas width="${W}" height="${H}" aria-label="Notenzeile zum Zeichnen"></canvas></div><p class="th-exm" aria-live="polite"></p>`;
+  const cv = b.querySelector('canvas'), g = cv.getContext('2d'), msg = b.querySelector('.th-exm');
+  let strokes = [], cur = null, help = false, res = null;
+  const ink = () => getComputedStyle(b).color || '#222';
+  const slotOf = st => { let sx = 0; st.forEach(p => sx += p[0]); return Math.max(0, Math.min(n - 1, Math.floor(sx / st.length / 100))); };
+  const tplAt = (slot, shift) => clefPts(e.clef).map(([x, y]) => [slot * 100 + 50 + shift + x * k, oy + y * k]);
+  function draw() {
+    g.clearRect(0, 0, W, H); const c = ink();
+    g.strokeStyle = c; g.globalAlpha = 0.55; g.lineWidth = 1.6; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(0, lineY(i)); g.lineTo(W, lineY(i)); g.stroke(); }
+    g.globalAlpha = 0.25; g.setLineDash([4, 6]); for (let s = 1; s < n; s++) { g.beginPath(); g.moveTo(s * 100, 18); g.lineTo(s * 100, H - 8); g.stroke(); } g.setLineDash([]);
+    g.globalAlpha = 0.5; g.fillStyle = c; g.font = '700 15px Nunito,sans-serif'; g.textAlign = 'center'; for (let s = 0; s < n; s++) g.fillText(String(s + 1), s * 100 + 50, 18);
+    if (help) { g.globalAlpha = 0.22; g.fillStyle = '#6a3fa0'; for (let s = 0; s < n; s++) tplAt(s, 0).forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 2.2, 0, 7); g.fill(); }); }
+    g.globalAlpha = 1; g.strokeStyle = c; g.lineWidth = 4.5; g.lineCap = g.lineJoin = 'round';
+    strokes.forEach(st => { g.beginPath(); st.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); if (st.length === 1) g.lineTo(st[0][0] + 0.1, st[0][1]); g.stroke(); });
+    if (res) { res.forEach((r, s) => { if (r == null) return; const best = s === res.best; g.fillStyle = best ? '#c98a00' : '#178a4a'; g.font = '800 17px Nunito,sans-serif'; g.fillText(r + ' P.', s * 100 + 50, H - 8);
+      if (best) { g.strokeStyle = '#e2b444'; g.lineWidth = 4; g.strokeRect(s * 100 + 4, 24, 92, H - 48); } }); }
+  }
+  const pos = ev => { const r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) * W / r.width, (ev.clientY - r.top) * H / r.height]; };
+  cv.onpointerdown = ev => { ev.preventDefault(); try { cv.setPointerCapture(ev.pointerId); } catch (er) {} cur = [pos(ev)]; strokes.push(cur); res = null; draw(); };
+  cv.onpointermove = ev => { if (!cur) return; ev.preventDefault(); const pt = pos(ev), l = cur[cur.length - 1]; if (Math.hypot(pt[0] - l[0], pt[1] - l[1]) > 1.5) { cur.push(pt); draw(); } };
+  cv.onpointerup = cv.onpointercancel = () => { cur = null; };
+  b.querySelector('[data-help]').onclick = ev => { help = !help; ev.currentTarget.textContent = help ? '👁 Vorlage ausblenden' : '👁 Vorlage einblenden'; draw(); };
+  b.querySelector('[data-clr]').onclick = () => { strokes = []; res = null; msg.textContent = ''; draw(); };
+  b.querySelector('[data-ev]').onclick = () => {
+    const per = Array.from({ length: n }, () => []);
+    strokes.forEach(st => { const s = slotOf(st); for (let i = 0; i < st.length; i++) { per[s].push(st[i]); if (i) { const [x0, y0] = st[i - 1], [x1, y1] = st[i], d = Math.hypot(x1 - x0, y1 - y0); for (let t = 3; t < d; t += 3) per[s].push([x0 + (x1 - x0) * t / d, y0 + (y1 - y0) * t / d]); } } });
+    res = per.map((D, s) => { if (D.length < 4) return null; let best = 0;
+      for (let sh = -30; sh <= 30; sh += 5) { const Tp = tplAt(s, sh), near = (A, B) => A.reduce((sum, [x, y]) => { let m = 1e9; for (const [u, v] of B) { const d = (x - u) * (x - u) + (y - v) * (y - v); if (d < m) m = d; } return sum + Math.sqrt(m); }, 0) / A.length;
+        const e2 = (near(Tp, D) + near(D, Tp)) / 2 / LS, sc = Math.round(100 * Math.exp(-2.5 * e2)); if (sc > best) best = sc; }
+      return best; });
+    const done = res.map((r, i) => [r, i]).filter(x => x[0] != null);
+    if (!done.length) { res = null; msg.textContent = 'Zeichne zuerst einen ' + CLEFN[e.clef] + ' in eines der Felder.'; draw(); return; }
+    done.sort((a, b2) => b2[0] - a[0]); res.best = done[0][1];
+    const top3 = done[0][0];
+    msg.innerHTML = `<b>🏆 Dein bester ${CLEFN[e.clef]}: Nr. ${done[0][1] + 1} mit ${top3} Punkten.</b> ${done.length < n ? `Du hast ${done.length} von ${n} gezeichnet. ` : ''}${top3 >= 70 ? 'Super – fast wie gedruckt!' : top3 >= 45 ? 'Schon gut! Achte darauf, ' + (e.clef === 'g' ? 'dass sich die Schnecke um die 2. Linie kringelt.' : e.clef === 'f' ? 'dass der Punkt und die zwei Punkte die 4. Linie umrahmen.' : 'dass die Striche von der 2. bis zur 4. Linie reichen.') : 'Blende die Vorlage ein und fahr sie ein paarmal nach.'}`;
+    if (top3 >= 45) exDone(b, true); draw();
+  };
+  draw();
 }
 /* Schlagzeug antippen in vorgegebener Reihenfolge */
 function exKit(b, e) {
@@ -1586,16 +1761,16 @@ function renderList(v) {
   const T = TITLES(), nx = nextId(), D = data(), done = allIds().filter(id => id[0] === 'l' && isDone(id)).length;
   v.innerHTML = `<button class="btn small ghost back" id="thBack">← Menü</button>
   <h1>Theorie – Musik verstehen</h1>
-  <p class="lead">40 kurze Lektionen ${esc(areaLine())}. Mit Bildern, Hörbeispielen und Vorlesen 🔊. Nach jeder Lektion ein paar Fragen, nach fünf Lektionen eine Wiederholung.</p>
-  <div class="panel th-start"><div><b>${done ? `${done} von 40 Lektionen geschafft` : 'Los geht’s – ganz ohne Vorkenntnisse!'}</b><div class="th-prog"><i style="width:${done / 40 * 100}%"></i></div></div>
+  <p class="lead">${TOT()} kurze Lektionen ${esc(areaLine())}. Mit Bildern, Hörbeispielen und Vorlesen 🔊. Nach jeder Lektion ein paar Fragen, nach fünf Lektionen eine Wiederholung.</p>
+  <div class="panel th-start"><div><b>${done ? `${done} von ${TOT()} Lektionen geschafft` : 'Los geht’s – ganz ohne Vorkenntnisse!'}</b><div class="th-prog"><i style="width:${done / TOT() * 100}%"></i></div></div>
     <button class="btn primary" id="thGo">${D.last && !isDone(D.last) && built(D.last) ? 'Weiterlernen: ' : done ? 'Weiter mit: ' : 'Starten: '}${esc(T[D.last && !isDone(D.last) && built(D.last) ? D.last : nx])}</button></div>
   <h2 class="th-tocH" id="thToc">Inhaltsverzeichnis</h2>
-  <div class="th-jump">${BLOCKS.map((b, bi) => { const ls = b.ids.filter(id => id[0] === 'l'), dn = ls.filter(isDone).length; return `<button type="button" data-jump="${bi}"><b>${bi + 1}</b><span>${esc(typeof b.n === 'function' ? b.n() : b.n)}</span><small>${b.ids.some(built) ? dn + ' von 5' : 'kommt bald'}</small></button>`; }).join('')}</div>
-  ${BLOCKS.map((b, bi) => `<div class="panel th-block" id="thBlk${bi}"><h2>Block ${bi + 1}: ${esc(typeof b.n === 'function' ? b.n() : b.n)}</h2><div class="th-list">${b.ids.map(id => {
+  <div class="th-jump">${BLOCKS.map((b, bi) => { const ls = bIds(b).filter(id => id[0] === 'l'), dn = ls.filter(isDone).length; return `<button type="button" data-jump="${bi}"><b>${bi + 1}</b><span>${esc(typeof b.n === 'function' ? b.n() : b.n)}</span><small>${b.ids.some(built) ? dn + ' von ' + ls.length : 'kommt bald'}</small></button>`; }).join('')}</div>
+  ${BLOCKS.map((b, bi) => `<div class="panel th-block" id="thBlk${bi}"><h2>Block ${bi + 1}: ${esc(typeof b.n === 'function' ? b.n() : b.n)}</h2><div class="th-list">${bIds(b).map(id => {
     const r = D.d[id], ok = isDone(id), bl = built(id), no = lessonNo(id);
     return `<button type="button" class="th-item${id[0] === 'w' ? ' th-w' : ''}${ok ? ' th-ok' : ''}${bl ? '' : ' th-soon'}" data-id="${id}"${bl ? '' : ' aria-disabled="true"'}><span class="th-no">${ok ? '✓' : no || '↻'}</span><span class="th-t">${esc(T[id])}</span><small>${!bl ? 'kommt bald' : r ? `beste Runde ${r.s} %` : id[0] === 'w' ? '10 Fragen' : ''}</small></button>`; }).join('')}</div></div>`).join('')}
   <div class="panel th-voice"><h2>🔊 Vorlesestimme</h2><div class="row"><select id="thVoice" aria-label="Vorlesestimme"></select><button type="button" class="btn small ghost" id="thVTest">▶ Probehören</button></div>
-    <p class="lead" style="font-size:14px;margin:8px 0 0">Die App nimmt automatisch die schönste deutsche Stimme deines Geräts. <b>Tipp fürs iPad/iPhone:</b> Viel natürlichere Stimmen gibt es kostenlos unter <i>Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch</i>. Lade dort z. B. „Anna“ in der Variante <b>Premium</b> oder <b>Erweitert</b> und öffne danach die App neu. Die Siri-Stimmen geben Apple-Geräte leider nicht für Webseiten frei.</p></div>
+    <p class="lead" style="font-size:14px;margin:8px 0 0">Die App nimmt automatisch die schönste deutsche Stimme deines Geräts. <b>Tipp fürs iPad/iPhone:</b> Viel natürlichere Stimmen gibt es kostenlos unter <i>Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch</i>. Lade dort z. B. „Anna“ in der Variante <b>Premium</b> oder <b>Erweitert</b> – oder als Männerstimme „Markus“, „Yannick“ oder „Martin“ und öffne danach die App neu. Die Siri-Stimmen geben Apple-Geräte leider nicht für Webseiten frei.</p></div>
   <p class="lead" style="font-size:14px;margin-top:14px">Die Inhalte orientieren sich am LehrplanPLUS Musik der bayerischen Realschule (Lernbereich „Musik und ihre Grundlagen“). Alle Klänge werden in der App erzeugt, das Vorlesen übernimmt dein Gerät.</p>`;
   $('#thBack').onclick = () => MT.show('home');
   $('#thGo').onclick = () => open(D.last && !isDone(D.last) && built(D.last) ? D.last : nx);
@@ -1610,7 +1785,6 @@ function head(v, sub) {
 }
 function tocBind(v) { v.querySelectorAll('[data-toc]').forEach(b => b.onclick = () => { speakStop(); const i = +b.dataset.toc; if (i < 0) startQuiz(); else { ST.mode = 'page'; ST.page = i; render(); } }); }
 function renderPage(v) {
-  if (MT.pos && ST.id) MT.pos('theo', { id: ST.id, p: ST.page });
   const L = ST.L, pg = L.pages[ST.page], last = ST.page === L.pages.length - 1;
   v.innerHTML = head(v, `Seite ${ST.page + 1} von ${L.pages.length}`) + `
   <div class="th-dots">${L.pages.map((pp, i) => `<button type="button" data-pg="${i}" class="${i === ST.page ? 'on' : i < ST.page ? 'done' : ''}" aria-label="Seite ${i + 1}: ${esc(pp.h.replace(/<[^>]+>/g, ''))}"></button>`).join('')}<button type="button" data-pg="-1" class="q" aria-label="Zu den Fragen">?</button></div>
@@ -1634,7 +1808,8 @@ function renderPage(v) {
 function voiceUI() {
   const sel = $('#thVoice'); if (!sel) return; const vs = deVoices();
   if (!vs.length) { sel.innerHTML = '<option>Standard-Stimme des Geräts</option>'; sel.disabled = true; setTimeout(() => { if (deVoices().length && $('#thVoice')) voiceUI(); }, 700); }
-  else { const cur = deVoice(); sel.disabled = false; sel.innerHTML = vs.slice().sort((a, b) => vScore(b) - vScore(a)).filter(v => vScore(v) > -50).map(v => `<option value="${esc(v.voiceURI)}"${cur && v.voiceURI === cur.voiceURI ? ' selected' : ''}>${esc(vLabel(v))}</option>`).join(''); }
+  else { const cur = deVoice(), os = voiceOpts(), opt = o => `<option value="${esc(o.id)}"${cur && o.id === cur.id ? ' selected' : ''}>${esc(o.label)}</option>`, more = os.filter(o => o.more);
+    sel.disabled = false; sel.innerHTML = os.filter(o => !o.more).map(opt).join('') + (more.length ? `<optgroup label="Weitere Gerätestimmen (klingen künstlicher)">${more.map(opt).join('')}</optgroup>` : ''); }
   sel.onchange = () => { try { localStorage.setItem(VKEY, sel.value); } catch (e) {} };
   $('#thVTest').onclick = e => speak([{ t: 'Hallo! So klinge ich, wenn ich dir die Lektionen vorlese.' }], e.currentTarget);
 }
@@ -1753,7 +1928,7 @@ function css() {
 #v-theo .th-svg{width:100%;max-width:420px;height:auto;display:block;color:var(--ink)}
 #v-theo .th-l{stroke:currentColor;stroke-width:1.3}#v-theo .th-st{stroke:currentColor;stroke-width:1.8;fill:none}#v-theo .th-f,#v-theo .th-hf{fill:currentColor}#v-theo .th-ho{fill:none;stroke:currentColor;stroke-width:2.2}
 #v-theo .th-clef{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
-#v-theo .th-drawclef .th-clef{stroke-dasharray:400;animation:thDraw 2.4s ease-in-out infinite alternate}
+#v-theo .th-drawclef .th-clef{stroke-dasharray:100;animation:thDraw 2.4s ease-in-out infinite alternate}
 #v-theo .th-time{font:800 22px Nunito,sans-serif;fill:currentColor}
 #v-theo .th-lab{font:700 11px Nunito,sans-serif;fill:var(--mut);text-anchor:middle}#v-theo .th-lab2{font:700 13px Nunito,sans-serif;fill:currentColor}#v-theo .th-num{font:800 12px Nunito,sans-serif;fill:var(--mut)}
 #v-theo .th-n{transition:color .1s}#v-theo .th-n.th-on,#v-theo .th-red{color:#e0457b}#v-theo .th-n.th-on{filter:drop-shadow(0 0 4px #e0457b)}
@@ -1797,7 +1972,7 @@ function css() {
 #v-theo .th-vow{display:flex;gap:10px}#v-theo .th-vow span{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font:800 26px Nunito,sans-serif;background:color-mix(in srgb,var(--th-c) 18%,var(--card));animation:thPop .5s backwards}
 #v-theo .th-time-l{border:2px solid var(--line);border-radius:14px;padding:12px 16px;display:grid;gap:4px;text-align:center}#v-theo .th-time-l span{color:var(--mut);font-weight:800}
 #v-theo .th-draw path{stroke-dasharray:60;animation:thDraw 3s ease-in-out infinite alternate}@keyframes thDraw{from{stroke-dashoffset:60}to{stroke-dashoffset:0}}
-#v-theo .th-drawclef .th-clef{animation-name:thDrawC}@keyframes thDrawC{from{stroke-dashoffset:400}to{stroke-dashoffset:0}}
+#v-theo .th-drawclef .th-clef{animation-name:thDrawC}@keyframes thDrawC{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
 #v-theo .th-latin{font:italic 700 16px Georgia,serif;fill:currentColor}
 #v-theo .th-square .th-hf{rx:5.5;ry:5.5}
 #v-theo .th-tl{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:100%}#v-theo .th-tl div{border-top:6px solid var(--th-c);padding-top:6px;display:grid;text-align:center;animation:thPop .5s backwards}#v-theo .th-tl span{font-size:12px;color:var(--mut);font-weight:700}
@@ -1837,9 +2012,11 @@ function css() {
 #v-theo .th-exkb{max-width:520px;touch-action:manipulation}#v-theo .th-exkb svg{width:100%;height:auto}
 #v-theo .th-exkb [data-m]{cursor:pointer}
 #v-theo .th-exkb .th-on{fill:#178a4a!important}#v-theo .th-exkb .th-bad{fill:#e0457b!important}
-#v-theo .th-draw{position:relative;max-width:560px;margin-top:8px;border:2px dashed color-mix(in srgb,#178a4a 50%,var(--line));border-radius:14px;background:var(--card)}
-#v-theo .th-draw canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
+#v-theo .th-drawbox{position:relative;max-width:560px;margin-top:8px;border:2px dashed color-mix(in srgb,#178a4a 50%,var(--line));border-radius:14px;background:var(--card)}
+#v-theo .th-drawbox canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
 #v-theo .th-drawtxt{position:absolute;left:0;right:0;bottom:10px;text-align:center;font:italic 700 22px Georgia,serif;letter-spacing:2px;pointer-events:none;white-space:pre}
+#v-theo .th-clefbox{max-width:none;overflow-x:auto}#v-theo .th-clefbox canvas{min-width:640px}
+#v-theo .th-vio{display:flex;align-items:center;justify-content:center;gap:14px}#v-theo .th-vio .th-ic svg{width:110px;height:auto}#v-theo .th-vioeq{font-size:34px;font-weight:800;opacity:.6}
 #v-theo .th-exkit{max-width:420px}
 #v-theo .th-ul{margin:4px 0 10px;padding-left:22px}#v-theo .th-ul li{margin:3px 0}
 #v-theo .th-echo{margin-top:14px;border:2px solid #e0457b;background:color-mix(in srgb,#e0457b 7%,var(--card));border-radius:14px;padding:12px 14px}#v-theo .th-echo>b{font-size:18px}#v-theo .th-echo p{margin:6px 0 10px}#v-theo .th-echoMsg{font-weight:800;min-height:1.3em}#v-theo .th-echoMsg.rec{color:#e0457b;animation:thBlink 1s infinite}@keyframes thBlink{50%{opacity:.5}}#v-theo .th-echoNote{color:var(--mut)}
@@ -1851,13 +2028,9 @@ function css() {
 `; document.head.appendChild(s);
 }
 
-/* Weitermachen (Martin 9.12.): Lektion + Seite */
-if (MT.resume) MT.resume.theo = () => { const p = MT.posGet && MT.posGet('theo'); if (!p || !p.id || ST.mode !== 'list') return null;
-  const L = window.THEO._build(p.id); if (!L) return null; const n = (L.pages || []).length;
-  return { l: (L.t || 'Lektion') + (n > 1 ? ' – Seite ' + (Math.min(p.p || 0, n - 1) + 1) + ' von ' + n : ''), go() { open(p.id); ST.page = Math.max(0, Math.min(p.p || 0, n - 1)); render(); }, nl: 'Nein, zur Übersicht' }; };
 window.THEO = {
   show(v) { if (v !== 'theo') { if (SP.on) speakStop(); echoClear(); if (v === 'home') homeText(); return; } ST.mode = 'list'; ST.L = null; render(); },
-  open, _L: LESSONS, _R: REVIEW, _ST: ST, _T: TITLES, _B: BLOCKS, _build: id => id[0] === 'w' ? buildReview(id) : LESSONS[id] && LESSONS[id]()
+  open, _L: LESSONS, _R: REVIEW, _ST: ST, _T: TITLES, _B: BLOCKS, _clefPts: k => clefPts(k), _build: id => id[0] === 'w' ? buildReview(id) : LESSONS[id] && LESSONS[id]()
 };
 setTimeout(homeText, 0);
 })();
