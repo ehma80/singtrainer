@@ -363,6 +363,7 @@ function render() {
   if (TT.view === 'list') return renderList(v);
   if (TT.voice < 0 || !s.stimmen[TT.voice]) TT.view = 'voice';
   if (TT.view === 'voice') return renderVoice(v, s);
+  if (TT.view === 'over' && TT.key !== 'vorschau' && MT.pos) MT.pos('tt', { k: TT.key });
   if (TT.view === 'over') return renderOver(v, s);
   if (TT.view === 'learn') return renderLearn(v, s);
   if (TT.view === 'all') return renderAll(v, s);
@@ -597,6 +598,10 @@ document.querySelectorAll('.ttChip').forEach(el => { el.hidden = ar !== 'sing'; 
   if (lock) { lock.hidden = open; lock.textContent = K ? '🔑 Mit Anmeldung' : 'Mit Passwort'; }
   if (tx) tx.textContent = 'Unsere Chorstücke: tippe auf ein Lied. ' + (open ? 'Dann wählst du' : K ? 'Nach der Anmeldung wählst du' : 'Nach dem Passwort wählst du') + ': mit Noten üben (jede Stimme vorgesungen, zum Mitsingen), im Texttrainer den Liedtext auswendig lernen oder die Aufnahme anhören.';
 }
+/* Weitermachen (Martin 9.12.): zuletzt geübtes Lied */
+if (MT.resume) MT.resume.text = () => { const p = MT.posGet && MT.posGet('tt'); if (!p || !p.k || TT.view !== 'list' || TT.preview) return null;
+  const s = songs().find(x => x.key === p.k); if (!s) return null;
+  return { l: 'Texttrainer – ' + s.titel, go() { TT.key = s.key; const pr = prog(TT.key); TT.voice = s.stimmen.length === 1 ? 0 : s.stimmen.findIndex(x => x.name === pr.v); TT.view = TT.voice >= 0 ? 'over' : 'voice'; render(); window.scrollTo(0, 0); }, nl: 'Nein, zur Liederliste' }; };
 window.TEXTT = {
   show(v) {
     if (v !== 'text') recClear();

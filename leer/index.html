@@ -395,6 +395,7 @@ body.landing .lnav{display:flex}body.landing #stats{display:none!important}
 /* Geräte-Frage erscheint auf der Startseite erst nach Antippen einer Klasse, als Fenster (Martin 8.12.) */
 body.landing #areaDev{display:none}
 body.landing.devask:not(.asklogin) #areaDev{display:block;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:31;width:min(92vw,580px);max-height:90vh;overflow:auto;margin:0!important;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+#rsm{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px}#rsm .rsm-b{position:absolute;inset:0;background:rgba(10,20,40,.55)}#rsm .rsm-p{position:relative;width:min(92vw,480px);margin:0;box-shadow:0 20px 60px rgba(0,0,0,.35)}#rsm .rsm-l{font-weight:800;font-size:17px;margin:0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--brand,#16325c) 9%,var(--card,#fff))}
 #devBack{display:none}body.landing.devask #devBack{display:block;position:fixed;inset:0;z-index:30;background:rgba(10,20,40,.55)}
 #adX{display:none}body.landing.devask #adX{display:inline-flex;float:right;margin:-4px -4px 0 8px}
 #klLogin{display:none}body.landing.devask.asklogin #klLogin{display:block;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:31;width:min(92vw,580px);max-height:90vh;overflow:auto;margin:0!important;box-shadow:0 20px 60px rgba(0,0,0,.35)}
@@ -572,7 +573,7 @@ body.landing.devask:not(.asklogin) #areaDev{display:block;position:fixed;top:50%
   <h2 class="lsec" id="anmeldung">Anmeldung</h2>
   <p class="lead">Kennung und Passwort bekommst du von deiner Lehrkraft. Üben geht auch ohne Anmeldung.</p>
   </div>
-  <div class="panel" id="klLogin"><button type="button" class="btn small ghost" id="klX" aria-label="Schließen" style="float:right;margin:-4px -4px 0 8px">✕</button><span class="kls">Schritt 1 von 2</span><p class="klk" id="klKl"></p><h2 style="font-size:26px;margin:0 0 6px">Anmelden</h2><div id="klSlot"></div><div class="row" style="margin-top:12px"><button type="button" class="btn ghost" id="klSkip">Ohne Anmeldung weiter →</button></div></div>
+  <div class="panel" id="klLogin"><button type="button" class="btn small ghost" id="klX" aria-label="Schließen" style="float:right;margin:-4px -4px 0 8px">✕</button><p class="klk" id="klKl"></p><h2 style="font-size:26px;margin:0 0 6px">Anmelden</h2><div id="klSlot"></div><div class="row" style="margin-top:12px"><button type="button" class="btn ghost" id="klSkip">Ohne Anmeldung weiter →</button><button type="button" class="btn ghost" id="klGuest">Als Gast üben (nichts wird gespeichert)</button></div><p class="meta" id="klNote" style="margin:6px 0 0"></p><p class="meta" style="margin:6px 0 0">Mit Anmeldung wird dein Fortschritt immer gespeichert – auch auf einem Leihgerät. Ohne Anmeldung bleibt er nur auf diesem Gerät.</p></div>
   <div class="panel" id="areaDev" style="margin:0 0 16px">
     <button type="button" class="btn small ghost" id="adX" aria-label="Schließen">✕</button><p id="adKl"></p><h2 style="font-size:26px">Wem gehört dieses Gerät?</h2>
     <div class="areas" id="adBtns" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><button type="button" class="ar-allg" id="adPriv"><b>Mein eigenes Gerät</b><span>Fortschritt, Flammen und Pokale werden gespeichert.</span></button><button type="button" class="ar-blas" style="background:#2f3340" id="adSchool"><b>Leihgerät der Schule</b><span>Es wird nichts gespeichert, alle Übungen sind frei wählbar.</span></button></div>
@@ -1239,12 +1240,12 @@ function micOffSoon(){clearTimeout(micOffT);micOffT=setTimeout(()=>{if(loopFn||m
 
 /* ================= Navigation ================= */
 let VIEW='start';
-function show(v){hush();setTimeout(()=>{try{mixBar()}catch(e){}},0);try{progApply()}catch(e){}stopSession();recStop();try{BL.stop()}catch(e){}stopLoop();if(TEST&&!TEST.nav)testAbort(true);if(v!=='start'&&v!=='lkt'&&v!=='bandlk'&&v!=='bigbandlk'&&v!=='np'&&v!=='ttx'&&v!=='text'&&v!=='area'&&!P)v='start';if(v==='area'&&VIEW!=='area')AST=AST_FORCE?AST_FORCE:(!VIEW||VIEW==='start'||VIEW==='area'||!(SCHOOL||DB.device))?'dev':'area';if(v!=='start')editing=false;if((v==='mel'||v==='har'||v==='mem')&&!P.voice)v='voice';if(v==='bl'&&!P.inst)v='inst';VIEW=v;try{brand()}catch(e){}try{landingSync()}catch(e){}
+function show(v){const prevV=VIEW;resumeClose();hush();setTimeout(()=>{try{mixBar()}catch(e){}},0);try{progApply()}catch(e){}stopSession();recStop();try{BL.stop()}catch(e){}stopLoop();if(TEST&&!TEST.nav)testAbort(true);if(v!=='start'&&v!=='lkt'&&v!=='bandlk'&&v!=='bigbandlk'&&v!=='np'&&v!=='ttx'&&v!=='text'&&v!=='area'&&!P)v='start';if(v==='area'&&VIEW!=='area')AST=AST_FORCE?AST_FORCE:(!VIEW||VIEW==='start'||VIEW==='area'||!(SCHOOL||DB.device))?'dev':'area';if(v!=='start')editing=false;if((v==='mel'||v==='har'||v==='mem')&&!P.voice)v='voice';if(v==='bl'&&!P.inst)v='inst';VIEW=v;try{brand()}catch(e){}try{landingSync()}catch(e){}
   $$('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
   $('#stats').hidden=!P||(v==='start'&&!editing);$('#hHome').hidden=true;
   if(v==='home')renderHome();if(v==='test'){$('#testIntro').hidden=false;$('#testRes').hidden=true}
   if(v==='start')renderStart();if(v==='voice')renderVoice();if(v==='mel'){renderPicker('m');renderMel();resetTuner('m')}if(v==='har'){renderPicker('h');renderHar();resetTuner('h')}
-  if(v==='mem'){if(!MEMSRC)renderPicker('a');renderMem();resetTuner('a')}if(v==='cust')renderCust();if(window.LK)LK.show(v);if(window.KLAV)KLAV.show(v);if(window.GEHOER)GEHOER.show(v);if(window.KTRAIN)KTRAIN.show(v);if(window.DRUM)DRUM.show(v);if(window.THEO)THEO.show(v);if(window.NOTENSPIELER)NOTENSPIELER.show(v);if(window.TEXTT)TEXTT.show(v);if(window.BAND)BAND.show(v);if(window.BIGBAND)BIGBAND.show(v);if(window.KONTO)KONTO.show(v);if(window.FORT)FORT.show(v);if(v==='rhy'){renderPicker('r');loadRhythm()}if(v==='win')renderWin();if(v==='not')ntOpen();if(v==='inst')BL.renderInst();if(v==='bl')BL.renderEx();if(v==='area'){pwaHint();areaRender();brand();$('#adPriv').setAttribute('aria-pressed',!SCHOOL);$('#adSchool').setAttribute('aria-pressed',SCHOOL);$('#adNote').textContent='';$('#adSchool').dataset.sure='';$('#areaHi').textContent=ownName()?`Hallo ${P.name}! Welche Klasse?`:'Welche Klasse?';header()}if(v==='area')$$('#setArea button').forEach(b=>b.setAttribute('aria-pressed',!!(P||fArea)&&b.dataset.area===area()));if(P)header();syncSettings();testBar();window.scrollTo(0,0)}
+  if(v==='mem'){if(!MEMSRC)renderPicker('a');renderMem();resetTuner('a')}if(v==='cust')renderCust();if(window.LK)LK.show(v);if(window.KLAV)KLAV.show(v);if(window.GEHOER)GEHOER.show(v);if(window.KTRAIN)KTRAIN.show(v);if(window.DRUM)DRUM.show(v);if(window.THEO)THEO.show(v);if(window.NOTENSPIELER)NOTENSPIELER.show(v);if(window.TEXTT)TEXTT.show(v);if(window.BAND)BAND.show(v);if(window.BIGBAND)BIGBAND.show(v);if(window.KONTO)KONTO.show(v);if(window.FORT)FORT.show(v);if(v==='rhy'){renderPicker('r');loadRhythm()}if(v==='win')renderWin();if(v==='not')ntOpen();if(v==='inst')BL.renderInst();if(v==='bl')BL.renderEx();if(v==='area'){pwaHint();areaRender();brand();$('#adPriv').setAttribute('aria-pressed',!SCHOOL);$('#adSchool').setAttribute('aria-pressed',SCHOOL);$('#adNote').textContent='';$('#adSchool').dataset.sure='';$('#areaHi').textContent=ownName()?`Hallo ${P.name}! Welche Klasse?`:'Welche Klasse?';header()}if(v==='area')$$('#setArea button').forEach(b=>b.setAttribute('aria-pressed',!!(P||fArea)&&b.dataset.area===area()));if(P)header();syncSettings();testBar();window.scrollTo(0,0);if(prevV!==v)setTimeout(()=>{if(VIEW===v)resumeAsk(v)},60)}
 $$('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='mem'&&!b.closest('#v-mem'))MEMSRC=null;if(b.closest('#v-mem')&&MEMSRC){show(custBack(MEMSRC));return}show(b.dataset.go)});
 $('#hHome').onclick=()=>show('home');$('#hProf').onclick=$('#homeProf').onclick=()=>{editing=true;show('start')};
 const SONGS_URL=CFG.liederAdresse?String(CFG.liederAdresse).replace(/\/?$/,'/'):'';
@@ -1336,6 +1337,61 @@ $('#adSchool').onclick=()=>devChoose(true,'#adSchool','#adNote');
 $('#devPriv').onclick=()=>devChoose(false,'#devSchool','#devNote');
 $('#devSchool').onclick=()=>devChoose(true,'#devSchool','#devNote');
 $$('#setArea button').forEach(b=>b.onclick=()=>areaPick(b.dataset.area));
+/* ===== Fortschritt am Konto (Martin 9.12.) =====
+   Angemeldete Schüler: Das Profil (Flammen, geschaffte Übungen, Stand in jedem Modul) liegt verschlüsselt auf dem Webspace
+   (fortschritt.js) und wird auf jedem Gerät zusammengeführt – auch auf Leihgeräten. Beim Abmelden wird es vom Gerät gelöscht.
+   Darum gibt es für Angemeldete keine Frage „eigenes Gerät / Leihgerät“ mehr. */
+function deepMax(x,y){Object.keys(y||{}).forEach(k=>{const a=x[k],b=y[k];if(b==null)return;if(a==null){x[k]=JSON.parse(JSON.stringify(b));return}
+  if(typeof a==='number'&&typeof b==='number'){x[k]=Math.max(a,b);return}
+  if(Array.isArray(a)||Array.isArray(b)){if(Array.isArray(a)&&Array.isArray(b)&&b.length>a.length)x[k]=JSON.parse(JSON.stringify(b));return}
+  if(typeof a==='object'&&typeof b==='object')deepMax(a,b)})}
+const MOD_KEYS=['kt','dr','th','gh','tt','bl','nt','daily','start','sight'];
+function mergeProfiles(a,b){if(!b||!b.done)return a;if(!a||!a.done)return JSON.parse(JSON.stringify(b));
+  const base=(b.solved||0)>(a.solved||0)?b:a,other=base===a?b:a,r=mergeProfile(a,b);
+  MOD_KEYS.forEach(k=>{if(other[k]&&typeof other[k]==='object'){if(!r[k]||typeof r[k]!=='object')r[k]={};deepMax(r[k],other[k])}});
+  const pos={};[a.pos,b.pos].forEach(o=>Object.entries(o||{}).forEach(([k,v])=>{if(v&&(!pos[k]||(v.t||0)>(pos[k].t||0)))pos[k]=v}));r.pos=pos;
+  if(other.testDone)r.testDone=true;return r}
+// Werte, die zum Gerät gehören (Mikrofon) bzw. gerade gewählt sind (Klasse, Instrument), bleiben lokal
+const LOCAL_KEYS=['area','inst','micSens','sensBy','unlockAll'];
+function acctBind(id,remote,nm){if(!id)return P;
+  let p=DB.profiles.find(x=>x.acct===id),adopt=false;
+  if(!p){const free=DB.profiles.filter(x=>!x.acct);if(P&&!P.acct&&free.length===1){p=P;adopt=true}}
+  if(!p){p=newProfile(nm||'',null,'x');p.area=PRE||(P&&P.area)||fArea||'allg';if(p.area!=='sing')p.voice='mittel';p.unlockAll=false;DB.profiles.push(p)}
+  if(adopt&&p.unlockAll&&progPref()!==false)p.unlockAll=false;
+  // Profile anderer Konten (z. B. Vorgänger hat sich nicht abgemeldet) liegen auf dem Webspace – vom Gerät nehmen
+  DB.profiles=DB.profiles.filter(x=>!x.acct||x.acct===id||x===p);
+  p.acct=id;if(!p.name&&nm)p.name=nm;
+  if(remote&&remote.done){const loc={};LOCAL_KEYS.forEach(k=>{if(p[k]!=null)loc[k]=p[k]});const r=mergeProfiles(p,remote);r.id=p.id;r.acct=id;Object.assign(r,loc);if(!r.name&&nm)r.name=nm;
+    const i=DB.profiles.indexOf(p);if(i>=0)DB.profiles[i]=r;else DB.profiles.push(r);p=r}
+  const was=P&&P.id;useProfile(p.id);if(was===p.id||VIEW!=='area')try{header()}catch(e){}return P}
+function acctDrop(){const had=DB.profiles.some(x=>x.acct);DB.profiles=DB.profiles.filter(x=>!x.acct);if(P&&P.acct)P=null;if(!P)DB.current=null;if(DB.fort)DB.fort={};save();
+  if(had&&VIEW!=='area')areaGo('dev')}
+// Angemeldet: ohne Geräte-Frage direkt hinein (Fortschritt kommt vom Konto)
+let ACCT_BUSY=false;
+async function acctEnter(){if(ACCT_BUSY)return;ACCT_BUSY=true;
+  try{klBox(false);document.body.classList.remove('asklogin');
+    if(SCHOOL)setDevice(false);else if(!DB.device){DB.device='private';save()}
+    const K=window.KONTO,me=K&&K.me&&K.me();
+    if(me&&me.rolle==='s'&&window.FORT&&FORT.pull){const t=setTimeout(()=>toast('Dein Fortschritt wird geladen …'),700);
+      await Promise.race([FORT.pull().catch(e=>console.warn(e)),new Promise(r=>setTimeout(r,6000))]);clearTimeout(t)}
+    areaGo('area')}finally{ACCT_BUSY=false}}
+/* Weitermachen, wo du zuletzt aufgehört hast (Martin 9.12.): Beim Öffnen eines Moduls kurz fragen.
+   Module melden ihren Stand mit MT.pos(modul, {…}) und tragen in MT.resume[ansicht] eine Funktion ein,
+   die {l: 'Beschriftung', go(), no()} liefert (oder null, wenn es nichts zum Weitermachen gibt). */
+const RESUME={};let RSM=null;
+function posSet(mod,o){if(!P)return;P.pos=P.pos||{};P.pos[mod]=Object.assign({},o,{t:Date.now()});save()}
+function posGet(mod){return P&&P.pos&&P.pos[mod]||null}
+function resumeClose(){if(RSM){RSM.remove();RSM=null}}
+function resumeAsk(v){resumeClose();if(!P||TEST||!RESUME[v])return;let r=null;try{r=RESUME[v]()}catch(e){console.warn(e)}if(!r)return;
+  const d=document.createElement('div');d.id='rsm';
+  d.innerHTML=`<div class="rsm-b"></div><div class="panel rsm-p" role="dialog" aria-modal="true" aria-labelledby="rsmH"><h2 id="rsmH">Weitermachen?</h2><p class="lead" style="margin:0 0 8px">Möchtest du dort weitermachen, wo du zuletzt aufgehört hast?</p><p class="rsm-l">⏩ ${esc(r.l)}</p><div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><button type="button" class="btn primary" data-rsy>Ja, weitermachen</button><button type="button" class="btn ghost" data-rsn>${esc(r.nl||'Nein, von vorne')}</button></div></div>`;
+  document.body.appendChild(d);RSM=d;
+  d.querySelector('[data-rsy]').onclick=()=>{resumeClose();try{r.go&&r.go()}catch(e){console.warn(e)}};
+  d.querySelector('[data-rsn]').onclick=()=>{resumeClose();try{r.no&&r.no()}catch(e){console.warn(e)}};
+  d.querySelector('.rsm-b').onclick=resumeClose;setTimeout(()=>{const b=d.querySelector('[data-rsy]');if(b)b.focus()},30)}
+const CUR_N={m:'Melodie',h:'Harmonie',a:'Auswendig',r:'Rhythmus'};
+[['mel','m'],['har','h'],['mem','a'],['rhy','r']].forEach(([v,k])=>RESUME[v]=()=>{if(k==='a'&&MEMSRC)return null;const i=P.cur[k]||0;if(i<=0||!isOpen(k,i))return null;
+  return{l:CUR_N[k]+' – Übung '+(i+1),go(){const el=$('#v-'+v+' .sheet')||$('#v-'+v+' h1');if(el)el.scrollIntoView({behavior:'smooth',block:'center'})},no(){selectEx(k,0)}}});
 /* Startseite: Klasse antippen merkt sie vor; nach der Geräte-Frage geht es direkt hinein */
 {const h=$('#pwaHint'),l=$('#landing .lhero');if(h&&l)l.after(h)}
 const KNAME={band:'Bandklasse',sing:'Chorklasse',blas:'Bläserklasse',klav:'Klavierklasse',drum:'Schlagzeugklasse',allg:'Musik Allgemein'};
@@ -1344,12 +1400,14 @@ $$('#klassenGrid button').forEach(b=>b.onclick=()=>{PRE=b.dataset.area;$$('#klas
   $('#adKl').textContent=$('#klKl').textContent=KNAME[PRE];$('#adNote').textContent='';
   /* Ablauf (Martin 8.12.): Klasse → Anmeldung → Gerät. Anmeldung nur, wenn sie eingerichtet ist und noch niemand angemeldet ist. */
   const K=window.KONTO,kb=$('#v-area .ktBox');
-  LOGSTEP=false;if(K&&!K.me()&&kb&&kb.innerHTML.trim()){LOGSTEP=true;klBox(true);const m=kb.querySelector('[data-ktmode=login]');if(m&&!kb.querySelector('[data-ktu]'))m.click();document.body.classList.add('devask','asklogin');const u=kb.querySelector('[data-ktu]');if(u)setTimeout(()=>u.focus(),50)}
+  LOGSTEP=false;if(K&&K.me&&K.me()){acctEnter();return}  /* angemeldet (Martin 9.12.): keine Geräte-Frage, Fortschritt hängt am Konto */
+  if(K&&kb&&kb.innerHTML.trim()){LOGSTEP=true;klBox(true);const m=kb.querySelector('[data-ktmode=login]');if(m&&!kb.querySelector('[data-ktu]'))m.click();document.body.classList.add('devask','asklogin');const u=kb.querySelector('[data-ktu]');if(u)setTimeout(()=>u.focus(),50)}
   else klDev()});
 let LOGSTEP=false;function klBox(inModal){const kb=$('#v-area .ktBox');if(!kb)return;if(inModal)$('#klSlot').appendChild(kb);else $('#areaDev').before(kb)}
 function klDev(){klBox(false);document.body.classList.remove('asklogin');document.body.classList.add('devask');$('#adKl').textContent=KNAME[PRE]+(LOGSTEP?' · Schritt 2 von 2':'')}
-document.addEventListener('mt-login',()=>{if(document.body.classList.contains('asklogin'))klDev()});
-$('#klSkip').onclick=klDev;
+document.addEventListener('mt-login',()=>{if(document.body.classList.contains('asklogin'))acctEnter()});
+$('#klSkip').onclick=()=>{klBox(false);devChoose(false,'#klGuest','#klNote')};
+$('#klGuest').onclick=()=>{if(SCHOOL){klBox(false);areaGo('area');return}const was=$('#klGuest').dataset.sure;devChoose(true,'#klGuest','#klNote');if(!was&&$('#klGuest').dataset.sure)return;klBox(false)};
 {const bk=document.createElement('div');bk.id='devBack';document.body.appendChild(bk);
  const close=()=>{klBox(false);document.body.classList.remove('devask','asklogin');PRE='';$$('#klassenGrid button').forEach(x=>x.removeAttribute('aria-pressed'))};
  bk.onclick=close;$('#adX').onclick=close;$('#klX').onclick=close}
@@ -1846,7 +1904,8 @@ const CLEF_D = "M441 -245c-23 -4 -48 -6 -76 -6c-59 0 -102 7 -130 20c-88 42 -150 
 function ntTone(m){if(!$('#ntSound').checked)return;try{piano(m,ac().currentTime+0.03,1.3)}catch(e){}}
 function ntData(){P.nt=P.nt||{};return P.nt}
 function ntOpen(){try{const l=localStorage.getItem('ntLvl');if(l)$('#ntLvl').value=l}catch(e){}ac();ntStart(NT.mode)}
-$$('#ntModes button').forEach(b=>b.onclick=()=>ntStart(b.dataset.m));
+$$('#ntModes button').forEach(b=>b.onclick=()=>{ntStart(b.dataset.m);posSet('not',{m:b.dataset.m})});
+RESUME.not=()=>{const p=posGet('not');if(!p||!p.m||p.m===NT.mode)return null;const b=$('#ntModes button[data-m='+p.m+']');return{l:'Noten – '+(b?b.textContent.trim():p.m),go(){ntStart(p.m)},nl:'Nein, hier bleiben'}};
 $('#ntOct').onchange=()=>ntStart(NT.mode);
 $('#ntLvl').onchange=()=>{try{localStorage.setItem('ntLvl',$('#ntLvl').value)}catch(e){}ntStart(NT.mode)};
 function ntStart(m){NT.mode=m;NT.task=0;NT.right=0;NT.wrong=[];NT.last='';NT.run=0;NT.total=ntAdv()?20:10;
@@ -1993,7 +2052,7 @@ function recStop(){if(!REC)return;stopLoop();const r=REC;REC=null;r.onAbort&&r.o
 /* Aufnahme nutzen ja/nein: eigenes Gerät merkt es sich, Leihgerät fragt bei jedem Öffnen */
 let progShowC=false;
 function progPref(){try{const v=localStorage.getItem('progPref');return v==null?null:v==='1'}catch(e){return null}}
-function noProg(){return SCHOOL||progPref()===false}
+function noProg(){return SCHOOL||(progPref()===false&&!(P&&P.acct))}
 function progApply(){document.body.classList.toggle('noprog',!!noProg());const a=$('#progAsk');if(!a)return;if(VIEW==='area'){a.hidden=AST!=='prog';$('#progQ').hidden=progShowC;$('#progC').hidden=!progShowC;return}const ask=false;
   a.hidden=!(ask||progShowC);$('#progQ').hidden=!ask;$('#progC').hidden=!progShowC}
 $('#progYes').onclick=()=>{try{localStorage.setItem('progPref','1')}catch(e){}if(P){P.unlockAll=false;save()}progShowC=true;progApply();window.scrollTo(0,0)};
@@ -2319,6 +2378,7 @@ function renderPicker(){const mode=BP().mode,lv=LVS[mode],start=lvStart(mode),do
 function selectEx(i){if(!isOpen(i))return;stopSession();recStop();$('#exRecRes').hidden=true;HEARD=false;C()[BP().mode]=i;pickL=levelOf(i);save();renderPicker();drawEx();resetTuner();$('#exMsg').textContent=''}
 $('#exNext').onclick=()=>selectEx(C()[BP().mode]+1);
 
+RESUME.bl=()=>{if(CUST||!P.inst)return null;const m=BP().mode,i=C()[m]||0;if(i<=0)return null;return{l:'Bläser – '+({a:'Ansatz',m:'Melodie',h:'Harmonie'}[m]||'Übung')+' – Übung '+(i+1),go(){},no(){C()[m]=0;save();renderEx()}}};
 function renderEx(){const mode=CUST?'m':BP().mode;pickL=null;HEARD=false;stopPlay();hush();recStop();$('#exRecRes').hidden=true;tunerShow('#v-bl .btuner',true);$('#exRec').hidden=mode==='a';$('#exInfo').hidden=mode==='a';$('#exInfo').innerHTML=mode==='h'?'<b>Ich spiele:</b> Du spielst jeden Ton in Ruhe – die Anzeige zeigt dir sofort, ob er passt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen erklingt jeweils einen Takt lang die Begleitung, dann spielst du deinen Ton einen Takt lang im Tempo. Danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren. <button type="button" class="btn small ghost" data-howto style="margin-top:6px;padding:4px 10px;font-size:13px">Anleitung zur Aufnahme</button> <button type="button" class="btn small ghost" data-mictest style="margin-top:6px;padding:4px 10px;font-size:13px">Mikrofon testen</button>':'<b>Ich spiele:</b> Ton für Ton in deinem Tempo – die Anzeige zeigt dir sofort, ob der Ton passt, und es geht erst weiter, wenn er stimmt.<br><b>Aufnehmen &amp; auswerten:</b> Nach dem Einzählen spielst du die ganze Melodie am Stück im Tempo. Danach siehst du, welche Töne richtig, zu hoch/zu tief oder zu früh/zu spät waren. <button type="button" class="btn small ghost" data-howto style="margin-top:6px;padding:4px 10px;font-size:13px">Anleitung zur Aufnahme</button> <button type="button" class="btn small ghost" data-mictest style="margin-top:6px;padding:4px 10px;font-size:13px">Mikrofon testen</button>';$('#exH').textContent=CUST?'Eigene Melodie':MODE[mode].name;
   $('#bModes').hidden=!!CUST;$('#exPick').hidden=!!CUST;$('#exNext').hidden=!!CUST;$('#exInst').textContent=`${I().name} ${I().stim} · Noten in deiner Stimmung`;
   $$('#bModes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.bmode===mode));$('#exLead').textContent=LEADS[mode];
@@ -2531,7 +2591,7 @@ window.addEventListener('pageshow',e=>{if(e.persisted){$('#leaveDlg').hidden=tru
   function tick(){const s=Math.max(0,Math.floor((Date.now()-t0)/1000)),h=Math.floor(s/3600),m=Math.floor(s/60)%60,el=document.getElementById('hClockT');if(el)el.textContent=h?h+':'+pad(m)+':'+pad(s%60):m+':'+pad(s%60);
     const me=window.KONTO&&KONTO.me&&KONTO.me(),u=me?(me.anz||me.user||''):'';if(u!==lastU){lastU=u;const b=document.getElementById('hUser');if(b){b.hidden=!u;document.getElementById('hUserN').textContent=u;b.title=u?'Angemeldet als '+u:''}}}
   tick();setInterval(tick,1000);document.addEventListener('mt-login',tick)})();
-window.MT={hush,songChips:()=>renderSongChips(),songList:()=>songList(),db:()=>DB,P:()=>P,mix:()=>MIX,save,show,toast,esc,area,parseMel,musicXmlToText,drawSheet,playNotes,noteSVG,restSVG,clefSVG,tripMark,now:()=>ac().currentTime,ctx:()=>ac(),out:()=>OUT(),wake:()=>unlock({type:'click'}),playTone:(m,d,pi)=>(pi?piano:tone)(m,ac().currentTime+0.03,d||0.45),piano:(m,t,d)=>piano(m,t,d),shareLink,canShareLinks,unzipMxl,view:()=>VIEW,school:()=>SCHOOL,click:(t,a,v)=>click(t,a,v),parseRhy,drawRhy,gain:gainPts,daily:dailyHit,pbStart,pbTimer,pbDone,
+window.MT={hush,resume:RESUME,pos:posSet,posGet,acctBind,acctDrop,mergeProfiles,landing:()=>{if(VIEW!=='area'||AST!=='dev')areaGo('dev')},songChips:()=>renderSongChips(),songList:()=>songList(),db:()=>DB,P:()=>P,mix:()=>MIX,save,show,toast,esc,area,parseMel,musicXmlToText,drawSheet,playNotes,noteSVG,restSVG,clefSVG,tripMark,now:()=>ac().currentTime,ctx:()=>ac(),out:()=>OUT(),wake:()=>unlock({type:'click'}),playTone:(m,d,pi)=>(pi?piano:tone)(m,ac().currentTime+0.03,d||0.45),piano:(m,t,d)=>piano(m,t,d),shareLink,canShareLinks,unzipMxl,view:()=>VIEW,school:()=>SCHOOL,click:(t,a,v)=>click(t,a,v),parseRhy,drawRhy,gain:gainPts,daily:dailyHit,pbStart,pbTimer,pbDone,
   mic:{start:startMic,pitch:readPitch,level:()=>micLevel,gate:()=>Math.max(sens().g,noiseFloor*2.2),loop:fn=>startLoop(fn),stop:()=>stopLoop(),done:k=>!!micDone(k),ready(cb,k){if(micDone(k)){cb(true);return}micTest(ok=>{if(ok){micMark(k);if(!micDone())micMark()}cb(ok)},{klav:k==='klav'})}},
   
   practice(id){if(area()==='blas')return BL.custom(id);if(!P.voice)return show('voice');HEARD.a=false;MEMSRC=id;memListens=0;SES.lastMem=null;show('mem')},
