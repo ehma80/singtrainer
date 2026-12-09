@@ -134,7 +134,8 @@ try { if (!VIEW && LAST && LAST.d && window.SCHUL && window.SCHUL.space && windo
 let ME = null, ADMIN = null, AKTIV = lsGet(AK) === '1', KONTEN = null;
 try { const j = JSON.parse(lsGet(KK) || 'null'); if (j && j.user) ME = j; } catch (e) {}
 try { const a = lsGet(ADM); if (a && ME && ME.rolle === 'l') ADMIN = b64d(a); } catch (e) {}
-try { if (ME && ME.rolle === 'd') sessionStorage.setItem('mtLehrkraftOffen', '1'); } catch (e) {}
+// Angemeldete Lehrkraft (auch Master) bleibt nach Neustart von Safari/App im Lehrkräfte-Bereich – sonst schicken Notenspieler, Foto-Scan, Band und Texttrainer zurück
+try { if (ME && (ME.rolle === 'd' || (ME.rolle === 'l' && ADMIN))) sessionStorage.setItem('mtLehrkraftOffen', '1'); } catch (e) {}
 
 async function fetchKonten() {
   if (!SYNC) return null;
