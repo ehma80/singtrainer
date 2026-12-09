@@ -369,14 +369,33 @@ function takeHTML() {
   if (S.ziel) return instRow + `<div class="npTake"><button class="btn primary" data-nptake="${S.ziel}" type="button">✓ Stimmt – in „${esc(ZIELN[S.ziel])}“ übernehmen</button><button class="btn small ghost" data-nptake="${S.ziel === 'sing' ? 'blas' : 'sing'}" type="button">Lieber für ${esc(ZIELN[S.ziel === 'sing' ? 'blas' : 'sing'])}</button></div>`;
   return `<div class="npTake"><span>In ein Modul übernehmen:</span><button class="btn small" data-nptake="sing" type="button">🎤 Singen</button><button class="btn small" data-nptake="blas" type="button">🎺 Blasinstrument</button></div>`;
 }
+// Seiten fürs Anzeigen verkleinern (höchstens 2400 Pixel, JPEG) – spart Webspace und Ladezeit bei den Schülern
+async function origBlobs(pages) {
+  const out = [];
+  for (const pg of pages) {
+    const src = new Blob([pg], { type: 'image/jpeg' });
+    try {
+      const url = URL.createObjectURL(src), img = new Image();
+      await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
+      const sc = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      const b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.85)); c.width = c.height = 0;
+      out.push(b && b.size < src.size ? b : src);
+    } catch (e) { out.push(src); }
+  }
+  return out;
+}
 async function take(ziel) {
   try {
     await loadScript('notenleser.js');
     const score = window.Notenleser.readMusicXML(S.xml);
     if (!score.voices.length) throw new Error('In diesen Noten wurde keine Stimme gefunden.');
     if (S.src === 'scan' && S.inst2 && S.srcWritten) shiftScore(score, -blasTr());
-    const r = window.LK.addToModule(score, S.title || 'Noten', ziel);
+    const orig = ziel === 'sing' && S.src === 'scan' && S.origPages ? await origBlobs(S.origPages) : null;
+    const r = window.LK.addToModule(score, S.title || 'Noten', ziel, orig);
     S.taken = ziel; S.takenRef = r.ref; render(); MT.toast(`„${r.titel}“ steht jetzt unter „Von meiner Lehrkraft“ (${ZIELN[ziel]}).`);
+    if (r.orig) r.orig.then(ok => { if (ok) MT.toast(`Das Original-Notenblatt von „${r.titel}“ ist jetzt in „Unsere Lieder“.`); }).catch(e => { console.warn(e); MT.toast('Original-Notenblatt: ' + (e.message || e)); });
   } catch (e) { console.warn(e); MT.toast(e.message || String(e)); }
 }
 
@@ -528,6 +547,7 @@ async function scanFile(f) {
       pages = r.pages; if (r.total > pages.length) MT.toast('Es werden nur die ersten ' + pages.length + ' Seiten erkannt.');
       if (!pages.length) throw new Error('Diese PDF ist leer.');
     } else pages = [await photoBytes(f)];
+    S.origPages = pages; // Originalseiten für „Unsere Lieder“ (beim Übernehmen in Singen)
     return scanFiles(pages, title);
   } catch (e) { console.warn(e); S.scanning = null; S.err = e.message || String(e); render(); }
 }
@@ -537,7 +557,7 @@ async function open(xml, title, src) {
   S.busy = 'Notenansicht wird vorbereitet … (beim ersten Mal etwas Geduld)'; S.err = ''; render();
   try {
     const tk = S.tk || (S.tk = await verovio());
-    if (src !== 'scan') { S.inst2 = null; S.srcWritten = false; S.verses = []; }
+    if (src !== 'scan') { S.inst2 = null; S.srcWritten = false; S.verses = []; S.origPages = null; }
     S.src = src; tk.setOptions({ breaks: 'none', transpose: ivOf(dispShift()), svgAdditionalAttribute: ['staff@n'] });
     if (!tk.loadData(xml)) throw new Error('Diese Noten konnten nicht gelesen werden.');
     buildTimeline(tk);

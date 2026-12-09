@@ -189,9 +189,20 @@ async function addAudio(titel, blob, onp) {
 async function setNoten(titel, melodien, src) { await save('lieder', d => { const L = liedFor(d, titel); L.melodien = melodien.map(m => Object.assign({ t: m.t, s: m.s, stimme: m.stimme || '' }, Number.isInteger(m.k) ? { k: m.k } : {})); if (src) L.src = src; }); }
 async function setText(titel, stimmen) { await save('lieder', d => { const L = liedFor(d, titel); L.text = stimmen.map(x => ({ name: x.name, text: x.text })); }); }
 async function removeLied(id, part) {
-  let aud = null;
-  await save('lieder', d => { const L = d.lieder.find(x => x.id === id); if (!L) return; if (!part || part === 'audio') { aud = L.audio && L.audio.id; delete L.audio; } if (!part || part === 'noten') delete L.melodien; if (!part || part === 'text') delete L.text; pruneLied(d); });
+  let aud = null, orig = [];
+  await save('lieder', d => { const L = d.lieder.find(x => x.id === id); if (!L) return; if (!part || part === 'audio') { aud = L.audio && L.audio.id; delete L.audio; } if (!part || part === 'noten') { orig = (L.orig || []).map(o => o.id); delete L.melodien; delete L.orig; } if (!part || part === 'text') delete L.text; pruneLied(d); });
   if (aud) delAudio('lieder', aud);
+  orig.forEach(x => delAudio('lieder', x));
+}
+// Originalnoten (Foto/Scan, Martin 9.12.): die Seiten als Bilder verschlüsselt beim Lied ablegen – Schüler sehen sie zum Mitsingen
+async function setOrig(titel, pages, onp) {
+  if (!rawKey('lieder') || !SYNC || !pages || !pages.length) return false;
+  const neu = [];
+  for (let i = 0; i < pages.length; i++) { const b = pages[i]; neu.push({ id: await putAudio('lieder', b, onp ? x => onp(i, pages.length, x) : null), typ: b.type || 'image/jpeg', mb: +(b.size / 1e6).toFixed(2) }); }
+  let drop = [];
+  await save('lieder', d => { const L = liedFor(d, titel); drop = (L.orig || []).map(o => o.id); L.orig = neu; });
+  drop.forEach(x => delAudio('lieder', x));
+  return true;
 }
 // Umbenennen: passt der neue Titel zu einem Lied (Noten der Chor-Seite oder eigene), kommt das Audio dorthin und wird neu abgeglichen
 async function renameLied(id, neu, onp) {
@@ -208,6 +219,7 @@ async function renameLied(id, neu, onp) {
       if (L.audio) { if (T.audio && T.audio.id !== L.audio.id) drop = T.audio.id; T.audio = Object.assign({}, L.audio); }
       if (L.melodien && L.melodien.length && !(T.melodien && T.melodien.length)) T.melodien = L.melodien;
       if (L.text && L.text.length && !(T.text && T.text.length)) T.text = L.text;
+      if (L.orig && L.orig.length && !(T.orig && T.orig.length)) T.orig = L.orig;
       d.lieder = d.lieder.filter(x => x !== L);
     } else L.titel = neu;
     const tg = T || L;
@@ -220,13 +232,15 @@ async function renameSong(id, neu) { neu = String(neu || '').trim().slice(0, 60)
 // „Meine Noten – Singen“ (Noten schreiben, Foto-Scan) automatisch nach Unsere Lieder
 async function syncAuto(p) {
   if (!rawKey('lieder') || !SYNC) return;
+  const drop = [];
   try {
     await save('lieder', d => {
       const ids = new Set(p.stuecke.map(st => st.id));
       p.stuecke.forEach(st => { const L = liedFor(d, st.titel); L.melodien = st.melodien.map(m => Object.assign({ t: m.t, s: m.s, stimme: m.stimme || '' }, Number.isInteger(m.k) ? { k: m.k } : {})); L.src = 'auto:' + st.id; });
-      d.lieder.forEach(L => { if (L.src && L.src.startsWith('auto:') && !ids.has(L.src.slice(5))) { delete L.melodien; delete L.src; } });
+      d.lieder.forEach(L => { if (L.src && L.src.startsWith('auto:') && !ids.has(L.src.slice(5))) { (L.orig || []).forEach(o => drop.push(o.id)); delete L.melodien; delete L.src; delete L.orig; } });
       pruneLied(d);
     });
+    drop.forEach(x => delAudio('lieder', x));
   } catch (e) { console.warn(e); MT.toast('Unsere Lieder: ' + e.message); }
 }
 // Melodien zum Üben in die App (wie Eigene Melodien, aber unsichtbar dort): id „schul_<lied>_<i>“
@@ -329,7 +343,7 @@ window.SCHUL = {
   on: () => !!SYNC, R, norm, load, rawKey, getAudio,
   lieder: () => (R.lieder.data ? R.lieder.data.lieder : []),
   band: () => (R.band.data || empty('band')),
-  addAudio, setNoten, setText, removeLied, syncAuto, renameLied, renameSong,
+  addAudio, setNoten, setText, setOrig, removeLied, syncAuto, renameLied, renameSong,
   bandUnlock, bandSetPw, bandExists, bandOpen: () => !!bandRaw, bandForget: forgetBand,
   setBandKey(raw) { keepBand(raw); R.band.data = null; R.band.state = 'idle'; },
   // Benutzerverwaltung: Schreibschlüssel auf den Lehrkräfte-Schlüssel umstellen

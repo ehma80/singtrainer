@@ -203,7 +203,7 @@ function autoPack(ziel) {
   if (!p) { p = { id: rid(), name: 'Meine Noten – ' + ZIEL[ziel], auto: ziel, stuecke: [] }; lk.pakete.push(p); MT.save(); }
   return p;
 }
-function syncAuto(p) { if (!p || !p.auto) return; if (p.stuecke.length) importPackage(slim(p)); else removePackage(p.id); if (p.auto === 'sing' && window.SCHUL) window.SCHUL.syncAuto(p); }
+function syncAuto(p) { if (!p || !p.auto) return; if (p.stuecke.length) importPackage(slim(p)); else removePackage(p.id); if (p.auto === 'sing' && window.SCHUL) return window.SCHUL.syncAuto(p); }
 // Ein Stück (oder ein ganzes Paket) aus den Modulen dieses Geräts löschen; bei eigenen Noten auch aus „Meine Noten“
 function removeFromModules(pid, sid) {
   const d = MT.db(), lk = LK();
@@ -906,7 +906,7 @@ function bindLevels() {
     T.showCode = code; renderTeacher(); top(); });
 }
 function renderTeacher() {
-  if (unlocked()) pushChanged();
+  if (unlocked()) { if (!sessionOpen) openSession(); pushChanged(); }
   const v = $('#v-lkt'), lk = LK();
   let h = `<button class="btn small ghost back" id="lktBack">← ${!unlocked() ? (MT.P() ? 'Menü' : 'Zurück') : T.open ? 'Zurück' : T.sec === 'add' && T.area ? 'Bereich wählen' : T.sec ? 'Übersicht' : (MT.P() ? 'Menü' : 'Zurück')}</button><h1>Für Lehrkräfte</h1>`;
   if (!unlocked()) {
@@ -1394,12 +1394,14 @@ window.LK = {
     received: () => LK().erhalten.flatMap(x => (x.akkorde || []).map(a => ({ key: x.id + '_' + a.id, titel: a.titel, text: a.text, paket: x.name })))
   },
   // Noten (z. B. aus dem Foto-Scan) in „Meine Noten – Singen/Blasinstrument“ übernehmen
-  addToModule(score, title, ziel) {
+  addToModule(score, title, ziel, orig) {
     const r = window.Notenleser.toMelodies(score, { title }), mel = r.melodien.filter(m => !MT.parseMel(m.s).error);
     if (!mel.length) throw new Error('In diesen Noten wurde keine Melodie gefunden, die sich übernehmen lässt.');
     const p = autoPack(ziel), st = { id: rid(), titel: String(r.title || title).slice(0, 60), bereiche: [ziel], modul: 'noten', melodien: mel.map(m => Object.assign({ t: m.t, s: m.s, stimme: m.stimme }, Number.isInteger(m.k) ? { k: m.k } : {})) };
-    p.stuecke.push(st); MT.save(); syncAuto(p);
-    return { paket: p.name, titel: st.titel, n: mel.length, ref: { pid: p.id, sid: st.id } };
+    p.stuecke.push(st); MT.save(); const sy = syncAuto(p);
+    // Foto/Scan (Martin 9.12.): Originalseiten mit nach „Unsere Lieder“, damit die Schüler beim Mitsingen das echte Notenblatt sehen
+    const og = orig && orig.length && p.auto === 'sing' && liederRoom() && !demo() && SCL().setOrig ? Promise.resolve(sy).then(() => SCL().setOrig(st.titel, orig)) : null;
+    return { paket: p.name, titel: st.titel, n: mel.length, ref: { pid: p.id, sid: st.id }, orig: og };
   },
   hidden: (kind, id) => isHidden(kind, id),
   removeFromModule(pid, sid) { removeFromModules(pid, sid); if (MT.view() === 'lk') renderStudent();
