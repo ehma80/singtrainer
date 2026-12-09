@@ -165,6 +165,29 @@ function lieder() {
 }
 const schulNoten = L => !!(L && L.schul && L.schul.melodien && L.schul.melodien.length);
 const schulText = L => !!(L && L.schul && L.schul.text && L.schul.text.length);
+const schulOrig = L => !!(L && L.schul && Array.isArray(L.schul.orig) && L.schul.orig.length);
+/* Original-Notenblatt (Foto/Scan aus der Lehrerverwaltung, Martin 9.12.): Seiten verschlüsselt auf dem Webspace, hier als Bilder */
+const ORIGC = {};
+function origHTML(L, head) {
+  return `<div class="panel" style="margin-top:10px">${head ? `<b>${head}</b>` : ''}<p class="meta" style="margin:4px 0 8px">Mit zwei Fingern vergrößern.</p>${L.schul.orig.map((o, i) => `<img data-tlorig="${esc(o.id)}" data-tltyp="${esc(o.typ || 'image/jpeg')}" alt="Notenblatt Seite ${i + 1}" style="display:block;width:100%;height:auto;min-height:${ORIGC[o.id] ? 0 : 120}px;background:#f3f4f6;border:1px solid var(--line);border-radius:8px;margin:0 0 8px">`).join('')}</div>`;
+}
+function origFill(v) {
+  v.querySelectorAll('img[data-tlorig]').forEach(async im => {
+    const id = im.dataset.tlorig;
+    try { if (!ORIGC[id]) ORIGC[id] = URL.createObjectURL(await SC().getAudio('lieder', id, im.dataset.tltyp)); im.src = ORIGC[id]; im.style.minHeight = '0'; }
+    catch (e) { im.replaceWith(Object.assign(document.createElement('p'), { className: 'ferr', textContent: e.message || 'Das Notenblatt konnte nicht geladen werden.' })); }
+  });
+}
+function renderOrig(v) {
+  const L = lieder().find(x => x.id === LV.orig);
+  if (!L || !schulOrig(L)) { LV.orig = ''; return renderLieder(); }
+  let h = '<button class="btn small ghost back" id="tlOrigBack" type="button">← ' + esc(L.title) + '</button><h1>📄 ' + esc(L.title) + '</h1><p class="lead">Das Original-Notenblatt deiner Lehrkraft – zum Mitlesen und Mitsingen.</p>';
+  if (L.aufnahme) h += '<div class="row" style="margin:0 0 4px"><button class="btn primary" id="tlOrigAuf" type="button">🎧 Dazu die Aufnahme anhören</button></div>';
+  v.innerHTML = h + origHTML(L);
+  $('#tlOrigBack').onclick = () => { LV.song = L.id; LV.orig = ''; renderLieder(); window.scrollTo(0, 0); };
+  const au = $('#tlOrigAuf'); if (au) au.onclick = () => { LV.orig = ''; LV.play = L.id; renderLieder(); window.scrollTo(0, 0); };
+  origFill(v);
+}
 function schulLoad(force) { const sc = SC(); if (!sc || !loadKey()) return Promise.resolve(); return sc.load('lieder', force).then(() => { if (MT.view() === 'lieder') renderLieder(); if (MT.view() === 'text' && TT.view === 'list') render(); homeChip(); }).catch(e => console.warn(e)); }
 // Texttrainer direkt bei einem Chorlied öffnen
 async function openChorText(id, key) {
@@ -214,6 +237,7 @@ function renderAufnahme(v) {
     h += `<div class="tt-sec" style="border-color:#0e9f6e;margin-top:10px;display:block"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><b>📖 Zuhören und in den Noten mitlesen</b><div class="tt-dots">Die Aufnahme läuft, die Noten blättern automatisch mit.</div></div>${vs.length > 1 ? '' : go}</div>`
       + (vs.length > 1 ? `<div style="margin-top:10px"><span class="meta">🖍️ Soll eine Stimme in den Noten farbig mitlaufen? Wenn ja, welche?</span><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"><button class="btn small${AUF.hl ? '' : ' primary'}" data-tlhl="" type="button">Keine</button>${vs.map(x => `<button class="btn small${AUF.hl === x ? ' primary' : ''}" data-tlhl="${esc(x)}" type="button">${esc(x)}</button>`).join('')}</div><div class="row" style="justify-content:flex-end;margin-top:10px">${go}</div></div>` : '') + '</div>';
   }
+  if (schulOrig(L)) h += origHTML(L, '📄 Original-Notenblatt zum Mitlesen');
   if (L.noten || L.text || schulNoten(L) || schulText(L)) h += '<p style="margin-top:14px"><a href="#" id="tlAufSong">Mehr zu „' + esc(L.title) + '“: Noten und Texttrainer</a></p>';
   v.innerHTML = h;
   $('#tlAufBack').onclick = () => { aufStop(); LV.play = ''; renderLieder(); window.scrollTo(0, 0); };
@@ -230,6 +254,7 @@ function renderAufnahme(v) {
   });
   v.querySelectorAll('[data-tlrate]').forEach(b => b.onclick = () => { AUF.rate = +b.dataset.tlrate; if (a) a.playbackRate = AUF.rate; v.querySelectorAll('[data-tlrate]').forEach(x => x.classList.toggle('primary', +x.dataset.tlrate === AUF.rate)); });
   if (AUF.id !== L.aufnahme || (!AUF.url && !AUF.err && !AUF.busy)) aufLoad(L);
+  origFill(v);
 }
 function aufStop() { if (AUF.el) AUF.el.pause(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) aufStop(); });
@@ -244,6 +269,7 @@ function renderLieder() {
     KT.bindLogin(v, () => { renderLieder(); schulLoad(true); }); return;
   }
   if (LV.play && loadKey()) return renderAufnahme(v);
+  if (LV.orig && loadKey()) return renderOrig(v);
   let h = '<button class="btn small ghost back" id="tlBack" type="button">← Menü</button><h1>🎵 ' + (L ? esc(L.title) : 'Unsere Lieder') + '</h1>';
   if (!loadKey()) {
     h += `<p class="lead">Unsere Chorstücke sind mit einem Passwort geschützt. Gib es einmal ein – danach wählst du, ob du mit Noten übst oder im Texttrainer den Liedtext lernst.</p>
@@ -257,6 +283,7 @@ function renderLieder() {
     if (L) {
       if (L.noten) h += tile('', '#0e9f6e', noten, ntxt, CU() + '#' + encodeURIComponent(L.id) + '&k=' + k);
       else if (schulNoten(L)) h += CU() ? tile('', '#0e9f6e', noten, ntxt, CU() + '#schul_' + encodeURIComponent(L.schul.id) + '&k=' + k) : tile('tlSNoten', '#0e9f6e', noten, 'Die Melodie hören, mitsingen und dich aufnehmen.');
+      if (schulOrig(L)) h += tile('tlOrig', '#b45309', '📄 Original-Notenblatt', 'Die Noten so, wie sie auf dem Blatt stehen – zum Mitlesen und Mitsingen.');
       if (L.text || schulText(L)) h += tile('tlText', '#7c3aed', '📝 Texttrainer', ttxt);
       h += auf;
       h += '</div>';
@@ -280,6 +307,7 @@ function renderLieder() {
   const sn = $('#tlSNoten'); if (sn) sn.onclick = () => { if (L.schul.melodien.length === 1) return MT.practice('schul_' + L.schul.id + '_0'); LV.voices = !LV.voices; renderLieder(); };
   v.querySelectorAll('[data-tlsn]').forEach(b => b.onclick = () => { LV.voices = false; MT.practice('schul_' + L.schul.id + '_' + b.dataset.tlsn); });
   const t = $('#tlText'); if (t) t.onclick = () => { if (L && L.text) openChorText(L.text); else if (schulText(L)) openChorText('', 'schul_' + L.schul.id); else { TT.preview = null; TT.view = 'list'; MT.show('text'); window.scrollTo(0, 0); } };
+  const og = $('#tlOrig'); if (og) og.onclick = () => { LV.orig = L.id; renderLieder(); window.scrollTo(0, 0); };
   const au = $('#tlAuf'); if (au) au.onclick = () => {
     const ls = lieder().filter(x => x.aufnahme);
     if (L || ls.length === 1) { LV.play = (L || ls[0]).id; renderLieder(); window.scrollTo(0, 0); return; }
@@ -292,7 +320,7 @@ function renderLieder() {
 // Von der Chor-Seite: Musiktrainer-Adresse/#chorkey=… (Schlüssel nur im Fragment) → kein zweites Passwort im Texttrainer
 async function takeHashKey() {
   // #ziel=lieder (Zurück-Knopf der Chor-Seite): gleich zu „Unsere Lieder“
-  const zl = location.hash.match(/(?:^#|&)ziel=lieder\b/), goLieder = () => { if (MT.P()) { LV.song = ''; LV.play = ''; MT.show('lieder'); window.scrollTo(0, 0); } };
+  const zl = location.hash.match(/(?:^#|&)ziel=lieder\b/), goLieder = () => { if (MT.P()) { LV.song = ''; LV.play = ''; LV.orig = ''; MT.show('lieder'); window.scrollTo(0, 0); } };
   const m = location.hash.match(/^#chorkey=([A-Za-z0-9_-]{20,})(?:&|$)/);
   if (!m) { if (zl) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} goLieder(); } return; }
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
@@ -613,7 +641,7 @@ window.TEXTT = {
     if (v === 'home') { homeChip(); if (!CH.list && MT.area() === 'sing') chorLoad().then(chorRefresh); }
   },
   // für den Lehrkräfte-Bereich: fest eingebaute Chorlieder im Texttrainer (null = noch nicht freigeschaltet)
-  openLied(id) { LV.song = id || ''; LV.play = ''; MT.show('lieder'); window.scrollTo(0, 0); },
+  openLied(id) { LV.song = id || ''; LV.play = ''; LV.orig = ''; MT.show('lieder'); window.scrollTo(0, 0); },
   // Lehrkräfte-Bereich: Passwort prüfen (und dabei den Texttrainer auf diesem Gerät freischalten)
   async checkPw(pw) { try { await chorUnlock(pw); CH.list = null; CH.state = 'idle'; chorLoad(true).then(chorRefresh); schulLoad(true); return true; } catch (e) { if (/stimmt nicht/.test(e.message)) return false; throw e; } },
   setPw: (alt, neu) => zugangSetzen(alt, neu),
@@ -639,7 +667,7 @@ window.TEXTT = {
   },
   parseText
 };
-{ const el = $('#songsMain'); if (el) el.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); LV.song = ''; LV.play = ''; MT.show('lieder'); window.scrollTo(0, 0); }); }
+{ const el = $('#songsMain'); if (el) el.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); LV.song = ''; LV.play = ''; LV.orig = ''; MT.show('lieder'); window.scrollTo(0, 0); }); }
 takeHashKey(); window.addEventListener('hashchange', takeHashKey);
 document.querySelectorAll('.ttChip').forEach(el => el.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); TT.preview = null; TT.view = 'list'; MT.show('text'); }));
 if (MT.view() === 'home') { homeChip(); if (MT.area && MT.area() === 'sing') chorLoad().then(chorRefresh); }
