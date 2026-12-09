@@ -436,6 +436,7 @@ function staff(o) {
   if (o.clef === 'g') g += `<g class="${o.clefCls || ''}" transform="translate(26,${y(2)}) scale(.84)"><path class="th-clef" pathLength="100" d="${TREBLE}"/><circle class="th-f" cx="-4" cy="25" r="3"/></g>`;
   if (o.clef === 'f') g += `<g class="${o.clefCls || ''}" transform="translate(20,${y(6)})"><circle class="th-f" cx="0" cy="0" r="4"/><path class="th-clef" pathLength="100" d="M-3,1 C-6,-9 10,-12 14,-3 C18,8 6,20 -6,26" stroke-width="3.2"/><circle class="th-f" cx="21" cy="-5" r="2.4"/><circle class="th-f" cx="21" cy="5" r="2.4"/></g>`;
   if (o.clef === 'perc') g += `<rect class="th-f" x="20" y="${y0 + LS}" width="5" height="${2 * LS}"/><rect class="th-f" x="30" y="${y0 + LS}" width="5" height="${2 * LS}"/>`;
+  if (o.ks) o.ks.forEach(([ks, a], i) => { g += `<text class="th-accd" x="${(o.clef ? 46 : 12) + i * 9}" y="${y(ks) + 6}">${a === 'b' ? '♭' : '♯'}</text>`; });
   if (o.time) g += `<text class="th-time" x="${x0 + 4}" y="${y0 + LS * 1.85}">${o.time[0]}</text><text class="th-time" x="${x0 + 4}" y="${y0 + LS * 3.85}">${o.time[1]}</text>`;
   const ns = o.notes || [], span = W - x0 - 20 - (o.time ? 26 : 0), dx = ns.length ? span / ns.length : 0;
   ns.forEach((n, i) => {
@@ -443,6 +444,7 @@ function staff(o) {
     g += `<g class="th-n${n.cls ? ' ' + n.cls : ''}" data-i="${i}">`;
     for (let k = -2; k >= s; k -= 2) g += `<line class="th-l" x1="${x - 11}" x2="${x + 11}" y1="${y(k)}" y2="${y(k)}"/>`;
     for (let k = 10; k <= s; k += 2) g += `<line class="th-l" x1="${x - 11}" x2="${x + 11}" y1="${y(k)}" y2="${y(k)}"/>`;
+    if (n.acc) g += `<text class="th-accd" x="${x - 19}" y="${yy + 6}">${{ '#': '♯', b: '♭', n: '♮' }[n.acc]}</text>`;
     if (d === 'r4') g += restPath(x, y0, 'q'); else if (d === 'r2') g += `<rect class="th-f" x="${x - 7}" y="${y(4) - 5}" width="14" height="5"/>`; else if (d === 'r1') g += `<rect class="th-f" x="${x - 7}" y="${y(6)}" width="14" height="5"/>`; else if (d === 'r8') g += restPath(x, y0, 'e'); else if (d === 'r16') g += restPath(x, y0, 's');
     else {
       if (n.x9) g += `<path class="th-st" d="M${x - 5} ${yy - 5}l10 10M${x - 5} ${yy + 5}l10 -10"/>`;
@@ -1341,7 +1343,11 @@ const allIds = () => BLOCKS.flatMap(bIds);
 const lessonNo = id => { if (id[0] !== 'l') return null; const i = allIds().filter(x => x[0] === 'l').indexOf(id); return i < 0 ? null : i + 1; };
 const TOT = () => allIds().filter(x => x[0] === 'l').length;
 const isDone = id => { const r = data().d[id]; return !!(r && r.s >= PASS * 100); };
-function nextId() { const ids = allIds().filter(built); return ids.find(id => !isDone(id)) || ids[0]; }
+/* Auswahl im Inhaltsverzeichnis (Martin 9.12.): alle der Reihe nach oder nur eine Jahrgangsstufe ('all' | '5' | '6' | '7' | 'x' = Extra) */
+const GF = () => data().gf || ST.gf || 'all';
+const gfOk = (b, gf) => gf === 'all' || String(b.g || 'x') === gf;
+const gfIds = () => BLOCKS.filter(b => gfOk(b, GF())).flatMap(bIds);
+function nextId() { const ids = gfIds().filter(built); return ids.find(id => !isDone(id)) || ids[0] || allIds().filter(built)[0]; }
 function homeText() { const el = $('#homeTh'); if (!el) return; const n = allIds().filter(id => id[0] === 'l' && isDone(id)).length; el.textContent = n ? `${n} von ${TOT()} Lektionen geschafft` : 'Neu – ' + TOT() + ' Lektionen'; }
 
 /* ================= Mitmachen: auf jeder Seite 1–3 kleine praktische Übungen (Martin 9.12.) =================
@@ -1958,6 +1964,338 @@ Object.assign(EXF, {
   ]
 });
 
+/* ================= 6. Klasse (LehrplanPLUS Realschule Musik 6) ================= */
+const CH = ['c', 'cis', 'd', 'dis', 'e', 'f', 'fis', 'g', 'gis', 'a', 'b', 'h'], CHB = ['c', 'des', 'd', 'es', 'e', 'f', 'ges', 'g', 'as', 'a', 'b', 'h'];
+const cn = m => CH[((m % 12) + 12) % 12], cnb = m => CHB[((m % 12) + 12) % 12];
+const ins = () => { const m = MEL(); return m === 'egit' ? 'guitar' : m === 'xylo' ? 'piano' : m; };
+const oct = () => (AR() === 'band' || AR() === 'sing') ? 0 : 0;
+/* Tonleiter als Notenbild: ns = [['c4'], ['f4','#'] …], half = Indizes der Halbton-Schritte (zwischen i und i+1) */
+function scaleFig(ns, half, o = {}) {
+  const W = o.w || 360, x0 = 70, dx = (W - x0 - 14) / ns.length, notes = ns.map(([n, acc], i) => ({ n, acc, d: 'w', x: x0 + dx * i, lab: o.labs ? o.labs[i] : String(i + 1) }));
+  let ex = ''; (half || []).forEach(i => { const xa = x0 + dx * i, xb = x0 + dx * (i + 1), ya = 30 + 40 - stepOf(ns[i][0], o.clef || 'g') * 5 - 12, yb = 30 + 40 - stepOf(ns[i + 1][0], o.clef || 'g') * 5 - 12;
+    ex += `<path d="M${xa} ${ya} L${(xa + xb) / 2} ${Math.min(ya, yb) - 8} L${xb} ${yb}" stroke="#e0457b" stroke-width="2.4" fill="none"/>`; });
+  return staff({ w: W, h: 110, clef: o.clef || 'g', notes, extra: ex, aria: o.aria || 'Tonleiter' });
+}
+const scaleSnd = (l, ms, inst, bpm) => S.seq(l, inst || 'piano', ms.map(m => [m, 1]).concat([[ms[ms.length - 1], 1.5]]).slice(0, ms.length), bpm || 110);
+const MAJ = [0, 2, 4, 5, 7, 9, 11, 12], MIN = [0, 2, 3, 5, 7, 8, 10, 12];
+const SCALES = {
+  C: { r: 60, ns: [['c4'], ['d4'], ['e4'], ['f4'], ['g4'], ['a4'], ['h4'], ['c5']] },
+  G: { r: 67, ns: [['g4'], ['a4'], ['h4'], ['c5'], ['d5'], ['e5'], ['f5', '#'], ['g5']], ks: [[8, '#']] },
+  F: { r: 65, ns: [['f4'], ['g4'], ['a4'], ['h4', 'b'], ['c5'], ['d5'], ['e5'], ['f5']], ks: [[4, 'b']] },
+  D: { r: 62, ns: [['d4'], ['e4'], ['f4', '#'], ['g4'], ['a4'], ['h4'], ['c5', '#'], ['d5']], ks: [[8, '#'], [5, '#']] },
+  B: { r: 58, ns: [['h3', 'b'], ['c4'], ['d4'], ['e4', 'b'], ['f4'], ['g4'], ['a4'], ['h4', 'b']], ks: [[4, 'b'], [7, 'b']] },
+  a: { r: 57, ns: [['a3'], ['h3'], ['c4'], ['d4'], ['e4'], ['f4'], ['g4'], ['a4']] },
+  e: { r: 64, ns: [['e4'], ['f4', '#'], ['g4'], ['a4'], ['h4'], ['c5'], ['d5'], ['e5']] },
+  d: { r: 62, ns: [['d4'], ['e4'], ['f4'], ['g4'], ['a4'], ['h4', 'b'], ['c5'], ['d5']] }
+};
+const majSnd = (l, r, inst) => S.seq(l, inst || 'piano', MAJ.map((x, i) => [r + x, i === 7 ? 1.5 : 1]), 120);
+const minSnd = (l, r, inst) => S.seq(l, inst || 'piano', MIN.map((x, i) => [r + x, i === 7 ? 1.5 : 1]), 120);
+const triad = (l, r, minor, inst) => ({ l, f: t => { const ms = [r, r + (minor ? 3 : 4), r + 7]; ms.forEach((m, i) => I(inst || 'piano', m, t + i * 0.45, 0.5)); ms.forEach(m => I(inst || 'piano', m, t + 1.5, 1.6, 0.8)); return 3.4; } });
+const ivSnd = (l, a, b, inst) => ({ l, f: t => { I(inst || 'piano', a, t, 0.8); I(inst || 'piano', b, t + 0.9, 0.8); I(inst || 'piano', a, t + 2, 1.4, 0.7); I(inst || 'piano', b, t + 2, 1.4, 0.7); return 3.8; } });
+const IVN = ['Prime', 'Sekunde', 'Terz', 'Quarte', 'Quinte', 'Sexte', 'Septime', 'Oktave'], IVS = [0, 2, 4, 5, 7, 9, 11, 12];
+const GG = {
+  ganzHalb: inst => () => { const half = Math.random() < 0.5, a = 60 + rnd(8); return { q: 'Ganzton oder Halbton?', snd: ivSnd('Anhören', a, a + (half ? 1 : 2), inst), o: ['Halbton', 'Ganzton'], a: half ? 0 : 1, w: half ? 'Ganz eng beieinander – ein Halbton.' : 'Etwas weiter – ein Ganzton (2 Halbtöne).' }; },
+  durMoll: inst => () => { const mi = Math.random() < 0.5, r = 55 + rnd(8); return { q: 'Dur oder Moll?', snd: triad('Anhören', r, mi, inst), o: ['Dur (hell, fröhlich)', 'Moll (dunkel, traurig)'], a: mi ? 1 : 0, w: mi ? 'Das klang eher dunkel – Moll.' : 'Das klang hell – Dur.' }; },
+  scaleDM: inst => () => { const mi = Math.random() < 0.5, r = 57 + rnd(6); return { q: 'Dur-Tonleiter oder Moll-Tonleiter?', snd: (mi ? minSnd : majSnd)('Anhören', r, inst), o: ['Dur', 'Moll'], a: mi ? 1 : 0, w: mi ? 'Die kleine Terz (Stufe 3) klingt dunkel – Moll.' : 'Hell und strahlend – Dur.' }; },
+  ivHear: (list, inst) => () => { const i = rnd(list.length), k = list[i], a = 57 + rnd(7); return { q: 'Welches Intervall hörst du?', snd: ivSnd('Anhören', a, a + IVS[k], inst), o: list.map(x => IVN[x]), a: i, w: 'Das war eine ' + IVN[k] + '.' }; },
+  ivRead: () => () => { const k = rnd(8), b = rnd(4), n1 = NN[b] + '4', st = b + k, n2 = NN[st % 7] + (4 + Math.floor(st / 7)); return { q: 'Welches Intervall ist das? (Zähl Linien und Zwischenräume)', fig: staff({ w: 200, clef: 'g', notes: [{ n: n1, d: 'w', x: 100 }, { n: n2, d: 'w', x: 150 }] }), o: IVN, a: k, w: 'Von ' + n1[0] + ' bis ' + n2[0] + ' sind es ' + (k + 1) + ' Stufen: ' + IVN[k] + '.', after: S.seq('', 'piano', [[midiOf(n1), 1], [midiOf(n2), 1]], 90) }; },
+  accName: () => () => { const L = [['f4', '#', 'fis'], ['c5', '#', 'cis'], ['g4', '#', 'gis'], ['d4', '#', 'dis'], ['h4', 'b', 'b'], ['e4', 'b', 'es'], ['a4', 'b', 'as'], ['d5', 'b', 'des']], i = rnd(L.length), [n, a, nm] = L[i];
+    const wr = shuffle(L.filter(x => x[2] !== nm).map(x => x[2])).slice(0, 3); return { q: 'Wie heißt dieser Ton?', fig: staff({ w: 190, clef: 'g', notes: [{ n, acc: a, d: 'w', x: 120 }] }), o: [nm, ...wr], a: 0, mix: true, w: a === '#' ? 'Kreuz = + „is“: ' + nm + '.' : 'Be = + „es“ (Ausnahmen: b, es, as): ' + nm + '.' }; },
+  tempo: () => () => { const L = [['Largo (sehr langsam)', 50], ['Andante (gehend)', 80], ['Allegro (schnell)', 132], ['Presto (sehr schnell)', 180]], i = rnd(4);
+    return { q: 'Welches Tempo hörst du?', snd: S.seq('Anhören', 'piano', [[60, 1], [64, 1], [67, 1], [72, 1], [67, 1], [64, 1], [60, 2]], L[i][1]), o: L.map(x => x[0]), a: i, w: 'Das war ' + L[i][0] + ' – etwa ' + L[i][1] + ' Schläge pro Minute.' }; }
+};
+
+/* ---------- Ganztöne und Halbtöne ---------- */
+LESSONS.l21 = () => ({ t: TITLES().l21,
+  pages: [
+    { h: 'Der Halbton', x: p('Auf der Klaviatur liegen weiße und schwarze Tasten. Der Abstand von einer Taste zur <b>allernächsten</b> – egal ob weiß oder schwarz – heißt <b>Halbton</b>. Das ist der kleinste Schritt in unserer Musik.',
+      'Von c zur schwarzen Taste rechts daneben ist ein Halbton. Von dieser schwarzen Taste zum d ist wieder ein Halbton.'),
+      fig: keyboard({ from: 60, to: 67, mark: { 60: '#6a3fa0', 61: '#e0457b' }, labels: true }), snd: [ivSnd('Halbton c – cis', 60, 61, ins())] },
+    { h: 'Der Ganzton', x: p('Zwei Halbtöne zusammen ergeben einen <b>Ganzton</b>. Von c nach d ist ein Ganzton – dazwischen liegt eine schwarze Taste.',
+      'Merk dir: Liegt zwischen zwei weißen Tasten eine schwarze, ist es ein Ganzton.'),
+      fig: keyboard({ from: 60, to: 67, mark: { 60: '#6a3fa0', 62: '#e0457b' }, labels: true }), snd: [ivSnd('Ganzton c – d', 60, 62, ins()), ivSnd('Zum Vergleich: Halbton c – cis', 60, 61, ins())] },
+    { h: 'Halbtöne zwischen weißen Tasten', x: p('Schau genau hin: Zwischen <b>e und f</b> und zwischen <b>h und c</b> gibt es keine schwarze Taste. Dort liegen zwei weiße Tasten direkt nebeneinander – das sind <b>natürliche Halbtöne</b>.') + box('Merke: Halbton = nächste Taste. Ganzton = zwei Halbtöne. Zwischen e–f und h–c liegen Halbtöne, alle anderen weißen Nachbarn sind Ganztöne.'),
+      fig: keyboard({ from: 60, to: 72, mark: { 64: '#e0457b', 65: '#e0457b', 71: '#e0457b', 72: '#e0457b' }, labels: true }), snd: [ivSnd('Halbton e – f', 64, 65, ins()), ivSnd('Halbton h – c', 71, 72, ins())] }
+  ],
+  quiz: [
+    { q: 'Was ist ein Halbton?', o: ['der Abstand zur allernächsten Taste', 'ein halb so lauter Ton', 'eine halbe Note'], a: 0, w: 'Der kleinste Schritt auf der Klaviatur.' },
+    { q: 'Wie viele Halbtöne hat ein Ganzton?', o: ['2', '1', '4'], a: 0, w: 'Ganzton = 2 Halbtöne.' },
+    { q: 'Zwischen welchen weißen Tasten liegt ein Halbton?', o: ['e–f und h–c', 'c–d und f–g', 'g–a und a–h'], a: 0, w: 'Dort fehlt die schwarze Taste.' },
+    { q: 'Ist c – d ein Ganzton oder ein Halbton?', o: ['Ganzton', 'Halbton'], a: 0, w: 'Dazwischen liegt eine schwarze Taste.' },
+    { q: 'Ist h – c ein Ganzton oder ein Halbton?', o: ['Halbton', 'Ganzton'], a: 0, w: 'Keine schwarze Taste dazwischen.' },
+    { q: 'Welche Tasten sind markiert – Ganz- oder Halbton?', fig: keyboard({ from: 60, to: 67, mark: { 65: '#e0457b', 67: '#e0457b' } }), o: ['Ganzton (f – g)', 'Halbton (f – g)'], a: 0, w: 'Zwischen f und g liegt eine schwarze Taste.' },
+    { q: 'Hör zu: Ganzton oder Halbton?', snd: ivSnd('Anhören', 64, 65), o: ['Halbton', 'Ganzton'], a: 0, w: 'e – f ist ein Halbton.' }
+  ] });
+
+/* ---------- Die Vorzeichen ---------- */
+LESSONS.l22 = () => ({ t: TITLES().l22,
+  pages: [
+    { h: 'Das Kreuz ♯', x: p('Das <b>Kreuz ♯</b> vor einer Note <b>erhöht</b> den Ton um einen Halbton. An den Namen hängt man die Silbe <b>„-is“</b>: aus c wird <b>cis</b>, aus f wird <b>fis</b>, aus g wird <b>gis</b>.',
+      'Auf der Klaviatur ist das meistens die schwarze Taste rechts daneben.'),
+      fig: staff({ w: 300, clef: 'g', notes: [{ n: 'f4', d: 'w', x: 110, lab: 'f' }, { n: 'f4', acc: '#', d: 'w', x: 180, lab: 'fis' }, { n: 'c5', acc: '#', d: 'w', x: 250, lab: 'cis' }], h: 110 }) + keyboard({ from: 60, to: 74, mark: { 66: '#e0457b', 73: '#e0457b' }, labels: true }),
+      snd: [S.seq('f – fis', 'piano', [[65, 1], [66, 1.5]], 80), S.seq('c – cis', 'piano', [[72, 1], [73, 1.5]], 80)] },
+    { h: 'Das Be ♭', x: p('Das <b>Be ♭</b> <b>erniedrigt</b> den Ton um einen Halbton. An den Namen hängt man <b>„-es“</b>: aus d wird <b>des</b>, aus g wird <b>ges</b>.',
+      'Drei Ausnahmen: aus e wird <b>es</b>, aus a wird <b>as</b> – und aus h wird einfach <b>b</b>.'),
+      fig: staff({ w: 300, clef: 'g', notes: [{ n: 'h4', acc: 'b', d: 'w', x: 110, lab: 'b' }, { n: 'e4', acc: 'b', d: 'w', x: 180, lab: 'es' }, { n: 'a4', acc: 'b', d: 'w', x: 250, lab: 'as' }], h: 110 }),
+      snd: [S.seq('h – b', 'piano', [[71, 1], [70, 1.5]], 80), S.seq('e – es', 'piano', [[64, 1], [63, 1.5]], 80)] },
+    { h: 'Das Auflösungszeichen ♮', x: p('Ein Vorzeichen vor einer Note gilt <b>bis zum Ende des Taktes</b>. Mit dem <b>Auflösungszeichen ♮</b> hebt man es vorher auf – dann gilt wieder der normale Ton.',
+      'Stehen die Vorzeichen gleich am Anfang hinter dem Notenschlüssel, gelten sie für das <b>ganze Stück</b>. Man nennt das die <b>Tonart-Vorzeichnung</b>.') + box('Merke: ♯ erhöht um einen Halbton (+is). ♭ erniedrigt um einen Halbton (+es; Ausnahmen es, as, b). ♮ löst auf. Vorzeichen in der Note gelten bis zum Taktende, am Anfang für das ganze Stück.'),
+      fig: staff({ w: 320, clef: 'g', notes: [{ n: 'f4', acc: '#', d: 'q', x: 100, lab: 'fis' }, { n: 'f4', d: 'q', x: 150, lab: 'fis' }, { n: 'f4', acc: 'n', d: 'q', x: 210, lab: 'f' }, { n: 'g4', d: 'q', x: 260, lab: 'g' }], bar: [295], h: 110 }),
+      snd: [S.seq('fis – fis – f – g', 'piano', [[66, 1], [66, 1], [65, 1], [67, 1.5]], 90)] }
+  ],
+  quiz: [
+    { q: 'Was macht ein Kreuz ♯?', o: ['Es erhöht den Ton um einen Halbton', 'Es erniedrigt den Ton', 'Es macht den Ton lauter'], a: 0, w: 'Kreuz = höher.' },
+    { q: 'Was macht ein Be ♭?', o: ['Es erniedrigt den Ton um einen Halbton', 'Es erhöht den Ton', 'Es verlängert den Ton'], a: 0, w: 'Be = tiefer.' },
+    { q: 'Wie heißt f mit Kreuz?', o: ['fis', 'fes', 'f-Kreuz'], a: 0, w: 'Kreuz = + is.' },
+    { q: 'Wie heißt h mit Be?', o: ['b', 'hes', 'his'], a: 0, w: 'Die große Ausnahme: h mit Be heißt b.' },
+    { q: 'Wie heißt e mit Be?', o: ['es', 'ees', 'eis'], a: 0, w: 'Ausnahme: es.' },
+    { q: 'Wie lange gilt ein Vorzeichen vor einer Note?', o: ['bis zum Ende des Taktes', 'nur für diese eine Note', 'für immer'], a: 0, w: 'Bis zum nächsten Taktstrich.' },
+    { q: 'Was bedeutet ♮?', o: ['Auflösungszeichen – wieder der normale Ton', 'doppelt erhöhen', 'Pause'], a: 0, w: 'Es hebt das Vorzeichen auf.' },
+    { q: 'Wie heißt dieser Ton?', fig: staff({ w: 190, clef: 'g', notes: [{ n: 'c5', acc: '#', d: 'w', x: 120 }] }), o: ['cis', 'ces', 'c'], a: 0, w: 'c mit Kreuz = cis.' }
+  ] });
+
+/* ---------- Die Dur-Tonleiter ---------- */
+function stairFig(steps, half) {
+  const W = 330, H = 150, sx = 36; let g = `<svg class="th-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Treppe der Tonleiter">`, y = H - 18;
+  for (let i = 0; i < 8; i++) { const x = 12 + i * sx; g += `<rect x="${x}" y="${y}" width="${sx - 3}" height="${H - 18 - y + 12}" rx="4" fill="${half.includes(i - 1) || half.includes(i) ? '#e0457b' : '#6a3fa0'}" opacity="${half.includes(i - 1) ? 1 : 0.75}"/><text class="th-lab2" x="${x + sx / 2 - 2}" y="${y + 16}" text-anchor="middle" style="fill:#fff">${i + 1}</text>`;
+    if (i < 7) { const h = half.includes(i); g += `<text class="th-lab" x="${x + sx}" y="${y - 6}" style="font-size:10px">${h ? '½' : '1'}</text>`; y -= h ? 7 : 14; } }
+  return g + '</svg>';
+}
+LESSONS.l23 = () => { const inst = ins();
+  return { t: TITLES().l23,
+  pages: [
+    { h: 'Eine Treppe aus acht Tönen', x: p('Eine <b>Tonleiter</b> ist eine Reihe von Tönen, die Stufe für Stufe nach oben geht – wie eine Treppe. Die <b>Dur-Tonleiter</b> hat acht Stufen. Der letzte Ton hat denselben Namen wie der erste, nur eine Oktave höher.',
+      'Sing mal „do – re – mi – fa – so – la – ti – do“. Das ist eine Dur-Tonleiter!'),
+      fig: stairFig(MAJ, [2, 6]), snd: [majSnd('C-Dur-Tonleiter', 60, inst), S.seq('do re mi fa so la ti do', 'voice', MAJ.map((x, i) => [60 + x, i === 7 ? 1.5 : 1]), 110)] },
+    { h: 'Der Bauplan von Dur', x: p('Die Stufen sind nicht alle gleich groß. Zwischen der <b>3. und 4.</b> und zwischen der <b>7. und 8.</b> Stufe liegt ein <b>Halbton</b>. Alle anderen Schritte sind <b>Ganztöne</b>.',
+      'Bauplan: Ganz – Ganz – <b>Halb</b> – Ganz – Ganz – Ganz – <b>Halb</b>. Bei <b>C-Dur</b> passt das genau auf die weißen Tasten von c bis c.'),
+      fig: scaleFig(SCALES.C.ns, [2, 6]), snd: [majSnd('C-Dur', 60, 'piano')] },
+    { h: 'G-Dur und F-Dur', x: p('Fängt man auf einem anderen Ton an, braucht man Vorzeichen, damit der Bauplan wieder stimmt.',
+      '<b>G-Dur</b> braucht ein <b>fis</b> (1 Kreuz). <b>F-Dur</b> braucht ein <b>b</b> (1 Be).'),
+      fig: scaleFig(SCALES.G.ns, [2, 6], { w: 340 }) + scaleFig(SCALES.F.ns, [2, 6], { w: 340 }), snd: [majSnd('G-Dur', 67, inst === 'voice' ? 'piano' : inst), majSnd('F-Dur', 65, 'piano')] },
+    { h: 'D-Dur und B-Dur', x: p('<b>D-Dur</b> hat zwei Kreuze: <b>fis</b> und <b>cis</b>. <b>B-Dur</b> hat zwei Be: <b>b</b> und <b>es</b>.',
+      V({ blas: 'B-Dur kennst du aus der Bläserklasse: Viele Stücke klingen in B-Dur, weil es für Trompete, Klarinette und Tenorhorn gut liegt.', def: 'B-Dur hört man oft bei Blasorchestern, D-Dur bei Streichern und Gitarren.' })) + box('Merke: Dur = Ganz – Ganz – Halb – Ganz – Ganz – Ganz – Halb (Halbtöne zwischen 3–4 und 7–8). C-Dur: keine Vorzeichen. G-Dur: fis. F-Dur: b. D-Dur: fis, cis. B-Dur: b, es.'),
+      fig: scaleFig(SCALES.D.ns, [2, 6], { w: 340 }) + scaleFig(SCALES.B.ns, [2, 6], { w: 340 }), snd: [majSnd('D-Dur', 62, 'piano'), majSnd('B-Dur', 58, V({ blas: 'trumpet', def: 'piano' }))] }
+  ],
+  quiz: [
+    { q: 'Wie viele Töne hat eine Dur-Tonleiter (mit dem Schlusston)?', o: ['8', '5', '12'], a: 0, w: 'Acht Stufen – der achte heißt wie der erste.' },
+    { q: 'Wo liegen bei Dur die Halbtöne?', o: ['zwischen 3–4 und 7–8', 'zwischen 1–2 und 5–6', 'zwischen 2–3 und 5–6'], a: 0, w: 'Ganz – Ganz – Halb – Ganz – Ganz – Ganz – Halb.' },
+    { q: 'Welche Dur-Tonleiter hat keine Vorzeichen?', o: ['C-Dur', 'G-Dur', 'F-Dur'], a: 0, w: 'C-Dur = nur weiße Tasten.' },
+    { q: 'Welches Vorzeichen hat G-Dur?', o: ['fis', 'b', 'cis und fis'], a: 0, w: 'G-Dur: ein Kreuz (fis).' },
+    { q: 'Welches Vorzeichen hat F-Dur?', o: ['b', 'fis', 'es'], a: 0, w: 'F-Dur: ein Be (b).' },
+    { q: 'Welche Vorzeichen hat D-Dur?', o: ['fis und cis', 'b und es', 'keine'], a: 0, w: 'Zwei Kreuze.' },
+    { q: 'Welche Vorzeichen hat B-Dur?', o: ['b und es', 'fis und cis', 'nur b'], a: 0, w: 'Zwei Be.' },
+    { q: 'Hör zu: Dur oder Moll?', snd: majSnd('Anhören', 62), o: ['Dur', 'Moll'], a: 0, w: 'Hell – eine Dur-Tonleiter.' }
+  ] }; };
+
+/* ---------- Die Moll-Tonleiter ---------- */
+LESSONS.l24 = () => { const inst = ins();
+  return { t: TITLES().l24,
+  pages: [
+    { h: 'Dur klingt hell, Moll klingt dunkel', x: p('Es gibt noch eine zweite wichtige Tonleiter: <b>Moll</b>. Viele Menschen finden, dass Moll <b>dunkler, ernster oder trauriger</b> klingt als Dur. Das liegt vor allem an der <b>3. Stufe</b>: Sie ist in Moll einen Halbton tiefer.'),
+      fig: '', snd: [majSnd('C-Dur', 60, inst), minSnd('c-Moll', 60, inst), triad('C-Dur-Dreiklang', 60, false), triad('c-Moll-Dreiklang', 60, true)] },
+    { h: 'Der Bauplan von Moll', x: p('Die <b>natürliche Moll-Tonleiter</b> hat ihre Halbtöne zwischen der <b>2. und 3.</b> und zwischen der <b>5. und 6.</b> Stufe.',
+      'Am einfachsten ist <b>a-Moll</b>: Es hat keine Vorzeichen und läuft auf den weißen Tasten von a bis a.'),
+      fig: scaleFig(SCALES.a.ns, [1, 4]), snd: [minSnd('a-Moll', 57, 'piano')] },
+    { h: 'Paralleltonarten', x: p('a-Moll und C-Dur haben <b>dieselben Töne</b> – sie fangen nur woanders an. Man nennt sie <b>Paralleltonarten</b>. Die Moll-Parallele beginnt immer <b>drei Halbtöne tiefer</b> (auf der 6. Stufe von Dur).',
+      'C-Dur ↔ a-Moll · G-Dur ↔ e-Moll · F-Dur ↔ d-Moll · D-Dur ↔ h-Moll · B-Dur ↔ g-Moll.') + box('Merke: Moll klingt dunkler (3. Stufe tiefer). Natürliches Moll: Halbtöne zwischen 2–3 und 5–6. a-Moll hat keine Vorzeichen. Paralleltonarten haben dieselben Vorzeichen: C/a, G/e, F/d, D/h, B/g.'),
+      fig: scaleFig(SCALES.e.ns, [1, 4], { w: 340 }) + scaleFig(SCALES.d.ns, [1, 4], { w: 340 }), snd: [minSnd('e-Moll (wie G-Dur: fis)', 64, 'piano'), minSnd('d-Moll (wie F-Dur: b)', 62, 'piano')] }
+  ],
+  quiz: [
+    { q: 'Wie klingt Moll meistens im Vergleich zu Dur?', o: ['dunkler, ernster', 'heller, fröhlicher', 'genau gleich'], a: 0, w: 'Die tiefere 3. Stufe macht den Unterschied.' },
+    { q: 'Wo liegen bei natürlichem Moll die Halbtöne?', o: ['zwischen 2–3 und 5–6', 'zwischen 3–4 und 7–8', 'gar keine'], a: 0, w: 'Bauplan von Moll.' },
+    { q: 'Welche Moll-Tonleiter hat keine Vorzeichen?', o: ['a-Moll', 'c-Moll', 'e-Moll'], a: 0, w: 'a-Moll = weiße Tasten von a bis a.' },
+    { q: 'Was ist die Paralleltonart von C-Dur?', o: ['a-Moll', 'c-Moll', 'g-Moll'], a: 0, w: 'Gleiche Töne, anderer Anfang.' },
+    { q: 'Was ist die Paralleltonart von G-Dur?', o: ['e-Moll', 'g-Moll', 'd-Moll'], a: 0, w: 'Beide haben ein fis.' },
+    { q: 'Was ist die Paralleltonart von F-Dur?', o: ['d-Moll', 'f-Moll', 'a-Moll'], a: 0, w: 'Beide haben ein b.' },
+    { q: 'Hör zu: Dur oder Moll?', snd: minSnd('Anhören', 57), o: ['Moll', 'Dur'], a: 0, w: 'Das war a-Moll.' }
+  ] }; };
+
+/* ---------- Tempobezeichnungen ---------- */
+LESSONS.l32 = () => { const inst = ins(), mel = bpm => S.seq('', inst, [[67, 1], [64, 1], [65, 1], [67, 1], [69, 1], [67, 1], [64, 2]], bpm);
+  const nm = (l, bpm) => Object.assign(mel(bpm), { l });
+  return { t: TITLES().l32,
+  pages: [
+    { h: 'Wie schnell soll es sein?', x: p('Am Anfang eines Stücks steht oft ein <b>italienisches Wort</b>, das das <b>Tempo</b> angibt. Italienisch ist die Sprache der Musik, weil viele Zeichen in Italien erfunden wurden.') +
+      pS('Largo, Adagio, Andante, Moderato, Allegro, Presto', '<b>Largo</b> – sehr langsam, breit · <b>Adagio</b> – langsam · <b>Andante</b> – gehend · <b>Moderato</b> – mäßig · <b>Allegro</b> – schnell, fröhlich · <b>Presto</b> – sehr schnell'),
+      fig: `<div class="th-tempo">${[['Largo', 50], ['Adagio', 66], ['Andante', 84], ['Moderato', 104], ['Allegro', 132], ['Presto', 176]].map(([n, b], i) => `<div style="--w:${20 + i * 14}%"><b>${n}</b><i></i><span><span class="th-q">♩</span> ≈ ${b}</span></div>`).join('')}</div>`,
+      snd: [nm('Largo', 50), nm('Andante', 84), nm('Allegro', 132), nm('Presto', 176)] },
+    { h: 'Die Metronomangabe', x: p('Ganz genau ist die <b>Metronomangabe</b>: „<span class="th-q">♩</span> = 80“ heißt 80 Viertel pro Minute (<b>BPM</b> = beats per minute). Ein <b>Metronom</b> klickt genau in diesem Tempo.'),
+      fig: '<div class="th-dyn"><span><span class="th-q">♩</span> = 60</span><span><span class="th-q">♩</span> = 120</span></div>', snd: [{ l: 'Metronom: 60 Schläge pro Minute', f: t => { for (let i = 0; i < 6; i++) P(i % 4 ? 'click' : 'clickA', t + i); return 6.3; } }, { l: 'Metronom: 120 Schläge pro Minute', f: t => { for (let i = 0; i < 12; i++) P(i % 4 ? 'click' : 'clickA', t + i * 0.5); return 6.3; } }] },
+    { h: 'Schneller und langsamer werden', x: p('Auch das Tempo kann sich ändern: <b>accelerando</b> (accel.) = allmählich schneller, <b>ritardando</b> (rit.) = allmählich langsamer. Danach heißt <b>a tempo</b>: zurück zum alten Tempo.') + box('Merke: Largo – Adagio – Andante – Moderato – Allegro – Presto (von langsam nach schnell). Viertel = 80 heißt 80 Schläge pro Minute. accel. = schneller werden, rit. = langsamer werden, a tempo = altes Tempo.'),
+      fig: '', snd: [{ l: 'accelerando', f: t => { let x = 0; for (let i = 0; i < 12; i++) { P('holzblock', t + x); x += 0.7 - i * 0.045; } return x + 0.4; } }, { l: 'ritardando', f: t => { let x = 0; for (let i = 0; i < 10; i++) { P('holzblock', t + x); x += 0.3 + i * 0.06; } return x + 0.4; } }] }
+  ],
+  quiz: [
+    { q: 'Was bedeutet „Allegro“?', o: ['schnell, fröhlich', 'sehr langsam', 'leise'], a: 0, w: 'Allegro = schnell.' },
+    { q: 'Was bedeutet „Andante“?', o: ['gehend, ruhig', 'sehr schnell', 'laut'], a: 0, w: 'Wie ruhiges Gehen.' },
+    { q: 'Welches Tempo ist am langsamsten?', o: ['Largo', 'Moderato', 'Presto'], a: 0, w: 'Largo = sehr langsam.' },
+    { q: 'Welches Tempo ist am schnellsten?', o: ['Presto', 'Allegro', 'Adagio'], a: 0, w: 'Presto = sehr schnell.' },
+    { q: 'Was bedeutet die Metronomangabe „Viertel = 120“?', o: ['120 Viertel pro Minute', '120 Takte im Stück', '120 Sekunden lang'], a: 0, w: 'Metronomangabe in BPM.' },
+    { q: 'Was bedeutet „ritardando“?', o: ['allmählich langsamer werden', 'allmählich schneller werden', 'plötzlich leise'], a: 0, w: 'rit. = langsamer.' },
+    { q: 'Was bedeutet „a tempo“?', o: ['zurück zum alten Tempo', 'so schnell wie möglich', 'Pause'], a: 0, w: 'Wieder im Anfangstempo.' }
+  ] }; };
+
+/* ---------- Stimmlagen und Stimmwechsel ---------- */
+function throatFig() {
+  return `<div class="th-anim"><svg viewBox="0 0 360 175" role="img" aria-label="Kehlkopf mit Stimmlippen"><path d="M40 10 C20 60 20 120 50 165 L110 165 C100 120 100 70 110 10z" fill="#f3c7a6"/><rect x="52" y="70" width="44" height="40" rx="10" fill="#e0a37a"/><text class="th-lab2" x="104" y="86">← Kehlkopf</text><text class="th-lab2" x="118" y="103" style="font-size:11px">(„Adamsapfel“)</text>
+    <g transform="translate(245,22)"><ellipse cx="40" cy="45" rx="38" ry="42" fill="#f6dccb" stroke="#e0a37a" stroke-width="3"/><path class="th-vf" d="M40 8 Q26 45 40 82" stroke="#e0457b" stroke-width="6" fill="none" stroke-linecap="round"/><path class="th-vf th-vf2" d="M40 8 Q54 45 40 82" stroke="#e0457b" stroke-width="6" fill="none" stroke-linecap="round"/></g><text class="th-lab2" x="285" y="128" text-anchor="middle" style="font-size:12px">Stimmlippen</text><text class="th-lab2" x="285" y="144" text-anchor="middle" style="font-size:11px">(von oben)</text></svg></div>`;
+}
+LESSONS.l42 = () => ({ t: TITLES().l42,
+  pages: [
+    { h: 'Wie die Stimme klingt', x: p('Im <b>Kehlkopf</b> sitzen zwei kleine Muskelbänder: die <b>Stimmlippen</b>. Wenn Luft aus der Lunge kommt, schwingen sie ganz schnell – so entsteht der Ton. Mund, Rachen und Nase machen ihn lauter und geben ihm die Klangfarbe.',
+      'Spannst du die Stimmlippen stärker, schwingen sie schneller – der Ton wird höher.'),
+      fig: throatFig(), snd: [S.seq('Tief – hoch – tief', 'voice', [[55, 1], [62, 1], [67, 1.5], [60, 2]], 80)] },
+    { h: 'Sopran, Alt, Tenor, Bass', x: p('Jeder Mensch hat eine eigene Stimmlage. Im Chor gibt es vier Hauptstimmen:',
+      '<b>Sopran</b> – hohe Frauen- und Kinderstimme · <b>Alt</b> – tiefe Frauenstimme · <b>Tenor</b> – hohe Männerstimme · <b>Bass</b> – tiefe Männerstimme. Kinder singen meistens Sopran oder Alt.'),
+      fig: `<div class="th-vr">${[['Sopran', 72, 30, '#e0457b'], ['Alt', 60, 30, '#c98a00'], ['Tenor', 50, 30, '#2f6fb5'], ['Bass', 38, 30, '#178a4a']].map(([n, lo, w, c]) => `<div><b>${n}</b><i style="margin-left:${(lo - 36) * 1.4}%;width:${w * 1.4}%;background:${c}"></i></div>`).join('')}<small>tief ← → hoch</small></div>`,
+      snd: [S.seq('Sopran', 'voice', [[72, 1], [76, 1], [79, 1.5]], 90), S.seq('Alt', 'voice', [[60, 1], [64, 1], [67, 1.5]], 90), S.seq('Tenor', 'voice', [[52, 1], [55, 1], [59, 1.5]], 90), S.seq('Bass', 'voice', [[40, 1], [43, 1], [47, 1.5]], 90)] },
+    { h: 'Der Stimmwechsel', x: p('In der Pubertät (etwa mit 11 bis 15 Jahren) wächst der Kehlkopf. Die Stimmlippen werden länger und dicker. Das nennt man <b>Stimmwechsel</b> oder <b>Mutation</b> – bei Jungen sagt man oft <b>Stimmbruch</b>.',
+      'Bei Jungen sinkt die Stimme dabei um etwa <b>eine Oktave</b>, bei Mädchen nur um wenige Töne. In dieser Zeit kann die Stimme kippen oder heiser klingen – das ist ganz normal!',
+      'Tipps: weitersingen, aber nicht schreien und nicht zu hoch oder zu laut singen. Viel trinken und die Stimme nicht überanstrengen.') + box('Merke: Ton entsteht an den Stimmlippen im Kehlkopf. Sopran, Alt (Frauen/Kinder), Tenor, Bass (Männer). Stimmwechsel (Mutation): Kehlkopf wächst, Jungenstimme sinkt um etwa eine Oktave. Stimme schonen, aber weitersingen.'),
+      fig: '', snd: [S.seq('Kinderstimme', 'voice', [[67, 1], [72, 1.5]], 90), S.seq('nach dem Stimmwechsel (eine Oktave tiefer)', 'voice', [[55, 1], [60, 1.5]], 90)] }
+  ],
+  quiz: [
+    { q: 'Wo entsteht der Ton beim Singen?', o: ['an den Stimmlippen im Kehlkopf', 'in der Lunge', 'in den Ohren'], a: 0, w: 'Die Stimmlippen schwingen.' },
+    { q: 'Welche Stimme ist die höchste?', o: ['Sopran', 'Alt', 'Bass'], a: 0, w: 'Sopran = hohe Frauen- und Kinderstimme.' },
+    { q: 'Welche Stimme ist die tiefste?', o: ['Bass', 'Tenor', 'Alt'], a: 0, w: 'Bass = tiefe Männerstimme.' },
+    { q: 'Was ist der Tenor?', o: ['die hohe Männerstimme', 'die tiefe Frauenstimme', 'ein Instrument'], a: 0, w: 'Tenor = hohe Männerstimme.' },
+    { q: 'Was passiert beim Stimmwechsel?', o: ['Der Kehlkopf wächst, die Stimme wird tiefer', 'Die Stimme wird höher', 'Man verliert die Stimme für immer'], a: 0, w: 'Mutation in der Pubertät.' },
+    { q: 'Um wie viel sinkt die Stimme bei Jungen ungefähr?', o: ['um etwa eine Oktave', 'um einen Halbton', 'gar nicht'], a: 0, w: 'Etwa eine Oktave.' },
+    { q: 'Was ist im Stimmwechsel gut für die Stimme?', o: ['weitersingen, aber nicht schreien', 'ganz hoch und laut singen', 'nie mehr singen'], a: 0, w: 'Schonen, aber weitersingen.' }
+  ] });
+
+/* ---------- Intervalle ---------- */
+LESSONS.l26 = () => { const inst = ins();
+  return { t: TITLES().l26,
+  pages: [
+    { h: 'Abstände zählen', x: p('Ein <b>Intervall</b> ist der Abstand zwischen zwei Tönen. Die Namen kommen aus dem Lateinischen und sagen, <b>wie viele Stufen</b> man zählt – der erste Ton zählt mit!',
+      'Von c nach e: c (1) – d (2) – e (3) = eine <b>Terz</b>.'),
+      fig: staff({ w: 300, clef: 'g', notes: [{ n: 'c4', d: 'w', x: 110, lab: '1' }, { n: 'd4', d: 'w', x: 170, lab: '2' }, { n: 'e4', d: 'w', x: 230, lab: '3' }], h: 110 }), snd: [ivSnd('c – e: Terz', 60, 64, inst)] },
+    { h: 'Von der Prime bis zur Oktave', x: p('<b>Prime</b> (1, gleicher Ton) · <b>Sekunde</b> (2) · <b>Terz</b> (3) · <b>Quarte</b> (4) · <b>Quinte</b> (5) · <b>Sexte</b> (6) · <b>Septime</b> (7) · <b>Oktave</b> (8, gleicher Name, höher).'),
+      fig: staff({ w: 360, clef: 'g', h: 110, notes: IVN.map((n, i) => ({ n: NN[i % 7] + (4 + Math.floor(i / 7)), d: 'w', x: 72 + i * 37, lab: n.slice(0, 3) + '.' })).concat([{ n: 'c4', d: 'w', x: 72 }]) }),
+      snd: IVS.map((x, i) => ivSnd(IVN[i], 60, 60 + x, 'piano')).filter((_, i) => [0, 2, 4, 7].includes(i)) },
+    { h: 'Intervalle in Liedern', x: p('Viele bekannte Lieder beginnen mit einem typischen Intervall. Das hilft beim Erkennen:',
+      '<b>Sekunde</b>: „Alle meine Entchen“ · <b>Terz</b> (abwärts): „Kuckuck, Kuckuck“ · <b>Quarte</b>: „O Tannenbaum“ · <b>Quinte</b>: „Morgen kommt der Weihnachtsmann“ · <b>Oktave</b>: gleicher Ton, viel höher.') + box('Merke: Intervall = Abstand zweier Töne, der erste Ton zählt mit. Prime 1, Sekunde 2, Terz 3, Quarte 4, Quinte 5, Sexte 6, Septime 7, Oktave 8.'),
+      fig: '', snd: [S.seq('Sekunde: Alle meine Entchen', inst, [[60, 1], [62, 1], [64, 1], [65, 1], [67, 2]], 120), S.seq('Terz: Kuckuck', inst, [[67, 1], [64, 2]], 100), S.seq('Quarte: O Tannenbaum', inst, [[62, 1], [67, 1.5], [67, 0.5], [67, 2]], 100), S.seq('Quinte: Morgen kommt …', inst, [[60, 1], [60, 1], [67, 1], [67, 1]], 110)] }
+  ],
+  quiz: [
+    { q: 'Was ist ein Intervall?', o: ['der Abstand zwischen zwei Tönen', 'eine Pause', 'ein Taktstrich'], a: 0, w: 'Intervall = Abstand.' },
+    { q: 'Wie heißt das Intervall von c nach g?', o: ['Quinte', 'Quarte', 'Sexte'], a: 0, w: 'c d e f g = 5 Stufen.' },
+    { q: 'Wie heißt das Intervall von c nach e?', o: ['Terz', 'Sekunde', 'Quarte'], a: 0, w: 'c d e = 3 Stufen.' },
+    { q: 'Wie heißt das Intervall zwischen zwei gleichen Tönen?', o: ['Prime', 'Oktave', 'Sekunde'], a: 0, w: 'Prime = gleicher Ton.' },
+    { q: 'Wie viele Stufen hat eine Oktave?', o: ['8', '7', '12'], a: 0, w: 'Okto = acht.' },
+    { q: 'Wie heißt das Intervall von d nach g?', o: ['Quarte', 'Terz', 'Quinte'], a: 0, w: 'd e f g = 4.' },
+    { q: 'Hör zu: Welches Intervall?', snd: ivSnd('Anhören', 60, 72), o: ['Oktave', 'Terz', 'Prime'], a: 0, w: 'Gleicher Name, viel höher.' },
+    { q: 'Hör zu: Welches Intervall?', snd: ivSnd('Anhören', 60, 67), o: ['Quinte', 'Sekunde', 'Prime'], a: 0, w: 'Weit und hohl – eine Quinte.' }
+  ] }; };
+
+/* ---------- Dur- und Molldreiklang ---------- */
+LESSONS.l27 = () => { const inst = AR() === 'band' ? 'epiano' : AR() === 'blas' ? 'piano' : 'piano';
+  const chordFig = (ns, lab) => `<figure class="th-ic">${staff({ w: 120, clef: 'g', notes: ns.map(n => ({ n, d: 'w', x: 85 })) })}<figcaption>${lab}</figcaption></figure>`;
+  return { t: TITLES().l27,
+  pages: [
+    { h: 'Drei Töne übereinander', x: p('Ein <b>Dreiklang</b> besteht aus drei Tönen, die im Abstand von <b>Terzen</b> übereinander liegen – wie ein Schneemann aus drei Kugeln. Im Notenbild sitzen sie alle auf Linien oder alle in Zwischenräumen.',
+      'Die Töne heißen <b>Grundton</b> (unten), <b>Terz</b> (Mitte) und <b>Quinte</b> (oben). Der Grundton gibt dem Dreiklang den Namen.'),
+      fig: row(chordFig(['c4', 'e4', 'g4'], 'C-Dur: c – e – g'), chordFig(['a4', 'c5', 'e5'], 'a-Moll: a – c – e')), snd: [triad('C-Dur-Dreiklang', 60, false, inst)] },
+    { h: 'Dur oder Moll?', x: p('Der Unterschied liegt in der <b>unteren Terz</b>:',
+      '<b>Durdreiklang</b>: unten eine <b>große Terz</b> (4 Halbtöne), oben eine kleine Terz. Er klingt hell. Beispiel c – e – g.',
+      '<b>Molldreiklang</b>: unten eine <b>kleine Terz</b> (3 Halbtöne), oben eine große Terz. Er klingt dunkler. Beispiel a – c – e.'),
+      fig: keyboard({ from: 57, to: 72, mark: { 60: '#6a3fa0', 64: '#6a3fa0', 67: '#6a3fa0' }, labels: true }) + keyboard({ from: 57, to: 72, mark: { 57: '#e0457b', 60: '#e0457b', 64: '#e0457b' }, labels: true }),
+      snd: [triad('C-Dur', 60, false, inst), triad('c-Moll', 60, true, inst), triad('a-Moll', 57, true, inst)] },
+    { h: 'Dreiklänge auf den Tonleiterstufen', x: p('Auf jeder Stufe der Tonleiter kann man einen Dreiklang bauen. In C-Dur sind die Dreiklänge auf der 1., 4. und 5. Stufe <b>Dur</b> (C, F, G), auf der 2., 3. und 6. Stufe <b>Moll</b> (d, e, a).',
+      V({ band: 'Genau mit diesen Akkorden spielt die Band viele Songs: C, F, G und Am.', klav: 'Mit diesen Dreiklängen kannst du am Klavier schon viele Lieder begleiten.', def: 'Mit diesen Dreiklängen kann man viele Lieder begleiten.' })) + box('Merke: Dreiklang = Grundton + Terz + Quinte (Terzen übereinander). Dur: große Terz unten (hell). Moll: kleine Terz unten (dunkel). In C-Dur: C, F, G = Dur; d, e, a = Moll.'),
+      fig: staff({ w: 360, clef: 'g', h: 110, notes: [['c4', 'C'], ['d4', 'd'], ['e4', 'e'], ['f4', 'F'], ['g4', 'G'], ['a4', 'a']].flatMap(([r, lab], i) => { const k = NN.indexOf(r[0]); return [0, 2, 4].map(j => ({ n: NN[(k + j) % 7] + (4 + Math.floor((k + j) / 7)), d: 'w', x: 80 + i * 48, lab: j ? undefined : lab })); }) }),
+      snd: [{ l: 'C – F – G – C', f: t => { [[60, 64, 67], [65, 69, 72], [67, 71, 74], [60, 64, 67, 72]].forEach((ch, i) => ch.forEach(m => I(inst, m, t + i * 0.9, 0.85))); return 4.2; } }, { l: 'C – a – F – G', f: t => { [[60, 64, 67], [57, 60, 64], [65, 69, 72], [67, 71, 74]].forEach((ch, i) => ch.forEach(m => I(inst, m, t + i * 0.9, 0.85))); return 4.2; } }] }
+  ],
+  quiz: [
+    { q: 'Aus welchen Tönen besteht ein Dreiklang?', o: ['Grundton, Terz, Quinte', 'Grundton, Sekunde, Quarte', 'drei gleichen Tönen'], a: 0, w: 'Terzen übereinander.' },
+    { q: 'Welche Töne hat der C-Dur-Dreiklang?', o: ['c – e – g', 'c – d – e', 'c – f – a'], a: 0, w: 'Grundton c, Terz e, Quinte g.' },
+    { q: 'Welche Töne hat der a-Moll-Dreiklang?', o: ['a – c – e', 'a – cis – e', 'a – h – c'], a: 0, w: 'Kleine Terz a–c unten.' },
+    { q: 'Woran erkennt man einen Durdreiklang?', o: ['unten eine große Terz', 'unten eine kleine Terz', 'er hat vier Töne'], a: 0, w: 'Große Terz = 4 Halbtöne.' },
+    { q: 'Wie klingt ein Molldreiklang meistens?', o: ['dunkler', 'heller', 'ganz ohne Klang'], a: 0, w: 'Moll = dunkler.' },
+    { q: 'Welche Dreiklänge in C-Dur sind Dur?', o: ['C, F und G', 'd, e und a', 'nur C'], a: 0, w: '1., 4. und 5. Stufe.' },
+    { q: 'Hör zu: Dur oder Moll?', snd: triad('Anhören', 57, true), o: ['Moll', 'Dur'], a: 0, w: 'Das war a-Moll.' },
+    { q: 'Hör zu: Dur oder Moll?', snd: triad('Anhören', 65, false), o: ['Dur', 'Moll'], a: 0, w: 'Das war F-Dur.' }
+  ] }; };
+
+/* ---------- Instrumente der Popmusik ---------- */
+LESSONS.l43 = () => ({ t: TITLES().l43,
+  pages: [
+    { h: 'Die Band', x: p('In der Popmusik spielen meistens <b>Schlagzeug</b>, <b>E-Bass</b>, <b>E-Gitarre</b> und <b>Keyboard</b> zusammen – dazu kommt der <b>Gesang</b>. Schlagzeug und Bass bilden das Fundament, man nennt sie die <b>Rhythmusgruppe</b>.'),
+      fig: row(icon('drum', 'Schlagzeug'), icon('bass', 'E-Bass'), icon('guitar', 'E-Gitarre'), icon('keys', 'Keyboard')),
+      snd: [{ l: 'Die ganze Band', f: t => { const st = 60 / 100 / 4; for (let i = 0; i < 32; i++) { if (i % 2 === 0) P('hh', t + i * st, 0.6); if (i % 8 === 4) P('sn', t + i * st); if (i % 8 === 0) P('bd', t + i * st); } [[48, 0], [53, 16]].forEach(([m, i]) => { I('bass', m - 12, t + i * st, st * 7); I('bass', m - 12, t + (i + 8) * st, st * 7); [0, 4, 7].forEach(x => I('egit', m + 12 + x, t + i * st, st * 14, 0.6)); }); return 32 * st + 0.6; } }] },
+    { h: 'Akustisch und elektrisch', x: p('Eine <b>akustische Gitarre</b> hat einen hohlen Körper, der den Klang lauter macht. Eine <b>E-Gitarre</b> hat einen festen Körper und <b>Tonabnehmer</b>: Sie wandeln die Schwingung der Saiten in Strom um. Erst ein <b>Verstärker</b> mit Lautsprecher macht den Ton hörbar.',
+      'Die <b>E-Gitarre</b> hat 6 Saiten, der <b>E-Bass</b> meist 4 dickere Saiten – er klingt eine Oktave tiefer.'),
+      fig: row(icon('guitar', 'Gitarre (6 Saiten)'), icon('bass', 'E-Bass (4 Saiten)')), snd: [S.seq('Akustikgitarre', 'guitar', [[[52, 59, 64, 68, 71, 76], 2]], 60), S.seq('E-Gitarre', 'egit', [[[52, 59, 64], 2]], 60), S.seq('E-Bass', 'bass', [[28, 1], [33, 1], [35, 1], [40, 1]], 100)] },
+    { h: 'Keyboard und Synthesizer', x: p('Ein <b>Keyboard</b> hat Tasten wie ein Klavier, erzeugt die Klänge aber elektronisch. Es kann wie Klavier, Orgel oder Streicher klingen.',
+      'Ein <b>Synthesizer</b> erzeugt Klänge mit Elektronik oder am Computer ganz neu – auch Klänge, die es sonst gar nicht gibt.') + box('Merke: Popband = Schlagzeug, E-Bass, E-Gitarre, Keyboard, Gesang. Rhythmusgruppe = Schlagzeug + Bass. Elektrische Instrumente brauchen Tonabnehmer und Verstärker. E-Bass: 4 Saiten, E-Gitarre: 6. Synthesizer erzeugt Klänge elektronisch.'),
+      fig: row(icon('keys', 'Keyboard'), icon('piano', 'Klavier')), snd: [S.seq('E-Piano', 'epiano', [[[60, 64, 67], 1], [[57, 60, 64], 1], [[53, 57, 60], 2]], 80), S.seq('Orgel', 'organ', [[[60, 64, 67], 2]], 60), { l: 'Synthesizer', f: t => { const c = ctx(); [0, 0.25, 0.5, 0.75, 1, 1.25].forEach((x, i) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.value = mf([48, 55, 60, 63, 67, 72][i]); g.gain.setValueAtTime(0.0001, t + x); g.gain.exponentialRampToValueAtTime(0.06, t + x + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + x + 0.24); o.connect(g); g.connect(out()); o.start(t + x); o.stop(t + x + 0.3); }); return 1.8; } }] }
+  ],
+  quiz: [
+    { q: 'Welche Instrumente bilden die Rhythmusgruppe?', o: ['Schlagzeug und Bass', 'Gitarre und Gesang', 'Keyboard und Trompete'], a: 0, w: 'Sie sind das Fundament.' },
+    { q: 'Wie viele Saiten hat ein E-Bass meistens?', o: ['4', '6', '12'], a: 0, w: 'Vier dicke Saiten.' },
+    { q: 'Wie viele Saiten hat eine E-Gitarre?', o: ['6', '4', '3'], a: 0, w: 'Sechs Saiten.' },
+    { q: 'Was macht ein Tonabnehmer?', o: ['Er wandelt die Saitenschwingung in Strom um', 'Er stimmt die Gitarre', 'Er nimmt Songs auf'], a: 0, w: 'Dann braucht man einen Verstärker.' },
+    { q: 'Was braucht eine E-Gitarre, damit man sie laut hört?', o: ['einen Verstärker', 'einen hohlen Körper', 'einen Bogen'], a: 0, w: 'Verstärker mit Lautsprecher.' },
+    { q: 'Was kann ein Synthesizer?', o: ['Klänge elektronisch erzeugen', 'nur Klavier spielen', 'Noten drucken'], a: 0, w: 'Auch ganz neue Klänge.' },
+    { q: 'Hör zu: Welches Instrument?', snd: S.seq('Anhören', 'bass', [[28, 1], [33, 1], [35, 1], [40, 1]], 100), o: ['E-Bass', 'Keyboard', 'Schlagzeug'], a: 0, w: 'Tief und gezupft – der E-Bass.' }
+  ] });
+
+/* ---------- Übungen 6. Klasse ---------- */
+const kstep = (from, list) => list.map(m => ({ lab: cn(m), ms: [m] }));
+Object.assign(EXF, {
+  l21: () => [
+    [X.key('Tippe einen Halbton: erst c, dann die Taste direkt rechts daneben (cis).', [{ lab: 'c', ms: [60] }, { lab: 'cis (schwarz)', ms: [61] }], 60, 67), X.drill('Hör zu: Ganzton oder Halbton?', GG.ganzHalb(ins()), 4)],
+    [X.key('Geh in Ganztönen von c nach oben: c – d – e – fis.', kstep(60, [60, 62, 64, 66]), 60, 72), X.do('Sing einen Ton und dann einen Ganzton höher – wie „Al-le“ bei „Alle meine Entchen“.')],
+    [X.key('Finde die beiden natürlichen Halbtöne: e – f und h – c.', [{ lab: 'e und f', ms: [64, 65] }, { lab: 'h und c', ms: [71, 72] }], 60, 72), X.pick('Ist e – f ein Ganzton oder ein Halbton?', ['Halbton', 'Ganzton'], 0, 'Keine schwarze Taste dazwischen.', { mix: false })]
+  ],
+  l22: () => [
+    [X.key('Finde fis, cis und gis.', [{ lab: 'fis', ms: [66] }, { lab: 'cis', ms: [61, 73] }, { lab: 'gis', ms: [68] }], 60, 74), X.drill('Wie heißt der Ton?', GG.accName(), 4)],
+    [X.key('Finde b, es und as.', [{ lab: 'b', ms: [70] }, { lab: 'es', ms: [63] }, { lab: 'as', ms: [68] }], 60, 72), X.pick('Wie heißt h mit Be?', ['b', 'hes', 'his'], 0, 'Die Ausnahme: b.')],
+    [X.pick('Takt: fis – f – f. Wie heißt der zweite Ton (ohne eigenes Vorzeichen)?', ['fis – das Kreuz gilt bis zum Taktende', 'f'], 0, 'Erst ♮ oder der nächste Taktstrich hebt es auf.', { mix: false }), X.do('Sing c – cis – d – dis – e: lauter Halbtöne! Ganz langsam und vorsichtig.')]
+  ],
+  l23: () => [
+    [X.echo(S.seq('do re mi fa so la ti do', 'voice', MAJ.map((x, i) => [60 + x, i === 7 ? 1.5 : 1]), 100), 'Sing die Dur-Tonleiter nach: do – re – mi – fa – so – la – ti – do.'), X.do('Steig bei jedem Ton eine Stufe höher – auf einer Treppe oder mit der Hand in der Luft.')],
+    [X.key('Spiel die C-Dur-Tonleiter.', kstep(60, MAJ.map(x => 60 + x)), 60, 72), X.pick('Zwischen welchen Stufen liegen bei Dur die Halbtöne?', ['3–4 und 7–8', '1–2 und 4–5', '2–3 und 6–7'], 0, 'Ganz – Ganz – Halb – Ganz – Ganz – Ganz – Halb.')],
+    [X.key('Spiel die G-Dur-Tonleiter (mit fis!).', kstep(67, MAJ.map(x => 55 + x)), 55, 67), X.key('Spiel die F-Dur-Tonleiter (mit b!).', MAJ.map(x => ({ lab: cnb(65 + x), ms: [65 + x] })), 65, 77)],
+    [X.drill('Welche Vorzeichen hat die Tonart?', () => { const L = [['C-Dur', 'keine'], ['G-Dur', 'fis'], ['F-Dur', 'b'], ['D-Dur', 'fis, cis'], ['B-Dur', 'b, es']], i = rnd(5); return { q: 'Welche Vorzeichen hat ' + L[i][0] + '?', o: L.map(x => x[1]), a: i, w: L[i][0] + ': ' + L[i][1] + '.' }; }, 5), X.do(V({ blas: 'Spiel auf deinem Instrument die B-Dur-Tonleiter, so weit du kannst. Langsam und gleichmäßig!', def: 'Sing die Tonleiter einmal mit „la“ in deinem eigenen Tempo – auf und ab.' }))]
+  ],
+  l24: () => [
+    [X.drill('Hör zu: Dur oder Moll?', GG.durMoll(), 5), X.do('Sing „do – re – mi“ (Dur) und dann „la – ti – do“ (Moll). Hörst du den Unterschied?')],
+    [X.key('Spiel die a-Moll-Tonleiter (nur weiße Tasten).', kstep(57, MIN.map(x => 57 + x)), 57, 69), X.drill('Hör zu: Dur- oder Moll-Tonleiter?', GG.scaleDM(), 4)],
+    [X.drill('Finde die Paralleltonart.', () => { const L = [['C-Dur', 'a-Moll'], ['G-Dur', 'e-Moll'], ['F-Dur', 'd-Moll'], ['D-Dur', 'h-Moll'], ['B-Dur', 'g-Moll']], i = rnd(5); return { q: 'Paralleltonart von ' + L[i][0] + '?', o: L.map(x => x[1]), a: i, w: L[i][0] + ' ↔ ' + L[i][1] + '.' }; }, 4), X.echo(minSnd('a-Moll', 57, 'voice'), 'Sing die a-Moll-Tonleiter nach – auf „la“.')]
+  ],
+  l32: () => [
+    [X.drill('Hör zu: Welches Tempo?', GG.tempo(), 4), X.do('Geh durch den Raum: erst Largo (ganz langsam), dann Andante (gehend), dann Allegro (schnell)!')],
+    [X.tap('Tippe im Tempo 60 (Viertel = 60) – ein Schlag pro Sekunde.', 60, [0, 1, 2, 3, 4, 5, 6, 7], { snd: 'holzblock' }), X.tap('Und jetzt doppelt so schnell: Tempo 120.', 120, [0, 1, 2, 3, 4, 5, 6, 7], { snd: 'holzblock' })],
+    [X.do('Klatsch 12-mal und werde dabei schneller (accelerando) – dann wieder langsamer (ritardando).'), X.pick('Was steht in den Noten, wenn es langsamer werden soll?', ['rit.', 'accel.', 'a tempo'], 0, 'rit. = ritardando.')]
+  ],
+  l42: () => [
+    [X.do('Leg die Finger vorne an deinen Hals und summe tief und hoch. Spürst du das Kribbeln? Das sind die Stimmlippen!'), X.echo(S.seq('Sirene', 'voice', [[57, 1], [64, 1], [69, 1], [64, 1], [57, 1.5]], 90), 'Sing die Sirene nach: von tief nach hoch und zurück.')],
+    [X.drill('Hör zu: Welche Stimmlage?', G.which('Welche Stimme singt?', [['Sopran', S.seq('', 'voice', [[72, 1], [76, 1.5]], 90)], ['Alt', S.seq('', 'voice', [[60, 1], [64, 1.5]], 90)], ['Tenor', S.seq('', 'voice', [[52, 1], [55, 1.5]], 90)], ['Bass', S.seq('', 'voice', [[40, 1], [43, 1.5]], 90)]]), 4), X.do('Such deinen tiefsten und deinen höchsten bequemen Ton. Ist deine Stimme eher hoch (Sopran) oder eher tief (Alt)?')],
+    [X.pick('Was hilft der Stimme im Stimmwechsel?', ['weitersingen, nicht schreien, viel trinken', 'möglichst laut und hoch singen', 'gar nicht mehr sprechen'], 0, 'Schonen, aber weitersingen.'), X.do('Frag ältere Geschwister oder Eltern: Wie war das bei ihnen mit dem Stimmwechsel?')]
+  ],
+  l26: () => [
+    [X.drill('Welches Intervall ist das?', GG.ivRead(), 4), X.do('Zähl mit den Fingern: von c bis g – c (1), d (2), e (3), f (4), g (5) = Quinte.')],
+    [X.drill('Hör zu: Welches Intervall?', GG.ivHear([0, 2, 4, 7]), 5), X.key('Spiel eine Quinte von c aus.', [{ lab: 'c und g', ms: [60, 67] }], 60, 72)],
+    [X.echo(S.seq('Quinte: Morgen kommt …', 'voice', [[60, 1], [60, 1], [67, 1], [67, 1]], 100), 'Sing die Quinte nach – wie in „Morgen kommt der Weihnachtsmann“.'), X.do('Sing den Anfang von „Alle meine Entchen“ (Sekunden) und von „Kuckuck, Kuckuck“ (Terz abwärts).')]
+  ],
+  l27: () => [
+    [X.key('Spiel den C-Dur-Dreiklang: c – e – g.', [{ lab: 'c, e, g', ms: [60, 64, 67] }], 57, 72), X.echo(S.seq('do – mi – so – mi – do', 'voice', [[60, 1], [64, 1], [67, 1], [64, 1], [60, 1.5]], 90), 'Sing den Dreiklang nach: do – mi – so – mi – do.')],
+    [X.drill('Hör zu: Dur oder Moll?', GG.durMoll(AR() === 'band' ? 'epiano' : 'piano'), 5), X.key('Spiel den a-Moll-Dreiklang: a – c – e.', [{ lab: 'a, c, e', ms: [57, 60, 64] }], 57, 72)],
+    [X.key('Spiel nacheinander C – F – G.', [{ lab: 'C (c, e, g)', ms: [60, 64, 67] }, { lab: 'F (f, a, c)', ms: [65, 69, 72] }, { lab: 'G (g, h, d)', ms: [67, 71, 74] }], 60, 76), X.pick('Ist der Dreiklang auf der 6. Stufe von C-Dur (a – c – e) Dur oder Moll?', ['Moll', 'Dur'], 0, 'a-Moll.', { mix: false })]
+  ],
+  l43: () => [
+    [X.drill('Hör zu: Welches Instrument?', G.which('Welches Band-Instrument?', [['E-Gitarre', S.seq('', 'egit', [[[52, 59, 64], 1], [[57, 64, 69], 1]], 90)], ['E-Bass', S.seq('', 'bass', [[28, 1], [33, 1]], 90)], ['Keyboard', S.seq('', 'epiano', [[[60, 64, 67], 1], [[57, 60, 64], 1]], 90)], ['Schlagzeug', S.grid('', { hh: 'x.x.x.x.', sn: '....x...', bd: 'x.......' }, 100, 1)]]), 4), X.do('Luftband! Jede Person spielt pantomimisch ein Instrument: Schlagzeug, Bass, Gitarre, Keyboard, Gesang.')],
+    [X.pick('Warum braucht eine E-Gitarre einen Verstärker?', ['Ihr fester Körper verstärkt den Klang kaum', 'Sonst verstimmt sie sich', 'Damit sie leiser wird'], 0, 'Tonabnehmer + Verstärker.'), X.pick('Wie viele Saiten hat ein E-Bass meistens?', ['4', '6', '7'], 0, 'Vier.')],
+    [X.do('Probiere in der App „Mein Klavier“ oder an einem Keyboard verschiedene Klänge aus. Welcher gefällt dir am besten?'), X.pick('Ein Synthesizer …', ['erzeugt Klänge elektronisch', 'hat immer 88 Saiten', 'braucht Strom nur zum Licht'], 0, 'Er kann ganz neue Klänge erzeugen.')]
+  ]
+});
+Object.assign(REVIEW, {
+  w5: { sum: () => [['Ganz- und Halbton', 'Halbton = nächste Taste, Ganzton = 2 Halbtöne. e–f und h–c sind Halbtöne.'], ['Vorzeichen', '♯ erhöht (+is), ♭ erniedrigt (+es; es, as, b). ♮ löst auf. Gilt bis zum Taktende.'], ['Dur', 'Ganz – Ganz – Halb – Ganz – Ganz – Ganz – Halb. C: keine, G: fis, F: b, D: fis cis, B: b es.'], ['Moll', 'Halbtöne 2–3 und 5–6, klingt dunkler. Parallelen: C/a, G/e, F/d, D/h, B/g.'], ['Tempo', 'Largo – Adagio – Andante – Moderato – Allegro – Presto. Viertel = 80 heißt 80 BPM. accel. schneller, rit. langsamer.']] },
+  w6: { sum: () => [['Stimme', 'Stimmlippen im Kehlkopf. Sopran, Alt, Tenor, Bass. Stimmwechsel: Kehlkopf wächst, Jungen etwa eine Oktave tiefer.'], ['Intervalle', 'Prime, Sekunde, Terz, Quarte, Quinte, Sexte, Septime, Oktave – erster Ton zählt mit.'], ['Dreiklang', 'Grundton + Terz + Quinte. Dur: große Terz unten (hell), Moll: kleine Terz unten (dunkel).'], ['Popinstrumente', 'Schlagzeug, E-Bass (4 Saiten), E-Gitarre (6), Keyboard, Synthesizer. Tonabnehmer + Verstärker.']] }
+});
+
 function attachEx(id, L) {
   if (!EXF[id] || L.review) return;
   let ex = []; try { ex = EXF[id](L) || []; } catch (e) { console.error(e); }
@@ -2158,22 +2496,24 @@ function render() {
 }
 function areaLine() { return V({ drum: 'mit Beispielen vom Schlagzeug', klav: 'mit Beispielen vom Klavier', sing: 'mit Beispielen zur Stimme – dazu Atmung, Haltung und Einsingen', blas: 'mit Beispielen von Blasinstrumenten', band: 'mit Beispielen aus der Band: Keyboard, Gitarre, Schlagzeug, Bass', allg: 'mit Klavier, Stimme, Orchesterinstrumenten und Orff-Instrumenten', def: '' }); }
 function renderList(v) {
-  const T = TITLES(), nx = nextId(), D = data(), done = allIds().filter(id => id[0] === 'l' && isDone(id)).length;
+  const T = TITLES(), nx = nextId(), D = data(), gf = GF(), show = b => gfOk(b, gf), fl = gfIds().filter(id => id[0] === 'l'), tot = fl.length, done = fl.filter(isDone).length, cont = D.last && !isDone(D.last) && built(D.last) && gfIds().includes(D.last), gfL = gf === 'all' ? '' : ' (' + (gf === 'x' ? 'Extra' : gf + '. Klasse') + ')';
   v.innerHTML = `<button class="btn small ghost back" id="thBack">← Menü</button>
   <h1>Theorie – Musik verstehen</h1>
   <p class="lead">${TOT()} kurze Lektionen ${esc(areaLine())}. Sortiert wie im Lehrplan für die 5., 6. und 7. Klasse. Mit Bildern, Hörbeispielen und Vorlesen 🔊. Nach jeder Lektion ein paar Fragen, am Ende jedes Blocks eine Wiederholung.</p>
-  <div class="panel th-start"><div><b>${done ? `${done} von ${TOT()} Lektionen geschafft` : 'Los geht’s – ganz ohne Vorkenntnisse!'}</b><div class="th-prog"><i style="width:${done / TOT() * 100}%"></i></div></div>
-    <button class="btn primary" id="thGo">${D.last && !isDone(D.last) && built(D.last) ? 'Weiterlernen: ' : done ? 'Weiter mit: ' : 'Starten: '}${esc(T[D.last && !isDone(D.last) && built(D.last) ? D.last : nx])}</button></div>
   <h2 class="th-tocH" id="thToc">Inhaltsverzeichnis</h2>
-  <div class="th-jump">${BLOCKS.map((b, bi) => { const ls = bIds(b).filter(id => id[0] === 'l'), dn = ls.filter(isDone).length; return `${!bi || BLOCKS[bi - 1].g !== b.g ? `<h3 class="th-grade">${esc(gName(b.g))}</h3>` : ''}<button type="button" data-jump="${bi}"><b>${bi + 1}</b><span>${esc(bName(b))}</span><small>${b.ids.some(built) ? dn + ' von ' + ls.length : 'kommt bald'}</small></button>`; }).join('')}</div>
-  ${BLOCKS.map((b, bi) => `${!bi || BLOCKS[bi - 1].g !== b.g ? `<h2 class="th-gradeH">${esc(gName(b.g))}</h2>` : ''}<div class="panel th-block" id="thBlk${bi}"><h2>Block ${bi + 1}: ${esc(bName(b))}</h2><div class="th-list">${bIds(b).map(id => {
+  <div class="th-gf" role="group" aria-label="Welche Lektionen anzeigen?"><span>Anzeigen:</span>${[['all', 'Alle der Reihe nach'], ['5', '5. Klasse'], ['6', '6. Klasse'], ['7', '7. Klasse'], ['x', 'Extra']].map(([k, l]) => `<button type="button" data-gf="${k}" aria-pressed="${gf === k}">${l}</button>`).join('')}</div>
+  <div class="panel th-start"><div><b>${done ? `${done} von ${tot} Lektionen geschafft${gfL}` : gf === 'all' ? 'Los geht’s – ganz ohne Vorkenntnisse!' : 'Los geht’s mit der Auswahl' + gfL + '!'}</b><div class="th-prog"><i style="width:${tot ? done / tot * 100 : 0}%"></i></div></div>
+    <button class="btn primary" id="thGo">${cont ? 'Weiterlernen: ' : done ? 'Weiter mit: ' : 'Starten: '}${esc(T[cont ? D.last : nx])}</button></div>
+  <div class="th-jump">${BLOCKS.map((b, bi) => { if (!show(b)) return ''; const ls = bIds(b).filter(id => id[0] === 'l'), dn = ls.filter(isDone).length; return `${!bi || BLOCKS[bi - 1].g !== b.g ? `<h3 class="th-grade">${esc(gName(b.g))}</h3>` : ''}<button type="button" data-jump="${bi}"><b>${bi + 1}</b><span>${esc(bName(b))}</span><small>${b.ids.some(built) ? dn + ' von ' + ls.length : 'kommt bald'}</small></button>`; }).join('')}</div>
+  ${BLOCKS.map((b, bi) => !show(b) ? '' : `${!bi || BLOCKS[bi - 1].g !== b.g ? `<h2 class="th-gradeH">${esc(gName(b.g))}</h2>` : ''}<div class="panel th-block" id="thBlk${bi}"><h2>Block ${bi + 1}: ${esc(bName(b))}</h2><div class="th-list">${bIds(b).map(id => {
     const r = D.d[id], ok = isDone(id), bl = built(id), no = lessonNo(id);
     return `<button type="button" class="th-item${id[0] === 'w' ? ' th-w' : ''}${ok ? ' th-ok' : ''}${bl ? '' : ' th-soon'}" data-id="${id}"${bl ? '' : ' aria-disabled="true"'}><span class="th-no">${ok ? '✓' : no || '↻'}</span><span class="th-t">${esc(T[id])}</span><small>${!bl ? 'kommt bald' : r ? `beste Runde ${r.s} %` : id[0] === 'w' ? '10 Fragen' : ''}</small></button>`; }).join('')}</div></div>`).join('')}
   <div class="panel th-voice"><h2>🔊 Vorlesestimme</h2><div class="row"><select id="thVoice" aria-label="Vorlesestimme"></select><button type="button" class="btn small ghost" id="thVTest">▶ Probehören</button></div>
     <p class="lead" style="font-size:14px;margin:8px 0 0">Die App nimmt automatisch die schönste deutsche Stimme deines Geräts. <b>Tipp fürs iPad/iPhone:</b> Viel natürlichere Stimmen gibt es kostenlos unter <i>Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch</i>. Lade dort z. B. „Anna“ in der Variante <b>Premium</b> oder <b>Erweitert</b> – oder als Männerstimme „Markus“, „Yannick“ oder „Martin“ und öffne danach die App neu. Die Siri-Stimmen geben Apple-Geräte leider nicht für Webseiten frei.</p></div>
   <p class="lead" style="font-size:14px;margin-top:14px">Die Inhalte orientieren sich am LehrplanPLUS Musik der bayerischen Realschule (Lernbereich „Musik und ihre Grundlagen“). Alle Klänge werden in der App erzeugt, das Vorlesen übernimmt dein Gerät.</p>`;
   $('#thBack').onclick = () => MT.show('home');
-  $('#thGo').onclick = () => open(D.last && !isDone(D.last) && built(D.last) ? D.last : nx);
+  $('#thGo').onclick = () => open(cont ? D.last : nx);
+  v.querySelectorAll('[data-gf]').forEach(b => b.onclick = () => { ST.gf = b.dataset.gf; const DD = data(); DD.gf = b.dataset.gf; try { MT.save(); } catch (e) {} renderList(v); const t = $('#thToc'); if (t) t.scrollIntoView({ block: 'start' }); });
   v.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { const el = $('#thBlk' + b.dataset.jump); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   voiceUI();
   v.querySelectorAll('.th-item').forEach(b => b.onclick = () => { if (!built(b.dataset.id)) { MT.toast('Diese Lektion kommt bald – sie ist schon geplant.'); return; } open(b.dataset.id); });
@@ -2400,7 +2740,10 @@ function css() {
 #v-theo .th-exb .th-echo{margin-top:0;border:0;background:none;padding:0}
 #v-theo .th-exr{color:var(--mut,#777);font-weight:600}
 #v-theo .th-exq{margin:0 0 8px}
-#v-theo .th-pair{display:flex;align-items:center;justify-content:center;gap:8px}#v-theo .th-pair>svg{width:150px;height:auto}#v-theo .th-mini{width:120px;max-width:100%;margin:0 auto}#v-theo .th-mini svg{width:100%;height:auto;display:block}#v-theo .th-exfig{max-width:240px;margin:4px 0 8px}
+#v-theo .th-pair{display:flex;align-items:center;justify-content:center;gap:8px}#v-theo .th-pair>svg{width:150px;height:auto}#v-theo .th-accd{font:700 20px 'Noto Music','Segoe UI Symbol',serif;fill:currentColor}#v-theo .th-gf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}#v-theo .th-gf span{font-weight:700;margin-right:4px}#v-theo .th-gf button{border:2px solid var(--th-c);background:var(--card);color:var(--th-c);border-radius:999px;padding:6px 12px;font:inherit;font-weight:800;cursor:pointer}#v-theo .th-gf button[aria-pressed="true"]{background:var(--th-c);color:#fff}#v-theo .th-tempo{display:grid;gap:5px;width:100%;max-width:380px}#v-theo .th-tempo div{display:grid;grid-template-columns:86px 1fr 62px;gap:6px;align-items:center;font-size:13px}#v-theo .th-tempo i{display:block;height:12px;width:var(--w);border-radius:6px;background:var(--th-c)}#v-theo .th-tempo span{color:var(--mut)}
+#v-theo .th-vr{display:grid;gap:6px;width:100%;max-width:380px}#v-theo .th-vr div{display:grid;grid-template-columns:60px 1fr;align-items:center;font-size:14px}#v-theo .th-vr i{display:block;height:16px;border-radius:8px}#v-theo .th-vr small{text-align:center;color:var(--mut)}
+#v-theo .th-vf{animation:thVf .12s ease-in-out infinite alternate;transform-origin:40px 45px}#v-theo .th-vf2{animation-direction:alternate-reverse}@keyframes thVf{from{transform:scaleX(1)}to{transform:scaleX(.6)}}
+#v-theo .th-q{font-family:'Noto Music','Segoe UI Symbol','Apple Symbols',serif;font-size:1.25em;line-height:1}#v-theo .th-mini{width:120px;max-width:100%;margin:0 auto}#v-theo .th-mini svg{width:100%;height:auto;display:block}#v-theo .th-exfig{max-width:240px;margin:4px 0 8px}
 #v-theo .th-exo{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:8px}
 #v-theo .th-exo .th-opt{min-height:44px;padding:8px 12px;font-size:16px}
 #v-theo .th-exm{margin:8px 0 0;min-height:1em}

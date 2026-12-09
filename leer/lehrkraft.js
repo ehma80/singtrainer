@@ -414,7 +414,7 @@ function syncBoxHTML(p) {
     <details style="margin-top:8px"><summary class="meta" style="cursor:pointer">So funktioniert der Klassen-Code</summary><p class="lead" style="font-size:14px;margin:6px 0 0">Das Paket wird unter dem Code auf dem Webspace der Schule gespeichert (${esc(SYNC.replace(/^https?:\/\//, '').split('/')[0])}). Dort liegen nur die Noten und Titel, keine Namen, kein Fortschritt und keine Schülerdaten. Erlaubt sind Buchstaben, Zahlen und Unterstrich.</p></details>`;
 }
 /* ---------- Lehrkräfte-Bereich in Ebenen: Musik hinzufügen / Musik löschen / Verwaltung ---------- */
-const LT_AREAS = [['sing', 'ar-sing', '🎤 Singen', 'Noten und Liedtexte für den Singtrainer'], ['blas', 'ar-blas', '🎺 Blasinstrument', 'Noten für die Bläserklasse – automatisch in der Stimmung jedes Instruments, dazu Unsere Bigband-Songs'], ['band', 'ar-band', '🎸 Band', 'Songs in Spuren trennen, Leadsheets mit Akkorden'], ['allg', 'ar-allg', '🎼 Musik allgemein', 'Noten für den Bereich Musik allgemein']];
+const LT_AREAS = [['sing', 'ar-sing', '🎤 Singen', 'Noten und Liedtexte für den Singtrainer'], ['blas', 'ar-blas', '🎺 Blasinstrument', 'Noten für die Bläserklasse – automatisch in der Stimmung jedes Instruments, dazu Unsere Bigband-Songs'], ['band', 'ar-band', '🎸 Band', 'Songs in Spuren trennen, Leadsheets mit Akkorden'], ['allg', 'ar-allg', '🎼 Musik allgemein', 'Noten für den Bereich Musik allgemein'], ['klav', 'ar-klav', '🎹 Klavier', 'Unsere Klaviersongs: Noten, Aufnahme und Leadsheets für die Gruppe Klavier'], ['drum', 'ar-drum', '🥁 Schlagzeug', 'Unsere Schlagzeug-Songs: Noten und Aufnahme für die Gruppe Schlagzeug']];
 const ltPanel = (color, title, text, btns) => `<div class="panel" style="border-color:${color}"><h2>${title}</h2><p class="lead" style="margin:0 0 10px">${text}</p>${btns}</div>`;
 const ltBtn = (id, label, color) => `<button class="btn primary" id="${id}" type="button"${color ? ` style="background:${color};border-color:${color}"` : ''}>${label}</button>`;
 const ownPacks = () => LK().pakete.filter(p => !p.auto && !p.tmp);
@@ -680,11 +680,17 @@ function videoPanelHTML() {
     <div class="row"><button class="btn primary" type="button" id="ltVidSing" style="background:#e5484d;border-color:#e5484d">🎤 Singen – zu den Noten</button>${window.BAND ? '<button class="btn primary" type="button" id="ltVidBand" style="background:#2a5aa8;border-color:#2a5aa8">🎸 Band – Spuren trennen</button>' : ''}<button class="btn" type="button" id="ltVidSave">💾 Nur als MP3 speichern</button><button class="btn ghost" type="button" id="ltVidX">Abbrechen</button></div></div>`;
 }
 function ltAddHTML() {
-  if (!T.area) return `<p class="lead" style="margin:0 0 10px">Für welchen Bereich?</p><div class="areas" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">${LT_AREAS.filter(a => a[0] !== 'band' || window.BAND).map(([k, cls, t, d]) => `<button type="button" class="${cls}" data-ltarea="${k}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>` + videoPanelHTML();
+  if (!T.area) return `<p class="lead" style="margin:0 0 10px">Für welchen Bereich?</p><div class="areas" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">${LT_AREAS.filter(a => (a[0] !== 'band' || window.BAND) && (a[0] !== 'klav' || window.KLAVSONGS) && (a[0] !== 'drum' || window.DRUMSONGS)).map(([k, cls, t, d]) => `<button type="button" class="${cls}" data-ltarea="${k}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>` + videoPanelHTML();
   const ar = T.area, zn = ar === 'sing' ? 'Singen' : 'Blasinstrument';
   let h = '';
   if (ar === 'sing') h += schulLiederHTML();
   if (ar === 'blas' && window.BIGBAND && SCL() && SCL().on()) h += ltPanel('#2c6e9e', '🎺 Unsere Bigband-Songs', 'Je Song Noten (PDF oder Fotos, eine Datei je Stimme), eine Aufnahme und ein Leadsheet hochladen. Angemeldete Schüler der Gruppe <b>Bigband</b> sehen alles automatisch – ohne Klassen-Code. Die Akkorde erscheinen in der Stimmung ihres Instruments.', ltBtn('ltBig', '🎺 Bigband-Songs öffnen', '#2c6e9e'));
+  // Klavier/Schlagzeug (Martin 9.12.): Songs für die Gruppe – sichtbar nur für angemeldete Schüler dieser Gruppe
+  if (ar === 'klav' || ar === 'drum') {
+    const G = ar === 'klav' ? ['#1f6f8b', '🎹 Unsere Klaviersongs', 'Klavier', 'ltKls', '🎹 Klaviersongs öffnen'] : ['#24508f', '🥁 Unsere Schlagzeug-Songs', 'Schlagzeug', 'ltDrs', '🥁 Schlagzeug-Songs öffnen'];
+    return SCL() && SCL().on() ? ltPanel(G[0], G[1], `Je Song Noten (PDF oder Fotos), eine Aufnahme zum Mitspielen und auf Wunsch ein Leadsheet mit Akkorden hochladen. Angemeldete Schüler der Gruppe <b>${G[2]}</b> sehen alles automatisch – ohne Klassen-Code. Die Gruppe vergibst du in der Benutzerverwaltung.`, ltBtn(G[3], G[4], G[0]))
+      : '<p class="lead">Dafür braucht die App einen Webspace (Einstellung „syncAdresse“ in einstellungen.js).</p>';
+  }
   if (ar === 'sing' || ar === 'blas') {
     h += ltPanel('#0e7c86', '✏️ Noten schreiben', `Noten selbst setzen wie in einem Notensatzprogramm – mit Finger, Apple Pencil oder auf der Klaviatur. Danach stehen sie auf diesem Gerät unter „Von meiner Lehrkraft“ (${zn})${ar === 'blas' ? ' – du wählst, für welches Instrument du sie geschrieben hast' : ''}.`, ltBtn('ltWriteNew', '🎹 Noten schreiben', '#0e7c86'));
     h += ltPanel('#c2410c', '📷 Foto oder Scan', 'Handyfoto oder Scan einer Notenseite – die App erkennt Noten und Liedtext (dauert etwa 1 Minute pro Seite). Du prüfst im Notenspieler und übernimmst die Noten.', ltBtn('ltScan', '📷 Foto oder Scan erkennen', '#c2410c'));
@@ -752,6 +758,14 @@ function ltDelHTML() {
     h += sec('🎺 Unsere Bigband-Songs', bb.map(s => row(esc(s.titel), [(s.noten || []).length ? '🎼 ' + s.noten.length + ' Stimmen' : '', s.audio ? '🎧 Aufnahme' : '', s.ls ? '🎸 Leadsheet' : ''].filter(Boolean).join(' · ') + ' · Gruppe Bigband',
       `<span class="row" style="gap:4px">${show('noten') ? (s.noten || []).map(n => bpart(s, 'noten', n.name, n.id)).join('') : ''}${s.audio && show('audio') ? bpart(s, 'audio', 'Aufnahme') : ''}${s.ls && show('ls') ? bpart(s, 'ls', 'Leadsheet') : ''}${!f ? bpart(s, '', 'Ganzer Song') : ''}</span>`)).join(''), 'Noch nichts hochgeladen.');
   }
+  // Unsere Klaviersongs / Schlagzeug-Songs (gleich aufgebaut wie Bigband)
+  if ((show('noten') || show('audio') || show('ls')) && sc && sc.adm) [['klavier', '🎹 Unsere Klaviersongs', 'Klavier', 'KLAVSONGS'], ['schlagzeug', '🥁 Unsere Schlagzeug-Songs', 'Schlagzeug', 'DRUMSONGS']].forEach(([room, titel, grp, glob]) => {
+    if (!window[glob] || !sc.adm(room).open()) return;
+    if (sc.R[room].state === 'idle') sc.load(room).then(() => { if (T.sec === 'del') window.LK.rerender(); }).catch(() => {});
+    const apart = (x, k, label, fid) => `<button class="btn small ghost" data-ltadm="${room}|${esc(x.id)}|${k}|${esc(fid || '')}" type="button">🗑️ ${esc(label)}</button>`;
+    h += sec(titel, sc.adm(room).songs().map(x => row(esc(x.titel), [(x.noten || []).length ? '🎼 ' + x.noten.length + ' Noten' : '', x.audio ? '🎧 Aufnahme' : '', x.ls ? '🎸 Leadsheet' : ''].filter(Boolean).join(' · ') + ' · Gruppe ' + grp,
+      `<span class="row" style="gap:4px">${show('noten') ? (x.noten || []).map(n => apart(x, 'noten', n.name, n.id)).join('') : ''}${x.audio && show('audio') ? apart(x, 'audio', 'Aufnahme') : ''}${x.ls && show('ls') ? apart(x, 'ls', 'Leadsheet') : ''}${!f ? apart(x, '', 'Ganzer Song') : ''}</span>`)).join(''), 'Noch nichts hochgeladen.');
+  });
   if (show('pk')) h += sec('📦 Ganze Pakete', lk.pakete.filter(p => !p.tmp).map(p => row(`<b>${esc(p.name)}</b>`, `${p.stuecke.length} ${p.stuecke.length === 1 ? 'Stück' : 'Stücke'}${p.texte && p.texte.length ? ' · ' + p.texte.length + ' Liedtext' + (p.texte.length === 1 ? '' : 'e') : ''}${p.akkorde && p.akkorde.length ? ' · ' + p.akkorde.length + ' Leadsheet' + (p.akkorde.length === 1 ? '' : 's') : ''}${p.code ? ' · Klassen-Code ' + esc(p.code) : ''}`, del('data-ltdpk', p.id, '🗑️ Paket löschen'))).join('') + recv.map(x => row(`<b>${esc(x.name)}</b>`, 'erhalten' + (x.zeit ? ' am ' + esc(x.zeit.split('-').reverse().join('.')) : '') + ' · nur auf diesem Gerät', del('data-ltdrx', x.id, '🗑️ Entfernen'))).join(''), 'Noch kein Paket.');
   return h;
 }
@@ -846,6 +860,7 @@ function bindLevels() {
     const lk = LK(), p = lk.pakete.find(x => x.id === b.dataset.ltdpk); if (!p) return; lk.pakete = lk.pakete.filter(x => x !== p); if (p.auto) removePackage(p.id); dropCode(p); MT.save(); renderTeacher(); MT.toast('Paket gelöscht.'); });
   document.querySelectorAll('[data-ltdrx]').forEach(b => b.onclick = () => confirm2(b, () => removePackage(b.dataset.ltdrx)));
   if ($('#ltDelAudio')) fillAudio();
+  document.querySelectorAll('[data-ltadm]').forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; return; } const [room, sid, k, fid] = b.dataset.ltadm.split('|'); b.disabled = true; try { await SCL().adm(room).remove(sid, k || '', fid || ''); MT.toast('Gelöscht.'); } catch (e) { MT.toast(e.message); } renderTeacher(); });
   document.querySelectorAll('[data-ltbig]').forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; return; } const [sid, k, fid] = b.dataset.ltbig.split('|'); b.disabled = true; try { await SCL().bigRemove(sid, k || '', fid || ''); MT.toast('Gelöscht.'); } catch (e) { MT.toast(e.message); } renderTeacher(); });
   const sc = SCL();
   if (T.sec === 'del' && sc) { const before = JSON.stringify([sc.lieder(), sc.bandOpen() ? sc.band() : null]);
@@ -1155,6 +1170,8 @@ function bindTeacher() {
   on('ltTxAdd', () => { if (window.TEXTT) window.TEXTT.edit({ pid: p.id }); window.scrollTo(0, 0); });
   on('ltBand', () => MT.show('bandlk'));
   on('ltBig', () => MT.show('bigbandlk'));
+  on('ltKls', () => MT.show('klavsongslk'));
+  on('ltDrs', () => MT.show('drumsongslk'));
   on('ltAkAdd', () => { if (window.BAND) window.BAND.editLs({ pid: p.id }); });
   document.querySelectorAll('[data-ltaked]').forEach(b => b.onclick = () => { const a = p.akkorde[+b.dataset.ltaked]; if (a && window.BAND) window.BAND.editLs({ pid: p.id, ls: a }); });
   document.querySelectorAll('[data-ltakrm]').forEach(b => b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich entfernen?'; return; } p.akkorde.splice(+b.dataset.ltakrm, 1); MT.save(); pushChanged(); renderTeacher(); });
