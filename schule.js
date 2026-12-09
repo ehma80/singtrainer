@@ -10,7 +10,7 @@
 if (!window.MT) return;
 const MT = window.MT;
 const SYNC = String((window.EINSTELLUNGEN || {}).syncAdresse || '').trim();
-const CODE = { lieder: 'schul_lieder', band: 'schul_band', bigband: 'schul_bigband' };
+const CODE = { lieder: 'schul_lieder', band: 'schul_band', bigband: 'schul_bigband', klavier: 'schul_klavier', schlagzeug: 'schul_drum' };
 const LEER = /\/leer\//.test(location.pathname) ? 'Leer' : '', BK = 'mtBandKey' + LEER, GK = 'mtBigKey' + LEER, CACHE = 'mtSchul_';
 const te = new TextEncoder(), td = new TextDecoder();
 const b64e = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
@@ -25,14 +25,18 @@ const SK = 'mtSpace' + LEER;
 let SPACE = ''; try { SPACE = (localStorage.getItem(SK) || '').replace(/[^a-z0-9]/g, '').slice(0, 8); } catch (e) {}
 const code = room => CODE[room] + (SPACE ? '_' + SPACE : '');
 
-const R = { lieder: { data: null, state: 'idle', zeit: '' }, band: { data: null, state: 'idle', zeit: '' }, bigband: { data: null, state: 'idle', zeit: '' } };
-let bandRaw = null, bigRaw = null, bigChecked = false;
+const R = {}; Object.keys(CODE).forEach(r => { R[r] = { data: null, state: 'idle', zeit: '' }; });
+/* Räume nur mit Anmeldung (kein gemeinsames Passwort): Bigband, Klavier, Schlagzeug (Martin 6.12./9.12.).
+   Schlüssel je Raum: bei Schülern der Gruppe im Zugang (k.<raum>), für Lehrkräfte mit dem Lehrkräfte-Schlüssel verpackt (paket.zugang.adm). */
+const ADMR = { bigband: { ls: GK, pre: 'mt-bigband:', name: 'Unsere Bigband-Songs' }, klavier: { ls: 'mtKlavKey' + LEER, pre: 'mt-klavier:', name: 'Unsere Klaviersongs' }, schlagzeug: { ls: 'mtDrumKey' + LEER, pre: 'mt-schlagzeug:', name: 'Unsere Schlagzeug-Songs' } };
+const ADM_ROOMS = Object.keys(ADMR);
+let bandRaw = null;
 try { const k = localStorage.getItem(BK); if (k) bandRaw = b64d(k); } catch (e) {}
-try { const k = localStorage.getItem(GK); if (k) bigRaw = b64d(k); } catch (e) {}
+ADM_ROOMS.forEach(r => { const A = ADMR[r]; A.raw = null; A.ok = false; try { const k = localStorage.getItem(A.ls); if (k) A.raw = b64d(k); } catch (e) {} });
 
 function rawKey(room) {
   if (room === 'band') return bandRaw;
-  if (room === 'bigband') return bigRaw;
+  if (ADMR[room]) return ADMR[room].raw;
   return window.TEXTT && window.TEXTT.rawKey ? window.TEXTT.rawKey() : null;
 }
 const aes = raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
@@ -44,7 +48,7 @@ async function pwAes(pw, salt, iter) {
   const base = await crypto.subtle.importKey('raw', te.encode(pw), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter || 150000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
-const empty = room => room === 'band' ? { v: 1, songs: [], ls: [], vids: [] } : room === 'bigband' ? { v: 1, songs: [] } : { v: 1, lieder: [] };
+const empty = room => room === 'band' ? { v: 1, songs: [], ls: [], vids: [] } : ADMR[room] ? { v: 1, songs: [] } : { v: 1, lieder: [] };
 
 async function fetchRoom(room) {
   if (!SYNC) return null;
@@ -69,14 +73,14 @@ async function load(room, force) {
   try { const f = await fetchRoom(room); paket = f.paket; zeit = f.zeit || ''; if (!MT.school()) try { localStorage.setItem(CACHE + room + SPACE, JSON.stringify({ paket, zeit })); } catch (e) {} }
   catch (e) { try { const c = JSON.parse(localStorage.getItem(CACHE + room + SPACE) || 'null'); if (c) { paket = c.paket; zeit = c.zeit; } } catch (e2) {} }
   try { S.data = await openData(room, paket, raw); S.zeit = zeit; S.state = 'ok'; S.t = Date.now(); }
-  catch (e) { S.data = null; S.state = 'wrongkey'; if (room === 'band') forgetBand(); if (room === 'bigband') forgetBig(); }
+  catch (e) { S.data = null; S.state = 'wrongkey'; if (room === 'band') forgetBand(); if (ADMR[room]) admForget(room); }
   if (room === 'lieder') syncPractice();
   return S.data;
 }
 // Ändern (nur Lehrkräfte): neueste Fassung holen, ändern, verschlüsselt zurückschreiben
 async function save(room, mutate) {
-  if (room === 'bigband' && !bigChecked) await bigEnsure();
-  const raw = rawKey(room); if (!raw) throw new Error(room === 'bigband' ? 'Für „Unsere Bigband-Songs“ bitte mit deinem Lehrkräfte-Zugang anmelden.' : room === 'band' ? 'Bitte zuerst in der Verwaltung das Band-Passwort eintragen.' : 'Bitte zuerst in der Verwaltung das Passwort für „Unsere Lieder“ eintragen.');
+  if (ADMR[room] && !ADMR[room].ok) await admEnsure(room);
+  const raw = rawKey(room); if (!raw) throw new Error(ADMR[room] ? 'Für „' + ADMR[room].name + '“ bitte mit deinem Lehrkräfte-Zugang anmelden.' : room === 'band' ? 'Bitte zuerst in der Verwaltung das Band-Passwort eintragen.' : 'Bitte zuerst in der Verwaltung das Passwort für „Unsere Lieder“ eintragen.');
   if (!SYNC) throw new Error('Für die Schul-Bibliothek braucht die App einen Webspace (Einstellung „syncAdresse“).');
   const f = await fetchRoom(room), d = await openData(room, f.paket, raw);
   const res = await mutate(d);
@@ -248,70 +252,76 @@ async function removeLs(id) { await save('band', d => { d.ls = d.ls.filter(x => 
 async function saveVid(a) { await save('band', d => { d.vids = d.vids || []; const v = { id: a.id || rid(), titel: String(a.titel || 'Video').slice(0, 60), yt: String(a.yt || '').replace(/[^\w-]/g, '').slice(0, 11) }; if (v.yt.length !== 11) return; const i = d.vids.findIndex(x => x.id === v.id); if (i >= 0) d.vids[i] = v; else d.vids.push(v); }); }
 async function removeVid(id) { await save('band', d => { d.vids = (d.vids || []).filter(x => x.id !== id); }); }
 
-/* ---------- Unsere Bigband-Songs (Bläser) ----------
-   Nur mit Anmeldung (Martin 6.12.): kein gemeinsames Passwort. Der Schlüssel des Raums liegt
-   - bei Schülern der Gruppe „Bigband“ in ihrem Zugang (k.bigband),
+/* ---------- Unsere Bigband-Songs / Klaviersongs / Schlagzeug-Songs ----------
+   Nur mit Anmeldung (Martin 6.12., 9.12.): kein gemeinsames Passwort. Der Schlüssel des Raums liegt
+   - bei Schülern der passenden Gruppe in ihrem Zugang (k.bigband, k.klavier, k.schlagzeug),
    - für alle Lehrkräfte verpackt mit dem Lehrkräfte-Schlüssel in paket.zugang.adm (so braucht keine Lehrkraft einen neuen Zugang).
    Inhalt: songs [{ id, titel, audio:{id,typ,mb,name}, noten:[{id,name,typ,mb}], ls:'Leadsheet-Text' }] */
-function keepBig(raw) { bigRaw = raw; if (!MT.school()) try { localStorage.setItem(GK, b64e(raw)); } catch (e) {} }
-function forgetBig() { bigRaw = null; bigChecked = false; R.bigband.data = null; R.bigband.state = 'idle'; try { localStorage.removeItem(GK); } catch (e) {} }
-async function admAes(admin) { const h = await crypto.subtle.digest('SHA-256', new Uint8Array([...te.encode('mt-bigband:'), ...admin])); return crypto.subtle.importKey('raw', h, 'AES-GCM', false, ['encrypt', 'decrypt']); }
-async function bigWrap(raw, admin) { const iv = crypto.getRandomValues(new Uint8Array(12)); return { adm: { iv: b64e(iv), wrap: b64e(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await admAes(admin), raw))) } }; }
+function admKeep(room, raw) { const A = ADMR[room]; A.raw = raw; if (!MT.school()) try { localStorage.setItem(A.ls, b64e(raw)); } catch (e) {} }
+function admForget(room) { const A = ADMR[room]; A.raw = null; A.ok = false; R[room].data = null; R[room].state = 'idle'; try { localStorage.removeItem(A.ls); } catch (e) {} }
+async function admAes(room, admin) { const h = await crypto.subtle.digest('SHA-256', new Uint8Array([...te.encode(ADMR[room].pre), ...admin])); return crypto.subtle.importKey('raw', h, 'AES-GCM', false, ['encrypt', 'decrypt']); }
+async function admWrap(room, raw, admin) { const iv = crypto.getRandomValues(new Uint8Array(12)); return { adm: { iv: b64e(iv), wrap: b64e(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await admAes(room, admin), raw))) } }; }
 // Lehrkraft: Schlüssel holen (oder beim allerersten Mal anlegen)
-async function bigEnsure() {
-  const K = window.KONTO, admin = K && K.adminKey ? K.adminKey() : null;
-  if (!SYNC) throw new Error('Für „Unsere Bigband-Songs“ braucht die App einen Webspace (Einstellung „syncAdresse“).');
-  if (!admin) throw new Error(K && K.aktiv() ? 'Für „Unsere Bigband-Songs“ bitte mit deinem Lehrkräfte-Zugang anmelden.' : '„Unsere Bigband-Songs“ gibt es nur mit Anmeldung. Bitte zuerst die Benutzerverwaltung einrichten (Lehrerverwaltung → Verwaltung → Benutzerverwaltung).');
-  const f = await fetchRoom('bigband'), z = f.paket && f.paket.zugang && f.paket.zugang.adm;
+async function admEnsure(room) {
+  const A = ADMR[room], K = window.KONTO, admin = K && K.adminKey ? K.adminKey() : null;
+  if (!SYNC) throw new Error('Für „' + A.name + '“ braucht die App einen Webspace (Einstellung „syncAdresse“).');
+  if (!admin) throw new Error(K && K.aktiv() ? 'Für „' + A.name + '“ bitte mit deinem Lehrkräfte-Zugang anmelden.' : '„' + A.name + '“ gibt es nur mit Anmeldung. Bitte zuerst die Benutzerverwaltung einrichten (Lehrerverwaltung → Verwaltung → Benutzerverwaltung).');
+  const f = await fetchRoom(room), z = f.paket && f.paket.zugang && f.paket.zugang.adm;
   if (z) {
-    try { keepBig(new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(z.iv) }, await admAes(admin), b64d(z.wrap)))); bigChecked = true; return bigRaw; }
+    try { admKeep(room, new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(z.iv) }, await admAes(room, admin), b64d(z.wrap)))); A.ok = true; return A.raw; }
     catch (e) {}
     // Lehrkräfte-Schlüssel wurde neu angelegt (Master-Einrichtung): neu verpacken. Ohne den alten Schlüssel ist der alte Inhalt
-    // nicht mehr lesbar – dann beginnt die Bigband leer (klappt nur mit dem aktuellen Lehrkräfte-Schlüssel, sonst lehnt der Webspace ab).
-    const fresh = !bigRaw, raw = bigRaw || crypto.getRandomValues(new Uint8Array(32)), zugang = await bigWrap(raw, admin);
-    const paket = fresh ? { stuecke: [], enc: b64e(await encBytes(raw, te.encode(JSON.stringify(empty('bigband'))))), zugang } : Object.assign({}, f.paket, { zugang });
-    await post({ code: code('bigband'), key: await K.adminWrite(code('bigband')), paket }); keepBig(raw); bigChecked = true; return raw;
+    // nicht mehr lesbar – dann beginnt der Raum leer (klappt nur mit dem aktuellen Lehrkräfte-Schlüssel, sonst lehnt der Webspace ab).
+    const fresh = !A.raw, raw = A.raw || crypto.getRandomValues(new Uint8Array(32)), zugang = await admWrap(room, raw, admin);
+    const paket = fresh ? { stuecke: [], enc: b64e(await encBytes(raw, te.encode(JSON.stringify(empty(room))))), zugang } : Object.assign({}, f.paket, { zugang });
+    await post({ code: code(room), key: await K.adminWrite(code(room)), paket }); admKeep(room, raw); A.ok = true; return raw;
   }
-  if (f.paket && f.paket.enc && !bigRaw) throw new Error('„Unsere Bigband-Songs“ lässt sich gerade nicht öffnen.');
-  const raw = bigRaw || crypto.getRandomValues(new Uint8Array(32)), zugang = await bigWrap(raw, admin);
-  const paket = { stuecke: [], enc: b64e(await encBytes(raw, te.encode(JSON.stringify(f.paket && f.paket.enc ? await openData('bigband', f.paket, raw) : empty('bigband'))))), zugang };
-  await post({ code: code('bigband'), key: await K.adminWrite(code('bigband')), paket });
-  keepBig(raw); bigChecked = true; return raw;
+  if (f.paket && f.paket.enc && !A.raw) throw new Error('„' + A.name + '“ lässt sich gerade nicht öffnen.');
+  const raw = A.raw || crypto.getRandomValues(new Uint8Array(32)), zugang = await admWrap(room, raw, admin);
+  const paket = { stuecke: [], enc: b64e(await encBytes(raw, te.encode(JSON.stringify(f.paket && f.paket.enc ? await openData(room, f.paket, raw) : empty(room))))), zugang };
+  await post({ code: code(room), key: await K.adminWrite(code(room)), paket });
+  admKeep(room, raw); A.ok = true; return raw;
 }
-const bigSong = (d, titel) => { let s = d.songs.find(x => norm(x.titel) === norm(titel)); if (!s) { s = { id: rid(), titel: String(titel).slice(0, 60), noten: [] }; d.songs.push(s); } if (!Array.isArray(s.noten)) s.noten = []; return s; };
+const admSong = (d, titel) => { let s = d.songs.find(x => norm(x.titel) === norm(titel)); if (!s) { s = { id: rid(), titel: String(titel).slice(0, 60), noten: [] }; d.songs.push(s); } if (!Array.isArray(s.noten)) s.noten = []; return s; };
 // Datei hochladen: kind 'audio' (eine Aufnahme je Song, ersetzt die alte) oder 'noten' (beliebig viele Stimmen, gleicher Name ersetzt)
-async function bigAddFile(titel, file, kind, name, onp) {
-  if (!bigChecked) await bigEnsure();
-  const id = await putAudio('bigband', file, onp), drop = [];
+async function admAddFile(room, titel, file, kind, name, onp) {
+  if (!ADMR[room].ok) await admEnsure(room);
+  const id = await putAudio(room, file, onp), drop = [];
   const info = { id, typ: file.type || (kind === 'audio' ? 'audio/mpeg' : 'application/pdf'), mb: +(file.size / 1e6).toFixed(1), name: String(name || file.name || '').slice(0, 60) };
-  await save('bigband', d => {
-    const s = bigSong(d, titel);
+  await save(room, d => {
+    const s = admSong(d, titel);
     if (kind === 'audio') { if (s.audio) drop.push(s.audio.id); s.audio = info; }
     else { s.noten = s.noten.filter(n => norm(n.name) !== norm(info.name) || (drop.push(n.id), false)); s.noten.push(info); s.noten.sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true })); }
   });
-  drop.forEach(x => delAudio('bigband', x));
+  drop.forEach(x => delAudio(room, x));
 }
-async function bigSetLs(titel, text) { await save('bigband', d => { const s = bigSong(d, titel); s.ls = String(text || '').slice(0, 20000); if (!s.ls) delete s.ls; }); }
+async function admSetLs(room, titel, text) { await save(room, d => { const s = admSong(d, titel); s.ls = String(text || '').slice(0, 20000); if (!s.ls) delete s.ls; }); }
 // Teil löschen: part 'audio' | 'ls' | 'noten' (mit fileId) | leer = ganzer Song
-async function bigRemove(songId, part, fileId) {
+async function admRemove(room, songId, part, fileId) {
   const drop = [];
-  await save('bigband', d => {
+  await save(room, d => {
     const s = d.songs.find(x => x.id === songId); if (!s) return;
     if (!part || part === 'audio') { if (s.audio) drop.push(s.audio.id); delete s.audio; }
     if (!part || part === 'ls') delete s.ls;
     if (!part || part === 'noten') { s.noten = (s.noten || []).filter(n => (fileId && n.id !== fileId) || (drop.push(n.id), false)); }
     if (!part || (!s.audio && !s.ls && !(s.noten || []).length)) d.songs = d.songs.filter(x => x !== s);
   });
-  drop.forEach(x => delAudio('bigband', x));
+  drop.forEach(x => delAudio(room, x));
 }
-async function bigRename(songId, neu) { neu = String(neu || '').trim().slice(0, 60); if (!neu) return; await save('bigband', d => { const s = d.songs.find(x => x.id === songId); if (s) s.titel = neu; }); }
+async function admRename(room, songId, neu) { neu = String(neu || '').trim().slice(0, 60); if (!neu) return; await save(room, d => { const s = d.songs.find(x => x.id === songId); if (s) s.titel = neu; }); }
+// Einheitlicher Zugriff je Raum (für band.js: Bigband, Klavier, Schlagzeug)
+const adm = room => ({
+  songs: () => (R[room].data || empty(room)).songs, open: () => !!ADMR[room].raw, forget: () => admForget(room), ensure: () => admEnsure(room),
+  addFile: (t, f, k, n, p) => admAddFile(room, t, f, k, n, p), setLs: (t, x) => admSetLs(room, t, x), remove: (i, p, f) => admRemove(room, i, p, f), rename: (i, n) => admRename(room, i, n),
+  setKey(raw) { admKeep(room, raw); R[room].data = null; R[room].state = 'idle'; }
+});
 
 function setSpace(t) {
   t = String(t || '').replace(/[^a-z0-9]/g, '').slice(0, 8);
   if (t === SPACE) return false;
   SPACE = t; try { if (t && !MT.school()) localStorage.setItem(SK, t); else localStorage.removeItem(SK); } catch (e) {}
-  ['lieder', 'band', 'bigband'].forEach(r => { R[r].data = null; R[r].state = 'idle'; R[r].t = 0; });
-  forgetBig(); Object.keys(AUDC).forEach(k => delete AUDC[k]);
+  Object.keys(CODE).forEach(r => { R[r].data = null; R[r].state = 'idle'; R[r].t = 0; });
+  ADM_ROOMS.forEach(admForget); Object.keys(AUDC).forEach(k => delete AUDC[k]);
   return true;
 }
 window.SCHUL = {
@@ -331,10 +341,12 @@ window.SCHUL = {
     if (!r.ok || !d.ok) throw new Error(r.status === 400 ? 'Bitte zuerst die neue sync.php auf den Webspace laden.' : 'Umstellen der Schul-Bibliothek hat nicht geklappt. Bitte Internet prüfen.');
   },
   addSong, removeSong, saveLs, removeLs, saveVid, removeVid,
-  bigband: () => (R.bigband.data || empty('bigband')), bigOpen: () => !!bigRaw, bigForget: forgetBig, bigEnsure, bigAddFile, bigSetLs, bigRemove, bigRename,
-  setBigKey(raw) { keepBig(raw); R.bigband.data = null; R.bigband.state = 'idle'; }
+  ADM_ROOMS, adm, admName: room => (ADMR[room] || {}).name || '',
+  bigband: () => (R.bigband.data || empty('bigband')), bigOpen: () => !!ADMR.bigband.raw, bigForget: () => admForget('bigband'), bigEnsure: () => admEnsure('bigband'),
+  bigAddFile: (t, f, k, n, p) => admAddFile('bigband', t, f, k, n, p), bigSetLs: (t, x) => admSetLs('bigband', t, x), bigRemove: (i, p, f) => admRemove('bigband', i, p, f), bigRename: (i, n) => admRename('bigband', i, n),
+  setBigKey(raw) { admKeep('bigband', raw); R.bigband.data = null; R.bigband.state = 'idle'; }
 };
 // beim Start leise laden, damit Unsere Lieder und Band schnell da sind
-setTimeout(() => { if (rawKey('lieder')) load('lieder').then(() => { if (window.TEXTT && window.TEXTT.refresh) window.TEXTT.refresh(); }); if (bandRaw) load('band'); if (bigRaw) load('bigband'); }, 1200);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (rawKey('lieder')) load('lieder'); if (bandRaw) load('band'); if (bigRaw) load('bigband'); } });
+setTimeout(() => { if (rawKey('lieder')) load('lieder').then(() => { if (window.TEXTT && window.TEXTT.refresh) window.TEXTT.refresh(); }); if (bandRaw) load('band'); ADM_ROOMS.forEach(r => { if (ADMR[r].raw) load(r); }); }, 1200);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (rawKey('lieder')) load('lieder'); if (bandRaw) load('band'); ADM_ROOMS.forEach(r => { if (ADMR[r].raw) load(r); }); } });
 })();
