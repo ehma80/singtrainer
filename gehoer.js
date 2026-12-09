@@ -443,7 +443,7 @@ function staff(o) {
     g += `<g class="th-n${n.cls ? ' ' + n.cls : ''}" data-i="${i}">`;
     for (let k = -2; k >= s; k -= 2) g += `<line class="th-l" x1="${x - 11}" x2="${x + 11}" y1="${y(k)}" y2="${y(k)}"/>`;
     for (let k = 10; k <= s; k += 2) g += `<line class="th-l" x1="${x - 11}" x2="${x + 11}" y1="${y(k)}" y2="${y(k)}"/>`;
-    if (d === 'r4') g += restPath(x, y0, 'q'); else if (d === 'r2') g += `<rect class="th-f" x="${x - 7}" y="${y(4) - 5}" width="14" height="5"/>`; else if (d === 'r1') g += `<rect class="th-f" x="${x - 7}" y="${y(6)}" width="14" height="5"/>`; else if (d === 'r8') g += restPath(x, y0, 'e');
+    if (d === 'r4') g += restPath(x, y0, 'q'); else if (d === 'r2') g += `<rect class="th-f" x="${x - 7}" y="${y(4) - 5}" width="14" height="5"/>`; else if (d === 'r1') g += `<rect class="th-f" x="${x - 7}" y="${y(6)}" width="14" height="5"/>`; else if (d === 'r8') g += restPath(x, y0, 'e'); else if (d === 'r16') g += restPath(x, y0, 's');
     else {
       if (n.x9) g += `<path class="th-st" d="M${x - 5} ${yy - 5}l10 10M${x - 5} ${yy + 5}l10 -10"/>`;
       else g += `<ellipse class="${d === 'w' || d === 'h' ? 'th-ho' : 'th-hf'}" cx="${x}" cy="${yy}" rx="${d === 'w' ? 7.5 : 6.4}" ry="${d === 'w' ? 5 : 4.6}" transform="rotate(${d === 'w' ? -10 : -22} ${x} ${yy})"/>`;
@@ -460,7 +460,7 @@ function staff(o) {
   if (o.end) g += `<line class="th-l" x1="${W - 12}" x2="${W - 12}" y1="${y0}" y2="${y0 + 4 * LS}"/><rect class="th-f" x="${W - 9}" y="${y0}" width="4" height="${4 * LS}"/>`;
   return g + (o.extra || '') + '</svg>';
 }
-function restPath(x, y0, d) { if (d === 'q') return `<path class="th-st" d="M${x - 3} ${y0 + 6} l7 8 -6 7 7 8 c-6-3-10 1-6 7" fill="none" stroke-linejoin="round"/>`; return `<circle class="th-f" cx="${x - 3}" cy="${y0 + 16}" r="3"/><path class="th-st" d="M${x - 3} ${y0 + 17} q5 2 8 -3 l-6 20"/>`; }
+function restPath(x, y0, d) { if (d === 's') return `<circle class="th-f" cx="${x - 1}" cy="${y0 + 14}" r="3"/><circle class="th-f" cx="${x - 4}" cy="${y0 + 24}" r="3"/><path class="th-st" d="M${x - 1} ${y0 + 15} q5 2 8 -3 l-9 30 M${x - 4} ${y0 + 25} q5 2 7.5 -3"/>`; if (d === 'q') return `<path class="th-st" d="M${x - 3} ${y0 + 6} l7 8 -6 7 7 8 c-6-3-10 1-6 7" fill="none" stroke-linejoin="round"/>`; return `<circle class="th-f" cx="${x - 3}" cy="${y0 + 16}" r="3"/><path class="th-st" d="M${x - 3} ${y0 + 17} q5 2 8 -3 l-6 20"/>`; }
 /* Klaviatur: von, bis (MIDI), mark = {midi: Farbe}, labels = true/'c' */
 function keyboard(o) {
   const from = o.from || 60, to = o.to || 72, isB = m => [1, 3, 6, 8, 10].includes(((m % 12) + 12) % 12), ww = o.ww || 30, wh = o.wh || 110;
@@ -508,16 +508,22 @@ const pS = (say, html) => `<p data-read data-say="${esc(say)}">${html}</p>`;
 const box = (h) => `<div class="th-box" data-read>${h}</div>`;
 
 const LESSONS = {};
+/* Reihenfolge nach LehrplanPLUS Musik Realschule Bayern, 5.–7. Klasse (Martin 9.12.). g = Jahrgangsstufe, 0 = Extra zum eigenen Instrument.
+   Die IDs bleiben gleich, damit gespeicherter Fortschritt (P.th.d[id]) erhalten bleibt. */
 const BLOCKS = [
-  { n: 'Klang und Töne', ids: ['l1', 'l2', 'l3', 'l4', 'l5', 'w1'] },
-  { n: 'Noten lesen', ids: ['l6', 'l7', 'l8', 'l8b', 'l8c', 'l9', 'l10', 'w2'] },
-  { n: 'Rhythmus', ids: ['l11', 'l12', 'l13', 'l14', 'l15', 'w3'] },
-  { n: 'Takt', ids: ['l16', 'l17', 'l18', 'l19', 'l20', 'w4'] },
-  { n: 'Tonleitern und Vorzeichen', ids: ['l21', 'l22', 'l23', 'l24', 'l25', 'w5'] },
-  { n: 'Intervalle und Akkorde', ids: ['l26', 'l27', 'l28', 'l29', 'l30', 'w6'] },
-  { n: 'Musik gestalten', ids: ['l31', 'l32', 'l33', 'l34', 'l35', 'w7'] },
-  { n: () => V({ sing: 'Meine Stimme', drum: 'Rund ums Schlagzeug', klav: 'Rund ums Klavier', blas: 'Rund ums Blasinstrument', band: 'Die Band', allg: 'Instrumente und Orchester', def: 'Mein Instrument' }), ids: ['l36', 'l37', 'l38', 'l39', 'l40', 'w8'] }
+  { g: 5, n: 'Klang und Töne', ids: ['l1', 'l2', 'l3', 'l4', 'l5', 'w1'] },
+  { g: 5, n: 'Noten lesen', ids: ['l6', 'l7', 'l8', 'l8b', 'l8c', 'l9', 'l10', 'w2'] },
+  { g: 5, n: 'Notenwerte und Pausen', ids: ['l11', 'l12', 'l13', 'l14', 'l15', 'w3'] },
+  { g: 5, n: 'Takt, Dynamik und Orchester', ids: ['l16', 'l17', 'l31', 'l41', 'w4'] },
+  { g: 6, n: 'Vorzeichen und Tonleitern', ids: ['l21', 'l22', 'l23', 'l24', 'l32', 'w5'] },
+  { g: 6, n: 'Stimme, Intervalle und Band', ids: ['l42', 'l26', 'l27', 'l43', 'w6'] },
+  { g: 7, n: 'Akkorde, Takt und Rhythmus', ids: ['l28', 'l29', 'l25', 'l18', 'l19', 'l20', 'w7'] },
+  { g: 7, n: 'Form und Instrumente', ids: ['l35', 'l34', 'l33', 'l44', 'l30', 'w9'] },
+  { g: 0, n: () => V({ sing: 'Meine Stimme', drum: 'Rund ums Schlagzeug', klav: 'Rund ums Klavier', blas: 'Rund ums Blasinstrument', band: 'Die Band', allg: 'Instrumente und Orchester', def: 'Mein Instrument' }), ids: ['l36', 'l37', 'l38', 'l39', 'l40', 'w8'] }
 ];
+const bName = b => typeof b.n === 'function' ? b.n() : b.n;
+const gName = g => g ? g + '. Klasse' : 'Extra: ' + V({ sing: 'für Sängerinnen und Sänger', drum: 'fürs Schlagzeug', klav: 'fürs Klavier', blas: 'für Bläser', band: 'für die Band', allg: 'Instrumente', def: 'mein Instrument' });
+const blockOf = id => BLOCKS.find(b => b.ids.includes(id));
 /* Titel aller Lektionen (der Plan) – noch nicht gebaute Lektionen erscheinen als „kommt bald“ */
 const TITLES = () => ({
   l1: 'Ton, Klang, Geräusch – und Stille', l2: 'Hoch und tief', l3: 'Laut und leise', l4: 'Lang und kurz, Puls und Tempo',
@@ -530,14 +536,14 @@ const TITLES = () => ({
   l21: 'Ganztöne und Halbtöne', l22: 'Die Vorzeichen: ♯, ♭ und ♮', l23: 'Die Dur-Tonleiter', l24: 'Die Moll-Tonleiter', l25: 'Tonarten und Quintenzirkel',
   l26: 'Intervalle: Abstände zwischen Tönen', l27: 'Dur- und Molldreiklang', l28: 'Akkordsymbole lesen', l29: 'Hauptstufen und Kadenz',
   l30: V({ drum: 'Schlagzeug und Harmonie: Song-Teile hören', klav: 'Begleiten mit Akkorden', sing: 'Mehrstimmig singen', blas: 'Harmonie im Bläsersatz', band: 'Akkordfolgen in Songs', allg: 'Melodie und Begleitung', def: 'Melodie und Begleitung' }),
-  l31: 'Dynamik: p, f und mehr', l32: 'Tempobezeichnungen', l33: 'Artikulation: staccato, legato, Akzent', l34: 'Wiederholungszeichen und Wegweiser', l35: 'Formen: Strophe, Refrain, A-B-A und Rondo',
+  l31: 'Dynamik genauer: mp, sf und plötzliche Wechsel', l32: 'Tempobezeichnungen', l33: 'Artikulation: staccato, legato, Akzent', l34: 'Wiederholungszeichen und Wegweiser', l35: 'Formen: Strophe, Refrain, A-B-A und Rondo',
   l36: V({ sing: 'Atmung: Zwerchfell und Stütze', drum: 'Die Geschichte des Schlagzeugs', klav: 'Wie ein Klavier funktioniert', blas: 'Wie der Ton entsteht', band: 'Die Gitarre', allg: 'Die Streichinstrumente', def: '' }),
   l37: V({ sing: 'Atemübungen', drum: 'Stockhaltung und Sticking', klav: 'Sitzhaltung und Fingersatz', blas: 'Atmung und Stütze', band: 'Der E-Bass', allg: 'Holz- und Blechbläser', def: '' }),
   l38: V({ sing: 'Körperhaltung beim Singen', drum: 'Grundbeats: Rock und Pop', klav: 'Die Pedale', blas: 'Der Ansatz', band: 'Keyboard und Synthesizer', allg: 'Schlagwerk und Orff-Instrumente', def: '' }),
   l39: V({ sing: 'Einsingen: warum und wie', drum: 'Fills und Becken', klav: 'Berühmte Klaviermusik', blas: 'Transponierende Instrumente', band: 'Das Schlagzeug in der Band', allg: 'Die menschliche Stimme', def: '' }),
+  l41: 'Das Sinfonieorchester und das Konzert', l42: 'Stimmlagen und Stimmwechsel', l43: 'Instrumente der Popmusik', l44: 'Streich- und Zupfinstrumente',
   l40: V({ sing: 'Stimmpflege und Stimmbruch', drum: 'Schlagzeug in vielen Stilen', klav: 'Vom Klavier zum Keyboard', blas: 'Blasorchester und Bigband', band: 'Songform und Zusammenspiel', allg: 'Das Orchester und die Partitur', def: '' }),
-  w1: 'Wiederholung 1: Klang und Töne', w2: 'Wiederholung 2: Noten lesen', w3: 'Wiederholung 3: Rhythmus', w4: 'Wiederholung 4: Takt', w5: 'Wiederholung 5: Tonleitern',
-  w6: 'Wiederholung 6: Intervalle und Akkorde', w7: 'Wiederholung 7: Musik gestalten', w8: 'Wiederholung 8: ' + V({ sing: 'Meine Stimme', drum: 'Schlagzeug', klav: 'Klavier', blas: 'Blasinstrument', band: 'Band', allg: 'Instrumente', def: 'Instrument' })
+  ...Object.fromEntries(BLOCKS.map(b => [b.ids[b.ids.length - 1], 'Wiederholung: ' + bName(b)]))
 });
 
 /* ---------- Lektion 1: Ton, Klang, Geräusch, Stille ---------- */
@@ -1312,12 +1318,15 @@ function l10allg() {
 /* ---------- Wiederholungen ---------- */
 const REVIEW = {
   w1: { ids: ['l1', 'l2', 'l3', 'l4', 'l5'], sum: () => [['Klang', 'Schall entsteht durch Schwingung. Ton = gleichmäßig, Klang = mit Obertönen, Geräusch = unregelmäßig, Stille gehört dazu.'], ['Hoch und tief', 'Schnelle Schwingung = hoch, langsame = tief. Gemessen in Hertz, a’ = 440 Hz.'], ['Laut und leise', 'p = leise, f = laut, crescendo = lauter, decrescendo = leiser.'], ['Puls und Tempo', 'Der Puls ist der gleichmäßige Grundschlag, das Tempo misst man in BPM.'], [TITLES().l5, V({ drum: 'Bass Drum, Snare, Hi-Hat, Toms und Becken.', klav: 'Cembalo zupft, Cristofori erfand um 1700 das Pianoforte mit Hämmerchen.', sing: 'Lunge → Stimmlippen im Kehlkopf → Mund und Nase.', blas: 'Blech: Lippen schwingen. Holz: Rohrblatt oder Kante.', band: 'Schlagzeug = Rhythmus, Bass = Fundament, Gitarre/Keyboard = Akkorde, Gesang = Melodie.', allg: 'Saiten, Holz, Blech, Schlagwerk (Orff), Tasten, Stimme.', def: '' })]] },
-  w2: { ids: ['l6', 'l7', 'l8', 'l8b', 'l8c', 'l9', 'l10'], sum: () => [['Notenschrift', 'Musik gibt es, seit es Menschen gibt – lange nur mündlich überliefert. Dann Neumen (ab 800) → Guido von Arezzo: Linien und ut-re-mi (um 1000) → Notenwerte → 5 Linien (ab 1600).'], ['Notensystem', '5 Linien, 4 Zwischenräume, gezählt von unten. Hilfslinien für sehr hohe und tiefe Töne.'], ['Schlüssel', 'Violinschlüssel = G-Schlüssel (2. Linie), Bassschlüssel = F-Schlüssel (4. Linie), neutraler Schlüssel für Schlagzeug.'], ['Notennamen', 'c d e f g a h c. Das c liegt links neben den zwei schwarzen Tasten.'], [TITLES().l10, V({ drum: 'Bass Drum unten, Snare im 3. Zwischenraum, Hi-Hat mit x oben.', klav: 'Akkolade: oben Violinschlüssel (rechts), unten Bassschlüssel (links). Fingersatz 1–5.', sing: 'Sopran, Alt, Tenor, Bass – SATB.', blas: 'Griffe, Tonumfang, notiert und klingend.', band: 'C = Dur, Am = Moll. Tab: Linien = Saiten, Zahlen = Bünde.', allg: 'Große, kleine, eingestrichene, zweigestrichene Oktave.', def: '' })]] }
+  w2: { ids: ['l6', 'l7', 'l8', 'l8b', 'l8c', 'l9', 'l10'], sum: () => [['Notenschrift', 'Musik gibt es, seit es Menschen gibt – lange nur mündlich überliefert. Dann Neumen (ab 800) → Guido von Arezzo: Linien und ut-re-mi (um 1000) → Notenwerte → 5 Linien (ab 1600).'], ['Notensystem', '5 Linien, 4 Zwischenräume, gezählt von unten. Hilfslinien für sehr hohe und tiefe Töne.'], ['Schlüssel', 'Violinschlüssel = G-Schlüssel (2. Linie), Bassschlüssel = F-Schlüssel (4. Linie), neutraler Schlüssel für Schlagzeug.'], ['Notennamen', 'c d e f g a h c. Das c liegt links neben den zwei schwarzen Tasten.'], [TITLES().l10, V({ drum: 'Bass Drum unten, Snare im 3. Zwischenraum, Hi-Hat mit x oben.', klav: 'Akkolade: oben Violinschlüssel (rechts), unten Bassschlüssel (links). Fingersatz 1–5.', sing: 'Sopran, Alt, Tenor, Bass – SATB.', blas: 'Griffe, Tonumfang, notiert und klingend.', band: 'C = Dur, Am = Moll. Tab: Linien = Saiten, Zahlen = Bünde.', allg: 'Große, kleine, eingestrichene, zweigestrichene Oktave.', def: '' })]] },
+  w3: { sum: () => [['Notenwerte', 'Ganze (4 Schläge) – Halbe (2) – Viertel (1) – Achtel (½, eine Fahne) – Sechzehntel (¼, zwei Fahnen). Mehrere Achtel bekommen oft einen Balken.'], ['Pausen', 'Ganze Pause hängt unter der 4. Linie, halbe Pause sitzt auf der 3. Linie, Viertelpause wie ein Blitz, Achtelpause wie eine 7. Bei Pausen weiterzählen!'], ['Punkt und Bogen', 'Der Punkt verlängert um die Hälfte: punktierte Halbe = 3, punktierte Viertel = 1½ Schläge. Haltebogen = gleiche Töne zusammenzählen, Bindebogen = verschiedene Töne weich verbinden.'], [TITLES().l15, V({ drum: 'Zählen „1 und 2 und“, Sticking R L R L, Beat = Hi-Hat + Snare + Bass Drum.', klav: 'Erst klatschen, dann auf einem Ton, dann mit Melodie. Jede Hand erst allein, Metronom.', sing: 'ta, ti-ti, ta-a, ti-ri-ti-ri. Wörter haben Rhythmus. Bodypercussion.', blas: 'Jeder Ton beginnt mit der Zunge („tu“), lange Töne halten, in Pausen atmen.', band: 'Groove = alle im Puls, Bass + Bass Drum zusammen, Offbeat auf „und“.', allg: 'Orff-Instrumente, Ostinato = wiederholtes Muster, Pauken und Schlagwerk im Orchester.', def: '' })]] },
+  w4: { sum: () => [['Takt', 'Metrum = schwere und leichte Schläge. Der 1. Schlag im Takt ist betont. Taktstrich trennt die Takte, Schlussstrich am Ende. Taktangabe: oben Anzahl der Schläge, unten der Notenwert.'], ['4/4 und 3/4', '4/4 (auch „C“) z. B. Marsch und Pop, 3/4 z. B. Walzer. Dirigieren: Die 1 geht nach unten.'], ['Dynamik', 'pp – p – mp – mf – f – ff. cresc. lauter, dim./decresc. leiser. sf = plötzlich betont, fp = laut, dann sofort leise.'], ['Orchester', 'Streicher (vorne), Holzbläser, Blechbläser, Schlagwerk. Dirigent mit Taktstock und Partitur, Konzertmeister = 1. Geige, Solist. Parkett, Rang, Loge.']] }
 };
 function buildReview(id) {
   const R = REVIEW[id]; if (!R) return null; let qs = [];
-  R.ids.filter(inArea).forEach(l => { const L = LESSONS[l] && LESSONS[l](); if (L) qs = qs.concat(shuffle(L.quiz).slice(0, 2)); });
-  return { t: TITLES()[id], review: true, pages: [{ h: 'Das hast du gelernt', x: R.sum().map(([h, t]) => `<div class="th-sum" data-read><b>${h}</b><span>${t}</span></div>`).join('') + p('Jetzt kommen 10 gemischte Fragen aus den letzten fünf Lektionen. Ab 7 richtigen hast du die Wiederholung geschafft.'), fig: '', snd: [] }], quiz: shuffle(qs).slice(0, 10) };
+  const ls = (R.ids || blockOf(id).ids.filter(x => x[0] === 'l')).filter(inArea), per = Math.max(2, Math.ceil(10 / ls.length));
+  ls.forEach(l => { const L = LESSONS[l] && LESSONS[l](); if (L) qs = qs.concat(shuffle(L.quiz).slice(0, per)); });
+  return { t: TITLES()[id], review: true, pages: [{ h: 'Das hast du gelernt', x: R.sum().map(([h, t]) => `<div class="th-sum" data-read><b>${h}</b><span>${t}</span></div>`).join('') + p('Jetzt kommen 10 gemischte Fragen aus diesem Block. Ab 7 richtigen hast du die Wiederholung geschafft.'), fig: '', snd: [] }], quiz: shuffle(qs).slice(0, 10) };
 }
 
 /* ================= Ablauf und Anzeige ================= */
@@ -1558,6 +1567,397 @@ function EX10allg() { return [
   [X.pick('Wie schreibt man das c der eingestrichenen Oktave?', ['c’', 'C', 'c'], 0, 'Eingestrichen = mit einem Strich.'), X.pick('Wie schreibt man die Große Oktave?', ['mit Großbuchstaben: C, D, E …', 'mit Strichen: c’, d’', 'mit Zahlen'], 0, 'Große Oktave = Großbuchstaben.')],
   [X.drill('Hör zu: tiefe oder hohe Oktave?', G.which('In welchem Bereich spielt das Instrument?', [['tief (Pauke)', S.seq('', 'pauke', [[41, 1], [36, 1.5]], 80)], ['tief (Cello)', S.seq('', 'cello', [[36, 1], [43, 1.5]], 80)], ['hoch (Querflöte)', S.seq('', 'flute', [[79, 1], [84, 1.5]], 80)], ['hoch (Glockenspiel)', S.seq('', 'glock', [[84, 1], [91, 1.5]], 80)]]), 4), X.do('Such dir drei Instrumente aus und sortiere sie von tief nach hoch.')]
 ]; }
+/* ================= 5. Klasse, Teil 2 (Martin 9.12.: Reihenfolge nach LehrplanPLUS Realschule 5–7) =================
+   Rhythmus-Schreibweise: 'q q e e h' · 'q.' punktiert · 'rq' Pause · '|' Taktstrich · w h q e s = Ganze … Sechzehntel */
+const RV = { w: 4, h: 2, q: 1, e: 0.5, s: 0.25 }, RREST = { w: 'r1', h: 'r2', q: 'r4', e: 'r8', s: 'r16' };
+function rparse(str) { return str.trim().split(/\s+/).map(t => { if (t === '|') return { bar: true }; const rest = t[0] === 'r', k = rest ? t[1] : t[0], dot = /\.$/.test(t); return { k, rest, dot, len: RV[k] * (dot ? 1.5 : 1) }; }); }
+function rOn(str) { let x = 0; const on = []; rparse(str).forEach(n => { if (n.bar) return; if (!n.rest) on.push(x); x += n.len; }); return on; }
+function rLen(str) { return rparse(str).reduce((a, n) => a + (n.len || 0), 0); }
+function rStaff(str, o = {}) {
+  const ns = rparse(str), x0 = (o.clef ? 50 : 14) + (o.time ? 30 : 0) + 16, step = o.step || 34;
+  let x = x0; const notes = [], bars = [];
+  ns.forEach(n => { if (n.bar) { bars.push(x - step / 2 + 4); x += 6; return; } notes.push({ s: o.s != null ? o.s : 3, d: n.rest ? RREST[n.k] : n.k, dot: n.dot, x, up: true, lab: o.labs ? o.labs[notes.length] : undefined }); x += step * (o.prop ? Math.max(0.7, Math.sqrt(n.len)) : 1); });
+  return staff({ w: o.w || Math.max(180, x + 10), clef: o.clef, time: o.time, notes, bar: bars, end: o.end, h: o.h || (o.labs ? 110 : 90), aria: o.aria || 'Rhythmus in Noten' });
+}
+/* Rhythmus anhören: leiser Puls-Klick + Rhythmus (Holzblock oder Instrument) */
+const rSnd = (l, str, bpm, k, o = {}) => ({ l, f: (t, at) => { const b = 60 / (bpm || 80), tot = rLen(str); let x = 0;
+  if (!o.noClick) for (let i = 0; i < Math.ceil(tot); i++) P(i % (o.beats || 4) ? 'click' : 'clickA', t + i * b, 0.35);
+  rparse(str).forEach(n => { if (n.bar) return; if (!n.rest) { if (o.inst) I(o.inst, o.m || 67, t + x * b, n.len * b * 0.9, 0.9); else P(k || 'holzblock', t + x * b, 1); } x += n.len; }); return tot * b + 0.5; } });
+const rTap = (t, str, bpm, o = {}) => X.tap(t, bpm, rOn(str), Object.assign({ snd: 'holzblock', fig: rStaff(str, { time: o.time }) }, o));
+/* Hören: Welchen Rhythmus hörst du? (Antworten sind Noten) */
+const rHear = (list, bpm) => () => { const i = rnd(list.length); return { q: 'Welchen Rhythmus hörst du?', snd: rSnd('Anhören', list[i], bpm || 80), o: list.map(s => rStaff(s, { w: 230 })), a: i, w: 'Hör noch einmal hin und tippe mit.' }; };
+const noteFig = (d, dot) => `<div class="th-mini">${staff({ w: 110, notes: [{ s: 3, d, dot, x: 60, up: true }] })}</div>`;
+const restFig = d => `<div class="th-mini">${staff({ w: 110, notes: [{ s: 3, d, x: 60 }] })}</div>`;
+const beatsOf = { w: 4, h: 2, q: 1, e: 0.5, s: 0.25 };
+
+/* ---------- Ganze, Halbe und Viertel ---------- */
+LESSONS.l11 = () => ({ t: TITLES().l11,
+  pages: [
+    { h: 'Noten zeigen, wie lang ein Ton ist', x: p('Eine Note zeigt zweierlei: <b>wie hoch</b> ein Ton ist (wo sie im System steht) und <b>wie lang</b> er klingt (wie sie aussieht).',
+      'Eine Note besteht aus dem <b>Notenkopf</b>, manchmal einem <b>Notenhals</b> und manchmal einer <b>Fahne</b>. An diesen Teilen erkennst du die Dauer. Gezählt wird in <b>Schlägen</b> – das ist der Puls, den du schon kennst.'),
+      fig: staff({ w: 320, h: 110, notes: [{ s: 3, d: 'w', x: 70, lab: 'Kopf' }, { s: 3, d: 'h', x: 160, up: true, lab: 'Kopf + Hals' }, { s: 3, d: 'e', x: 250, up: true, lab: '+ Fahne' }] }),
+      snd: [S.seq('Lang – mittel – kurz', MEL() === 'egit' ? 'guitar' : MEL(), [[67, 4], [67, 2], [67, 0.5]], 90)] },
+    { h: 'Die Viertelnote', x: p('Die <b>Viertelnote</b> hat einen <b>schwarzen Kopf</b> und einen Hals. Sie dauert <b>einen Schlag</b>.',
+      'Beim Klatschen sprichst du dazu „<b>ta</b>“. Vier Viertel hintereinander klingen wie gleichmäßige Schritte: ta – ta – ta – ta.'),
+      fig: rStaff('q q q q', { time: [4, 4], labs: ['ta', 'ta', 'ta', 'ta'], w: 320 }), snd: [rSnd('Vier Viertel', 'q q q q', 80)] },
+    { h: 'Die halbe Note', x: p('Die <b>halbe Note</b> hat einen <b>weißen (hohlen) Kopf</b> und einen Hals. Sie dauert <b>zwei Schläge</b> – so lang wie zwei Viertel.',
+      'Beim Klatschen klatschst du einmal und zählst den zweiten Schlag still mit: „<b>ta – a</b>“.'),
+      fig: rStaff('h h q q h', { time: [4, 4], labs: ['ta-a', 'ta-a', 'ta', 'ta', 'ta-a'], w: 340, prop: true }), snd: [rSnd('Halbe und Viertel', 'h h q q h', 80)] },
+    { h: 'Die ganze Note und der Notenbaum', x: p('Die <b>ganze Note</b> hat einen weißen Kopf <b>ohne Hals</b>. Sie dauert <b>vier Schläge</b>: „ta – a – a – a“.') + box('Merke: 1 ganze Note = 2 halbe Noten = 4 Viertelnoten. Viertel = schwarz mit Hals (1 Schlag), Halbe = weiß mit Hals (2 Schläge), Ganze = weiß ohne Hals (4 Schläge).'),
+      fig: `<div class="th-tree">${staff({ w: 300, h: 60, top: 10, lines: 0, notes: [{ s: 3, d: 'w', x: 150 }] })}${staff({ w: 300, h: 60, top: 10, lines: 0, notes: [{ s: 3, d: 'h', x: 90, up: true }, { s: 3, d: 'h', x: 210, up: true }] })}${staff({ w: 300, h: 60, top: 10, lines: 0, notes: [60, 120, 180, 240].map(x => ({ s: 3, d: 'q', x, up: true })) })}</div>`,
+      snd: [rSnd('Ganze – zwei Halbe – vier Viertel', 'w h h q q q q', 80)] }
+  ],
+  quiz: [
+    { q: 'Wie viele Schläge dauert eine Viertelnote?', o: ['1', '2', '4'], a: 0, w: 'Eine Viertel = ein Schlag.' },
+    { q: 'Wie viele Schläge dauert eine halbe Note?', o: ['2', '1', '3'], a: 0, w: 'Eine Halbe = zwei Schläge.' },
+    { q: 'Wie viele Schläge dauert eine ganze Note?', o: ['4', '2', '8'], a: 0, w: 'Eine Ganze = vier Schläge.' },
+    { q: 'Welche Note ist das?', fig: noteFig('h'), o: ['halbe Note', 'Viertelnote', 'ganze Note'], a: 0, w: 'Weißer Kopf mit Hals = halbe Note.' },
+    { q: 'Welche Note ist das?', fig: noteFig('w'), o: ['ganze Note', 'halbe Note', 'Viertelnote'], a: 0, w: 'Weißer Kopf ohne Hals = ganze Note.' },
+    { q: 'Wie viele Viertelnoten passen in eine ganze Note?', o: ['4', '2', '8'], a: 0, w: '1 Ganze = 4 Viertel.' },
+    { q: 'Wie viele halbe Noten passen in eine ganze Note?', o: ['2', '4', '3'], a: 0, w: '1 Ganze = 2 Halbe.' },
+    { q: 'Hör zu: Welcher Rhythmus ist das?', snd: rSnd('Anhören', 'h q q', 80), o: [rStaff('h q q', { w: 200 }), rStaff('q q h', { w: 200 }), rStaff('q q q q', { w: 200 })], a: 0, w: 'Erst lang (Halbe), dann zwei kurze (Viertel).' }
+  ] });
+
+/* ---------- Achtel und Sechzehntel ---------- */
+LESSONS.l12 = () => ({ t: TITLES().l12,
+  pages: [
+    { h: 'Die Achtelnote', x: p('Die <b>Achtelnote</b> hat einen schwarzen Kopf, einen Hals und <b>eine Fahne</b>. Sie dauert nur einen <b>halben Schlag</b>.',
+      'Zwei Achtel sind so lang wie eine Viertel. Beim Klatschen sprichst du „<b>ti – ti</b>“.'),
+      fig: rStaff('q q e e q', { time: [4, 4], labs: ['ta', 'ta', 'ti', 'ti', 'ta'], w: 320 }), snd: [rSnd('ta – ta – ti-ti – ta', 'q q e e q', 80)] },
+    { h: 'Achtel mit Balken', x: p('Stehen mehrere Achtel nebeneinander, verbindet man ihre Hälse oft mit einem <b>Balken</b> statt mit Fahnen. So kann man sie leichter lesen.',
+      'Ein Balken = Achtel. Zwei Balken = Sechzehntel. Die Dauer bleibt genau gleich!'),
+      fig: beamFig(), snd: [rSnd('ti-ti ti-ti ti-ti ti-ti', 'e e e e e e e e', 80)] },
+    { h: 'Die Sechzehntelnote', x: p('Die <b>Sechzehntelnote</b> hat <b>zwei Fahnen</b> (oder zwei Balken). Sie dauert nur einen <b>viertel Schlag</b>.',
+      'Vier Sechzehntel sind so lang wie eine Viertel. Beim Klatschen sprichst du „<b>ti-ri-ti-ri</b>“.'),
+      fig: rStaff('s s s s q q q', { time: [4, 4], labs: ['ti', 'ri', 'ti', 'ri', 'ta', 'ta', 'ta'], w: 340, step: 30 }), snd: [rSnd('ti-ri-ti-ri ta ta ta', 's s s s q q q', 70)] },
+    { h: 'Der ganze Notenbaum', x: p('Jetzt kennst du alle Notenwerte von der ganzen Note bis zur Sechzehntel. Jede Stufe im Notenbaum ist <b>halb so lang</b> wie die Stufe darüber.') + box('Merke: 1 Ganze = 2 Halbe = 4 Viertel = 8 Achtel = 16 Sechzehntel. Achtel = 1 Fahne (½ Schlag, „ti“), Sechzehntel = 2 Fahnen (¼ Schlag, „ti-ri“).'),
+      fig: `<div class="th-vals">${[['w', 'Ganze', '4'], ['h', 'Halbe', '2'], ['q', 'Viertel', '1'], ['e', 'Achtel', '½'], ['s', 'Sechzehntel', '¼']].map(([d, n, b]) => `<div>${noteFig(d)}<b>${n}</b><span>${b} Schlag${b === '1' || b === '½' || b === '¼' ? '' : 'e'}</span></div>`).join('')}</div>`,
+      snd: [rSnd('Alle Werte nacheinander', 'w h h q q q q e e e e e e e e', 80)] }
+  ],
+  quiz: [
+    { q: 'Wie lange dauert eine Achtelnote?', o: ['einen halben Schlag', 'einen Schlag', 'zwei Schläge'], a: 0, w: 'Zwei Achtel = eine Viertel.' },
+    { q: 'Woran erkennst du eine Sechzehntelnote?', o: ['an zwei Fahnen oder Balken', 'an einem weißen Kopf', 'an einem Punkt'], a: 0, w: 'Zwei Fahnen = Sechzehntel.' },
+    { q: 'Welche Note ist das?', fig: noteFig('e'), o: ['Achtelnote', 'Viertelnote', 'Sechzehntelnote'], a: 0, w: 'Eine Fahne = Achtel.' },
+    { q: 'Wie viele Achtel passen in eine halbe Note?', o: ['4', '2', '8'], a: 0, w: 'Halbe = 2 Viertel = 4 Achtel.' },
+    { q: 'Wie viele Sechzehntel passen in eine Viertel?', o: ['4', '2', '16'], a: 0, w: '„ti-ri-ti-ri“ = 4 Sechzehntel.' },
+    { q: 'Was macht ein Balken zwischen zwei Achteln?', o: ['Er verbindet sie – die Dauer bleibt gleich', 'Er macht sie doppelt so lang', 'Er bedeutet Pause'], a: 0, w: 'Balken machen das Lesen leichter.' },
+    { q: 'Welche Silben sprichst du für zwei Achtel?', o: ['ti – ti', 'ta – a', 'ti-ri-ti-ri'], a: 0, w: 'ta = Viertel, ti-ti = zwei Achtel.' },
+    { q: 'Hör zu: Welcher Rhythmus ist das?', snd: rSnd('Anhören', 'e e e e q q', 80), o: [rStaff('e e e e q q', { w: 220 }), rStaff('q q e e e e', { w: 220 }), rStaff('h q q', { w: 220 })], a: 0, w: 'Erst vier schnelle Achtel, dann zwei Viertel.' }
+  ] });
+function beamFig() {
+  const st = staff({ w: 320, notes: [{ s: 3, d: 'e', x: 70, up: true }, { s: 3, d: 'e', x: 100, up: true }] }), y0 = 30, yy = y0 + 40 - 15, ey = yy - 33;
+  return `<div class="th-pair">${staff({ w: 150, notes: [{ s: 3, d: 'e', x: 50, up: true }, { s: 3, d: 'e', x: 95, up: true }] })}<span class="th-vioeq">=</span><svg class="th-svg" viewBox="0 0 150 90" role="img" aria-label="Zwei Achtel mit Balken">${[0, 1, 2, 3, 4].map(i => `<line class="th-l" x1="6" x2="144" y1="${30 + i * 10}" y2="${30 + i * 10}"/>`).join('')}${[50, 95].map(x => `<ellipse class="th-hf" cx="${x}" cy="${yy}" rx="6.4" ry="4.6" transform="rotate(-22 ${x} ${yy})"/><line class="th-st" x1="${x + 5.6}" x2="${x + 5.6}" y1="${yy - 1}" y2="${ey}"/>`).join('')}<rect class="th-f" x="55.6" y="${ey}" width="45" height="5"/></svg></div>`;
+}
+
+/* ---------- Die Pausen ---------- */
+LESSONS.l13 = () => ({ t: TITLES().l13,
+  pages: [
+    { h: 'Pausen haben auch eine Länge', x: p('In der Musik gibt es nicht nur Töne, sondern auch <b>Pausen</b>: Dann ist es still. Auch die Stille hat eine genaue Länge.',
+      'Zu jedem Notenwert gibt es die passende Pause: ganze Pause, halbe Pause, Viertelpause, Achtelpause und Sechzehntelpause.'),
+      fig: `<div class="th-vals">${[['r1', 'ganze Pause', '4 Schläge'], ['r2', 'halbe Pause', '2 Schläge'], ['r4', 'Viertelpause', '1 Schlag'], ['r8', 'Achtelpause', '½ Schlag'], ['r16', 'Sechzehntelpause', '¼ Schlag']].map(([d, n, b]) => `<div>${restFig(d)}<b>${n}</b><span>${b}</span></div>`).join('')}</div>`, snd: [] },
+    { h: 'Ganze und halbe Pause', x: p('Die beiden sehen fast gleich aus – kleine schwarze Balken. Der Unterschied:',
+      'Die <b>ganze Pause hängt</b> unter der 4. Linie wie ein schwerer Hut am Haken. Die <b>halbe Pause sitzt</b> auf der 3. Linie wie ein Hut auf dem Kopf.',
+      'Merksatz: „Die Ganze ist schwer – sie hängt nach unten. Die Halbe ist leicht – sie sitzt oben drauf.“'),
+      fig: row(`<figure class="th-ic">${restFig('r1')}<figcaption>ganze Pause: hängt</figcaption></figure>`, `<figure class="th-ic">${restFig('r2')}<figcaption>halbe Pause: sitzt</figcaption></figure>`), snd: [] },
+    { h: 'Viertel- und Achtelpause', x: p('Die <b>Viertelpause</b> sieht aus wie ein kleiner Blitz oder ein schräges „Z“ mit Haken. Sie dauert einen Schlag.',
+      'Die <b>Achtelpause</b> sieht aus wie eine kleine 7 mit einem Punkt. Sie dauert einen halben Schlag. Die <b>Sechzehntelpause</b> hat zwei Punkte.'),
+      fig: rStaff('q rq q rq', { time: [4, 4], labs: ['ta', '(still)', 'ta', '(still)'], w: 320 }), snd: [rSnd('ta – Pause – ta – Pause', 'q rq q rq', 80)] },
+    { h: 'Pausen mitzählen', x: p('Bei einer Pause hörst du nicht auf zu zählen! Der Puls läuft weiter – du bist nur still. Viele Musiker machen bei einer Pause eine kleine Bewegung, zum Beispiel die Hände öffnen.') + box('Merke: Ganze Pause hängt unter der 4. Linie (4 Schläge). Halbe Pause sitzt auf der 3. Linie (2 Schläge). Viertelpause wie ein Blitz (1 Schlag). Achtelpause wie eine 7 (½ Schlag). Bei Pausen weiterzählen!'),
+      fig: rStaff('q q rq q | h rh', { time: [4, 4], w: 340 }), snd: [rSnd('Anhören', 'q q rq q h rh', 80)] }
+  ],
+  quiz: [
+    { q: 'Welche Pause hängt unter der 4. Linie?', o: ['die ganze Pause', 'die halbe Pause', 'die Viertelpause'], a: 0, w: 'Die Ganze ist schwer und hängt.' },
+    { q: 'Welche Pause sitzt auf der 3. Linie?', o: ['die halbe Pause', 'die ganze Pause', 'die Achtelpause'], a: 0, w: 'Die Halbe ist leicht und sitzt.' },
+    { q: 'Wie lange dauert eine Viertelpause?', o: ['einen Schlag', 'zwei Schläge', 'einen halben Schlag'], a: 0, w: 'So lang wie eine Viertelnote.' },
+    { q: 'Welche Pause ist das?', fig: restFig('r4'), o: ['Viertelpause', 'Achtelpause', 'halbe Pause'], a: 0, w: 'Wie ein kleiner Blitz = Viertelpause.' },
+    { q: 'Welche Pause ist das?', fig: restFig('r8'), o: ['Achtelpause', 'Viertelpause', 'ganze Pause'], a: 0, w: 'Wie eine 7 mit Punkt = Achtelpause.' },
+    { q: 'Was machst du bei einer Pause mit dem Zählen?', o: ['Weiterzählen – nur still sein', 'Aufhören zu zählen', 'Schneller zählen'], a: 0, w: 'Der Puls läuft weiter.' },
+    { q: 'Wie viele Viertelpausen dauern so lang wie eine ganze Pause?', o: ['4', '2', '1'], a: 0, w: 'Ganze = 4 Schläge.' }
+  ] });
+
+/* ---------- Punktierte Noten und Haltebogen ---------- */
+function tieFig() {
+  return staff({ w: 320, time: [4, 4], notes: [{ s: 3, d: 'h', x: 110, up: true }, { s: 3, d: 'q', x: 160, up: true }, { s: 3, d: 'q', x: 230, up: true }, { s: 3, d: 'q', x: 280, up: true }], bar: [205],
+    extra: '<path d="M112 62 Q136 78 158 62" stroke="#e0457b" stroke-width="2.6" fill="none"/>' });
+}
+LESSONS.l14 = () => ({ t: TITLES().l14,
+  pages: [
+    { h: 'Der Punkt verlängert die Note', x: p('Steht rechts neben einer Note ein <b>Punkt</b>, wird sie <b>um die Hälfte länger</b>.',
+      'Eine halbe Note dauert 2 Schläge. Mit Punkt kommt die Hälfte (1 Schlag) dazu: Die <b>punktierte Halbe</b> dauert <b>3 Schläge</b>.'),
+      fig: rStaff('h. q | h. q', { time: [4, 4], labs: ['ta-a-a', 'ta', 'ta-a-a', 'ta'], w: 330, prop: true }), snd: [rSnd('Punktierte Halbe + Viertel', 'h. q h. q', 80)] },
+    { h: 'Die punktierte Viertel', x: p('Auch die Viertel kann einen Punkt haben: 1 Schlag + ½ Schlag = <b>1½ Schläge</b>. Danach folgt meistens eine Achtel, damit es wieder aufgeht.',
+      'Das klingt wie „<b>taaa – ti</b>“, ein bisschen hüpfend – wie bei vielen Liedern und Märschen.'),
+      fig: rStaff('q. e q q | q. e h', { time: [4, 4], w: 340, prop: true }), snd: [rSnd('taaa-ti ta ta | taaa-ti ta-a', 'q. e q q q. e h', 80)] },
+    { h: 'Der Haltebogen', x: p('Ein <b>Haltebogen</b> verbindet zwei Noten mit <b>gleicher Tonhöhe</b>. Die zweite Note wird nicht neu angeschlagen – ihre Dauer wird einfach dazugezählt.',
+      'So kann ein Ton auch über einen Taktstrich hinweg klingen. Hier: Halbe + Viertel = 3 Schläge.'),
+      fig: tieFig(), snd: [rSnd('Mit Haltebogen', 'h. q q', 80, null, { inst: MEL() === 'egit' ? 'guitar' : MEL(), m: AR() === 'band' ? 57 : 67 })] },
+    { h: 'Haltebogen oder Bindebogen?', x: p('Achtung, Verwechslungsgefahr! Ein Bogen zwischen <b>gleichen</b> Tönen ist ein <b>Haltebogen</b> (Dauer zusammenzählen).',
+      'Ein Bogen über <b>verschiedenen</b> Tönen ist ein <b>Bindebogen</b>: Die Töne werden ganz weich verbunden gespielt oder gesungen (legato).') + box('Merke: Punkt = die Note wird um die Hälfte länger (punktierte Halbe = 3, punktierte Viertel = 1½ Schläge). Haltebogen = gleiche Töne, Dauer zusammenzählen. Bindebogen = verschiedene Töne, weich verbinden.'),
+      fig: row(`<figure class="th-ic">${staff({ w: 150, notes: [{ n: 'g4', d: 'q', x: 55 }, { n: 'g4', d: 'q', x: 100 }], extra: '<path d="M57 70 Q78 84 98 70" stroke="#e0457b" stroke-width="2.4" fill="none"/>' })}<figcaption>Haltebogen</figcaption></figure>`, `<figure class="th-ic">${staff({ w: 150, notes: [{ n: 'e4', d: 'q', x: 55 }, { n: 'g4', d: 'q', x: 100 }], extra: '<path d="M57 80 Q78 92 98 72" stroke="#2f6fb5" stroke-width="2.4" fill="none"/>' })}<figcaption>Bindebogen</figcaption></figure>`),
+      snd: [S.seq('Bindebogen: weich verbunden', MEL() === 'egit' ? 'guitar' : MEL(), [[64, 1], [67, 1]], 80)] }
+  ],
+  quiz: [
+    { q: 'Was macht ein Punkt hinter einer Note?', o: ['Er verlängert sie um die Hälfte', 'Er macht sie kürzer', 'Er bedeutet Pause'], a: 0, w: 'Die Hälfte des Werts kommt dazu.' },
+    { q: 'Wie viele Schläge dauert eine punktierte halbe Note?', o: ['3', '2', '4'], a: 0, w: '2 + 1 = 3 Schläge.' },
+    { q: 'Wie viele Schläge dauert eine punktierte Viertel?', o: ['1½', '2', '1'], a: 0, w: '1 + ½ = 1½ Schläge.' },
+    { q: 'Was verbindet ein Haltebogen?', o: ['zwei Noten mit gleicher Tonhöhe', 'zwei verschiedene Töne', 'zwei Takte mit Pausen'], a: 0, w: 'Gleiche Töne – die Dauer wird zusammengezählt.' },
+    { q: 'Halbe Note + Viertelnote mit Haltebogen: Wie lange klingt der Ton?', o: ['3 Schläge', '2 Schläge', '1 Schlag'], a: 0, w: '2 + 1 = 3.' },
+    { q: 'Ein Bogen über verschiedenen Tönen heißt …', o: ['Bindebogen', 'Haltebogen', 'Taktstrich'], a: 0, w: 'Bindebogen = legato verbinden.' },
+    { q: 'Hör zu: Welcher Rhythmus ist das?', snd: rSnd('Anhören', 'q. e h', 80), o: [rStaff('q. e h', { w: 200 }), rStaff('q q h', { w: 200 }), rStaff('h. q', { w: 200 })], a: 0, w: 'Lang-kurz hüpfend (punktierte Viertel + Achtel), dann eine Halbe.' }
+  ] });
+
+/* ---------- Rhythmus je Bereich ---------- */
+LESSONS.l15 = () => ({ drum: l15drum, klav: l15klav, sing: l15sing, blas: l15blas, band: l15band, allg: l15allg }[AR()] || l15allg)();
+const r15q = extra => [
+  { q: 'Wie viele Achtel hat ein 4/4-Takt?', o: ['8', '4', '16'], a: 0, w: '4 Viertel = 8 Achtel.' },
+  { q: 'Wie zählt man Achtel?', o: ['1 und 2 und 3 und 4 und', '1 2 3 4 5 6 7 8', 'ta ta ta ta'], a: 0, w: 'Die Achtel zwischen den Zahlen heißen „und“.' },
+  { q: 'Hör zu: Welcher Rhythmus ist das?', snd: rSnd('Anhören', 'q e e q q', 80), o: [rStaff('q e e q q', { w: 220 }), rStaff('q q e e q', { w: 220 }), rStaff('e e q q q', { w: 220 })], a: 0, w: 'ta – ti-ti – ta – ta.' },
+  ...extra];
+function l15drum() { return { t: TITLES().l15, pages: [
+  { h: 'Zählen wie ein Schlagzeuger', x: p('Schlagzeuger zählen immer laut oder im Kopf mit. Viertel zählst du „<b>1 – 2 – 3 – 4</b>“. Achtel dazwischen heißen „<b>und</b>“: „1 und 2 und 3 und 4 und“.', 'Sechzehntel zählst du „<b>1 e und e 2 e und e …</b>“.'),
+    fig: rStaff('e e e e e e e e', { time: [4, 4], labs: ['1', '+', '2', '+', '3', '+', '4', '+'], w: 340, step: 32 }), snd: [S.grid('Hi-Hat in Achteln', { hh: 'x.x.x.x.x.x.x.x.' }, 80, 2)] },
+  { h: 'Rechts, links: das Sticking', x: p('Über den Noten steht oft, mit welcher Hand du spielst: <b>R</b> = rechts, <b>L</b> = links. Das nennt man <b>Sticking</b>.', 'Am einfachsten ist der Wechselschlag: <b>R L R L</b>. Beim „Doppelschlag“ spielst du <b>R R L L</b>.'),
+    fig: rStaff('e e e e e e e e', { time: [4, 4], labs: ['R', 'L', 'R', 'L', 'R', 'R', 'L', 'L'], w: 340, step: 32, s: 5 }), snd: [S.grid('Snare: R L R L', { sn: 'x.x.x.x.x.x.x.x.' }, 80, 2)] },
+  { h: 'Vom Notenbild zum Beat', x: p('Ein Beat besteht aus mehreren Rhythmen gleichzeitig: Hi-Hat in Achteln, Snare auf 2 und 4, Bass Drum auf 1 und 3. Lies Stimme für Stimme – dann alles zusammen.') + box('Merke: Viertel „1 2 3 4“, Achtel „1 und 2 und“, Sechzehntel „1 e und e“. R = rechts, L = links.'),
+    fig: DRUM && DRUM.notation ? '<div class="th-anim">' + (() => { try { return DRUM.notation({ hh: 'x.x.x.x.x.x.x.x.', sn: '....x.......x...', bd: 'x.......x.......' }, 1, {}); } catch (e) { return ''; } })() + '</div>' : '', snd: [S.grid('Rock-Beat', { hh: 'x.x.x.x.x.x.x.x.', sn: '....x.......x...', bd: 'x.......x.......' }, 84, 2)] }
+], quiz: r15q([{ q: 'Was bedeutet „R L R L“?', o: ['rechts, links, rechts, links', 'Rock, Latin, Rock, Latin', 'laut, leise'], a: 0, w: 'Das ist das Sticking.' }]) }; }
+function l15klav() { return { t: TITLES().l15, pages: [
+  { h: 'Erst klatschen, dann spielen', x: p('Ein neuer Rhythmus ist am Klavier leichter, wenn du ihn zuerst <b>klatschst</b> und dazu zählst. Dann spielst du ihn auf <b>einem</b> Ton – erst danach mit der richtigen Melodie.'),
+    fig: rStaff('q q e e q', { time: [4, 4], labs: ['1', '2', '3', '+', '4'], w: 320 }), snd: [rSnd('Klatschen', 'q q e e q', 80), rSnd('Auf einem Ton', 'q q e e q', 80, null, { inst: 'piano', m: 60 })] },
+  { h: 'Zwei Hände, zwei Rhythmen', x: p('Am Klavier spielen beide Hände oft verschiedene Rhythmen: Die linke Hand spielt zum Beispiel ruhige Halbe, die rechte Hand Viertel und Achtel. Übe jede Hand erst allein.'),
+    fig: `<div class="th-akk">${rStaff('q q e e q', { clef: 'g', w: 320 })}${rStaff('h h', { clef: 'f', w: 320, prop: true })}</div>`, snd: [{ l: 'Beide Hände', f: t => { const b = 0.75; [[0, 1], [1, 1], [2, 0.5], [2.5, 0.5], [3, 1]].forEach(([x, l], i) => I('piano', [64, 65, 67, 65, 64][i], t + x * b, l * b)); I('piano', 48, t, 2 * b); I('piano', 43, t + 2 * b, 2 * b); return 4 * b + 0.6; } }] },
+  { h: 'Gleichmäßig bleiben', x: p('Das Wichtigste ist ein gleichmäßiger Puls. Ein <b>Metronom</b> hilft dir dabei. Fang langsam an und werde erst schneller, wenn alles sicher klappt.') + box('Merke: Rhythmus erst klatschen, dann auf einem Ton, dann mit Melodie. Jede Hand erst allein. Metronom: langsam anfangen.'),
+    fig: '', snd: [{ l: 'Metronom 70 BPM', f: t => { for (let i = 0; i < 8; i++) P(i % 4 ? 'click' : 'clickA', t + i * 60 / 70); return 8 * 60 / 70 + 0.3; } }] }
+], quiz: r15q([{ q: 'Wie übst du einen neuen Rhythmus am Klavier am besten?', o: ['Erst klatschen, dann auf einem Ton, dann mit Melodie', 'Sofort schnell mit beiden Händen', 'Nur anhören'], a: 0, w: 'Schritt für Schritt.' }]) }; }
+function l15sing() { return { t: TITLES().l15, pages: [
+  { h: 'Rhythmus-Sprache', x: p('Mit Silben kann man Rhythmen sprechen, bevor man sie singt: <b>ta</b> = Viertel, <b>ti-ti</b> = zwei Achtel, <b>ta-a</b> = Halbe, <b>ti-ri-ti-ri</b> = vier Sechzehntel.'),
+    fig: rStaff('q e e h', { time: [4, 4], labs: ['ta', 'ti', 'ti', 'ta-a'], w: 300 }), snd: [rSnd('ta – ti-ti – ta-a', 'q e e h', 80)] },
+  { h: 'Rhythmus mit Wörtern', x: p('Auch Wörter haben einen Rhythmus: „<b>Ap</b>-fel“ = zwei Achtel, „<b>Saft</b>“ = eine Viertel, „Ba-<b>na</b>-ne“ = drei Silben. Sprich: „Apfel – Apfel – Saft“.'),
+    fig: rStaff('e e e e q rq', { time: [4, 4], labs: ['Ap', 'fel', 'Ap', 'fel', 'Saft', ''], w: 320 }), snd: [rSnd('Ap-fel Ap-fel Saft', 'e e e e q rq', 80)] },
+  { h: 'Bodypercussion', x: p('Mit dem Körper kann man Rhythmen spielen: <b>stampfen</b> (tief), <b>patschen</b> auf die Oberschenkel, <b>klatschen</b> und <b>schnipsen</b> (hoch). So spürst du den Rhythmus im ganzen Körper – eine tolle Vorbereitung fürs Singen!') + box('Merke: ta = Viertel, ti-ti = Achtel, ta-a = Halbe, ti-ri-ti-ri = Sechzehntel. Wörter haben Rhythmus. Bodypercussion: stampfen – patschen – klatschen – schnipsen.'),
+    fig: '', snd: [{ l: 'stampf – patsch – klatsch – klatsch', f: t => { const b = 0.6; for (let r = 0; r < 2; r++) { P('stampfen', t + r * 4 * b); P('handtrommel', t + (r * 4 + 1) * b); P('klatschen', t + (r * 4 + 2) * b); P('klatschen', t + (r * 4 + 3) * b); } return 8 * b + 0.4; } }] }
+], quiz: r15q([{ q: 'Welche Silben passen zu zwei Achteln?', o: ['ti-ti', 'ta-a', 'ta'], a: 0, w: 'ti-ti = zwei Achtel.' }]) }; }
+function l15blas() { return { t: TITLES().l15, pages: [
+  { h: 'Rhythmus mit der Zunge', x: p('Bläser beginnen jeden Ton mit der <b>Zunge</b>, wie bei der Silbe „<b>tu</b>“ oder „<b>da</b>“. Das nennt man <b>Anstoßen</b>. So hört man genau, wo ein neuer Ton anfängt.'),
+    fig: rStaff('q q e e q', { time: [4, 4], labs: ['tu', 'tu', 'tu', 'tu', 'tu'], w: 320 }), snd: [rSnd('tu tu tu-tu tu', 'q q e e q', 80, null, { inst: V({ blas: 'trumpet', def: 'trumpet' }), m: 67 })] },
+  { h: 'Lange Töne halten', x: p('Bei halben und ganzen Noten musst du den Ton mit gleichmäßigem Atem <b>halten</b>, bis der nächste Schlag kommt. Zähl im Kopf mit: „1 – 2 – 3 – 4“.'),
+    fig: rStaff('w | h h', { time: [4, 4], w: 260, prop: true }), snd: [rSnd('Lange Töne', 'w h h', 70, null, { inst: 'horn', m: 58 })] },
+  { h: 'Atmen in den Pausen', x: p('Pausen sind für Bläser wichtig: Hier atmest du ein! Plane beim Üben, wo du Luft holst – am besten in einer Pause oder nach einer langen Note.') + box('Merke: Jeder Ton beginnt mit der Zunge („tu“). Lange Töne gleichmäßig halten und mitzählen. In Pausen atmen.'),
+    fig: rStaff('q q q rq | h rh', { time: [4, 4], w: 320, labs: ['tu', 'tu', 'tu', 'atmen', 'tuu', 'atmen'] }), snd: [rSnd('Mit Pausen zum Atmen', 'q q q rq h rh', 80, null, { inst: 'clarinet', m: 62 })] }
+], quiz: r15q([{ q: 'Womit beginnen Bläser einen Ton?', o: ['mit der Zunge („tu“)', 'mit dem Fuß', 'mit den Fingern'], a: 0, w: 'Das nennt man Anstoßen.' }]) }; }
+function l15band() { return { t: TITLES().l15, pages: [
+  { h: 'Der Groove', x: p('Wenn eine Band so zusammenspielt, dass man sich bewegen möchte, sagt man: Es <b>groovt</b>. Der Groove entsteht, wenn alle ganz genau im Puls bleiben und ihre Rhythmen zusammenpassen.'),
+    fig: '', snd: [{ l: 'Groove: Schlagzeug + Bass', f: t => { const st = 60 / 92 / 4; for (let i = 0; i < 32; i++) { if (i % 2 === 0) P('hh', t + i * st, 0.6); if (i % 8 === 4) P('sn', t + i * st); if (i % 16 === 0 || i % 16 === 10) P('bd', t + i * st); } [[0, 40], [10, 40], [16, 45], [26, 43]].forEach(([i, m]) => I('bass', m, t + i * st, st * 5)); return 32 * st + 0.6; } }] },
+  { h: 'Bass und Bass Drum', x: p('Ein Geheimnis guter Bands: Der <b>E-Bass</b> spielt oft genau dann, wenn die <b>Bass Drum</b> spielt. Dann klingt das Fundament wie aus einem Guss.'),
+    fig: rStaff('q. e h', { time: [4, 4], w: 260, labs: ['Bass + BD', 'Bass + BD', ''] }), snd: [{ l: 'Bass + Bass Drum zusammen', f: t => { const b = 0.65; [[0, 1.5], [1.5, 2.5]].forEach(([x, l], i) => { P('bd', t + x * b); I('bass', [40, 45][i], t + x * b, l * b * 0.9); }); return 4 * b + 0.5; } }] },
+  { h: 'Offbeat', x: p('Die Schläge 1, 2, 3, 4 heißen <b>Beat</b>. Die „und“ dazwischen heißen <b>Offbeat</b>. Im Reggae und Ska spielt die Gitarre genau auf dem Offbeat – das klingt sofort typisch.') + box('Merke: Groove = alle genau im Puls. Bass und Bass Drum spielen oft zusammen. Offbeat = auf den „und“-Zählzeiten.'),
+    fig: rStaff('re e re e re e re e', { time: [4, 4], labs: ['1', '+', '2', '+', '3', '+', '4', '+'], w: 340, step: 32 }), snd: [{ l: 'Gitarre auf dem Offbeat', f: t => { const b = 0.6; for (let i = 0; i < 8; i++) { P('bd', t + i * b, 0.7); [55, 59, 62].forEach(m => I('egit', m, t + i * b + b / 2, b * 0.3, 0.7)); } return 8 * b + 0.5; } }] }
+], quiz: r15q([{ q: 'Was ist der Offbeat?', o: ['die „und“-Zählzeiten zwischen den Schlägen', 'der lauteste Schlag', 'das Ende des Songs'], a: 0, w: 'Beat = 1 2 3 4, Offbeat = und.' }]) }; }
+function l15allg() { return { t: TITLES().l15, pages: [
+  { h: 'Orff-Instrumente für Rhythmus', x: p('Mit <b>Handtrommel</b>, <b>Holzblock</b>, <b>Klanghölzern</b>, <b>Schellenkranz</b> und <b>Triangel</b> kann jede und jeder sofort Rhythmen spielen. Lange Töne klingen gut auf Triangel und Becken, kurze auf Holzblock und Klanghölzern.'),
+    fig: row(icon('drum', 'Handtrommel'), icon('triangel', 'Triangel'), icon('xylo', 'Xylophon')), snd: [S.hit('Klanghölzer', 'claves', 4, 0.4), S.hit('Schellenkranz', 'schellen', 4, 0.4), S.hit('Triangel', 'triangel', 2, 1.2)] },
+  { h: 'Das Ostinato', x: p('Ein <b>Ostinato</b> ist ein kurzer Rhythmus, der immer wieder wiederholt wird – wie ein Muster auf einer Tapete. Eine Gruppe spielt das Ostinato, eine andere spielt oder singt darüber.'),
+    fig: rStaff('q e e q rq', { time: [4, 4], w: 300 }), snd: [{ l: 'Ostinato (Handtrommel) + Melodie', f: t => { const b = 0.6; for (let r = 0; r < 2; r++) [[0], [1], [1.5], [2]].forEach(([x]) => P('handtrommel', t + (r * 4 + x) * b)); [[72, 1], [74, 1], [76, 2], [74, 1], [72, 1], [71, 2]].reduce((x, [m, l]) => { I('glock', m, t + x * b, l * b); return x + l; }, 0); return 8 * b + 0.6; } }] },
+  { h: 'Rhythmus im Orchester', x: p('Im Orchester sorgen die <b>Pauken</b> und das <b>Schlagwerk</b> für Rhythmus und Spannung. Aber auch Streicher und Bläser spielen Rhythmen – alle richten sich nach dem Dirigenten.') + box('Merke: Orff-Instrumente: Handtrommel, Holzblock, Klanghölzer, Schellenkranz, Triangel. Ostinato = immer wiederholtes Muster. Im Orchester: Pauken und Schlagwerk.'),
+    fig: row(icon('pauke', 'Pauke'), icon('violin', 'Streicher'), icon('trumpet', 'Bläser')), snd: [S.seq('Pauke', 'pauke', [[41, 1], [36, 1], [41, 0.5], [41, 0.5], [36, 1]], 90)] }
+], quiz: r15q([{ q: 'Was ist ein Ostinato?', o: ['ein immer wiederholter kurzer Rhythmus', 'ein sehr langer Ton', 'ein Blasinstrument'], a: 0, w: 'Wie ein Muster, das sich wiederholt.' }]) }; }
+
+/* ---------- Takt und Taktstrich ---------- */
+const accSnd = (l, n, per, bpm) => ({ l, f: (t, at) => { const b = 60 / bpm; for (let i = 0; i < n; i++) { P(i % per ? 'holzblock' : 'handtrommel', t + i * b, i % per ? 0.55 : 1.3); } return n * b + 0.4; } });
+LESSONS.l16 = () => ({ t: TITLES().l16,
+  pages: [
+    { h: 'Schwer und leicht', x: p('Hör genau hin: Nicht alle Schläge im Puls klingen gleich. Manche sind <b>betont</b> (schwer), andere <b>unbetont</b> (leicht). Diese Ordnung aus schweren und leichten Schlägen heißt <b>Metrum</b>.',
+      'Beim Marschieren ist es so: <b>LINKS</b> – rechts – <b>LINKS</b> – rechts.'),
+      fig: '<div class="th-acc"><b>1</b><span>2</span><b>1</b><span>2</span><b>1</b><span>2</span></div>', snd: [accSnd('schwer – leicht', 8, 2, 100)] },
+    { h: 'Der Takt', x: p('Ein <b>Takt</b> ist eine Gruppe von Schlägen. Der <b>erste Schlag</b> jedes Taktes ist betont. In der Musik zählt man die Schläge in jedem Takt neu: 1 – 2 – 3 – 4 | 1 – 2 – 3 – 4.'),
+      fig: '<div class="th-acc"><b>1</b><span>2</span><span>3</span><span>4</span><i>|</i><b>1</b><span>2</span><span>3</span><span>4</span></div>', snd: [accSnd('Zwei Takte zu vier Schlägen', 8, 4, 100)] },
+    { h: 'Taktstrich und Schlussstrich', x: p('In den Noten trennt ein senkrechter Strich die Takte: der <b>Taktstrich</b>. Am Ende eines Stücks steht der <b>Schlussstrich</b> – ein dünner und ein dicker Strich.'),
+      fig: rStaff('q q q q | h h | w', { time: [4, 4], w: 340, end: true }), snd: [rSnd('Drei Takte', 'q q q q h h w', 90)] },
+    { h: 'Die Taktangabe', x: p('Am Anfang des Stücks steht die <b>Taktangabe</b>, zum Beispiel 4/4. Die <b>obere Zahl</b> sagt, <b>wie viele</b> Schläge ein Takt hat. Die <b>untere Zahl</b> sagt, <b>welcher Notenwert</b> einen Schlag bekommt (4 = Viertel).') + box('Merke: Metrum = Ordnung aus schweren und leichten Schlägen. Takt = Gruppe von Schlägen, der 1. ist betont. Taktstrich trennt die Takte, Schlussstrich beendet das Stück. Taktangabe: oben Anzahl, unten Notenwert.'),
+      fig: staff({ w: 240, clef: 'g', time: [3, 4], extra: '<text class="th-lab2" x="122" y="44">← wie viele Schläge</text><text class="th-lab2" x="122" y="66">← welcher Notenwert</text>' }), snd: [] }
+  ],
+  quiz: [
+    { q: 'Welcher Schlag in einem Takt ist betont?', o: ['der erste', 'der letzte', 'keiner'], a: 0, w: 'Die 1 ist schwer.' },
+    { q: 'Wie heißt die Ordnung aus schweren und leichten Schlägen?', o: ['Metrum', 'Melodie', 'Klangfarbe'], a: 0, w: 'Metrum.' },
+    { q: 'Was trennt in den Noten die Takte?', o: ['der Taktstrich', 'der Notenschlüssel', 'die Pause'], a: 0, w: 'Ein senkrechter Strich.' },
+    { q: 'Wie sieht der Schlussstrich aus?', o: ['ein dünner und ein dicker Strich', 'ein Kreis', 'eine Wellenlinie'], a: 0, w: 'Er steht am Ende des Stücks.' },
+    { q: 'Was sagt die obere Zahl der Taktangabe?', o: ['wie viele Schläge ein Takt hat', 'wie schnell man spielt', 'wie laut man spielt'], a: 0, w: 'Oben = Anzahl der Schläge.' },
+    { q: 'Was bedeutet die 4 unten in der Taktangabe?', o: ['Ein Schlag ist eine Viertel', 'Es gibt 4 Takte', 'Das Stück dauert 4 Minuten'], a: 0, w: 'Unten = Notenwert eines Schlags.' },
+    { q: 'Hör zu: Wie viele Schläge hat ein Takt?', snd: accSnd('Anhören', 9, 3, 110), o: ['3', '4', '2'], a: 0, w: 'Betont – leicht – leicht: Dreier.' }
+  ] });
+
+/* ---------- Der 4/4- und der 3/4-Takt ---------- */
+LESSONS.l17 = () => { const inst = MEL() === 'egit' ? 'guitar' : MEL(), lo = AR() === 'band' ? -12 : 0;
+  const waltz = { l: 'Walzer im 3/4-Takt', f: t => { const b = 0.45; for (let i = 0; i < 12; i++) { if (i % 3 === 0) I('piano', [48, 43, 48, 43][i / 3], t + i * b, b * 0.9, 1); else [[64, 67], [62, 65]][Math.floor(i / 3) % 2].forEach(m => I('piano', m, t + i * b, b * 0.6, 0.45)); }
+    [[76, 3], [79, 3], [77, 3], [74, 3]].reduce((x, [m, l]) => { I(inst, m + lo, t + x * b, l * b * 0.95, 0.7); return x + l; }, 0); return 12 * b + 0.6; } };
+  const march = { l: 'Marsch im 4/4-Takt', f: t => { const b = 0.5; for (let i = 0; i < 16; i++) { P(i % 4 === 0 ? 'bd' : i % 2 ? 'sn' : 'bd', t + i * b, i % 4 === 0 ? 1.1 : 0.6); } [[72, 1], [72, 0.5], [74, 0.5], [76, 2], [74, 1], [72, 1], [71, 2], [67, 4], [72, 4]].reduce((x, [m, l]) => { I(V({ blas: 'trumpet', def: inst }), m + lo, t + x * b, l * b * 0.9, 0.8); return x + l; }, 0); return 16 * b + 0.6; } };
+  return { t: TITLES().l17,
+  pages: [
+    { h: 'Der 4/4-Takt', x: p('Der <b>4/4-Takt</b> ist der häufigste Takt: vier Viertel pro Takt. Die <b>1</b> ist am stärksten betont, die <b>3</b> etwas weniger. Statt 4/4 schreibt man manchmal ein großes <b>C</b>.',
+      'Fast alle Popsongs, viele Märsche und Kinderlieder stehen im 4/4-Takt.'),
+      fig: rStaff('q q q q | h q q | w', { time: [4, 4], w: 340, end: true }), snd: [march, accSnd('Zählen: 1 2 3 4', 8, 4, 100)] },
+    { h: 'Der 3/4-Takt', x: p('Im <b>3/4-Takt</b> hat jeder Takt drei Viertel: <b>1</b> – 2 – 3 | <b>1</b> – 2 – 3. Das klingt schwingend und drehend.',
+      'Der bekannteste Tanz im 3/4-Takt ist der <b>Walzer</b>. Auch das Menuett und der bayerische Dreher stehen im 3/4-Takt.'),
+      fig: rStaff('q q q | h q | h.', { time: [3, 4], w: 320, end: true, prop: true }), snd: [waltz, accSnd('Zählen: 1 2 3', 9, 3, 100)] },
+    { h: 'Dreier oder Vierer?', x: p('So findest du den Takt beim Hören: Such die <b>betonten Schläge</b> und zähl, wie viele Schläge bis zur nächsten Betonung kommen. Bei „1 2 3 | 1 2 3“ ist es ein Dreier, bei „1 2 3 4 | 1 2 3 4“ ein Vierer.'),
+      fig: '<div class="th-acc"><b>1</b><span>2</span><span>3</span><i>|</i><b>1</b><span>2</span><span>3</span></div><div class="th-acc"><b>1</b><span>2</span><span>3</span><span>4</span><i>|</i><b>1</b><span>2</span><span>3</span><span>4</span></div>', snd: [waltz, march] },
+    { h: 'Dirigieren', x: p('Dirigenten zeigen den Takt mit der Hand – mit <b>Schlagfiguren</b>. Die 1 geht immer <b>nach unten</b>.', '4/4: unten – links – rechts – oben. 3/4: unten – rechts – oben.') + box('Merke: 4/4-Takt = 4 Viertel (auch „C“), z. B. Marsch und Pop. 3/4-Takt = 3 Viertel, z. B. Walzer. Die 1 ist betont – beim Dirigieren geht sie nach unten.'),
+      fig: conductFig(), snd: [accSnd('Mitdirigieren 4/4', 8, 4, 80), accSnd('Mitdirigieren 3/4', 9, 3, 80)] }
+  ],
+  quiz: [
+    { q: 'Wie viele Viertel hat ein 3/4-Takt?', o: ['3', '4', '2'], a: 0, w: 'Drei Viertel.' },
+    { q: 'Welcher Tanz steht im 3/4-Takt?', o: ['Walzer', 'Marsch', 'Rock'], a: 0, w: 'Der Walzer – auch Menuett und Dreher.' },
+    { q: 'Was bedeutet ein großes „C“ als Taktangabe?', o: ['4/4-Takt', '3/4-Takt', 'C-Dur'], a: 0, w: 'C steht für den 4/4-Takt.' },
+    { q: 'Hör zu: Dreier oder Vierer?', snd: waltz, o: ['Dreier (3/4)', 'Vierer (4/4)'], a: 0, w: 'Bumm – tschak – tschak: ein Walzer im 3/4-Takt.' },
+    { q: 'Hör zu: Dreier oder Vierer?', snd: march, o: ['Vierer (4/4)', 'Dreier (3/4)'], a: 0, w: 'Ein Marsch im 4/4-Takt.' },
+    { q: 'Wohin geht beim Dirigieren immer die 1?', o: ['nach unten', 'nach oben', 'nach rechts'], a: 0, w: 'Die 1 ist der „Schwerpunkt“ – nach unten.' },
+    { q: 'Wie viele halbe Noten passen in einen 4/4-Takt?', o: ['2', '4', '3'], a: 0, w: '2 × 2 Schläge = 4.' },
+    { q: 'Wie lang muss die letzte Note sein, damit ein 3/4-Takt voll ist?', fig: rStaff('q q', { time: [3, 4], w: 200 }), o: ['eine Viertel', 'eine Halbe', 'eine Ganze'], a: 0, w: '1 + 1 + 1 = 3 Schläge.' }
+  ] }; };
+function conductFig() {
+  const a = (pts, col, cls) => `<path class="${cls}" d="M${pts.map(p => p.join(' ')).join(' L')}" stroke="${col}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" pathLength="100"/>`;
+  return `<div class="th-row"><figure class="th-ic"><svg viewBox="0 0 140 130" width="140" role="img" aria-label="Schlagfigur 4/4">${a([[70, 15], [70, 110], [25, 75], [115, 75], [70, 15]], '#6a3fa0', 'th-cond')}<g class="th-lab2"><text x="76" y="118">1</text><text x="10" y="70">2</text><text x="118" y="70">3</text><text x="76" y="14">4</text></g></svg><figcaption>4/4</figcaption></figure>
+    <figure class="th-ic"><svg viewBox="0 0 140 130" width="140" role="img" aria-label="Schlagfigur 3/4">${a([[70, 15], [70, 110], [115, 70], [70, 15]], '#e0457b', 'th-cond')}<g class="th-lab2"><text x="76" y="118">1</text><text x="118" y="66">2</text><text x="76" y="14">3</text></g></svg><figcaption>3/4</figcaption></figure></div>`;
+}
+
+/* ---------- Dynamik genauer ---------- */
+LESSONS.l31 = () => { const inst = MEL() === 'egit' ? 'guitar' : MEL(), m = AR() === 'band' ? 57 : AR() === 'sing' ? 62 : 67, dr = AR() === 'drum';
+  const tone = (v, l) => dr ? S.hit(l, 'sn', 3, 0.35, v) : S.one(l, inst, m, 1, v);
+  const sudden = { l: 'Plötzlich laut: sforzato', f: t => { for (let i = 0; i < 8; i++) { const v = i === 4 ? 1.4 : 0.25; if (dr) P('sn', t + i * 0.35, v); else I(inst, m + [0, 2, 4, 5, 7, 5, 4, 2][i], t + i * 0.35, 0.3, v); } return 3.2; } };
+  const subito = { l: 'Plötzlich leise: subito piano', f: t => { for (let i = 0; i < 8; i++) { const v = i < 4 ? 1.1 : 0.2; if (dr) P('sn', t + i * 0.35, v); else I(inst, m + [0, 2, 4, 5, 7, 5, 4, 2][i], t + i * 0.35, 0.3, v); } return 3.2; } };
+  const grad = { l: 'Allmählich lauter: crescendo', f: t => { for (let i = 0; i < 8; i++) { const v = 0.15 + i * 0.13; if (dr) P('sn', t + i * 0.35, v); else I(inst, m + [0, 2, 4, 5, 7, 5, 4, 2][i], t + i * 0.35, 0.3, v); } return 3.2; } };
+  return { t: TITLES().l31,
+  pages: [
+    { h: 'Sechs Stufen der Lautstärke', x: p('Du kennst schon piano (p) und forte (f). Dazwischen und darüber gibt es weitere Stufen. Von ganz leise bis ganz laut:') +
+      pS('pianissimo, piano, mezzopiano, mezzoforte, forte, fortissimo', '<b>pp</b> pianissimo – <b>p</b> piano – <b>mp</b> mezzopiano – <b>mf</b> mezzoforte – <b>f</b> forte – <b>ff</b> fortissimo') + p('„mezzo“ heißt „halb“ oder „mittel“: mp ist mittelleise, mf mittellaut.'),
+      fig: `<div class="th-dyn">${['pp', 'p', 'mp', 'mf', 'f', 'ff'].map((d, i) => `<span style="font-size:${16 + i * 6}px">${d}</span>`).join('')}</div>`, snd: [0.12, 0.25, 0.4, 0.6, 0.85, 1.2].map((v, i) => tone(v, ['pp', 'p', 'mp', 'mf', 'f', 'ff'][i])) },
+    { h: 'Allmählich lauter oder leiser', x: p('Wenn sich die Lautstärke langsam verändert, schreibt man <b>crescendo</b> (cresc., lauter werden) oder <b>decrescendo</b> (decresc.) bzw. <b>diminuendo</b> (dim., leiser werden). Oft stehen dafür die Gabeln &lt; und &gt;.'),
+      fig: `<svg class="th-svg" viewBox="0 0 300 70" role="img" aria-label="Gabeln"><path class="th-st" d="M20 35 L130 15 M20 35 L130 55" style="stroke-width:3"/><path class="th-st" d="M170 15 L280 35 M170 55 L280 35" style="stroke-width:3"/><text class="th-dynt" x="40" y="68">cresc.</text><text class="th-dynt" x="190" y="68">dim.</text></svg>`, snd: [grad] },
+    { h: 'Plötzlich anders', x: p('Manchmal ändert sich die Lautstärke <b>plötzlich</b>:', '<b>sf</b> oder <b>sfz</b> (sforzato) = ein einzelner Ton wird plötzlich stark betont.', '<b>fp</b> (fortepiano) = laut anfangen und sofort leise werden.', '<b>subito p</b> = plötzlich leise.'),
+      fig: `<div class="th-dyn"><span>sf</span><span>sfz</span><span>fp</span><span>subito p</span></div>`, snd: [sudden, subito] },
+    { h: 'Dynamik macht Musik lebendig', x: p('Ohne Dynamik klingt Musik langweilig – wie ein Vortrag ohne Betonung. Komponisten schreiben die Zeichen in die Noten, damit die Musik spannend wird: leise Stellen zum Zuhören, laute für Höhepunkte.') + box('Merke: pp – p – mp – mf – f – ff. Allmählich: cresc. (&lt;) lauter, decresc./dim. (&gt;) leiser. Plötzlich: sf/sfz = starker Akzent, fp = laut, dann sofort leise, subito p = plötzlich leise.'),
+      fig: '', snd: [{ l: 'Mit Dynamik', f: t => { const b = 0.4; [[60, .2], [62, .3], [64, .45], [65, .6], [67, .8], [69, 1], [71, 1.2], [72, 1.4], [67, 0.2], [64, 0.2], [60, 0.2]].forEach(([mm, v], i) => dr ? P('sn', t + i * b, v) : I(inst, mm - (AR() === 'band' ? 12 : 0), t + i * b, b * 0.9, v)); return 11 * b + 0.5; } }, { l: 'Ohne Dynamik', f: t => { const b = 0.4; [60, 62, 64, 65, 67, 69, 71, 72, 67, 64, 60].forEach((mm, i) => dr ? P('sn', t + i * b, 0.6) : I(inst, mm - (AR() === 'band' ? 12 : 0), t + i * b, b * 0.9, 0.6)); return 11 * b + 0.5; } }] }
+  ],
+  quiz: [
+    { q: 'Was bedeutet „mp“?', o: ['mezzopiano – mittelleise', 'mezzoforte – mittellaut', 'sehr leise'], a: 0, w: 'mezzo = mittel, piano = leise.' },
+    { q: 'Was ist lauter: mf oder mp?', o: ['mf', 'mp'], a: 0, w: 'mf = mittellaut, mp = mittelleise.' },
+    { q: 'Was bedeutet „sf“ (sforzato)?', o: ['ein Ton wird plötzlich stark betont', 'allmählich leiser werden', 'sehr schnell spielen'], a: 0, w: 'Ein plötzlicher Akzent.' },
+    { q: 'Was bedeutet „dim.“ (diminuendo)?', o: ['leiser werden', 'lauter werden', 'langsamer werden'], a: 0, w: 'Wie decrescendo.' },
+    { q: 'Was bedeutet „fp“?', o: ['laut anfangen, sofort leise', 'leise anfangen, dann laut', 'immer sehr laut'], a: 0, w: 'forte – piano.' },
+    { q: 'Ordne von leise nach laut: Was kommt nach mp?', o: ['mf', 'p', 'pp'], a: 0, w: 'pp – p – mp – mf – f – ff.' }
+  ].concat([{ q: 'Hör zu: Wird es allmählich oder plötzlich lauter?', snd: grad, o: ['allmählich (crescendo)', 'plötzlich (sforzato)'], a: 0, w: 'Es wurde Schritt für Schritt lauter.' }, { q: 'Hör zu: Wird es allmählich oder plötzlich anders?', snd: sudden, o: ['plötzlich (sforzato)', 'allmählich (crescendo)'], a: 0, w: 'Ein einzelner Ton war plötzlich laut.' }]) }; };
+
+/* ---------- Das Sinfonieorchester und das Konzert ---------- */
+function orchFig() {
+  const cx = 160, cy = 182, ring = (r1, r2, col, lab) => `<path d="M${cx - r2} ${cy} A${r2} ${r2} 0 0 1 ${cx + r2} ${cy} L${cx + r1} ${cy} A${r1} ${r1} 0 0 0 ${cx - r1} ${cy}z" fill="${col}" stroke="#fff" stroke-width="2"/><text class="th-lab2" x="${cx}" y="${cy - (r1 + r2) / 2 + 5}" text-anchor="middle" style="fill:#fff;font-weight:800">${lab}</text>`;
+  return `<div class="th-anim"><svg viewBox="0 0 320 196" role="img" aria-label="Sitzplan des Sinfonieorchesters: vorne Streicher, dann Holzbläser, Blechbläser, hinten Schlagwerk">${ring(146, 172, '#b4532a', 'Schlagwerk')}${ring(116, 146, '#c98a00', 'Blechbläser')}${ring(84, 116, '#178a4a', 'Holzbläser')}${ring(30, 84, '#2f6fb5', 'Streicher')}<circle cx="${cx}" cy="${cy - 6}" r="9" fill="#e0457b"/><text class="th-lab2" x="${cx}" y="${cy - 20}" text-anchor="middle" style="font-size:11px">Dirigent</text><text class="th-lab2" x="${cx}" y="${cy + 12}" text-anchor="middle" style="font-size:11px">Publikum ↓</text></svg></div>`;
+}
+function hallFig() {
+  return `<div class="th-anim"><svg viewBox="0 0 320 170" role="img" aria-label="Konzertsaal mit Bühne, Parkett, Rang und Loge"><rect x="70" y="8" width="180" height="34" rx="6" fill="#b4532a"/><text class="th-lab2" x="160" y="30" text-anchor="middle" style="fill:#fff;font-weight:800">Bühne</text>
+    <rect x="80" y="54" width="160" height="62" rx="6" fill="#2f6fb5" opacity=".8"/><text class="th-lab2" x="160" y="90" text-anchor="middle" style="fill:#fff;font-weight:800">Parkett</text>
+    <path d="M30 130 Q160 175 290 130 L290 150 Q160 195 30 150z" fill="#6a3fa0" opacity=".8"/><text class="th-lab2" x="160" y="158" text-anchor="middle" style="fill:#fff;font-weight:800">Rang</text>
+    <rect x="18" y="56" width="44" height="40" rx="6" fill="#c98a00"/><rect x="258" y="56" width="44" height="40" rx="6" fill="#c98a00"/><text class="th-lab2" x="40" y="80" text-anchor="middle" style="fill:#fff;font-weight:800">Loge</text><text class="th-lab2" x="280" y="80" text-anchor="middle" style="fill:#fff;font-weight:800">Loge</text></svg></div>`;
+}
+LESSONS.l41 = () => ({ t: TITLES().l41,
+  pages: [
+    { h: 'Das Sinfonieorchester', x: p('Ein <b>Sinfonieorchester</b> ist ein großes Orchester mit 60 bis über 100 Musikerinnen und Musikern. Es gibt vier Instrumentengruppen: <b>Streicher</b>, <b>Holzbläser</b>, <b>Blechbläser</b> und <b>Schlagwerk</b>.',
+      'Die Streicher sitzen vorne, weil sie die meisten sind und leiser klingen. Die lauten Blechbläser und das Schlagwerk sitzen hinten.'),
+      fig: orchFig(), snd: [{ l: 'Ganzes Orchester', f: t => { const b = 0.5; [[48, 55, 64, 72], [53, 57, 65, 72], [55, 59, 67, 74], [48, 55, 64, 72]].forEach((ch, i) => { I('cello', ch[0], t + i * b * 2, b * 1.9, 0.8); I('violin', ch[3], t + i * b * 2, b * 1.9, 0.6); I('violin', ch[2], t + i * b * 2, b * 1.9, 0.5); I('flute', ch[3] + 12, t + i * b * 2, b * 1.9, 0.4); I('clarinet', ch[2], t + i * b * 2, b * 1.9, 0.4); I('horn', ch[1], t + i * b * 2, b * 1.9, 0.5); I('trumpet', ch[2], t + i * b * 2, b * 1.9, 0.35); I('pauke', [36, 41, 43, 36][i], t + i * b * 2, 1); }); return 8 * b + 1; } }] },
+    { h: 'Die vier Gruppen', x: p('<b>Streicher</b>: Violine (Geige), Viola (Bratsche), Violoncello (Cello), Kontrabass.', '<b>Holzbläser</b>: Querflöte, Oboe, Klarinette, Fagott.', '<b>Blechbläser</b>: Trompete, Horn, Posaune, Tuba.', '<b>Schlagwerk</b>: Pauken, große und kleine Trommel, Becken, Triangel, Xylophon, Glockenspiel … Manchmal kommen Harfe und Klavier dazu.'),
+      fig: row(icon('violin', 'Streicher'), icon('flute', 'Holz'), icon('trumpet', 'Blech'), icon('pauke', 'Schlagwerk')),
+      snd: [S.seq('Streicher', 'violin', [[67, 1], [71, 1], [74, 2]], 90), S.seq('Holzbläser', 'clarinet', [[62, 1], [65, 1], [69, 2]], 90), S.seq('Blechbläser', 'trumpet', [[60, 1], [64, 1], [67, 2]], 90), S.seq('Pauke', 'pauke', [[41, 1], [36, 1], [41, 2]], 90)] },
+    { h: 'Dirigent, Konzertmeister, Solist', x: p('Der <b>Dirigent</b> (oder die Dirigentin) leitet das Orchester mit dem <b>Taktstock</b>. Er liest die <b>Partitur</b>: Darin stehen die Noten aller Instrumente untereinander. Jede Musikerin hat nur ihre <b>Einzelstimme</b>.',
+      'Der <b>Konzertmeister</b> ist die erste Geigerin oder der erste Geiger. Vor dem Konzert gibt er das Zeichen zum <b>Stimmen</b>: Die Oboe spielt das a’, alle stimmen danach.',
+      'Ein <b>Solist</b> spielt allein vor dem Orchester, zum Beispiel in einem Klavier- oder Violinkonzert.'),
+      fig: row(icon('voice', 'Dirigent'), icon('violin', 'Konzertmeister'), icon('piano', 'Solist')), snd: [S.one('Stimmton a’ (Oboe)', 'clarinet', 69, 2.5)] },
+    { h: 'Im Konzertsaal', x: p('Im Konzertsaal sitzt das Publikum im <b>Parkett</b> (unten vor der Bühne), auf dem <b>Rang</b> (oben) oder in einer <b>Loge</b> (kleine Abteile an der Seite).',
+      'Gute Regeln: pünktlich kommen, Handy aus, während der Musik leise sein und nicht essen. <b>Applaus</b> gibt es am Ende eines ganzen Werks – nicht zwischen den einzelnen Sätzen. Im Programmheft steht, was gespielt wird.') + box('Merke: Sinfonieorchester = Streicher (vorne), Holzbläser, Blechbläser, Schlagwerk (hinten). Dirigent mit Taktstock und Partitur, Musiker mit Einzelstimme. Konzertmeister = 1. Geige, leitet das Stimmen. Solist spielt allein. Saal: Parkett, Rang, Loge.'),
+      fig: hallFig(), snd: [{ l: 'Applaus am Ende', f: t => { for (let i = 0; i < 60; i++) P('klatschen', t + Math.random() * 3, 0.3 + Math.random() * 0.4); return 3.4; } }] }
+  ],
+  quiz: [
+    { q: 'Welche vier Gruppen hat ein Sinfonieorchester?', o: ['Streicher, Holzbläser, Blechbläser, Schlagwerk', 'Gitarre, Bass, Schlagzeug, Gesang', 'Sopran, Alt, Tenor, Bass'], a: 0, w: 'Die vier Instrumentengruppen.' },
+    { q: 'Wer sitzt im Orchester ganz vorne?', o: ['die Streicher', 'die Blechbläser', 'das Schlagwerk'], a: 0, w: 'Sie sind die meisten und klingen leiser.' },
+    { q: 'Was liest der Dirigent?', o: ['die Partitur mit allen Stimmen', 'nur die Geigenstimme', 'gar keine Noten'], a: 0, w: 'In der Partitur stehen alle Instrumente untereinander.' },
+    { q: 'Wer ist der Konzertmeister?', o: ['die erste Geige', 'der Dirigent', 'der Hausmeister des Konzertsaals'], a: 0, w: 'Er leitet auch das Stimmen.' },
+    { q: 'Welches Instrument gibt den Stimmton a’ an?', o: ['die Oboe', 'die Tuba', 'die Pauke'], a: 0, w: 'Die Oboe spielt das a’.' },
+    { q: 'Zu welcher Gruppe gehört das Fagott?', o: ['Holzbläser', 'Blechbläser', 'Streicher'], a: 0, w: 'Fagott = Holzblasinstrument mit Doppelrohrblatt.' },
+    { q: 'Wann klatscht man im klassischen Konzert?', o: ['am Ende eines ganzen Werks', 'nach jedem Ton', 'zwischen den Sätzen'], a: 0, w: 'Erst wenn das ganze Werk zu Ende ist.' },
+    { q: 'Wie heißen die Plätze unten vor der Bühne?', o: ['Parkett', 'Rang', 'Loge'], a: 0, w: 'Parkett = unten, Rang = oben, Loge = Abteil an der Seite.' },
+    { q: 'Hör zu: Welche Gruppe spielt?', snd: S.seq('Anhören', 'violin', [[67, 1], [71, 1], [74, 2]], 90), o: ['Streicher', 'Blechbläser', 'Schlagwerk'], a: 0, w: 'Das war eine Geige – Streicher.' }
+  ] });
+
+/* ---------- Übungen für die neuen Lektionen ---------- */
+Object.assign(EXF, {
+  l11: () => [
+    [X.do('Sing einen Ton und halte ihn verschieden lang: ganz lang, mittel, ganz kurz. So unterschiedlich können Noten sein!'), X.pick('Woran erkennst du die Dauer einer Note?', ['an Kopf, Hals und Fahne', 'an der Farbe des Papiers', 'an der Linie, auf der sie steht'], 0, 'Die Linie zeigt die Tonhöhe, das Aussehen die Dauer.')],
+    [rTap('Klatsch vier Viertel: ta – ta – ta – ta.', 'q q q q q q q q', 80), X.do('Geh im Raum herum: Jeder Schritt ist eine Viertel. Sprich dazu „ta – ta – ta – ta“.')],
+    [rTap('Klatsch und zähl mit: Bei der Halben klatschst du einmal und zählst „2“ still.', 'h h q q h', 80), X.drill('Hör zu: Welcher Rhythmus?', rHear(['h q q', 'q q h', 'q h q']), 4)],
+    [X.drill('Wie viele Schläge dauert diese Note?', () => { const d = pick(['w', 'h', 'q']); return { q: 'Wie viele Schläge?', fig: noteFig(d), o: ['1', '2', '4'], a: { q: 0, h: 1, w: 2 }[d], w: { q: 'Viertel = 1 Schlag.', h: 'Halbe = 2 Schläge.', w: 'Ganze = 4 Schläge.' }[d] }; }), X.pick('Wie viele Viertel passen in zwei halbe Noten?', ['4', '2', '8'], 0, '2 Halbe = 1 Ganze = 4 Viertel.')]
+  ],
+  l12: () => [
+    [rTap('Klatsch: ta – ta – ti-ti – ta.', 'q q e e q | q q e e q', 80), X.do('Sprich Wörter im Rhythmus: „Hund“ = ta, „Kat-ze“ = ti-ti. Sprich: Hund – Hund – Kat-ze – Hund.')],
+    [X.pick('Zwei Achtel mit Balken dauern …', ['so lang wie eine Viertel', 'so lang wie eine Halbe', 'doppelt so lang wie mit Fahnen'], 0, 'Der Balken ändert die Dauer nicht.'), rTap('Klatsch gleichmäßige Achtel: ti-ti ti-ti ti-ti ti-ti.', 'e e e e e e e e', 76)],
+    [rTap('Klatsch langsam: ti-ri-ti-ri – ta – ta – ta.', 's s s s q q q', 60), X.do('Patsch die Sechzehntel abwechselnd mit rechts und links auf die Oberschenkel: R L R L – ganz gleichmäßig.')],
+    [X.drill('Welche Note ist länger?', () => { const vs = ['w', 'h', 'q', 'e', 's'], i = rnd(5); let j = rnd(5); while (j === i) j = rnd(5); return { q: 'Welche Note ist länger?', o: [noteFig(vs[i]), noteFig(vs[j])], a: i < j ? 0 : 1, w: 'Im Notenbaum: Ganze > Halbe > Viertel > Achtel > Sechzehntel.' }; }), X.pick('Wie viele Achtel passen in eine ganze Note?', ['8', '4', '16'], 0, '1 Ganze = 8 Achtel.')]
+  ],
+  l13: () => [
+    [X.drill('Welche Pause ist das?', () => { const L = [['r1', 'ganze Pause'], ['r2', 'halbe Pause'], ['r4', 'Viertelpause'], ['r8', 'Achtelpause']], i = rnd(4); return { q: 'Welche Pause ist das?', fig: restFig(L[i][0]), o: L.map(x => x[1]), a: i, w: 'Das ist die ' + L[i][1] + '.' }; }), X.do('Sei 4 Schläge lang ganz still und zähl im Kopf mit – so lang dauert eine ganze Pause.', { timer: true })],
+    [X.pick('Welche Pause hängt?', ['die ganze Pause', 'die halbe Pause'], 0, 'Die Ganze ist schwer – sie hängt.', { mix: false }), X.do('Zeig mit der Hand: Faust nach unten hängen lassen = ganze Pause, Faust oben auf den Kopf legen = halbe Pause.')],
+    [rTap('Klatsch und sei in den Pausen still: ta – (Pause) – ta – (Pause).', 'q rq q rq | q rq q rq', 80), X.do('Bei jeder Pause öffnest du die Hände weit, statt zu klatschen. So spürst du die Stille.')],
+    [rTap('Klatsch den Rhythmus mit Pausen.', 'q q rq q | h rh', 80), X.drill('Hör zu: Welcher Rhythmus?', rHear(['q rq q q', 'q q rq q', 'q q q rq']), 4)]
+  ],
+  l14: () => [
+    [rTap('Klatsch: punktierte Halbe (ta-a-a) und eine Viertel (ta).', 'h. q | h. q', 80), X.pick('Wie viele Schläge dauert eine punktierte Halbe?', ['3', '2', '4'], 0, '2 + 1 = 3.')],
+    [rTap('Klatsch hüpfend: taaa-ti – ta – ta.', 'q. e q q | q. e h', 80), X.do('Geh hüpfend durch den Raum: lang – kurz – lang – kurz. So fühlt sich eine punktierte Viertel mit Achtel an.')],
+    [X.pick('Halbe + Halbe mit Haltebogen: Wie lange klingt der Ton?', ['4 Schläge', '2 Schläge', '1 Schlag'], 0, '2 + 2 = 4.'), X.do('Sing einen Ton und halte ihn über den Taktstrich: Zähl „1 2 3 4 | 1 2“ und sing erst bei der 3 im zweiten Takt neu.')],
+    [X.drill('Haltebogen oder Bindebogen?', () => { const tie = Math.random() < 0.5, n2 = tie ? 'g4' : pick(['e4', 'h4', 'c5']); return { q: 'Haltebogen oder Bindebogen?', fig: staff({ w: 160, notes: [{ n: 'g4', d: 'q', x: 55 }, { n: n2, d: 'q', x: 105 }], extra: '<path d="M57 78 Q80 92 103 78" stroke="#e0457b" stroke-width="2.4" fill="none"/>' }), o: ['Haltebogen (gleiche Töne)', 'Bindebogen (verschiedene Töne)'], a: tie ? 0 : 1, w: tie ? 'Gleiche Töne – Haltebogen.' : 'Verschiedene Töne – Bindebogen.' }; }, 4)]
+  ],
+  l15: () => (A => A[AR()] || A.allg)({
+    drum: [[rTap('Spiel Achtel auf der Hi-Hat und zähl „1 und 2 und …“.', 'e e e e e e e e', 80, { snd: 'hh' }), X.do('Zähl laut „1 und 2 und 3 und 4 und“ und patsch bei jeder Zahl mit rechts, bei jedem „und“ mit links.')],
+      [rTap('Wechselschlag auf der Snare: R L R L …', 'e e e e e e e e', 76, { snd: 'sn' }), X.do('Doppelschlag auf den Oberschenkeln: R R L L – erst langsam, dann schneller.')],
+      [X.kit('Spiel den Beat Schritt für Schritt: Bass Drum, Hi-Hat, Snare, Hi-Hat.', ['bd', 'hh', 'sn', 'hh']), X.tap('Der Beat läuft – spiel die Bass Drum auf 1 und 3.', 84, [0, 2, 4, 6], { snd: 'bd', bg: { f: (t, b) => { for (let i = 0; i < 16; i++) P('hh', t + i * b / 2, 0.6); [1, 3, 5, 7].forEach(x => P('sn', t + x * b)); } }, noClick: true })]],
+    klav: [[rTap('Erst klatschen: ta – ta – ti-ti – ta.', 'q q e e q', 80), X.key('Jetzt auf einem Ton: Tippe das c fünfmal im Rhythmus ta – ta – ti-ti – ta.', [1, 2, 3, 4, 5].map(i => ({ lab: 'c (' + i + '. Ton)', ms: [60] })), 55, 67)],
+      [X.do('Linke Hand patscht Halbe auf den linken Oberschenkel, rechte Hand patscht Viertel auf den rechten. Klappt das gleichzeitig?'), rTap('Rechte Hand allein: ta – ta – ti-ti – ta.', 'q q e e q', 80, { snd: 'click' })],
+      [X.tap('Spiel 8 gleichmäßige Viertel zum Metronom.', 70, [0, 1, 2, 3, 4, 5, 6, 7], { snd: 'holzblock' }), X.do('Stell ein Metronom auf 60 und spiel eine Tonleiter in Vierteln. Dann 70, dann 80.')]],
+    sing: [[rTap('Sprich und klatsch: ta – ti-ti – ta-a.', 'q e e h', 80), X.echo(rSnd('ta ti-ti ta-a', 'q e e h', 80, null, { inst: 'voice', m: 62, noClick: true }), 'Sing den Rhythmus auf einem Ton nach – mit „la“.')],
+      [rTap('Sprich und klatsch: Ap-fel Ap-fel Saft.', 'e e e e q rq', 80), X.do('Erfinde selbst: Welche Wörter passen zu ti-ti (zwei Silben) und zu ta (eine Silbe)? Zum Beispiel Ba-nane, Brot, Tee …')],
+      [X.do('Bodypercussion-Muster: stampf – patsch – klatsch – klatsch. Viermal hintereinander, ohne anzuhalten!'), X.tap('Klatsch auf 3 und 4 zum Muster (stampfen und patschen spielt die App).', 90, [2, 3, 6, 7], { snd: 'klatschen', bg: { f: (t, b) => { [0, 4].forEach(x => { P('stampfen', t + x * b); P('handtrommel', t + (x + 1) * b); }); } }, noClick: true })]],
+    blas: [[rTap('Tippe den Rhythmus und sprich dazu „tu“.', 'q q e e q', 80), X.do('Sprich ohne Instrument: „tu tu tu-tu tu“. Die Zunge tippt hinter die oberen Zähne. Dann mit Instrument auf einem Ton.')],
+      [X.do('Spiel einen langen Ton (ganze Note) und zähl im Kopf bis 4. Bleibt der Ton gleichmäßig laut?', { timer: true }), rTap('Tippe ganze und halbe Noten.', 'w | h h', 70)],
+      [X.pick('Wann atmest du am besten?', ['in einer Pause oder nach einer langen Note', 'mitten in einer schnellen Stelle', 'nie'], 0, 'Plane deine Atemstellen.'), rTap('Tippe – und atme in den Pausen hörbar ein.', 'q q q rq | h rh', 80)]],
+    band: [[X.tap('Tippe den Puls zum Groove – genau auf jeden Schlag.', 92, [0, 1, 2, 3, 4, 5, 6, 7], { snd: 'click', bg: { f: (t, b) => { const st = b / 4; for (let i = 0; i < 32; i++) { if (i % 2 === 0) P('hh', t + i * st, 0.6); if (i % 8 === 4) P('sn', t + i * st); if (i % 16 === 0 || i % 16 === 10) P('bd', t + i * st); } } }, noClick: true }), X.do('Wipp mit dem Kopf zur Musik deines Lieblingssongs. Wippst du auf jeden Schlag oder auf 2 und 4?')],
+      [rTap('Tippe den Bass-Rhythmus: taaa-ti ta-a.', 'q. e h | q. e h', 80, { snd: 'bd' }), X.do('Ein Bandmitglied stampft die Bass Drum, ein anderes summt dazu den Bass genau gleichzeitig.')],
+      [X.tap('Tippe nur auf den Offbeat – die „und“-Zählzeiten!', 84, [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5], { snd: 'holzblock', bg: { f: (t, b) => { for (let i = 0; i < 8; i++) P('bd', t + i * b, 0.8); } }, noClick: true }), X.pick('Wie heißen die Zählzeiten zwischen den Schlägen?', ['Offbeat („und“)', 'Downbeat', 'Fill'], 0, 'Offbeat = auf „und“.')]],
+    allg: [[X.drill('Hör zu: Welches Instrument?', G.which('Welches Orff-Instrument?', [['Klanghölzer', S.hit('', 'claves', 3, 0.4)], ['Triangel', S.hit('', 'triangel', 1, 1.2)], ['Handtrommel', S.hit('', 'handtrommel', 3, 0.4)], ['Schellenkranz', S.hit('', 'schellen', 3, 0.4)]]), 4), X.do('Such zu Hause ein „Orff-Instrument“: zwei Kochlöffel als Klanghölzer, ein Topf als Trommel, ein Schlüsselbund als Schellen.')],
+      [rTap('Spiel das Ostinato zweimal auf der Handtrommel.', 'q e e q rq | q e e q rq', 80, { snd: 'handtrommel' }), X.do('Eine Gruppe patscht das Ostinato immer weiter, die andere singt ein Lied darüber.')],
+      [X.drill('Hör zu: Welche Gruppe?', G.which('Welche Gruppe spielt?', [['Pauke', S.seq('', 'pauke', [[41, 1], [36, 1]], 90)], ['Streicher', S.seq('', 'violin', [[67, 1], [71, 1]], 90)], ['Blechbläser', S.seq('', 'trumpet', [[60, 1], [64, 1]], 90)]]), 3), X.do('Dirigier ein Lied, das du kennst: Zeig mit der Hand den Puls. Die 1 geht immer nach unten.')]]
+  }),
+  l16: () => [
+    [X.tap('Tippe im Marschtempo – die betonten Schläge kräftig, die leichten sanft.', 100, [0, 1, 2, 3, 4, 5, 6, 7], { snd: 'handtrommel' }), X.do('Marschier auf der Stelle: LINKS – rechts – LINKS – rechts. Bei LINKS stampfst du stärker.')],
+    [X.drill('Hör zu: Wie viele Schläge hat ein Takt?', () => { const per = pick([2, 3, 4]); return { q: 'Wie viele Schläge pro Takt?', snd: accSnd('Anhören', per * 3, per, 110), o: ['2', '3', '4'], a: per - 2, w: 'Zähl von einer Betonung bis zur nächsten: ' + per + '.' }; }, 4), X.do('Patsch auf die 1, klatsch auf 2, 3 und 4: patsch – klatsch – klatsch – klatsch.')],
+    [X.drill('Wie viele Takte siehst du?', () => { const n = 2 + rnd(3), all = ['q q q q', 'h h', 'w', 'h q q', 'q q h']; const str = Array.from({ length: n }, () => pick(all)).join(' | '); return { q: 'Wie viele Takte?', fig: rStaff(str, { time: [4, 4], end: true, step: 26 }), o: ['2', '3', '4'], a: n - 2, w: 'Zähl die Taktstriche + 1 (der Schlussstrich beendet den letzten Takt).' }; }, 3), X.pick('Wie sieht der Schlussstrich aus?', ['dünner und dicker Strich', 'zwei dünne Striche', 'ein Kreuz'], 0, 'Ein dünner und ein dicker Strich.')],
+    [X.drill('Was sagt die Taktangabe?', () => { const n = pick([2, 3, 4]); return { q: 'Wie viele Viertel hat ein Takt?', fig: staff({ w: 150, clef: 'g', time: [n, 4] }), o: ['2', '3', '4'], a: n - 2, w: 'Die obere Zahl: ' + n + ' Schläge.' }; }, 3), X.pick('Was bedeutet die untere Zahl 4?', ['Ein Schlag ist eine Viertel', 'Vier Takte', 'Vier Minuten'], 0, 'Unten = Notenwert.')]
+  ],
+  l17: L => { const s = L.pages; return [
+    [rTap('Tippe den 4/4-Takt und betone die 1.', 'q q q q | q q q q', 100, { snd: 'handtrommel' }), X.do('Zähl laut „EINS zwei drei vier“ und patsch nur auf EINS. Dann klatsch auf alle vier.')],
+    [X.tap('Tippe den Walzer: nur auf die 1 jedes Taktes.', 133, [0, 3, 6, 9], { snd: 'bd', bg: { f: (t, b) => { for (let i = 0; i < 12; i++) if (i % 3) P('hh', t + i * b, 0.6); } }, noClick: true }), X.do('Walzerschritt: Dreh dich langsam und mach bei jeder 1 einen größeren Schritt: EINS – zwei – drei.')],
+    [X.drill('Hör zu: Dreier oder Vierer?', G.which('Welcher Takt?', [['3/4-Takt (Walzer)', s[1].snd[0]], ['4/4-Takt (Marsch)', s[0].snd[0]]]), 3), X.drill('Wie viele Schläge pro Takt?', () => { const per = pick([3, 4]); return { q: 'Dreier oder Vierer?', snd: accSnd('Anhören', per * 3, per, 110), o: ['Dreier (3/4)', 'Vierer (4/4)'], a: per === 3 ? 0 : 1, w: 'Zähl von Betonung zu Betonung.' }; }, 3)],
+    [X.do('Dirigier mit: Spiel „Mitdirigieren 4/4“ ab und zeig mit der Hand: unten – links – rechts – oben.'), X.do('Jetzt im 3/4-Takt: unten – rechts – oben. Dirigier einen Walzer!')]
+  ]; },
+  l31: L => [
+    [X.drill('Ordne: Was ist lauter?', () => { const D = ['pp', 'p', 'mp', 'mf', 'f', 'ff'], i = rnd(6); let j = rnd(6); while (j === i) j = rnd(6); return { q: 'Was ist lauter?', o: [D[i], D[j]], a: i > j ? 0 : 1, w: 'pp – p – mp – mf – f – ff.' }; }, 5), X.do('Sprich deinen Namen in allen sechs Stufen: pp – p – mp – mf – f – ff.')],
+    [X.drill('Hör zu: lauter oder leiser werden?', G.cresc(MEL() === 'egit' ? 'guitar' : MEL(), AR() === 'drum'), 4), X.do('Klatsch 8-mal: Fang ganz leise an und werde lauter (crescendo). Dann umgekehrt (diminuendo).')],
+    [X.drill('Hör zu: allmählich oder plötzlich?', G.which('Allmählich oder plötzlich?', [['plötzlich (sf)', L.pages[2].snd[0]], ['plötzlich leise (subito p)', L.pages[2].snd[1]], ['allmählich (cresc.)', L.pages[1].snd[0]]]), 4), X.do('Klatsch leise im Puls – bei jeder 5. Klatsche einmal ganz kräftig: das ist ein sforzato!')],
+    [X.pick('Was macht Dynamik in der Musik?', ['Sie macht Musik lebendig und spannend', 'Sie macht die Musik schneller', 'Sie ändert die Tonart'], 0, 'Leise und laut gestalten die Musik.'), X.do('Sing ein Lied, das du kennst, einmal ganz gleich laut und einmal mit Dynamik (leise anfangen, Refrain laut). Welche Fassung gefällt dir besser?')]
+  ],
+  l41: L => [
+    [X.pick('Warum sitzen die Streicher vorne?', ['Sie sind die meisten und klingen leiser', 'Sie kommen immer zu spät', 'Sie sind am größten'], 0, 'Die lauten Blechbläser sitzen hinten.'), X.do('Stellt in der Klasse ein Orchester auf: Wer ist Streicher, Holz, Blech, Schlagwerk? Setzt euch wie im Sitzplan.')],
+    [X.drill('Hör zu: Welche Gruppe spielt?', G.which('Welche Gruppe spielt?', [['Streicher', L.pages[1].snd[0]], ['Holzbläser', L.pages[1].snd[1]], ['Blechbläser', L.pages[1].snd[2]], ['Schlagwerk', L.pages[1].snd[3]]])), X.drill('Zu welcher Gruppe gehört …?', () => { const L2 = [['Bratsche', 0], ['Kontrabass', 0], ['Oboe', 1], ['Fagott', 1], ['Posaune', 2], ['Horn', 2], ['Pauke', 3], ['Triangel', 3]], i = rnd(L2.length), GR = ['Streicher', 'Holzbläser', 'Blechbläser', 'Schlagwerk']; return { q: 'Zu welcher Gruppe gehört: ' + L2[i][0] + '?', o: GR, a: L2[i][1], w: L2[i][0] + ' gehört zu: ' + GR[L2[i][1]] + '.' }; }, 4)],
+    [X.do('Sei Dirigent: Nimm einen Bleistift als Taktstock und dirigier „Ganzes Orchester“ im 4/4-Takt.'), X.pick('Was hat jede Musikerin im Orchester vor sich liegen?', ['ihre Einzelstimme', 'die ganze Partitur', 'gar nichts'], 0, 'Nur der Dirigent hat die Partitur.')],
+    [X.pick('Wo sitzt du, wenn du oben im Konzertsaal sitzt?', ['im Rang', 'im Parkett', 'auf der Bühne'], 0, 'Rang = oben.'), X.do('Spielt „Konzert“: Eine Gruppe spielt oder singt ein kurzes Stück, die anderen sind Publikum – Applaus erst ganz am Ende!')]
+  ]
+});
+
 function attachEx(id, L) {
   if (!EXF[id] || L.review) return;
   let ex = []; try { ex = EXF[id](L) || []; } catch (e) { console.error(e); }
@@ -1607,7 +2007,7 @@ function exDrill(b, e) {
 /* Im Takt tippen: Einzählen (4 Klicks), dann tippen. Auswertung über die Audio-Uhr, ±0,15 s gilt als getroffen. */
 function exTap(b, e) {
   const beat = 60 / e.bpm, total = Math.ceil(Math.max(...e.pat) + 1);
-  b.innerHTML = `<p data-read>${e.t}</p><div class="row"><button type="button" class="btn small ghost" data-demo>▶ Vormachen</button><button type="button" class="btn small primary" data-go>Los: einzählen und mitmachen</button></div>
+  b.innerHTML = `<p data-read>${e.t}</p>${e.fig ? `<div class="th-exfig">${e.fig}</div>` : ''}<div class="row"><button type="button" class="btn small ghost" data-demo>▶ Vormachen</button><button type="button" class="btn small primary" data-go>Los: einzählen und mitmachen</button></div>
     <button type="button" class="th-pad" data-pad disabled>Hier tippen</button><small class="th-exsub">Tipp: Klatsch oder patsch dabei mit – oder stampf mit dem Fuß.</small><p class="th-exm" aria-live="polite"></p>`;
   const pad = b.querySelector('[data-pad]'), msg = b.querySelector('.th-exm');
   const flash = () => { pad.classList.remove('hit'); void pad.offsetWidth; pad.classList.add('hit'); };
@@ -1761,12 +2161,12 @@ function renderList(v) {
   const T = TITLES(), nx = nextId(), D = data(), done = allIds().filter(id => id[0] === 'l' && isDone(id)).length;
   v.innerHTML = `<button class="btn small ghost back" id="thBack">← Menü</button>
   <h1>Theorie – Musik verstehen</h1>
-  <p class="lead">${TOT()} kurze Lektionen ${esc(areaLine())}. Mit Bildern, Hörbeispielen und Vorlesen 🔊. Nach jeder Lektion ein paar Fragen, nach fünf Lektionen eine Wiederholung.</p>
+  <p class="lead">${TOT()} kurze Lektionen ${esc(areaLine())}. Sortiert wie im Lehrplan für die 5., 6. und 7. Klasse. Mit Bildern, Hörbeispielen und Vorlesen 🔊. Nach jeder Lektion ein paar Fragen, am Ende jedes Blocks eine Wiederholung.</p>
   <div class="panel th-start"><div><b>${done ? `${done} von ${TOT()} Lektionen geschafft` : 'Los geht’s – ganz ohne Vorkenntnisse!'}</b><div class="th-prog"><i style="width:${done / TOT() * 100}%"></i></div></div>
     <button class="btn primary" id="thGo">${D.last && !isDone(D.last) && built(D.last) ? 'Weiterlernen: ' : done ? 'Weiter mit: ' : 'Starten: '}${esc(T[D.last && !isDone(D.last) && built(D.last) ? D.last : nx])}</button></div>
   <h2 class="th-tocH" id="thToc">Inhaltsverzeichnis</h2>
-  <div class="th-jump">${BLOCKS.map((b, bi) => { const ls = bIds(b).filter(id => id[0] === 'l'), dn = ls.filter(isDone).length; return `<button type="button" data-jump="${bi}"><b>${bi + 1}</b><span>${esc(typeof b.n === 'function' ? b.n() : b.n)}</span><small>${b.ids.some(built) ? dn + ' von ' + ls.length : 'kommt bald'}</small></button>`; }).join('')}</div>
-  ${BLOCKS.map((b, bi) => `<div class="panel th-block" id="thBlk${bi}"><h2>Block ${bi + 1}: ${esc(typeof b.n === 'function' ? b.n() : b.n)}</h2><div class="th-list">${bIds(b).map(id => {
+  <div class="th-jump">${BLOCKS.map((b, bi) => { const ls = bIds(b).filter(id => id[0] === 'l'), dn = ls.filter(isDone).length; return `${!bi || BLOCKS[bi - 1].g !== b.g ? `<h3 class="th-grade">${esc(gName(b.g))}</h3>` : ''}<button type="button" data-jump="${bi}"><b>${bi + 1}</b><span>${esc(bName(b))}</span><small>${b.ids.some(built) ? dn + ' von ' + ls.length : 'kommt bald'}</small></button>`; }).join('')}</div>
+  ${BLOCKS.map((b, bi) => `${!bi || BLOCKS[bi - 1].g !== b.g ? `<h2 class="th-gradeH">${esc(gName(b.g))}</h2>` : ''}<div class="panel th-block" id="thBlk${bi}"><h2>Block ${bi + 1}: ${esc(bName(b))}</h2><div class="th-list">${bIds(b).map(id => {
     const r = D.d[id], ok = isDone(id), bl = built(id), no = lessonNo(id);
     return `<button type="button" class="th-item${id[0] === 'w' ? ' th-w' : ''}${ok ? ' th-ok' : ''}${bl ? '' : ' th-soon'}" data-id="${id}"${bl ? '' : ' aria-disabled="true"'}><span class="th-no">${ok ? '✓' : no || '↻'}</span><span class="th-t">${esc(T[id])}</span><small>${!bl ? 'kommt bald' : r ? `beste Runde ${r.s} %` : id[0] === 'w' ? '10 Fragen' : ''}</small></button>`; }).join('')}</div></div>`).join('')}
   <div class="panel th-voice"><h2>🔊 Vorlesestimme</h2><div class="row"><select id="thVoice" aria-label="Vorlesestimme"></select><button type="button" class="btn small ghost" id="thVTest">▶ Probehören</button></div>
@@ -2000,7 +2400,7 @@ function css() {
 #v-theo .th-exb .th-echo{margin-top:0;border:0;background:none;padding:0}
 #v-theo .th-exr{color:var(--mut,#777);font-weight:600}
 #v-theo .th-exq{margin:0 0 8px}
-#v-theo .th-exfig{max-width:240px;margin:4px 0 8px}
+#v-theo .th-pair{display:flex;align-items:center;justify-content:center;gap:8px}#v-theo .th-pair>svg{width:150px;height:auto}#v-theo .th-mini{width:120px;max-width:100%;margin:0 auto}#v-theo .th-mini svg{width:100%;height:auto;display:block}#v-theo .th-exfig{max-width:240px;margin:4px 0 8px}
 #v-theo .th-exo{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:8px}
 #v-theo .th-exo .th-opt{min-height:44px;padding:8px 12px;font-size:16px}
 #v-theo .th-exm{margin:8px 0 0;min-height:1em}
@@ -2016,6 +2416,13 @@ function css() {
 #v-theo .th-drawbox canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
 #v-theo .th-drawtxt{position:absolute;left:0;right:0;bottom:10px;text-align:center;font:italic 700 22px Georgia,serif;letter-spacing:2px;pointer-events:none;white-space:pre}
 #v-theo .th-clefbox{max-width:none;overflow-x:auto}#v-theo .th-clefbox canvas{min-width:640px}
+#v-theo .th-tree{display:grid;gap:2px;width:100%;max-width:340px}#v-theo .th-tree svg{width:100%;height:auto;display:block}
+#v-theo .th-vals{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#v-theo .th-vals>div{display:grid;justify-items:center;text-align:center;width:96px}#v-theo .th-vals svg{width:90px;height:auto}#v-theo .th-vals b{font-size:13px}#v-theo .th-vals span{font-size:12px;color:var(--mut)}
+#v-theo .th-acc{display:flex;gap:8px;align-items:center;justify-content:center;font:800 22px Nunito,sans-serif;margin:6px 0}#v-theo .th-acc b,#v-theo .th-acc span{display:grid;place-items:center;border-radius:50%;background:var(--th-c);color:#fff}#v-theo .th-acc b{width:46px;height:46px}#v-theo .th-acc span{width:30px;height:30px;font-size:15px;opacity:.55}#v-theo .th-acc i{font-style:normal;font-size:34px;opacity:.5}
+#v-theo .th-cond{stroke-dasharray:100;stroke-dashoffset:100;animation:thCond 3s ease-in-out infinite}@keyframes thCond{0%{stroke-dashoffset:100}70%,100%{stroke-dashoffset:0}}
+#v-theo .th-grade{grid-column:1/-1;margin:8px 0 0;font-size:15px;color:var(--th-c)}#v-theo .th-gradeH{margin:26px 0 6px;color:var(--th-c);font-size:22px;border-bottom:3px solid var(--th-c);padding-bottom:4px}
+#v-theo .th-exfig{margin:6px 0;max-width:360px}#v-theo .th-exfig svg{width:100%;height:auto;display:block}
+@media (prefers-reduced-motion:reduce){#v-theo .th-cond{animation:none;stroke-dashoffset:0}}
 #v-theo .th-vio{display:flex;align-items:center;justify-content:center;gap:14px}#v-theo .th-vio .th-ic svg{width:110px;height:auto}#v-theo .th-vioeq{font-size:34px;font-weight:800;opacity:.6}
 #v-theo .th-exkit{max-width:420px}
 #v-theo .th-ul{margin:4px 0 10px;padding-left:22px}#v-theo .th-ul li{margin:3px 0}
