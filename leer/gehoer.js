@@ -3099,6 +3099,7 @@ function renderPage(v) {
   v.querySelectorAll('.th-dots [data-pg]').forEach(d => d.onclick = () => { speakStop(); const i = +d.dataset.pg; if (i < 0) startQuiz(); else { ST.page = i; render(); } });
   tocBind(v);
   if (pg.kit) { const k = $('#thKit'); if (k && window.DRUM && window.DRUM.kit) { try { ST.kit = window.DRUM.kit(k, 'thKitSvg', key => { window.DRUM.hit(key, 0, 1); ST.kit && ST.kit.flash(key); }); if (typeof pg.kit === 'string') ST.kit.target([pg.kit]); } catch (e) { k.textContent = ''; } } else if (k) k.remove(); }
+  if (window.FOTO) FOTO.fill(v);
   window.scrollTo(0, 0);
 }
 function voiceUI() {
@@ -3187,6 +3188,7 @@ function renderQuiz(v) {
     $('#thQn').hidden = false; $('#thQn').focus();
   });
   $('#thQn').onclick = () => { ST.ans = false; if (ST.qi + 1 >= n) finishQuiz(); else { ST.qi++; renderQuiz(v); } };
+  if (window.FOTO) FOTO.fill(v);
   window.scrollTo(0, 0);
 }
 function renderResult(v) {
