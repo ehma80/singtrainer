@@ -112,7 +112,7 @@ function render() {
   </div>
   <div class="panel" id="ghBox"></div>`;
   $('#ghBack').onclick = () => { stop(); MT.show('home'); };
-  v.querySelectorAll('[data-ghm]').forEach(b => b.onclick = () => { G.mode = b.dataset.ghm; newRound(); render(); });
+  v.querySelectorAll('[data-ghm]').forEach(b => b.onclick = () => { G.mode = b.dataset.ghm; if (MT.pos) MT.pos('gehoer', { m: G.mode }); newRound(); render(); });
   v.querySelectorAll('#ghLvl button').forEach(b => b.onclick = () => { data()[G.mode].lvl = +b.dataset.l; MT.save(); newRound(); render(); });
   if ($('#ghHarm')) $('#ghHarm').onchange = e => { data().iv.harm = e.target.checked; MT.save(); newRound(); renderQ(); };
   renderQ();
@@ -223,6 +223,9 @@ function homeText() { const el = $('#homeGh'); if (!el || !MT.P()) return; const
 function score() { const d = data(); let sum = 0, cnt = 0; MK.forEach(k => { const b = d[k].best || {}; let v = 0; [1, 2, 3].forEach(L => { if (b[L] != null) v = Math.max(v, (L - 1) * 10 + b[L]); }); if (d[k].rounds) { sum += v / 30 * 100; cnt++; } });
   let top = 0; MK.forEach(k => Object.values(d[k].best || {}).forEach(v => { top = Math.max(top, v); }));
   return { val: cnt ? Math.round(sum / MK.length) : 0, rounds: MK.reduce((a, k) => a + (d[k].rounds || 0), 0), top }; }
+/* Weitermachen (Martin 9.12.): zuletzt gewählte Übungsart */
+if (MT.resume) MT.resume.gehoer = () => { const p = MT.posGet && MT.posGet('gehoer'); if (!p || !p.m || p.m === G.mode || !MODES.some(x => x[0] === p.m)) return null;
+  const D = data()[p.m] || {}; return { l: 'Gehörbildung – ' + MODES.find(x => x[0] === p.m)[1] + ', Stufe ' + (D.lvl || 1), go() { G.mode = p.m; newRound(); render(); }, nl: 'Nein, hier bleiben' }; };
 window.GEHOER = { score, show(v) { if (v === 'gehoer') { newRound(); render(); if (window.Klavier && window.Klavier.grandLoad) window.Klavier.grandLoad(); } else stop(); if (v === 'home') homeText(); } };
 })();
 
@@ -1607,6 +1610,7 @@ function head(v, sub) {
 }
 function tocBind(v) { v.querySelectorAll('[data-toc]').forEach(b => b.onclick = () => { speakStop(); const i = +b.dataset.toc; if (i < 0) startQuiz(); else { ST.mode = 'page'; ST.page = i; render(); } }); }
 function renderPage(v) {
+  if (MT.pos && ST.id) MT.pos('theo', { id: ST.id, p: ST.page });
   const L = ST.L, pg = L.pages[ST.page], last = ST.page === L.pages.length - 1;
   v.innerHTML = head(v, `Seite ${ST.page + 1} von ${L.pages.length}`) + `
   <div class="th-dots">${L.pages.map((pp, i) => `<button type="button" data-pg="${i}" class="${i === ST.page ? 'on' : i < ST.page ? 'done' : ''}" aria-label="Seite ${i + 1}: ${esc(pp.h.replace(/<[^>]+>/g, ''))}"></button>`).join('')}<button type="button" data-pg="-1" class="q" aria-label="Zu den Fragen">?</button></div>
@@ -1847,6 +1851,10 @@ function css() {
 `; document.head.appendChild(s);
 }
 
+/* Weitermachen (Martin 9.12.): Lektion + Seite */
+if (MT.resume) MT.resume.theo = () => { const p = MT.posGet && MT.posGet('theo'); if (!p || !p.id || ST.mode !== 'list') return null;
+  const L = window.THEO._build(p.id); if (!L) return null; const n = (L.pages || []).length;
+  return { l: (L.t || 'Lektion') + (n > 1 ? ' – Seite ' + (Math.min(p.p || 0, n - 1) + 1) + ' von ' + n : ''), go() { open(p.id); ST.page = Math.max(0, Math.min(p.p || 0, n - 1)); render(); }, nl: 'Nein, zur Übersicht' }; };
 window.THEO = {
   show(v) { if (v !== 'theo') { if (SP.on) speakStop(); echoClear(); if (v === 'home') homeText(); return; } ST.mode = 'list'; ST.L = null; render(); },
   open, _L: LESSONS, _R: REVIEW, _ST: ST, _T: TITLES, _B: BLOCKS, _build: id => id[0] === 'w' ? buildReview(id) : LESSONS[id] && LESSONS[id]()
