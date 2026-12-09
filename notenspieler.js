@@ -302,8 +302,10 @@ function render() {
     <h1 style="margin:6px 0 2px">${esc(S.title || 'Noten')}</h1>
     <p class="npHelp">Tippe auf einen Takt, um ab dort zu spielen.${S.src === 'pdf' ? ' Aus der PDF erkannt – bei Akkorden wird nur der oberste Ton gespielt.' : ''}${S.src === 'scan' ? ' <b>Aus dem Foto erkannt – bitte anhören und mit dem Original vergleichen.</b> Fehler sind möglich, besonders bei schiefen oder dunklen Fotos.' : ''}</p>
     ${takeHTML()}
+    ${hasOrig() ? `<div class="row" style="gap:6px;align-items:center;margin:0 0 8px"><b>Anzeigen:</b><button class="npChip" data-nporig="1" aria-pressed="${!!S.showOrig}">${S.showOrig ? '✓ ' : ''}📄 Original</button><button class="npChip" data-nporig="0" aria-pressed="${!S.showOrig}">${!S.showOrig ? '✓ ' : ''}🎼 Erkannte Noten</button></div>
+    <div id="npOrig"${S.showOrig ? '' : ' hidden'}>${S.origUrls.map((u, i) => `<img src="${u}" alt="Original Seite ${i + 1}" style="display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px;margin:0 0 10px;background:#fff">`).join('')}<p class="meta" style="margin:0 0 10px">Das ist deine Original-Datei. Mit ▶ hörst du die erkannten Noten – zum Prüfen auf „🎼 Erkannte Noten“ tippen.</p></div>` : ''}
     <div id="npExpBox" hidden class="row" style="margin-bottom:8px"><button class="btn small" id="npMidi">MIDI-Datei</button><button class="btn small" id="npXml">MusicXML-Datei</button></div>
-    <div class="npPaper" id="npPaper"${S.verses && S.verses.length ? ' style="margin-bottom:14px"' : ''}></div>
+    <div class="npPaper" id="npPaper" style="${S.verses && S.verses.length ? 'margin-bottom:14px;' : ''}${hasOrig() && S.showOrig ? 'display:none' : ''}"></div>
     ${S.verses && S.verses.length ? `<div class="npVerses"><h2>Weitere Strophen <small class="meta">(aus dem Foto gelesen – bitte prüfen)</small></h2>${S.verses.map(v => `<p>${v.n ? `<b>${v.n}.</b> ` : ''}${v.lines.map(esc).join('<br>')}</p>`).join('')}</div>` : ''}
     <div class="npBar">
       <div class="npRow" id="npVoices">${S.staves.length > 1 ? S.staves.map(st => `<button class="npChip" data-npst="${st.n}" data-v="${st.vol}" title="Antippen: laut → leise → aus">${VOLN[st.vol]} ${esc(st.label)}</button>`).join('') : ''}</div>
@@ -314,6 +316,7 @@ function render() {
     </div>`;
   draw();
 }
+const hasOrig = () => S.src === 'scan' && Array.isArray(S.origUrls) && S.origUrls.length > 0;
 function staffCss() {
   let st = $('#npMuteCss'); if (!st) { st = document.createElement('style'); st.id = 'npMuteCss'; document.head.appendChild(st); }
   st.textContent = S.staves.filter(s => s.vol !== 'laut').map(s => `#npPaper g.staff[data-n="${s.n}"]{opacity:${s.vol === 'aus' ? 0.25 : 0.55}}`).join('');
@@ -548,6 +551,7 @@ async function scanFile(f) {
       if (!pages.length) throw new Error('Diese PDF ist leer.');
     } else pages = [await photoBytes(f)];
     S.origPages = pages; // Originalseiten für „Unsere Lieder“ (beim Übernehmen in Singen)
+    (S.origUrls || []).forEach(u => URL.revokeObjectURL(u)); S.origUrls = pages.map(b => URL.createObjectURL(new Blob([b], { type: 'image/jpeg' }))); S.showOrig = true;
     return scanFiles(pages, title);
   } catch (e) { console.warn(e); S.scanning = null; S.err = e.message || String(e); render(); }
 }
@@ -557,7 +561,7 @@ async function open(xml, title, src) {
   S.busy = 'Notenansicht wird vorbereitet … (beim ersten Mal etwas Geduld)'; S.err = ''; render();
   try {
     const tk = S.tk || (S.tk = await verovio());
-    if (src !== 'scan') { S.inst2 = null; S.srcWritten = false; S.verses = []; S.origPages = null; }
+    if (src !== 'scan') { S.inst2 = null; S.srcWritten = false; S.verses = []; S.origPages = null; (S.origUrls || []).forEach(u => URL.revokeObjectURL(u)); S.origUrls = null; }
     S.src = src; tk.setOptions({ breaks: 'none', transpose: ivOf(dispShift()), svgAdditionalAttribute: ['staff@n'] });
     if (!tk.loadData(xml)) throw new Error('Diese Noten konnten nicht gelesen werden.');
     buildTimeline(tk);
@@ -726,6 +730,7 @@ document.addEventListener('click', e => {
   if (b.dataset.npsrcw) { S.srcWritten = b.dataset.npsrcw === '1'; retranspose(); return; }
   if (b.dataset.npuntake) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich löschen?'; return; }
     try { window.LK.removeFromModule(S.takenRef.pid, S.takenRef.sid); S.taken = null; S.takenRef = null; render(); MT.toast('Gelöscht – das Stück ist nicht mehr unter „Von meiner Lehrkraft“.'); } catch (e) { MT.toast(e.message); } return; }
+  if (b.dataset.nporig) { S.showOrig = b.dataset.nporig === '1'; return render(); }
   if (b.dataset.nptake) return take(b.dataset.nptake);
   if (b.id === 'npScanStop') { scanStop(); return; }
   if (b.id === 'npDemo') return open(toMusicXML(jakobScore()), 'Bruder Jakob (Kanon)', 'demo');
