@@ -247,7 +247,7 @@ const AREAS = ['sing', 'blas', 'allg', 'band', 'klav', 'drum'];
 const AR = () => { const a = MT.area && MT.area(); return AREAS.includes(a) ? a : 'allg'; };
 /* Variante je Bereich: V({drum:…, klav:…, def:…}) */
 const V = o => { const a = AR(); return o[a] != null ? o[a] : o.def; };
-const PASS = 0.7;
+const PASS = 0.8, EX_MIN = 2, QN = 5; /* Martin 9.12.: 4 von 5 Fragen + mindestens 2 Übungen */
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -928,17 +928,15 @@ LESSONS.l6 = () => {
           S.seq('So könnte eine Knochenflöte klingen', 'recorder', [[72, 1], [74, 0.5], [76, 1.5], [74, 1], [72, 0.5], [69, 1], [72, 2]], 84)] },
       { h: 'Mündlich überliefert', x: p('Weil es lange keine Notenschrift gab, wurden Lieder und Musikstücke <b>mündlich überliefert</b>: Jemand hat <b>vorgesungen</b>, die anderen haben <b>nachgesungen</b>. So wurde Musik von Generation zu Generation weitergegeben.',
         'Das Problem: Wer ein Lied nicht gehört hatte, konnte es nicht lernen. Und Lieder veränderten sich mit der Zeit, weil sich jeder etwas anders erinnerte.',
-        V({ drum: 'Auch Trommelrhythmen wurden in vielen Kulturen – zum Beispiel in Afrika – nur mündlich weitergegeben, oft mit Silben wie „dum“ und „tak“.', band: 'Auch heute lernen viele Bands Songs nach Gehör – ganz ohne Noten!', def: '' }),
-        'Probier es selbst: Hör dir die kleine Melodie an und sing sie dann nach. Die App nimmt dich auf, damit du dich vergleichen kannst.'),
+        V({ drum: 'Auch Trommelrhythmen wurden in vielen Kulturen – zum Beispiel in Afrika – nur mündlich weitergegeben, oft mit Silben wie „dum“ und „tak“.', band: 'Auch heute lernen viele Bands Songs nach Gehör – ganz ohne Noten!', def: '' })),
         fig: '<div class="th-time-l"><span>seit es Menschen gibt bis ca. 800</span><b>vorsingen und nachsingen</b></div>', snd: [S.seq('Vorsingen anhören', inst, ut, 90)], echo: { s: S.seq('Vorsingen', inst, ut, 90) } },
       { h: 'Der Gregorianische Choral', x: p('Im Mittelalter sangen die <b>Mönche</b> in den Klöstern jeden Tag viele Gesänge im Gottesdienst. Diese Gesänge nennt man den <b>Gregorianischen Choral</b>. Der Name kommt von <b>Papst Gregor dem Großen</b> (um 600) – man erzählte sich, er habe die Gesänge gesammelt und geordnet.',
         'So erkennst du den Gregorianischen Choral:') +
-        `<ul class="th-ul" data-read><li><b>einstimmig</b>: Alle singen dieselbe Melodie, es gibt keine zweite Stimme.</li><li><b>ohne Instrumente</b>: nur Stimmen, meist Männerstimmen, oft mit viel Hall in einer großen Kirche.</li><li><b>auf Latein</b>, der Sprache der Kirche.</li><li><b>freier Rhythmus</b>: Es gibt keinen Takt. Die Melodie folgt der Sprache und dem Atem.</li><li><b>ruhige Melodie</b>: meist kleine Schritte, oft mehrere Töne auf einer Silbe.</li></ul>` +
+        `<ul class="th-ul" data-read><li><b>einstimmig</b>: Alle singen dieselbe Melodie, es gibt keine zweite Stimme</li><li><b>ohne Instrumente</b>: nur Stimmen, meist Männerstimmen, oft mit viel Hall in einer großen Kirche</li><li><b>auf Latein</b>, der Sprache der Kirche</li><li><b>freier Rhythmus</b>: kein Takt, die Melodie folgt der Sprache und dem Atem</li><li><b>ruhige Melodie</b>: meist kleine Schritte, oft mehrere Töne auf einer Silbe</li></ul>` +
         p('Bis heute singen Mönche so – und viele spätere Musik ist aus diesen Gesängen entstanden.'),
         fig: churchFig(), snd: [chant('Gregorianischer Choral: „Benedicamus Domino“ (im Stil nachgebaut)', BENEDICAMUS, 66)] },
       { h: 'Die Neumen (ab etwa 800)', x: p('Die Mönche mussten sich Hunderte Melodien merken. Darum schrieben sie ab etwa 800 kleine Zeichen über den Text: die <b>Neumen</b>.',
-        'Die Neumen zeigten nur ungefähr, ob die Melodie nach oben oder unten geht – wie Handbewegungen auf Papier. Wie hoch genau und wie lang ein Ton war, stand nicht da. Man musste die Melodie also trotzdem vorher gehört haben.',
-        'Die Mönche schrieben die Bücher mit der Hand ab. So kamen die Gesänge in Klöster in ganz Europa.'),
+        'Die Neumen zeigten nur ungefähr, ob die Melodie nach oben oder unten geht – wie Handbewegungen auf Papier. Wie hoch genau und wie lang ein Ton war, stand nicht da.'),
         fig: `<svg class="th-svg" viewBox="0 0 320 110" role="img" aria-label="Neumen über dem Text"><g class="th-draw" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"><path d="M30 60 l10 -20"/><path d="M80 40 q8 -12 16 0"/><path d="M140 30 l8 20 l8 -14"/><path d="M200 50 l14 -20 l10 24"/><path d="M262 40 l12 18"/></g><text class="th-latin" x="20" y="100">Ky - ri - e  e - lei - son</text></svg>`,
         snd: [chant('„Kyrie eleison“ mit Neumen (im Stil nachgebaut)', KYRIE, 66)] },
       { h: 'Guido von Arezzo (um 1000)', x: p('Der italienische Mönch <b>Guido von Arezzo</b> hatte eine geniale Idee: Er zog <b>Linien</b> und setzte die Zeichen darauf oder dazwischen. Jetzt sah man genau, wie hoch ein Ton ist.',
@@ -949,8 +947,7 @@ LESSONS.l6 = () => {
         'Um 1600 sah die Notenschrift schon fast so aus wie heute: <b>fünf Linien</b>, runde Notenköpfe, Taktstriche und Notenschlüssel.',
         V({ klav: 'Für Tasteninstrumente gab es eine Zeit lang eigene Schriften: die Orgeltabulaturen mit Buchstaben und Zahlen.', band: 'Für Laute und Gitarre gab es schon im 16. Jahrhundert Tabulaturen – Linien für die Saiten, Zahlen für die Bünde. Gitarristen benutzen sie heute noch!', drum: 'Für das Schlagzeug gibt es eigene Noten erst seit etwa 100 Jahren – seit es das Drumset gibt.', blas: 'Trompeter lernten ihre Signale lange Zeit auswendig. Erst später spielten Bläser nach Noten im Orchester.', def: '' })),
         fig: staff({ w: 320, clef: 'g', notes: [{ n: 'c4', d: 'h' }, { n: 'e4', d: 'q' }, { n: 'g4', d: 'q' }, { n: 'c5', d: 'w' }] }), snd: [S.seq('Anhören', MEL(), [[60, 2], [64, 1], [67, 1], [72, 4]], 100)] },
-      { h: 'Notenschrift heute', x: p('Heute ist die Notenschrift fast überall auf der Welt gleich. Eine Musikerin in Japan kann dieselben Noten lesen wie du.',
-        'Noten werden heute meist am Computer geschrieben. Und mit einer App wie dieser kannst du sie dir sogar vorspielen lassen!') +
+      { h: 'Notenschrift heute', x: p('Heute ist die Notenschrift fast überall auf der Welt gleich. Eine Musikerin in Japan kann dieselben Noten lesen wie du.') +
         box('Merke: Musik gibt es, seit es Menschen gibt, lange nur mündlich überliefert (vorsingen und nachsingen) → Neumen (ab ca. 800, Mönche) → Linien und ut-re-mi von Guido von Arezzo (um 1000) → Notenwerte (ab ca. 1250) → fünf Linien wie heute (ab ca. 1600).'),
         fig: `<div class="th-tl">${[['800', 'Neumen'], ['1000', 'Guido: Linien'], ['1250', 'Notenwerte'], ['1600', '5 Linien'], ['heute', 'Computer']].map(([a, b], i) => `<div style="animation-delay:${i * 0.4}s"><b>${a}</b><span>${b}</span></div>`).join('')}</div>`, snd: [] }
     ],
@@ -1332,8 +1329,8 @@ function buildReview(id) {
 }
 
 /* ================= Ablauf und Anzeige ================= */
-const ST = { id: null, L: null, page: 0, mode: 'list', qi: 0, qs: [], right: 0, ans: false, kit: null };
-function data() { const P = MT.P(); if (!P) return { d: {} }; P.th = P.th || { d: {} }; P.th.d = P.th.d || {}; return P.th; }
+const ST = { exOk: new Set(), id: null, L: null, page: 0, mode: 'list', qi: 0, qs: [], right: 0, ans: false, kit: null };
+function data() { const P = MT.P(); if (!P) return (ST.mem = ST.mem || { d: {} }); P.th = P.th || { d: {} }; P.th.d = P.th.d || {}; return P.th; }
 /* Lektionen nur für einzelne Bereiche (Martin 9.12.: Schlagzeugschlüssel als eigenes Kapitel) */
 const AREA_ONLY = { l8c: ['drum'] };
 const inArea = id => !AREA_ONLY[id] || AREA_ONLY[id].includes(AR());
@@ -1342,11 +1339,15 @@ const bIds = b => b.ids.filter(inArea);
 const allIds = () => BLOCKS.flatMap(bIds);
 const lessonNo = id => { if (id[0] !== 'l') return null; const i = allIds().filter(x => x[0] === 'l').indexOf(id); return i < 0 ? null : i + 1; };
 const TOT = () => allIds().filter(x => x[0] === 'l').length;
-const isDone = id => { const r = data().d[id]; return !!(r && r.s >= PASS * 100); };
+const isDone = id => { const r = data().d[id]; return !!(r && (r.ok || (r.ok == null && r.s >= 70))); };
 /* Auswahl im Inhaltsverzeichnis (Martin 9.12.): alle der Reihe nach oder nur eine Jahrgangsstufe ('all' | '5' | '6' | '7' | 'x' = Extra) */
 const GF = () => data().gf || ST.gf || 'all';
 const gfOk = (b, gf) => gf === 'all' || String(b.g || 'x') === gf;
 const gfIds = () => BLOCKS.filter(b => gfOk(b, GF())).flatMap(bIds);
+/* Sperre (Martin 9.12.): Das nächste Thema geht erst auf, wenn das vorige geschafft ist. Je Jahrgangsstufe ist das erste Thema offen.
+   Keine Sperre auf Leihgeräten (alles frei) und für Lehrkräfte. */
+const locking = () => { try { if (MT.school && MT.school()) return false; const me = window.KONTO && KONTO.me && KONTO.me(); if (me && me.rolle === 'l') return false; return !!MT.P(); } catch (e) { return false; } };
+function locked(id) { if (!locking()) return false; const b = blockOf(id); if (!b) return false; const seq = BLOCKS.filter(x => x.g === b.g).flatMap(bIds).filter(built), i = seq.indexOf(id); return i > 0 && !isDone(seq[i - 1]); }
 function nextId() { const ids = gfIds().filter(built); return ids.find(id => !isDone(id)) || ids[0] || allIds().filter(built)[0]; }
 function homeText() { const el = $('#homeTh'); if (!el) return; const n = allIds().filter(id => id[0] === 'l' && isDone(id)).length; el.textContent = n ? `${n} von ${TOT()} Lektionen geschafft` : 'Neu – ' + TOT() + ' Lektionen'; }
 
@@ -1718,6 +1719,9 @@ const r15q = extra => [
   { q: 'Wie viele Achtel hat ein 4/4-Takt?', o: ['8', '4', '16'], a: 0, w: '4 Viertel = 8 Achtel.' },
   { q: 'Wie zählt man Achtel?', o: ['1 und 2 und 3 und 4 und', '1 2 3 4 5 6 7 8', 'ta ta ta ta'], a: 0, w: 'Die Achtel zwischen den Zahlen heißen „und“.' },
   { q: 'Hör zu: Welcher Rhythmus ist das?', snd: rSnd('Anhören', 'q e e q q', 80), o: [rStaff('q e e q q', { w: 220 }), rStaff('q q e e q', { w: 220 }), rStaff('e e q q q', { w: 220 })], a: 0, w: 'ta – ti-ti – ta – ta.' },
+  { q: 'Wie viele Sechzehntel passen in eine Viertel?', o: ['4', '2', '8'], a: 0, w: '„ti-ri-ti-ri“ = 4 Sechzehntel.' },
+  { q: 'Was ist beim Rhythmus-Üben am wichtigsten?', o: ['ein gleichmäßiger Puls', 'möglichst schnell spielen', 'möglichst laut spielen'], a: 0, w: 'Erst gleichmäßig, dann schneller.' },
+  { q: 'Wie zählt man Sechzehntel?', o: ['1 e und e 2 e und e', '1 und 2 und', '1 2 3 4'], a: 0, w: '„1 e und e“ – vier Teile pro Schlag.' },
   ...extra];
 function l15drum() { return { t: TITLES().l15, pages: [
   { h: 'Zählen wie ein Schlagzeuger', x: p('Schlagzeuger zählen immer laut oder im Kopf mit. Viertel zählst du „<b>1 – 2 – 3 – 4</b>“. Achtel dazwischen heißen „<b>und</b>“: „1 und 2 und 3 und 4 und“.', 'Sechzehntel zählst du „<b>1 e und e 2 e und e …</b>“.'),
@@ -2673,27 +2677,181 @@ Object.assign(REVIEW, {
   w9: { sum: () => [['Formen', 'A – B – A, Rondo A – B – A – C – A, Strophe und Refrain, Intro, Bridge, Outro.'], ['Wegweiser', '‖: :‖ zweimal, 1./2. Klammer, D.C. = von vorne, D.S. = vom Zeichen, Fine = Ende, Coda = Schlussteil.'], ['Artikulation', 'staccato kurz, legato gebunden, Akzent betont, tenuto ausgehalten, Fermate länger.'], ['Streich und Zupf', 'Violine, Viola, Cello, Kontrabass; arco, pizzicato, vibrato. Gitarre, Harfe, Zither, Mandoline, Ukulele, Saz.'], [TITLES().l30, V({ drum: 'Strophe ruhiger, Refrain kräftiger, Fill als Übergang.', klav: 'Links Grundton, rechts Akkord in naher Lage, Begleitmuster und Arpeggio.', sing: 'Kanon, Terzen, eigene Stimme halten.', blas: 'Melodie, Begleitung, Bass; sauber intonieren.', band: 'I – V – vi – IV, transponieren mit Stufen.', allg: 'Melodie im Vordergrund, Begleitung im Hintergrund, Bordun.', def: '' })]] }
 });
 
+/* ================= Ausbau 9.12. (Martin): je Lektion 15–25 Sätze, Bilder auf jeder Seite =================
+   ADD[id oder id:bereich] = [[Seite, 'Zusätzlicher Absatz'], …] – wird vor dem Merke-Kasten eingefügt. ADDFIG = Bilder für Seiten ohne Bild. */
+const ADD = {
+  l1: [[1, 'Ein Piepton aus dem Handy oder vom Wecker ist fast ein reiner Ton.'], [2, 'Sogar zwei Geigen klingen nicht genau gleich, weil jede ihre eigenen Obertöne hat.'], [4, 'Komponisten schreiben Stille ganz bewusst in ihre Musik.']],
+  l2: [[0, 'Denk an eine Maus und einen Bären: Die Maus piepst hoch, der Bär brummt tief. Auch bei Menschen gibt es hohe und tiefe Stimmen.'], [2, 'Der Grund: Kurze Saiten, kleine Plättchen und kurze Rohre schwingen schneller. Lange Saiten und große Instrumente schwingen langsamer. Darum hat ein Kontrabass viel längere Saiten als eine Geige.'], [3, 'Manche Melodien bleiben auch auf einem Ton stehen. Achte beim Hören darauf, ob die Melodie springt oder in kleinen Schritten geht.']],
+  l3: [[0, 'Wie laut etwas ist, misst man in Dezibel (dB). Flüstern hat etwa 30 Dezibel, ein Rockkonzert über 100 Dezibel. Sehr laute Musik kann deinen Ohren schaden. Deshalb tragen Schlagzeuger und Musiker in Bands oft einen Gehörschutz.'], [1, 'Die Wörter kommen aus dem Italienischen, weil viele Musikzeichen in Italien erfunden wurden. Die Zeichen stehen kursiv unter den Noten. Sie gelten so lange, bis ein neues Zeichen kommt.'], [2, 'Ein crescendo macht Musik spannend, ein decrescendo macht sie ruhiger. Viele Lieder werden zum Refrain hin lauter.']],
+  l4: [[0, 'Lange Töne klingen ruhig, kurze Töne klingen lebendig. Eine Melodie aus nur gleich langen Tönen wäre ziemlich langweilig.'], [1, 'Der Puls ist meistens ganz gleichmäßig, wie das Ticken einer Uhr. Auch beim Gehen, Laufen oder Rudern spürst du einen Puls.'], [2, 'Ein Schlaflied hat ein langsames Tempo, ein Tanzlied ein schnelles. Dein Herz schlägt in Ruhe etwa 70- bis 90-mal pro Minute.'], [3, 'Profis üben oft mit Metronom, damit sie das Tempo nicht verlieren.']],
+  'l5:allg': [[0, 'Diese Ordnung hilft auch im Orchester: Die Familien sitzen jeweils zusammen.'], [2, 'Obwohl das Saxophon aus Metall ist, gehört es zu den Holzbläsern, weil sein Ton an einem Rohrblatt entsteht. Auch die Querflöte ist heute meistens aus Metall.'], [4, 'Jeder Mensch hat eine eigene Klangfarbe der Stimme. Darum erkennst du Freunde schon am Telefon.']],
+  'l5:klav': [[2, 'Darum heißt das Klavier eigentlich „Pianoforte“: leise und laut.'], [4, 'Ein Digitalpiano braucht kein Stimmen und man kann es mit Kopfhörern leise spielen.'], [3, 'Beethoven war später fast taub und komponierte trotzdem weiter.']],
+  'l5:sing': [[1, 'Je schneller die Stimmlippen schwingen, desto höher ist der Ton.'], [2, 'Die Konsonanten wie t, k, s und m formst du mit Zunge, Zähnen und Lippen.']],
+  'l5:blas': [[0, 'Auf jedem Blasinstrument kann man durch Lippenspannung und Griffe viele verschiedene Töne spielen.'], [1, 'Mit den Ventilen machst du das Rohr länger, dann klingt der Ton tiefer. Die Posaune hat statt Ventilen einen Zug.'], [3, 'Wichtig in der Bläserklasse: gut aufeinander hören und gemeinsam atmen.']],
+  'l10:allg': [[0, 'Auf dem Klavier gibt es über sieben Oktaven. Ein c und das nächste c klingen sehr ähnlich, darum haben sie denselben Namen. Wenn Männer und Kinder dasselbe Lied singen, singen sie oft im Oktavabstand.'], [1, 'Unter der großen Oktave gibt es noch die Kontra-Oktave mit sehr tiefen Tönen. Über der zweigestrichenen Oktave kommen die dreigestrichene und die viergestrichene.'], [2, 'Für Töne über oder unter dem Notensystem braucht man kurze Hilfslinien. Jede Hilfslinie zählt wie eine weitere Linie des Systems. Zu viele Hilfslinien sind schwer zu lesen.']],
+  'l10:drum': [[0, 'Diese Ordnung haben sich Schlagzeuger auf der ganzen Welt ausgemacht, damit alle dieselben Noten lesen können.'], [1, 'Mit diesen drei Instrumenten kannst du schon die meisten Pop- und Rockbeats spielen.'], [2, 'Lies einen Beat immer zuerst Stimme für Stimme. Dann setzt du alles langsam zusammen.'], [3, 'Manchmal stehen Hände und Füße auch in zwei getrennten Stimmen. Über den Noten steht dann oft ein Sticking wie R oder L.']],
+  'l10:klav': [[0, 'Beide Systeme liest du gleichzeitig, deshalb ist es am Anfang gut, jede Hand erst allein zu üben. Die Taktstriche gehen durch beide Systeme, damit du siehst, was gleichzeitig klingt.'], [1, 'Vom c’ aus kannst du dich nach oben und unten zu allen anderen Noten durchzählen.'], [2, 'Ein guter Fingersatz macht schwere Stellen leichter. Spiel ihn von Anfang an richtig, dann musst du später nicht umlernen. Bei Tonleitern setzt der Daumen unter, damit du weiterkommst.']],
+  'l10:sing': [[0, 'Welche Stimme du singst, hängt von deinem Stimmumfang und deiner Klangfarbe ab. Die Chorleitung hört sich deine Stimme an und hilft dir bei der Wahl.'], [1, 'Bei vier Systemen fasst eine Klammer alle zusammen, damit man sieht, was gleichzeitig klingt. Manchmal stehen Sopran und Alt auch zusammen in einem System: Die Hälse nach oben gehören zum Sopran, nach unten zum Alt.'], [2, 'Steht unter mehreren Noten nur eine Silbe, wird sie über alle Noten gesungen. Ein Strich nach der Silbe zeigt das an. Lies den Text erst laut im Rhythmus, bevor du singst.']],
+  'l10:blas': [[0, 'Die Grifftabelle bekommst du meistens mit deiner Schule für das Instrument. Präge dir die Griffe nach und nach ein.'], [1, 'Am Anfang ist dein Tonumfang noch klein. Mit Übung kommen jedes Jahr ein paar Töne dazu.'], [2, 'Darum klingt es falsch, wenn eine Trompete und ein Klavier dieselben Noten spielen. Dirigenten haben eine Partitur, in der die Stimmen in der Instrument-Stimmung stehen. Die Querflöte ist dagegen ein C-Instrument: Sie klingt so, wie sie notiert ist.']],
+  'l10:band': [[0, 'Akkordsymbole sind kurz und schnell zu lesen. Darum nutzen Bands sie sehr oft.'], [1, 'Beim Bass hat die Tabulatur nur vier Linien, weil der Bass vier Saiten hat. Eine 0 bedeutet: leere Saite, also ohne zu greifen.'], [2, 'Viele Musiker können alle drei Schreibweisen lesen. In einem Leadsheet stehen Melodie, Text und Akkorde zusammen.']],
+  'l8c:drum': [[0, 'Weil es keine Tonhöhen gibt, ist die Lage der Noten wie eine Landkarte für dein Drumset.'], [2, 'So erkennst du schon von weitem, ob du auf eine Trommel oder ein Becken schlagen musst.'], [3, 'Hinter dem Schlüssel stehen beim Schlagzeug keine Vorzeichen.']],
+  l11: [[0, 'Damit alle Musiker gleich lang spielen, braucht man eine genaue Schreibweise. Das Notenbild ist wie ein Bauplan für den Rhythmus.'], [1, 'Die meisten Lieder bestehen zu einem großen Teil aus Viertelnoten. Der Hals zeigt bei hohen Noten nach unten und bei tiefen nach oben.'], [2, 'Halbe Noten klingen ruhig und getragen. Am Ende von Liedern stehen oft lange Noten.'], [3, 'Die ganze Note füllt im 4/4-Takt einen ganzen Takt. Darum heißt sie „ganze“ Note. Halbe und Viertel heißen so, weil sie die Hälfte und ein Viertel davon sind.']],
+  l12: [[0, 'Achtel bringen Bewegung in die Musik. Viele Melodien laufen in Achteln.'], [2, 'Sechzehntel sind sehr schnell. Schlagzeuger spielen sie oft auf der Hi-Hat.'], [3, 'Du kannst dir den Notenbaum wie eine Pizza vorstellen: Eine ganze Pizza, zwei Hälften, vier Viertel, acht Achtel und sechzehn ganz kleine Stücke.']],
+  l14: [[0, 'Der Punkt steht immer rechts neben dem Notenkopf, nie darüber.'], [1, 'Viele Märsche und Volkslieder benutzen diesen hüpfenden Rhythmus.'], [2, 'Ein Haltebogen geht immer von Notenkopf zu Notenkopf. Er verbindet nur Töne derselben Tonhöhe.'], [3, 'Achte beim Lesen genau darauf, ob die Töne gleich oder verschieden sind. Dann weißt du sofort, welcher Bogen gemeint ist.']],
+  'l15:allg': [[0, 'Die Instrumente sind nach Carl Orff benannt, der sie für den Musikunterricht bekannt gemacht hat. Mit Holzschlägeln klingen sie weich, mit harten Schlägeln heller. Man kann sie auch mit Fingern oder Händen spielen.'], [1, 'Ostinati gibt es in sehr vielen Musikstilen: im Rock als Gitarren-Riff, im Hip-Hop als Beat und in der Klassik als Bassfigur. Ein Ostinato sollte kurz und leicht zu merken sein.'], [2, 'Die Pauken kann man stimmen, sie haben also eine Tonhöhe. Ein Paukist hat oft vier Pauken in verschiedenen Größen. Große und kleine Trommel, Becken und Triangel spielt meistens eine eigene Gruppe von Schlagwerkern.']],
+  'l15:drum': [[0, 'Mit dem Zählen behältst du auch bei schnellen Rhythmen den Überblick. Am Anfang sprichst du laut, später zählst du im Kopf.'], [1, 'Mit dem Wechselschlag kannst du sehr schnelle Noten spielen. Viele Übungen für Schlagzeuger, die Rudiments, bestehen aus solchen Stickings. Übe sie zuerst langsam und gleichmäßig.'], [2, 'Übe den Beat zuerst nur mit den Händen und dann mit dem Fuß dazu. Wenn es klappt, wirst du langsam schneller.']],
+  'l15:klav': [[0, 'Zähl beim Klatschen laut mit, dann merkst du sofort, wo die Achtel kommen. Lange Töne hältst du beim Klavier, indem du die Taste gedrückt lässt.'], [1, 'Wenn beide Hände klappen, spiel zuerst ganz langsam zusammen. Achte darauf, dass Töne, die gleichzeitig stehen, auch genau gleichzeitig klingen.'], [2, 'Stell das Metronom so langsam ein, dass du ohne Fehler spielen kannst. Erst wenn es dreimal hintereinander klappt, stellst du es etwas schneller. So übst du richtig und nicht falsch.']],
+  'l15:sing': [[0, 'Diese Silben benutzen Musiker auf der ganzen Welt in ähnlicher Form. Man nennt das Rhythmussprache.'], [1, 'Die betonte Silbe eines Wortes steht in Liedern meistens auf einem betonten Schlag. Darum passen Text und Musik gut zusammen. Probier es mit deinem Namen aus: Welche Silbe ist betont?'], [2, 'Bodypercussion kannst du überall machen, du brauchst kein Instrument. In vielen Chören gehört sie zum Einsingen dazu. Sie trainiert den Rhythmus und weckt den ganzen Körper auf.']],
+  'l15:blas': [[0, 'Sprich die Rhythmen zuerst auf „tu“, dann spiel sie auf einem Ton. Die Zunge tippt dabei leicht hinter die oberen Schneidezähne.'], [1, 'Gleichmäßige lange Töne sind eine der wichtigsten Übungen für Bläser. Man nennt sie auch „lange Töne“ oder Haltetöne.'], [2, 'Profis zeichnen Atemzeichen in die Noten, oft ein kleines Komma. Wer zu spät atmet, hat am Ende einer Phrase keine Luft mehr.']],
+  'l15:band': [[0, 'Groove ist schwer zu erklären, aber leicht zu spüren. Wenn alle mitwippen, stimmt der Groove.'], [1, 'Der Bassist schaut darum oft auf den Fuß des Schlagzeugers. Gemeinsam bilden sie die Rhythmusgruppe der Band.'], [2, 'Im Rock und Pop betont die Snare die Zählzeiten 2 und 4, das nennt man Backbeat. Probier aus, auf 2 und 4 zu klatschen – so klatscht das Publikum bei Popkonzerten.']],
+  l16: [[0, 'Auch Wörter haben schwere und leichte Silben: „MU-sik“, „TA-fel“.'], [1, 'Der Takt hilft allen Musikern, gemeinsam an derselben Stelle zu sein.'], [2, 'Der Schlussstrich zeigt dir: Hier ist das Stück zu Ende.']],
+  l17: [[0, 'Der Vierer klingt gleichmäßig und geht gut zum Gehen und Marschieren.'], [1, 'Den Walzer tanzt man paarweise im Kreis. Der Wiener Walzer ist besonders schnell.'], [2, 'Klatsch zur Musik auf die schweren Schläge – so findest du die Taktart leichter.'], [3, 'Die Bewegungen heißen Schlagfiguren und sind auf der ganzen Welt ähnlich.']],
+  l31: [[0, 'Komponisten schreiben die Zeichen unter die Noten. Sie gelten so lange, bis ein neues Zeichen kommt.'], [1, 'Eine Gabel kann über ein paar Noten oder über viele Takte gehen.'], [2, 'Solche plötzlichen Wechsel überraschen den Zuhörer und machen Musik spannend.'], [3, 'Auch in der Popmusik gibt es Dynamik: Die Strophe ist oft leiser, der Refrain lauter.']],
+  l21: [[0, 'In unserer Musik ist eine Oktave in zwölf gleich große Halbtöne geteilt. Du kannst sie auf der Klaviatur abzählen: sieben weiße und fünf schwarze Tasten.'], [1, 'Ein Ganzton klingt wie der Anfang von „Alle meine Entchen“: c – d.'], [2, 'Halbtöne klingen eng und spannend, Ganztöne offener. Diese beiden Schritte bilden später den Bauplan jeder Tonleiter. Auf der Gitarre ist ein Halbton genau ein Bund.']],
+  l22: [[0, 'Der Ton fis liegt auf der schwarzen Taste zwischen f und g. Ein Kreuz kann aber auch auf einer weißen Taste landen: e mit Kreuz heißt eis und klingt wie f.'], [1, 'Die schwarze Taste zwischen c und d heißt also cis oder des – es ist derselbe Ton mit zwei Namen.'], [2, 'In einem neuen Takt gilt wieder der normale Ton, auch ohne Auflösungszeichen. Manchmal schreibt man trotzdem ein ♮ zur Erinnerung. Die Vorzeichen am Anfang wiederholt man in jeder neuen Zeile.']],
+  l23: [],
+  l24: [[0, 'Ob Musik fröhlich oder traurig wirkt, hängt aber nicht nur von Dur und Moll ab. Auch Tempo, Rhythmus und Instrumente spielen eine große Rolle.']],
+  l32: [[0, 'Diese Wörter stehen fett über dem ersten Takt. Sie sagen auch etwas über den Charakter: Allegro heißt eigentlich „fröhlich“, Andante „gehend“. Manchmal kommt noch ein Zusatz dazu, zum Beispiel „Allegro moderato“ (mäßig schnell).'], [1, 'Das Metronom wurde vor etwa 200 Jahren erfunden. Beethoven gehörte zu den ersten Komponisten, die Metronomzahlen in ihre Noten schrieben. Heute gibt es Metronome als App auf dem Handy oder Tablet.'], [2, 'Ein ritardando kommt oft am Ende eines Stücks vor. Der Dirigent zeigt mit der Hand, wie langsam es werden soll. Bei Bands zählt meistens der Schlagzeuger das Tempo ein.']],
+  l42: [[1, 'Die Bereiche überschneiden sich: Ein hoher Alt kann auch Töne des Soprans singen.'], [2, 'Nach dem Stimmwechsel ist die Stimme oft erst einmal unsicher. Mit Geduld und Übung wird sie wieder stabil.']],
+  l26: [[0, 'Intervalle sind wie Treppenstufen zwischen zwei Tönen. Man kann sie nacheinander (melodisch) oder gleichzeitig (harmonisch) spielen.', 'Zum Zählen nimmst du die Notennamen: Jede Linie und jeder Zwischenraum ist eine Stufe. Auch die Klaviatur hilft – zähl die weißen Tasten.'], [1, 'Prime heißt „die Erste“, Sekunde „die Zweite“ – bis zur Oktave, „der Achten“. Eine Prime ist also gar kein Sprung: Der Ton bleibt gleich.', 'Kleine Intervalle wie Sekunden klingen eng, Quinten und Oktaven klingen offen und hohl. Terzen und Sexten klingen besonders weich und schön.'], [2, 'Mit diesen Lied-Anfängen kannst du dir die Intervalle gut merken. Sing sie dir vor, wenn du ein Intervall erkennen sollst.']],
+  l43: [[0, 'Dazu kommen manchmal Bläser, Streicher oder ein Computer mit Klängen.'], [1, 'Mit Effektgeräten kann man den Klang der E-Gitarre stark verändern, zum Beispiel verzerrt oder mit Hall. Der E-Bass spielt die tiefsten Töne und verbindet Rhythmus und Harmonie.'], [2, 'Viele Popsongs werden heute fast ganz am Computer produziert. Das Keyboard ist dabei oft das wichtigste Werkzeug.']],
+  l28: [[0, 'So kann man ein Lied begleiten, ohne alle Noten aufzuschreiben. Eine Seite mit Melodie, Text und Akkorden heißt Leadsheet.'], [1, 'Für die Gitarre gibt es zu jedem Akkord ein Griffbild. Es zeigt, auf welchen Saiten und Bünden die Finger liegen.'], [2, 'In Akkordtabellen steht oft ein Strich pro Schlag. Wiederholungszeichen sparen auch hier Platz.']],
+  l29: [[0, 'Viele Volkslieder und Kinderlieder kommen mit diesen drei Akkorden aus.'], [1, 'Man kann die Wirkung gut hören: Endet ein Lied auf der Dominante, klingt es nicht fertig.']],
+  l25: [[0, 'Die Tonart sagt auch, welche Töne in einem Stück am häufigsten vorkommen. Beim Musizieren ist es wichtig, die Vorzeichen vor dem Spielen anzuschauen. Sonst spielt man leicht einen falschen Ton.'], [1, 'Unten im Kreis treffen sich Kreuz- und Be-Tonarten: Fis-Dur und Ges-Dur klingen gleich. Musiker benutzen den Quintenzirkel, um schnell die Vorzeichen einer Tonart zu finden.'], [2, 'Bei Kreuz-Tonarten liegt der Grundton einen Halbton über dem letzten Kreuz. Bei Be-Tonarten ist das vorletzte Be der Name der Tonart. Hast du nur ein Be, ist es F-Dur.']],
+  l18: [[0, 'Ein Takt im 2/4 ist kurz, darum stehen in einem Stück oft viele Takte. Der Dirigent schlägt im 2/4-Takt nur „unten – oben“.'], [1, 'Schnelle 6/8-Takte dirigiert man in zwei Schlägen, langsame in sechs. Viele Seemannslieder, Wiegenlieder und Tarantellas stehen im 6/8-Takt.'], [2, 'Es gibt auch den 3/8- und den 12/8-Takt. Der 12/8-Takt klingt wie ein langsamer 4/4-Takt mit Triolen, zum Beispiel im Blues.']],
+  l19: [[0, 'Auftakte gibt es in sehr vielen Liedern, zum Beispiel bei „Alle Vögel sind schon da“ oder „Kommt ein Vogel geflogen“. Der Auftakt passt meistens zu einem unbetonten Wort wie „der“, „ein“ oder „und“. Darum liegt die Betonung des Satzes auf der 1 des ersten vollen Taktes.', 'Beim Zählen der Takte zählt der Auftakt nicht mit. Takt 1 ist immer der erste volle Takt.'], [1, 'Wer ein Lied mit Auftakt begleitet, setzt beim Auftakt meistens noch nicht ein. Die Begleitung beginnt erst auf der 1. Der Dirigent gibt beim Auftakt einen kleinen Schlag nach oben.']],
+  l20: [[0, 'Bei einer Synkope fehlt oft der Schlag auf der Zählzeit selbst. Dein Körper erwartet ihn und ist überrascht – genau das macht den Reiz aus. Übe Synkopen, indem du laut „1 und 2 und“ zählst und auf das „und“ klatschst.', 'Viele Popsongs haben eine Synkope gleich im Refrain. Auch in Latin-Musik wie Salsa oder Samba gibt es fast überall Synkopen.'], [1, 'Triolen gibt es auch mit Vierteln: Dann teilen sich drei Viertel die Zeit von zwei Vierteln. Im Swing und im Blues spielt man Achtel oft wie Triolen, das klingt dann „swingend“.', 'Probier aus, abwechselnd zwei Achtel und eine Triole zu klatschen. Zähl dazu „1 und 2 tri-o-le“.']],
+  l35: [[0, 'Wiederholung gibt dem Hörer Sicherheit, Kontrast sorgt für Abwechslung. Gute Musik braucht beides. Die Buchstaben helfen, den Bauplan eines Stücks aufzuschreiben.'], [1, 'Das Rondo war in der Zeit von Mozart sehr beliebt, oft als letzter Satz einer Sonate. Rondo kommt vom französischen Wort „rond“, das heißt „rund“. Der Refrain kommt wie bei einem Kreis immer wieder zurück.'], [2, 'Wer die Teile eines Songs kennt, kann ihn leichter lernen und mit der Band proben. Der Refrain ist meistens der Teil, den man am besten mitsingen kann.']],
+  l34: [[0, 'Wiederholungszeichen sparen Platz und Papier.'], [1, 'Klammern gibt es oft bei Liedern mit mehreren Strophen.'], [2, 'Musiker schauen sich vor dem Spielen den Weg durch das Stück genau an. So verirren sie sich nicht in den Noten.']],
+  l33: [[0, 'Artikulation ist wie die Aussprache beim Sprechen. Man kann denselben Satz deutlich, gehaucht oder mit Nachdruck sagen. Genauso kann man denselben Ton ganz unterschiedlich spielen.', 'Wenn kein Zeichen steht, spielt man die Töne normal, nicht besonders kurz und nicht besonders gebunden.'], [1, 'Bläser spielen legato, indem sie nur den ersten Ton anstoßen. Sänger singen legato, indem sie die Töne ohne Pause verbinden. Staccato klingt fröhlich und leicht, legato ruhig und fließend.'], [2, 'Bei einem Akzent spielt man den Ton deutlich lauter als die Töne daneben. Die Fermate steht oft auf dem letzten Ton eines Liedes. In Chorliedern steht sie manchmal auch am Ende jeder Zeile.']],
+  l44: [[0, 'Je größer das Instrument, desto länger die Saiten und desto tiefer der Klang. Die Violine hat vier Saiten: g, d’, a’ und e’’. Der Bogen wird vorher mit Kolophonium eingerieben, damit die Haare an der Saite haften.'], [1, 'Im Orchester wechseln Streicher oft zwischen arco und pizzicato. In den Noten steht dann „pizz.“ oder „arco“. Mit Vibrato klingen vor allem langsame Melodien besonders warm.'], [2, 'Gitarre und Ukulele kennst du sicher aus der Popmusik. Bei der Harfe greift man mit den Pedalen auch Halbtöne. Die Mandoline spielt man oft mit schnellem Tremolo, dabei wird ein Ton sehr schnell wiederholt.']],
+  'l30:allg': [[0, 'Ohne Melodie fehlt der Musik das Wichtigste, ohne Begleitung klingt sie leer.', 'Die Begleitung gibt der Melodie Halt: Der Bass zeigt den Grundton, die Akkorde die Harmonie und der Rhythmus das Tempo. Im Popsong begleiten Gitarre, Keyboard, Bass und Schlagzeug den Gesang.'], [1, 'Auch Bässe und Begleiter dürfen manchmal die Melodie spielen. Dann wechseln die Rollen, und die Musik wird abwechslungsreicher.', 'Der Bordun ist eine der ältesten Begleitungen. Man hört ihn zum Beispiel beim Dudelsack. Weil er nur aus zwei Tönen besteht, kann ihn jede und jeder schnell lernen.']],
+  'l30:drum': [[0, 'Das Schlagzeug ist wie ein Wegweiser für die ganze Band. Mit einem Fill sagt der Schlagzeuger: Achtung, gleich kommt etwas Neues! Am Ende eines Songs spielt er oft einen großen Schlussschlag mit Crash-Becken.', 'Viele Songs haben vor dem letzten Refrain einen Break: Alle hören kurz auf zu spielen.'], [1, 'Auch das Tempo darf sich in einem Song nicht verändern. Der Schlagzeuger hält es für alle stabil.', 'Höre beim Üben immer auf den Bass und die Akkorde. Wer den Song gut kennt, spielt sicherer.']],
+  'l30:klav': [[0, 'Auf diese Weise können auch Anfänger schnell ein Lied begleiten. Übe die Wechsel zwischen C, F und G, bis sie ohne Pause klappen. Achte darauf, dass alle drei Töne gleich laut klingen.'], [1, 'Welches Muster passt, hängt von der Taktart und vom Lied ab. Ruhige Lieder klingen schön mit Arpeggio, fröhliche mit Marsch-Begleitung.', 'Spiel die Begleitung etwas leiser als die Melodie. Dann kann der Gesang gut darüber klingen.']],
+  'l30:sing': [[0, 'Mehrstimmigkeit ist das Besondere am Chorsingen. Schon zwei Stimmen klingen viel voller als eine.'], [1, 'Bei Chorproben lernt man die Stimmen oft getrennt in Gruppen. Danach setzt man alles zusammen.', 'Wer seine Stimme sicher kann, darf sich trauen, laut und deutlich zu singen. Dann helfen auch die anderen aus der Stimmgruppe mit.']],
+  'l30:blas': [[0, 'Im Bläsersatz ist jede Stimme wichtig, auch wenn sie keine Melodie hat. Die Stimmen heißen oft 1., 2. und 3. Stimme. Die erste spielt am höchsten, die dritte am tiefsten.'], [1, 'Vor jeder Probe stimmt das Orchester nach einem gemeinsamen Ton. In der Bläserklasse ist das oft ein b.', 'Wenn zwei Töne leicht verstimmt sind, hört man ein Schweben oder Wabern. Dann muss einer die Tonhöhe ein wenig anpassen.']],
+  'l30:band': [[0, 'Weil so viele Songs dieselben Akkorde haben, kann man mit vier Akkorden sehr viele Lieder spielen. Über dieser Akkordfolge kann jeder Song trotzdem eine eigene Melodie haben.', 'Probiere die Akkordfolge auf Gitarre, Ukulele oder Keyboard aus.'], [1, 'Mit einem Kapodaster kann die Gitarre ganz leicht transponieren. Er wird quer über die Saiten geklemmt und macht alle Töne höher.', 'Im Leadsheet stehen die Akkorde oft auch als römische Zahlen. Dann passt das Blatt für jede Tonart.']]
+};
+const ADDFIG = {
+  l24: { 0: () => row(`<figure class="th-ic">${keyboard({ from: 60, to: 72, ww: 18, wh: 70, mark: { 60: '#6a3fa0', 64: '#6a3fa0', 67: '#6a3fa0' } })}<figcaption>C-Dur: c – e – g</figcaption></figure>`, `<figure class="th-ic">${keyboard({ from: 60, to: 72, ww: 18, wh: 70, mark: { 60: '#e0457b', 63: '#e0457b', 67: '#e0457b' } })}<figcaption>c-Moll: c – es – g</figcaption></figure>`) },
+  l32: { 2: () => `<div class="th-tempo"><div style="--w:30%"><b>accel.</b><i style="background:linear-gradient(90deg,#c9b3ea,#6a3fa0)"></i><span>schneller</span></div><div style="--w:30%"><b>rit.</b><i style="background:linear-gradient(90deg,#6a3fa0,#c9b3ea)"></i><span>langsamer</span></div></div>` },
+  l42: { 2: () => row(`<figure class="th-ic">${staff({ w: 120, clef: 'g', notes: [{ n: 'g4', d: 'w', x: 80 }] })}<figcaption>vorher</figcaption></figure>`, `<span class="th-vioeq">→</span>`, `<figure class="th-ic">${staff({ w: 120, clef: 'f', notes: [{ n: 'g3', d: 'w', x: 80 }] })}<figcaption>nachher: eine Oktave tiefer</figcaption></figure>`) },
+  l26: { 2: () => staff({ w: 340, clef: 'g', h: 110, notes: [['c4', 'd4', 'Sek.'], ['g4', 'e4', 'Terz'], ['d4', 'g4', 'Quarte'], ['c4', 'g4', 'Quinte']].flatMap(([a, b, l], i) => [{ n: a, d: 'q', x: 80 + i * 66 }, { n: b, d: 'q', x: 104 + i * 66, lab: l }]) }) },
+  l29: { 2: () => `<div class="th-chart th-tsd"><span>T<small>I</small></span><span>S<small>IV</small></span><span>D<small>V</small></span><span>T<small>I</small></span></div>` },
+  l25: { 2: () => row(`<figure class="th-ic">${staff({ w: 150, clef: 'g', ks: [[8, '#'], [5, '#'], [9, '#']] })}<figcaption>fis, cis, gis = A-Dur</figcaption></figure>`, `<figure class="th-ic">${staff({ w: 150, clef: 'g', ks: [[4, 'b'], [7, 'b'], [3, 'b']] })}<figcaption>b, es, as = Es-Dur</figcaption></figure>`) },
+  l18: { 2: () => '<div class="th-acc"><b>1</b><span>+</span><b>2</b><span>+</span></div><div class="th-acc"><b>1</b><span>2</span><span>3</span><b>4</b><span>5</span><span>6</span></div>' },
+  l33: { 1: () => staff({ w: 320, h: 100, notes: [60, 100, 140].map(x => ({ s: 3, d: 'q', x, up: false })).concat([200, 240, 280].map(x => ({ s: 3, d: 'q', x, up: false }))), extra: [60, 100, 140].map(x => `<circle class="th-f" cx="${x - 6}" cy="40" r="2.4"/>`).join('') + '<path d="M196 26 Q240 12 284 26" stroke="currentColor" stroke-width="2" fill="none"/><text class="th-lab2" x="70" y="96">staccato</text><text class="th-lab2" x="215" y="96">legato</text>' }) },
+  l44: { 1: () => row(icon('violin', 'arco'), icon('guitar', 'pizzicato')) },
+  l30: { 0: () => formFig(['Melodie', 'Begleitung'], { M: '#e0457b', B: '#2f6fb5' }), 1: () => row(icon('flute', 'Melodie'), icon('piano', 'Akkorde'), icon('violin', 'Bass')) },
+  l35: {}, l19: {}, l20: {}
+};
+function addText(id, L) {
+  if (!L || !L.pages) return L; const key = id + ':' + AR(), add = ADD[key] || ADD[id] || [], figs = ADDFIG[key] || ADDFIG[id] || {};
+  add.forEach(([i, ...txt]) => { const pg = L.pages[i]; if (!pg) return; const h = p(...txt), j = pg.x.indexOf('<div class="th-box"'); pg.x = j < 0 ? pg.x + h : pg.x.slice(0, j) + h + pg.x.slice(j); });
+  Object.keys(figs).forEach(i => { const pg = L.pages[+i]; if (pg && !pg.fig) { try { pg.fig = figs[i](); } catch (e) {} } });
+  const qm = QM[key] || QM[id]; if (qm && L.quiz && !L.quiz.some(q => q.m)) L.quiz.push({ q: 'Ordne richtig zu:', m: qm });
+  return L;
+}
+/* Ausbau Teil 2: weitere Sätze, damit jede Lektion 15–25 Sätze hat */
+const ADD2 = {
+  l24: [[1, 'Viele Kinderlieder stehen in Dur.'], [2, 'Höre genau auf die Terz, denn sie entscheidet über Dur oder Moll.']],
+  l1: [[0, 'Ohne Luft gibt es keinen Schall, darum ist es im Weltall ganz still.'], [3, 'Auch Geräusche können Musik sein, zum Beispiel ein Regenmacher oder eine Rassel.'], [4, 'Eine Pause in der Musik ist also keine Lücke, sondern ein Teil des Stücks.']],
+  l2: [[1, 'Menschen hören ungefähr von 20 bis 20 000 Hertz.'], [1, 'Hunde und Fledermäuse hören sogar noch viel höhere Töne.'], [3, 'Wenn du eine Melodie singst, kannst du die Bewegung mit der Hand nachzeigen.']],
+  l3: [[0, 'Wenn du kräftiger blasen, streichen oder schlagen musst, wird der Ton lauter.'], [1, 'Das Zeichen steht immer unter den Noten.'], [2, 'Ein crescendo macht Musik spannend, ein decrescendo lässt sie zur Ruhe kommen.'], [2, 'Am Ende vieler Lieder wird die Musik leiser und hört dann ganz auf.']],
+  l4: [[0, 'Ein langer Ton kann so lang sein wie ein ganzer Atemzug.'], [1, 'Dein Herz schlägt in Ruhe etwa 70-mal in der Minute.'], [2, 'Ein Marsch hat ungefähr 120 BPM, das passt gut zum Gehen.'], [2, 'Ein Metronom zeigt dir das Tempo mit einem Klick an.'], [3, 'Klatsche den Puls und sprich dabei den Rhythmus, so spürst du beide gleichzeitig.']],
+  l11: [[0, 'Je mehr eine Note „ausgefüllt“ ist, desto kürzer ist sie meistens.'], [1, 'Der Hals einer Note ist ungefähr so lang wie drei Zwischenräume.'], [2, 'Bei langen Noten musst du gut weiterzählen.'], [3, 'Eine ganze Note kannst du in zwei Halbe oder in vier Viertel teilen.']],
+  l14: [[0, 'Der Punkt steht immer rechts neben dem Notenkopf.'], [0, 'Eine punktierte halbe Note passt genau in einen 3/4-Takt.'], [1, 'Viele bekannte Lieder beginnen mit einer punktierten Viertel.'], [2, 'Ein Haltebogen ist eine kleine Brücke zwischen zwei Noten.'], [3, 'Beim Singen bedeutet der Bindebogen oft: mehrere Töne auf eine Silbe.']],
+  l17: [[0, 'Im 4/4-Takt kannst du gut marschieren oder tanzen.'], [1, 'Den 3/4-Takt kannst du schunkeln: Auf der 1 neigst du dich zur Seite.'], [2, 'Klatsche auf die 1 und patsche auf die anderen Schläge, dann hörst du den Takt deutlich.'], [3, 'Wer dirigiert, gibt mit einem Auftakt das Zeichen zum gemeinsamen Beginn.']],
+  l31: [[0, 'Jede Stufe ist ein bisschen lauter als die vorige.'], [1, 'Ein crescendo dauert oft mehrere Takte.'], [2, 'Plötzliche Wechsel überraschen den Zuhörer.'], [3, 'Wie laut forte genau ist, hängt vom Raum und vom Stück ab.']],
+  l21: [[0, 'Auf der Gitarre ist ein Halbton genau ein Bund.'], [1, 'Ein Ganzton auf der Gitarre sind zwei Bünde.'], [2, 'In der C-Dur-Tonleiter gibt es nur diese zwei Halbtonschritte.'], [2, 'Alle anderen Schritte zwischen weißen Tasten sind Ganztöne.']],
+  l22: [[0, 'Das Kreuz sieht aus wie ein kleiner Gartenzaun.'], [1, 'Das Be sieht aus wie ein kleines b.'], [2, 'Das Auflösungszeichen sieht aus wie ein schiefes Viereck mit zwei Strichen.'], [2, 'Im nächsten Takt gilt das Vorzeichen nicht mehr, außer es steht wieder davor.']],
+  l26: [[0, 'Du zählst immer vom unteren zum oberen Ton.'], [0, 'Dabei zählst du die Linien und Zwischenräume im Notensystem.'], [1, 'Die Prime ist eigentlich gar kein Abstand, denn beide Töne sind gleich.'], [1, 'Bei der Oktave klingen beide Töne fast wie einer.'], [2, 'Mit diesen Liedanfängen kannst du Intervalle leichter singen und hören.']],
+  l43: [[0, 'Gitarre und Keyboard spielen die Akkorde, der Gesang bringt die Melodie.'], [1, 'Ohne Verstärker hört man eine E-Gitarre kaum.'], [1, 'Der E-Bass funktioniert genauso wie die E-Gitarre, hat aber meist vier dicke Saiten.'], [2, 'Viele moderne Songs werden heute fast nur am Computer gemacht.']],
+  l28: [[0, 'Mit Akkordsymbolen brauchst du für die Begleitung keine ganzen Noten.'], [1, 'Eine kleine 7 beim Durakkord macht den Klang spannender.'], [2, 'Steht kein neues Symbol über dem Takt, spielst du den alten Akkord weiter.'], [2, 'Übe die Wechsel zuerst langsam ohne Gesang.'], [2, 'Später kannst du dazu singen.']],
+  l29: [[0, 'Mit diesen drei Akkorden kannst du sehr viele Lieder begleiten.'], [1, 'Die Dominante will zur Tonika zurück.'], [2, 'Probiere es aus: Höre die Kadenz und stoppe vor dem letzten Akkord.'], [2, 'Du spürst dann, dass etwas fehlt.']],
+  l25: [[0, 'Ein Lied in G-Dur hat ein fis als Vorzeichen.'], [1, 'Gegen den Uhrzeigersinn geht es eine Quinte tiefer.'], [1, 'Dort kommt jedes Mal ein Be dazu.'], [2, 'Die Reihenfolge der Be ist genau umgekehrt wie die der Kreuze.']],
+  l18: [[0, 'Du kannst im 2/4-Takt gut auf der Stelle gehen.'], [1, 'Der 6/8-Takt klingt schaukelnd, wie ein Boot auf Wellen.'], [1, 'Viele Wiegenlieder und Seemannslieder stehen im 6/8-Takt.'], [2, 'Auch der 3/8-Takt hat drei Achtel pro Takt.'], [2, 'Beim Hören hilft es, auf die Bewegung zu achten.'], [2, 'Gehen passt zum 2/4-Takt, Schaukeln zum 6/8-Takt.']],
+  l19: [[0, 'Der Auftakt klingt wie ein kleiner Anlauf.'], [0, 'Oft ist der Auftakt nur eine einzige Note.'], [1, 'So passt das Lied am Ende genau auf.'], [1, 'Wenn du ein Lied mit Auftakt wiederholst, geht es ohne Lücke weiter.']],
+  l20: [[0, 'Synkopen klingen frech und schwungvoll.'], [0, 'Im Jazz, Pop und Rock gibt es sehr viele Synkopen.'], [0, 'Halte beim Klatschen den Puls mit dem Fuß, dann spürst du die Synkope besser.'], [1, 'Triolen klingen rund und rollend.'], [1, 'Eine Triole dauert genauso lang wie zwei normale Noten.'], [1, 'Auch Viertel können eine Triole bilden.']],
+  l35: [[0, 'So erkennst du die Form eines Stücks.'], [1, 'Das Rondo kommt aus Frankreich und war ein Rundtanz.'], [2, 'Der Refrain ist meistens der Teil, den man sich am besten merkt.'], [2, 'Oft ist die Bridge ganz anders als der Rest des Songs.']],
+  l34: [[0, 'Das spart Platz und Papier.'], [1, 'Die Klammern stehen über den Takten.'], [2, 'Lies vor dem Spielen den Weg einmal mit dem Finger durch.']],
+  l33: [[0, 'So kann dieselbe Melodie ganz verschieden klingen.'], [0, 'Die Zeichen stehen beim Notenkopf, nicht am Hals.'], [1, 'Beim Singen klingt legato weich und fließend.'], [1, 'Staccato klingt beim Klavier wie kleine Tupfer.'], [2, 'Ein Akzent fällt sofort auf, weil er lauter ist als die Töne daneben.'], [2, 'Die Fermate steht oft am Ende eines Stücks.'], [2, 'Wie lange man sie hält, zeigt der Dirigent.']],
+  l44: [[0, 'Das Cello hält man zwischen den Knien.'], [0, 'Den Kontrabass spielt man im Stehen oder auf einem hohen Hocker.'], [1, 'Mit Vibrato klingt der Ton warm und lebendig.'], [2, 'Die Harfe hat bis zu 47 Saiten.'], [2, 'Auf der Gitarre kann man Melodien und Akkorde spielen.'], [2, 'Die Ukulele ist eine kleine Gitarre mit vier Saiten aus Hawaii.']],
+    'l5:sing': [[0, 'Wie bei jedem Instrument musst du auch deine Stimme pflegen und üben.'], [3, 'Diese Zeit nennt man Stimmbruch oder Stimmwechsel.'], [3, 'Trink viel Wasser und schrei nicht, dann bleibt deine Stimme gesund.']],
+  'l5:blas': [[0, 'Je kürzer das Rohr, desto höher der Ton.'], [2, 'Bei der Querflöte bläst du über ein Loch, wie über eine Flasche.'], [3, 'Tiefe Instrumente wie das Tenorhorn spielen oft die Begleitung.']],
+  'l8c:drum': [[1, 'Die Becken stehen über dem System oder auf der obersten Linie.'], [2, 'Eine offene Hi-Hat bekommt oft ein kleines o über der Note.'], [3, 'Übe den Schlüssel ein paar Mal, dann geht es ganz leicht.']],
+  'l10:allg': [[0, 'Der Name c bleibt gleich, aber die Höhe ändert sich.'], [1, 'Danach kommt die zweigestrichene Oktave mit zwei Strichen: c’’.'], [1, 'Das eingestrichene c liegt in der Mitte der Klaviatur.'], [2, 'Hilfslinien sind kurze Linien über oder unter dem Notensystem.'], [2, 'Mit ihnen kann man auch sehr hohe und sehr tiefe Töne aufschreiben.']],
+  'l10:drum': [[1, 'Die Hi-Hat steht über der obersten Linie und hat ein Kreuz.'], [2, 'Zähle beim Lesen laut mit: „1 und 2 und 3 und 4 und“.'], [3, 'Wenn die Bass Drum mit der Hi-Hat zusammen kommt, triffst du beide gleichzeitig.']],
+  'l10:klav': [[0, 'Oben steht der Violinschlüssel für die rechte Hand.'], [0, 'Unten steht der Bassschlüssel für die linke Hand.'], [1, 'Im Bassschlüssel steht das c’ auf der ersten Hilfslinie über dem System.'], [2, 'Der Daumen ist immer der Finger 1, der kleine Finger der Finger 5.'], [2, 'Ein guter Fingersatz macht schwierige Stellen viel leichter.']],
+  'l10:sing': [[0, 'Männer singen meistens Tenor oder Bass.'], [1, 'Unter dem Tenor-Violinschlüssel steht eine kleine 8.'], [1, 'Sie bedeutet: eine Oktave tiefer singen.'], [2, 'Ein langer Strich nach einer Silbe zeigt, dass du sie über mehrere Noten hältst.']],
+  'l10:blas': [[0, 'Zwischen Griff und Ton gibt es eine feste Ordnung.'], [1, 'Hohe Töne brauchen mehr Lippenspannung und schnelle Luft.'], [2, 'Darum gibt es in der Bläserklasse für jedes Instrument eigene Noten.'], [2, 'Dann klingen am Ende alle Instrumente zusammen richtig.']],
+  'l10:band': [[0, 'Über dem Akkordsymbol steht manchmal noch der Rhythmus.'], [1, 'Die Zahl auf der Linie sagt dir, in welchem Bund du greifst.'], [1, 'Den Rhythmus zeigt die Tabulatur oft nicht.'], [2, 'Darum hörst du dir den Song am besten vorher an.'], [2, 'Dann weißt du, wie die Stelle klingen soll.']],
+  'l15:allg': [[0, 'Kurze Töne klingen gut auf Holzblock und Klanghölzern.'], [1, 'Das Wort Ostinato kommt aus dem Italienischen und heißt „hartnäckig“.'], [1, 'Ein Ostinato gibt der Gruppe Halt.'], [2, 'Die Pauke kann sogar verschiedene Töne spielen.']],
+  'l15:drum': [[0, 'Sechzehntel zählst du „1 e und e“.'], [0, 'Zähle am Anfang immer laut mit.'], [1, 'Beim Wechselschlag spielst du immer abwechselnd rechts und links.'], [1, 'Das schreibt man R L R L.'], [1, 'Übe das Sticking langsam und gleichmäßig.'], [2, 'Übe erst Hi-Hat und Bass Drum zusammen.'], [2, 'Dann nimmst du die Snare dazu.'], [2, 'So wird der Beat Schritt für Schritt fertig.']],
+  'l15:klav': [[0, 'Sprich den Rhythmus dabei laut mit.'], [1, 'Übe jede Hand zuerst allein.'], [2, 'Werde erst schneller, wenn es langsam ganz sicher klappt.']],
+  'l15:sing': [[0, 'So kannst du jeden Rhythmus zuerst sprechen.'], [1, 'Sprich den Rhythmus deines Namens und klatsche dazu.'], [1, 'Du kannst auch Wörter aneinanderhängen und so einen Rhythmus bauen.'], [2, 'Tiefe Klänge stehen unten, hohe Klänge oben.'], [2, 'Schon ein Klassenchor kann so einen ganzen Rhythmus-Song machen.']],
+  'l15:blas': [[0, 'Ohne Zunge klingen die Töne verschwommen.'], [1, 'Ein langer Ton muss bis zum Ende gleich laut bleiben.'], [2, 'Atme ruhig durch die Nase oder den Mund ein.']],
+  'l15:band': [[0, 'Zum Groove gehört, dass alle das gleiche Tempo fühlen.'], [0, 'Niemand darf zu schnell oder zu langsam werden.'], [1, 'Hör beim Spielen immer auf die Bass Drum.'], [1, 'So spielen Bass und Schlagzeug wie ein Team.'], [2, 'Klatsche zuerst nur auf den Offbeat.'], [2, 'Das ist am Anfang schwer, macht aber viel Spaß.']],
+  'l30:allg': [[0, 'Die Begleitung steht meistens im Hintergrund.'], [0, 'Sie ist leiser als die Melodie.'], [0, 'Ohne Begleitung klingt eine Melodie oft leer.'], [0, 'Ohne Melodie fehlt aber das Wichtigste.'], [1, 'Bei einer Band singt die Sängerin oder der Sänger die Melodie.'], [1, 'Gitarre, Keyboard und Bass spielen die Begleitung.'], [1, 'Das Schlagzeug gibt den Rhythmus.'], [1, 'Höre bei einem Lied genau hin, wer gerade die Melodie spielt.']],
+  'l30:drum': [[0, 'Im Refrain spielt er oft lauter und kräftiger.'], [0, 'Vor einem neuen Teil spielt er oft ein Fill.'], [1, 'Zähle die Takte mit, dann weißt du, wann der Wechsel kommt.'], [1, 'Höre auch auf den Bass, er zeigt die Akkordwechsel deutlich.'], [1, 'So bleibst du immer im Song.'], [1, 'Gute Schlagzeuger hören also nicht nur auf den Rhythmus.']],
+  'l30:klav': [[0, 'So hast du schon eine volle Begleitung.'], [0, 'Am Anfang reichen dafür ganz einfache Griffe.'], [1, 'Im 3/4-Takt spielst du Bass auf 1, Akkord auf 2 und 3.'], [1, 'Bei ruhigen Liedern kannst du die Akkordtöne nacheinander spielen.'], [1, 'Das nennt man ein gebrochenes Muster.'], [1, 'Wähle ein Muster, das zum Lied passt.']],
+  'l30:sing': [[0, 'Auch das Lied mit einer zweiten Stimme ist mehrstimmig.'], [1, 'Es hilft auch, die eigene Stimme vorher gut zu üben.'], [1, 'Im Chor singen viele Menschen eine Stimme gemeinsam.']],
+  'l30:blas': [[0, 'Jede Stimme ist für den Klang wichtig.'], [0, 'Die tiefen Instrumente spielen den Bass.'], [1, 'Hört einander zu, während ihr spielt.'], [1, 'Spielt leiser, wenn eure Stimme nur begleitet.'], [1, 'Wer die Melodie hat, darf etwas lauter spielen.']],
+  'l30:band': [[0, 'Weitere häufige Folgen sind I – IV – V oder vi – IV – I – V.'], [0, 'Die Folge wiederholt sich meistens alle vier Takte.'], [0, 'Darum kann man viele Songs schnell lernen.'], [1, 'Die Stufen bleiben gleich, nur die Akkorde ändern sich.'], [1, 'In G-Dur heißt I – V – vi – IV also G – D – Em – C.'], [1, 'So kann die Band den Song an die Stimme der Sängerin oder des Sängers anpassen.'], [1, 'Spiele die Folge erst langsam und zähle mit.']]
+};
+Object.keys(ADD2).forEach(k => { ADD[k] = (ADD[k] || []).concat(ADD2[k]); });
+ADDFIG.l31 = { 3: () => `<svg class="th-svg" viewBox="0 0 320 90" role="img" aria-label="Lautstärke-Kurve von pp bis ff und zurück"><path class="th-draw" d="M10 70 C60 70 80 20 140 18 S220 60 250 30 S300 60 310 70" stroke="#6a3fa0" stroke-width="4" fill="none" stroke-linecap="round"/>${[['pp',10],['mf',90],['ff',140],['p',205],['sf',250],['pp',300]].map(([t,x]) => `<text class="th-lab2" x="${x}" y="88" font-style="italic" font-weight="700">${t}</text>`).join('')}</svg>` };
+/* Zuordnen-Aufgaben für Lektionen mit wenigen Fragen */
+const QM = {
+  l19: [['Auftakt', 'unvollständiger erster Takt'], ['Schlusstakt', 'ergänzt den Auftakt'], ['betonte Zählzeit', 'die 1']],
+  l20: [['Synkope', 'Betonung auf dem „und“'], ['Triole', 'drei Noten auf zwei'], ['kleine 3 über den Noten', 'Zeichen für die Triole']],
+  l35: [['A – B – A', 'dreiteilige Liedform'], ['A – B – A – C – A', 'Rondo'], ['Refrain', 'gleiche Melodie, gleicher Text']],
+  l34: [['‖: :‖', 'Wiederholung'], ['D.C.', 'zurück zum Anfang'], ['Fine', 'Ende']],
+  'l10:allg': [['C', 'große Oktave'], ['c', 'kleine Oktave'], ['c’', 'eingestrichene Oktave']],
+  'l10:drum': [['unterster Zwischenraum', 'Bass Drum'], ['3. Zwischenraum', 'Snare'], ['Kreuz über dem System', 'Hi-Hat']],
+  'l10:klav': [['Violinschlüssel', 'rechte Hand'], ['Bassschlüssel', 'linke Hand'], ['Finger 1', 'Daumen']],
+  'l10:sing': [['Sopran', 'hohe Frauen- und Kinderstimme'], ['Alt', 'tiefe Frauenstimme'], ['Bass', 'tiefe Männerstimme']],
+  'l10:blas': [['Griff', 'welche Ventile oder Klappen'], ['Tonumfang', 'tiefster bis höchster Ton'], ['notiert c, klingt b', 'Trompete in B']],
+  'l10:band': [['Am', 'a-Moll-Akkord'], ['Tabulatur', 'Linien = Saiten'], ['0 auf der Linie', 'leere Saite']],
+  'l30:allg': [['Melodie', 'kann man mitsingen'], ['Bass', 'tiefste Stimme'], ['Akkorde', 'mehrere Töne gleichzeitig']],
+  'l30:drum': [['Strophe', 'eher zurückhaltend'], ['Refrain', 'kräftiger und lauter'], ['Fill', 'Überleitung zum nächsten Teil']],
+  'l30:klav': [['linke Hand', 'Grundton im Bass'], ['rechte Hand', 'Akkord'], ['gebrochenes Muster', 'Akkordtöne nacheinander']],
+  'l30:sing': [['Kanon', 'alle singen dieselbe Melodie versetzt'], ['mehrstimmig', 'verschiedene Töne gleichzeitig'], ['eigene Stimme halten', 'nicht zur Nachbarstimme rutschen']],
+  'l30:blas': [['Melodie', 'darf etwas lauter sein'], ['Begleitung', 'leiser spielen'], ['intonieren', 'genau die richtige Tonhöhe treffen']],
+  'l30:band': [['I', 'Tonika'], ['V', 'Dominante'], ['IV', 'Subdominante']]
+};
+ADDFIG['l15:klav'] = { 2: () => `<div class="th-acc"><b>1</b><span>2</span><b>3</b><span>4</span></div>` };
+ADDFIG['l15:sing'] = { 2: () => row(icon('voice', 'Stimme'), icon('drum', 'Körper als Trommel')) };
+ADDFIG['l15:band'] = { 0: () => `<div class="th-acc"><b>1</b><span>und</span><b>2</b><span>und</span><b>3</b><span>und</span><b>4</b><span>und</span></div>` };
+
+Object.keys(LESSONS).forEach(id => { const f = LESSONS[id]; LESSONS[id] = () => addText(id, f()); });
+
 function attachEx(id, L) {
   if (!EXF[id] || L.review) return;
   let ex = []; try { ex = EXF[id](L) || []; } catch (e) { console.error(e); }
-  L.pages.forEach((pg, i) => { pg.ex = ex[i] || []; });
+  /* Martin 9.12.: 3–4 Übungen je Lektion – erst je Seite die erste, dann weitere bis 4 */
+  const pages = L.pages.map((pg, i) => (ex[i] || []).filter(Boolean)), keep = pages.map(a => a.slice(0, 1)); let tot = keep.reduce((a, k) => a + k.length, 0);
+  for (let r = 1; tot < 4 && r < 3; r++) pages.forEach((a, i) => { if (tot < 4 && a[r]) { keep[i].push(a[r]); tot++; } });
+  L.pages.forEach((pg, i) => { pg.ex = keep[i]; });
 }
 
 /* ----- Darstellung ----- */
 const EXS = { taps: null, card: null };
 function exHTML(pg) {
   if (!pg.ex || !pg.ex.length) return '';
-  return `<div class="th-ex"><b class="th-exh">✋ Jetzt bist du dran!</b><p class="th-exsub">Probier es selbst aus – du kannst dabei immer auch patschen, klatschen, singen oder dich bewegen.</p>${pg.ex.map((e, i) => `<div class="th-exc" data-ex="${i}"><span class="th-exn">${i + 1}</span><div class="th-exb">${e.k === 'echo' ? echoHTML(e) : ''}</div></div>`).join('')}</div>`;
+  return `<div class="th-ex"><b class="th-exh">✋ Jetzt bist du dran!</b><p class="th-exsub">Probier es selbst aus – du kannst dabei immer auch patschen, klatschen, singen oder dich bewegen.</p>${pg.ex.map((e, i) => `<div class="th-exc${ST.exOk.has(ST.page + '-' + i) ? ' ok' : ''}" data-ex="${i}" data-k="${ST.page}-${i}"><span class="th-exn">${i + 1}</span><div class="th-exb">${e.k === 'echo' ? echoHTML(e) : ''}</div></div>`).join('')}</div>`;
 }
 function exBind(v, pg) {
   if (!pg.ex) return;
   v.querySelectorAll('.th-exc').forEach(card => { const e = pg.ex[+card.dataset.ex], b = card.querySelector('.th-exb');
     if (e.k === 'do') exDo(b, e); else if (e.k === 'drill') exDrill(b, e); else if (e.k === 'tap') exTap(b, e); else if (e.k === 'key') exKey(b, e); else if (e.k === 'kit') exKit(b, e); else if (e.k === 'echo') echoBind(e); else if (e.k === 'draw') exDraw(b, e); else if (e.k === 'clef') exClef(b, e); });
 }
-const exDone = (b, ok) => { const c = b.closest('.th-exc'); if (c && ok) c.classList.add('ok'); };
+const exDone = (b, ok) => { const c = b.closest('.th-exc'); if (c && ok) { c.classList.add('ok'); if (c.dataset.k) { ST.exOk.add(c.dataset.k); exCount(); } } };
+function exCount() { const el = $('#thExCnt'); if (el) el.innerHTML = exCntHTML(); }
+const exCntHTML = () => { const n = ST.exOk.size; return n >= EX_MIN ? `✓ ${n} Übung${n > 1 ? 'en' : ''} gemacht` : `✋ Übungen gemacht: ${n} von mindestens ${EX_MIN}`; };
 function exDo(b, e) {
   b.innerHTML = `<p data-read>${e.t}</p><div class="row">${e.timer ? '<button type="button" class="btn small ghost" data-tm>⏱ Stoppuhr</button><b class="th-tm" hidden>0,0 s</b>' : ''}<button type="button" class="btn small ghost" data-ok>✓ Geschafft</button></div>`;
-  const ok = b.querySelector('[data-ok]'); ok.onclick = () => { const on = !b.closest('.th-exc').classList.contains('ok'); b.closest('.th-exc').classList.toggle('ok', on); ok.textContent = on ? '✓ Super!' : '✓ Geschafft'; };
+  const ok = b.querySelector('[data-ok]'); ok.onclick = () => { const on = !b.closest('.th-exc').classList.contains('ok'); b.closest('.th-exc').classList.toggle('ok', on); if (on) exDone(b, true); ok.textContent = on ? '✓ Super!' : '✓ Geschafft'; };
   const tm = b.querySelector('[data-tm]'); if (tm) { const out = b.querySelector('.th-tm'); let t0 = 0, iv = 0;
     tm.onclick = () => { if (iv) { clearInterval(iv); iv = 0; tm.textContent = '⏱ Nochmal'; exDone(b, true); return; } t0 = performance.now(); out.hidden = false; tm.textContent = '■ Stopp';
       iv = setInterval(() => { if (!document.body.contains(out)) { clearInterval(iv); return; } out.textContent = ((performance.now() - t0) / 1000).toFixed(1).replace('.', ',') + ' s'; }, 100); }; }
@@ -2854,20 +3012,27 @@ function open(id) {
   const L = id[0] === 'w' ? buildReview(id) : LESSONS[id] && LESSONS[id]();
   if (!L) { MT.toast('Diese Lektion kommt bald.'); return; }
   attachEx(id, L); fixSym(L);
-  ST.id = id; ST.L = L; ST.page = 0; ST.mode = 'page'; data().last = id; MT.save(); render();
+  if (ST.id !== id) ST.exOk = new Set(); ST.id = id; ST.L = L; ST.page = 0; ST.mode = 'page'; data().last = id; MT.save(); render();
 }
 function startQuiz() {
   speakStop(); try { MT.hush(); } catch (e) {}
-  const L = ST.L; ST.qs = (L.review ? L.quiz : shuffle(L.quiz).slice(0, Math.min(10, L.quiz.length))).map(q => prepQ(q)); ST.qi = 0; ST.right = 0; ST.ans = false; ST.mode = 'quiz'; render();
+  const L = ST.L; ST.qs = (L.review ? L.quiz : pick5(L.quiz)).map(q => prepQ(q)); ST.qi = 0; ST.right = 0; ST.ans = false; ST.mode = 'quiz'; render();
 }
-function prepQ(q) { const o = q.o.map((t, i) => ({ t, ok: q.ok != null ? t === q.ok : i === q.a })); return { ...q, opts: shuffle(o) }; }
+/* 5 Verständnisfragen: eine Zuordnen-Aufgabe (falls vorhanden) + 4 Auswahlfragen */
+const qAns = q => q.ok != null ? q.ok : q.o[q.a];
+/* Zuordnen-Aufgabe aus drei kurzen Textfragen der Lektion bauen (wenn die Lektion keine eigene hat) */
+function autoMatch(all) { const c = shuffle(all.filter(q => !q.m && !q.fig && !q.snd && q.o && typeof qAns(q) === 'string' && qAns(q).length <= 42 && !/[<]/.test(qAns(q) + q.q))), use = [], seen = new Set();
+  c.forEach(q => { const a = qAns(q); if (use.length < 3 && !seen.has(a)) { seen.add(a); use.push(q); } });
+  return use.length < 3 ? null : { q: 'Ordne richtig zu: Welche Antwort passt zu welcher Frage?', m: use.map(q => [q.q, qAns(q)]), from: use }; }
+function pick5(all) { let m = shuffle(all.filter(q => q.m)), c = shuffle(all.filter(q => !q.m)); if (!m.length && all.length >= 7) { const am = autoMatch(all); if (am) { m = [am]; c = c.filter(q => !am.from.includes(q)); } } return shuffle(m.slice(0, 1).concat(c.slice(0, QN - Math.min(1, m.length)))).slice(0, QN); }
+function prepQ(q) { if (q.m) return { ...q, rights: shuffle(q.m.map(x => x[1])) }; const o = q.o.map((t, i) => ({ t, ok: q.ok != null ? t === q.ok : i === q.a })); return { ...q, opts: shuffle(o) }; }
 function finishQuiz() {
-  const n = ST.qs.length, s = Math.round(ST.right / n * 100), D = data(), r = D.d[ST.id] || { s: 0, n: 0 }, first = !(r.s >= PASS * 100), ok = s >= PASS * 100;
-  r.n = (r.n || 0) + 1; r.s = Math.max(r.s || 0, s); r.t = Date.now(); D.d[ST.id] = r; MT.save();
+  const n = ST.qs.length, s = Math.round(ST.right / n * 100), D = data(), r = D.d[ST.id] || { s: 0, n: 0 }, first = !isDone(ST.id), exN = ST.exOk.size, exOk = ST.L.review || exN >= EX_MIN, ok = s >= PASS * 100 && exOk;
+  r.n = (r.n || 0) + 1; r.s = Math.max(r.s || 0, s); r.t = Date.now(); r.ex = Math.max(r.ex || 0, exN); r.ok = !!(r.ok || ok); D.d[ST.id] = r; MT.save();
   const no = lessonNo(ST.id), title = (no ? 'Lektion ' + no + ': ' : '') + ST.L.t;
   try { if (MT.fortLog) MT.fortLog('theo', title, ok); } catch (e) {}
   if (ok && first) { try { MT.gain(ST.L.review ? 2 : 1, ST.L.review ? 'Wiederholung geschafft – +2 Punkte!' : 'Lektion geschafft – +1 Punkt!'); } catch (e) {} }
-  ST.mode = 'result'; ST.res = { s, ok, n }; render();
+  ST.mode = 'result'; ST.res = { s, ok, n, qOk: s >= PASS * 100, exOk, exN }; render();
 }
 
 function render() {
@@ -2882,7 +3047,7 @@ function renderList(v) {
   const T = TITLES(), nx = nextId(), D = data(), gf = GF(), show = b => gfOk(b, gf), fl = gfIds().filter(id => id[0] === 'l'), tot = fl.length, done = fl.filter(isDone).length, cont = D.last && !isDone(D.last) && built(D.last) && gfIds().includes(D.last), gfL = gf === 'all' ? '' : ' (' + (gf === 'x' ? 'Extra' : gf + '. Klasse') + ')';
   v.innerHTML = `<button class="btn small ghost back" id="thBack">← Menü</button>
   <h1>Theorie – Musik verstehen</h1>
-  <p class="lead">${TOT()} kurze Lektionen ${esc(areaLine())}. Sortiert wie im Lehrplan für die 5., 6. und 7. Klasse. Mit Bildern, Hörbeispielen und Vorlesen 🔊. Nach jeder Lektion ein paar Fragen, am Ende jedes Blocks eine Wiederholung.</p>
+  <p class="lead">${TOT()} kurze Lektionen ${esc(areaLine())}. Sortiert wie im Lehrplan für die 5., 6. und 7. Klasse. Mit Bildern, Hörbeispielen und Vorlesen 🔊. Jede Lektion hat Übungen und 5 Fragen: Wer mindestens 2 Übungen macht und 4 von 5 Fragen richtig hat, schaltet das nächste Thema frei. Am Ende jedes Blocks gibt es eine Wiederholung.</p>
   <h2 class="th-tocH" id="thToc">Inhaltsverzeichnis</h2>
   <div class="th-gf" role="group" aria-label="Welche Lektionen anzeigen?"><span>Anzeigen:</span>${[['all', 'Alle der Reihe nach'], ['5', '5. Klasse'], ['6', '6. Klasse'], ['7', '7. Klasse'], ['x', 'Extra']].map(([k, l]) => `<button type="button" data-gf="${k}" aria-pressed="${gf === k}">${l}</button>`).join('')}</div>
   <div class="panel th-start"><div><b>${done ? `${done} von ${tot} Lektionen geschafft${gfL}` : gf === 'all' ? 'Los geht’s – ganz ohne Vorkenntnisse!' : 'Los geht’s mit der Auswahl' + gfL + '!'}</b><div class="th-prog"><i style="width:${tot ? done / tot * 100 : 0}%"></i></div></div>
@@ -2890,7 +3055,8 @@ function renderList(v) {
   <div class="th-jump">${BLOCKS.map((b, bi) => { if (!show(b)) return ''; const ls = bIds(b).filter(id => id[0] === 'l'), dn = ls.filter(isDone).length; return `${!bi || BLOCKS[bi - 1].g !== b.g ? `<h3 class="th-grade">${esc(gName(b.g))}</h3>` : ''}<button type="button" data-jump="${bi}"><b>${bi + 1}</b><span>${esc(bName(b))}</span><small>${b.ids.some(built) ? dn + ' von ' + ls.length : 'kommt bald'}</small></button>`; }).join('')}</div>
   ${BLOCKS.map((b, bi) => !show(b) ? '' : `${!bi || BLOCKS[bi - 1].g !== b.g ? `<h2 class="th-gradeH">${esc(gName(b.g))}</h2>` : ''}<div class="panel th-block" id="thBlk${bi}"><h2>Block ${bi + 1}: ${esc(bName(b))}</h2><div class="th-list">${bIds(b).map(id => {
     const r = D.d[id], ok = isDone(id), bl = built(id), no = lessonNo(id);
-    return `<button type="button" class="th-item${id[0] === 'w' ? ' th-w' : ''}${ok ? ' th-ok' : ''}${bl ? '' : ' th-soon'}" data-id="${id}"${bl ? '' : ' aria-disabled="true"'}><span class="th-no">${ok ? '✓' : no || '↻'}</span><span class="th-t">${esc(T[id])}</span><small>${!bl ? 'kommt bald' : r ? `beste Runde ${r.s} %` : id[0] === 'w' ? '10 Fragen' : ''}</small></button>`; }).join('')}</div></div>`).join('')}
+    const lk = bl && locked(id);
+    return `<button type="button" class="th-item${id[0] === 'w' ? ' th-w' : ''}${ok ? ' th-ok' : ''}${bl ? '' : ' th-soon'}${lk ? ' th-lock' : ''}" data-id="${id}"${bl && !lk ? '' : ' aria-disabled="true"'}><span class="th-no">${ok ? '✓' : lk ? '🔒' : no || '↻'}</span><span class="th-t">${esc(T[id])}</span><small>${!bl ? 'kommt bald' : lk ? 'erst das Thema davor schaffen' : r ? `beste Runde ${r.s} %` : id[0] === 'w' ? '10 Fragen' : ''}</small></button>`; }).join('')}</div></div>`).join('')}
   <div class="panel th-voice"><h2>🔊 Vorlesestimme</h2><div class="row"><select id="thVoice" aria-label="Vorlesestimme"></select><button type="button" class="btn small ghost" id="thVTest">▶ Probehören</button></div>
     <p class="lead" style="font-size:14px;margin:8px 0 0">Die App nimmt automatisch die schönste deutsche Stimme deines Geräts. <b>Tipp fürs iPad/iPhone:</b> Viel natürlichere Stimmen gibt es kostenlos unter <i>Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch</i>. Lade dort z. B. „Anna“ in der Variante <b>Premium</b> oder <b>Erweitert</b> – oder als Männerstimme „Markus“, „Yannick“ oder „Martin“ und öffne danach die App neu. Die Siri-Stimmen geben Apple-Geräte leider nicht für Webseiten frei.</p></div>
   <p class="lead" style="font-size:14px;margin-top:14px">Die Inhalte orientieren sich am LehrplanPLUS Musik der bayerischen Realschule (Lernbereich „Musik und ihre Grundlagen“). Alle Klänge werden in der App erzeugt, das Vorlesen übernimmt dein Gerät.</p>`;
@@ -2899,7 +3065,7 @@ function renderList(v) {
   v.querySelectorAll('[data-gf]').forEach(b => b.onclick = () => { ST.gf = b.dataset.gf; const DD = data(); DD.gf = b.dataset.gf; try { MT.save(); } catch (e) {} renderList(v); const t = $('#thToc'); if (t) t.scrollIntoView({ block: 'start' }); });
   v.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { const el = $('#thBlk' + b.dataset.jump); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   voiceUI();
-  v.querySelectorAll('.th-item').forEach(b => b.onclick = () => { if (!built(b.dataset.id)) { MT.toast('Diese Lektion kommt bald – sie ist schon geplant.'); return; } open(b.dataset.id); });
+  v.querySelectorAll('.th-item').forEach(b => b.onclick = () => { if (!built(b.dataset.id)) { MT.toast('Diese Lektion kommt bald – sie ist schon geplant.'); return; } if (locked(b.dataset.id)) { MT.toast('🔒 Schaff erst das Thema davor: mindestens 2 Übungen und 4 von 5 Fragen richtig.'); return; } open(b.dataset.id); });
 }
 function head(v, sub) {
   const no = lessonNo(ST.id), L = ST.L;
@@ -2915,7 +3081,7 @@ function renderPage(v) {
     <div class="th-body"><div class="th-txt">${pg.x}</div>${pg.fig ? `<div class="th-fig">${pg.fig}</div>` : ''}</div>
     ${pg.snd && pg.snd.length ? `<div class="th-snd"><b>🎧 Hörbeispiele</b><div class="row">${pg.snd.map((s, i) => `<button type="button" class="btn small ghost" data-snd="${i}">▶ ${esc(s.l)}</button>`).join('')}</div></div>` : ''}
     ${exHTML(pg)}
-  </div>
+  </div>${L.review ? '' : `<p class="th-excnt" id="thExCnt">${exCntHTML()}</p>`}
   <div class="row th-nav"><button class="btn ghost" id="thPrev"${ST.page ? '' : ' disabled'}>← Zurück</button><button class="btn primary" id="thNext">${last ? (L.review ? 'Zu den 10 Fragen ▶' : 'Zu den Fragen ▶') : 'Weiter ▶'}</button></div>`;
   $('#thList').onclick = () => { speakStop(); ST.mode = 'list'; render(); };
   $('#thRead').onclick = e => speak(partsOf(v.querySelector('.th-page')), e.currentTarget);
@@ -2972,7 +3138,7 @@ async function echoRec(dur) {
   const mr = new MediaRecorder(st, type ? { mimeType: type } : undefined), ch = []; EC.mr = mr; EC.keep = true;
   mr.ondataavailable = ev => { if (ev.data && ev.data.size) ch.push(ev.data); };
   mr.onstop = () => { if (!EC.keep || !ch.length) return; EC.url = URL.createObjectURL(new Blob(ch, { type: mr.mimeType || type || 'audio/mp4' }));
-    const a = $('#thEchoMine'), b = $('#thEchoBoth'); if (a) a.hidden = false; if (b) b.hidden = false; echoMsg('✓ Aufgenommen! Hör dich an und vergleiche mit dem Original.'); };
+    const a = $('#thEchoMine'), b = $('#thEchoBoth'); if (a) { a.hidden = false; exDone(a, true); } if (b) b.hidden = false; echoMsg('✓ Aufgenommen! Hör dich an und vergleiche mit dem Original.'); };
   mr.start(); echoMsg('🔴 Jetzt du! Sing nach …', true); $('#thEchoStop').hidden = false;
   try { const c = MT.ctx(), src = c.createMediaStreamSource(st), an = c.createAnalyser(); an.fftSize = 512; src.connect(an); const buf = new Uint8Array(an.fftSize), bar = $('#thEchoMeter i'); $('#thEchoMeter').hidden = false;
     const tick = () => { an.getByteTimeDomainData(buf); let m = 0; for (let i = 0; i < buf.length; i++) m = Math.max(m, Math.abs(buf[i] - 128)); if (bar) bar.style.width = Math.min(100, m / 90 * 100) + '%'; EC.raf = requestAnimationFrame(tick); }; tick(); } catch (e) {}
@@ -2994,7 +3160,8 @@ function renderQuiz(v) {
   <div class="th-qbar"><i style="width:${ST.qi / n * 100}%"></i></div>
   <div class="panel th-q"><div class="row" style="justify-content:space-between;align-items:flex-start"><h2 data-read>${q.q}</h2><button type="button" class="btn small ghost" id="thRead">🔊</button></div>
     ${q.fig ? `<div class="th-fig">${q.fig}</div>` : ''}${q.snd ? `<div class="row" style="margin:6px 0 10px"><button type="button" class="btn primary" id="thQs">▶ ${esc(q.snd.l || 'Anhören')}</button></div>` : ''}
-    <div class="th-opts${q.opts.some(o => /<svg/.test(o.t)) ? ' th-optsvg' : ''}">${q.opts.map((o, i) => `<button type="button" class="th-opt" data-o="${i}" data-read>${o.t}</button>`).join('')}</div>
+    ${q.m ? `<p class="th-exsub">Ordne zu: Wähle zu jedem Begriff links das Passende aus.</p><div class="th-match">${q.m.map((x, i) => `<label><span data-read>${x[0]}</span><select data-mi="${i}"><option value="">– wählen –</option>${q.rights.map(r => `<option>${esc(r)}</option>`).join('')}</select></label>`).join('')}</div><div class="row"><button type="button" class="btn primary" id="thMok">Prüfen</button></div>` :
+    `<div class="th-opts${q.opts.some(o => /<svg/.test(o.t)) ? ' th-optsvg' : ''}">${q.opts.map((o, i) => `<button type="button" class="th-opt" data-o="${i}" data-read>${o.t}</button>`).join('')}</div>`}
     <p class="msg th-fb" id="thFb" aria-live="polite"></p>
     <div class="row"><button class="btn primary" id="thQn" hidden>${ST.qi + 1 >= n ? 'Ergebnis ansehen' : 'Nächste Frage ▶'}</button></div></div>
   <p class="lead" style="font-size:14px">${ST.right} richtig</p>`;
@@ -3002,6 +3169,10 @@ function renderQuiz(v) {
   tocBind(v);
   $('#thRead').onclick = e => speak(partsOf(v.querySelector('.th-q')).filter(x => !/<svg/.test(x.el.innerHTML)), e.currentTarget);
   if (q.snd) $('#thQs').onclick = () => play(q.snd);
+  if (q.m) { const sels = [...v.querySelectorAll('[data-mi]')]; $('#thMok').onclick = () => { if (ST.ans) return; if (sels.some(x => !x.value)) { $('#thFb').textContent = 'Wähle bitte überall etwas aus.'; return; }
+    ST.ans = true; let all = true; sels.forEach(x => { const ok = x.value === q.m[+x.dataset.mi][1]; all = all && ok; x.disabled = true; x.classList.add(ok ? 'th-right' : 'th-wrong'); if (!ok) x.insertAdjacentHTML('afterend', `<small class="th-mfix">→ ${esc(q.m[+x.dataset.mi][1])}</small>`); });
+    const fb = $('#thFb'); if (all) { ST.right++; fb.innerHTML = '✓ Alles richtig zugeordnet! ' + (q.w || ''); fb.className = 'msg th-fb ok'; } else { fb.innerHTML = '✗ Nicht ganz – die richtigen Antworten stehen jetzt daneben. ' + (q.w || ''); fb.className = 'msg th-fb bad'; }
+    $('#thMok').hidden = true; $('#thQn').hidden = false; $('#thQn').focus(); }; }
   v.querySelectorAll('.th-opt').forEach(b => b.onclick = () => {
     if (ST.ans) return; ST.ans = true; speakStop(); const o = q.opts[+b.dataset.o], fb = $('#thFb');
     v.querySelectorAll('.th-opt').forEach((x, i) => { x.disabled = true; if (q.opts[i].ok) x.classList.add('th-right'); });
@@ -3014,7 +3185,7 @@ function renderQuiz(v) {
 function renderResult(v) {
   const R = ST.res, ids = allIds(), i = ids.indexOf(ST.id), nx = ids.slice(i + 1).find(built);
   v.innerHTML = head(v, 'Ergebnis') + `<div class="panel th-res ${R.ok ? 'ok' : ''}"><div class="th-big">${R.ok ? '🎉' : '💪'}</div>
-    <h2>${ST.right} von ${R.n} richtig (${R.s} %)</h2><p>${R.ok ? (ST.L.review ? 'Super, Wiederholung geschafft!' : 'Super, Lektion geschafft!') : 'Fast! Ab 70 % ist die Lektion geschafft. Schau dir die Seiten noch einmal an und probier es nochmal.'}</p>
+    <h2>${ST.right} von ${R.n} richtig (${R.s} %)</h2><p>${R.ok ? (ST.L.review ? 'Super, Wiederholung geschafft!' : 'Super, Lektion geschafft!') : (R.qOk && !R.exOk ? `Die Fragen hast du geschafft! Mach jetzt noch ${EX_MIN - R.exN === 1 ? 'eine Übung' : (EX_MIN - R.exN) + ' Übungen'} („✋ Jetzt bist du dran!“) auf den Seiten – dann geht es zum nächsten Thema.` : ST.L.review ? 'Fast! Ab 8 von 10 richtigen ist die Wiederholung geschafft. Probier es nochmal.' : `Fast! Du brauchst 4 von 5 richtigen Antworten${R.exOk ? '' : ` und mindestens ${EX_MIN} Übungen`}. Schau dir die Seiten noch einmal an und probier es nochmal.`)}</p>
     <div class="row" style="justify-content:center">${R.ok && nx ? `<button class="btn primary" id="thNx">Weiter: ${esc(TITLES()[nx])} ▶</button>` : ''}<button class="btn ${R.ok ? 'ghost' : 'primary'}" id="thAgain">Fragen nochmal</button><button class="btn ghost" id="thPages">Seiten ansehen</button><button class="btn ghost" id="thOv">Zum Inhaltsverzeichnis</button></div></div>`;
   $('#thList').onclick = $('#thOv').onclick = () => { ST.mode = 'list'; render(); }; tocBind(v);
   if ($('#thNx')) $('#thNx').onclick = () => open(nx);
@@ -3126,9 +3297,11 @@ function css() {
 #v-theo .th-pair{display:flex;align-items:center;justify-content:center;gap:8px}#v-theo .th-pair>svg{width:150px;height:auto}#v-theo .th-accd{font:700 20px 'Noto Music','Segoe UI Symbol',serif;fill:currentColor}#v-theo .th-gf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}#v-theo .th-gf span{font-weight:700;margin-right:4px}#v-theo .th-gf button{border:2px solid var(--th-c);background:var(--card);color:var(--th-c);border-radius:999px;padding:6px 12px;font:inherit;font-weight:800;cursor:pointer}#v-theo .th-gf button[aria-pressed="true"]{background:var(--th-c);color:#fff}#v-theo .th-tempo{display:grid;gap:5px;width:100%;max-width:380px}#v-theo .th-tempo div{display:grid;grid-template-columns:86px 1fr 62px;gap:6px;align-items:center;font-size:13px}#v-theo .th-tempo i{display:block;height:12px;width:var(--w);border-radius:6px;background:var(--th-c)}#v-theo .th-tempo span{color:var(--mut)}
 #v-theo .th-vr{display:grid;gap:6px;width:100%;max-width:380px}#v-theo .th-vr div{display:grid;grid-template-columns:60px 1fr;align-items:center;font-size:14px}#v-theo .th-vr i{display:block;height:16px;border-radius:8px}#v-theo .th-vr small{text-align:center;color:var(--mut)}
 #v-theo .th-vf{animation:thVf .12s ease-in-out infinite alternate;transform-origin:40px 45px}#v-theo .th-vf2{animation-direction:alternate-reverse}@keyframes thVf{from{transform:scaleX(1)}to{transform:scaleX(.6)}}
-#v-theo .th-q{font-family:'Noto Music','Segoe UI Symbol','Apple Symbols',serif;font-size:1.25em;line-height:1}#v-theo .th-chart{display:flex;flex-wrap:wrap;gap:6px;max-width:400px}#v-theo .th-chart span{display:grid;place-items:center;min-width:52px;height:46px;border:2px solid var(--th-c);border-radius:10px;font:800 18px Nunito,sans-serif;color:var(--th-c)}#v-theo .th-tsd span{height:58px;font-size:22px}#v-theo .th-tsd small{display:block;font-size:12px;color:var(--mut)}
+#v-theo span.th-q{font-family:'Noto Music','Segoe UI Symbol','Apple Symbols',serif;font-size:1.25em;line-height:1}#v-theo .th-chart{display:flex;flex-wrap:wrap;gap:6px;max-width:400px}#v-theo .th-chart span{display:grid;place-items:center;min-width:52px;height:46px;border:2px solid var(--th-c);border-radius:10px;font:800 18px Nunito,sans-serif;color:var(--th-c)}#v-theo .th-tsd span{height:58px;font-size:22px}#v-theo .th-tsd small{display:block;font-size:12px;color:var(--mut)}
 #v-theo .th-form{display:flex;flex-wrap:wrap;gap:5px;max-width:420px}#v-theo .th-form span{color:#fff;font-weight:800;border-radius:8px;padding:10px 12px;min-width:38px;text-align:center}
-#v-theo .th-sym{display:inline-block;width:1.3em;height:1.3em;vertical-align:-0.3em}#v-theo .th-dyn .th-sym{width:30px;height:30px}#v-theo .th-mini{width:120px;max-width:100%;margin:0 auto}#v-theo .th-mini svg{width:100%;height:auto;display:block}#v-theo .th-exfig{max-width:240px;margin:4px 0 8px}
+#v-theo .th-sym{display:inline-block;width:1.3em;height:1.3em;vertical-align:-0.3em}#v-theo .th-dyn .th-sym{width:30px;height:30px}#v-theo .th-match{display:grid;gap:8px;margin:6px 0 12px}#v-theo .th-match label{display:grid;grid-template-columns:minmax(120px,1fr) minmax(150px,1.2fr);gap:8px;align-items:center;font-weight:700}#v-theo .th-match select{font:inherit;padding:8px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}#v-theo .th-match select.th-right{border-color:var(--ok);background:var(--oks)}#v-theo .th-match select.th-wrong{border-color:var(--acc)}#v-theo .th-mfix{grid-column:2;color:var(--ok);font-weight:700}
+#v-theo .th-lock{opacity:.6}#v-theo .th-excnt{text-align:center;font-weight:700;color:var(--th-c);margin:8px 0 0}
+#v-theo .th-mini{width:120px;max-width:100%;margin:0 auto}#v-theo .th-mini svg{width:100%;height:auto;display:block}#v-theo .th-exfig{max-width:240px;margin:4px 0 8px}
 #v-theo .th-exo{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:8px}
 #v-theo .th-exo .th-opt{min-height:44px;padding:8px 12px;font-size:16px}
 #v-theo .th-exm{margin:8px 0 0;min-height:1em}
@@ -3165,7 +3338,7 @@ function css() {
 
 window.THEO = {
   show(v) { if (v !== 'theo') { if (SP.on) speakStop(); echoClear(); if (v === 'home') homeText(); return; } ST.mode = 'list'; ST.L = null; render(); },
-  open, _L: LESSONS, _R: REVIEW, _ST: ST, _T: TITLES, _B: BLOCKS, _clefPts: k => clefPts(k), _build: id => id[0] === 'w' ? buildReview(id) : LESSONS[id] && LESSONS[id]()
+  open, _L: LESSONS, _R: REVIEW, _ST: ST, _T: TITLES, _B: BLOCKS, _clefPts: k => clefPts(k), _build: id => id[0] === 'w' ? buildReview(id) : LESSONS[id] && LESSONS[id](), _EX: EXF
 };
 setTimeout(homeText, 0);
 })();
