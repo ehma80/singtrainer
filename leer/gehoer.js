@@ -295,6 +295,30 @@ function sine(f, t, d, v) { const c = ctx(), o = c.createOscillator(), g = c.cre
 function noiseHit(t, d, v, type, fr, q) { const c = ctx(), n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); n.buffer = noiseBuf(); f.type = type || 'highpass'; f.frequency.value = fr || 1000; f.Q.value = q || 0.7;
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); n.connect(f); f.connect(g); g.connect(out()); n.start(t, Math.random()); n.stop(t + d + 0.02); }
 function thud(f0, f1, t, d, v) { const c = ctx(), o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d * 0.6); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(out()); o.start(t); o.stop(t + d + 0.02); }
+/* Männerchor im Kirchenhall (für den Gregorianischen Choral): 5 leicht verstimmte Stimmen, gemeinsamer Vokal-Filter, Nachhall */
+let REV = null;
+function reverb() {
+  const c = ctx();
+  if (!REV || REV.c !== c) { const sr = c.sampleRate, len = Math.round(sr * 3.4), b = c.createBuffer(2, len, sr);
+    for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8) * (i < sr * 0.03 ? i / (sr * 0.03) : 1); }
+    const cv = c.createConvolver(), g = c.createGain(); cv.buffer = b; g.gain.value = 0.55; cv.connect(g); REV = { c, cv, g }; }
+  try { REV.g.disconnect(); } catch (e) {} REV.g.connect(out()); return REV.cv;
+}
+function choir(f, t, d, v, vw) {
+  const c = ctx(), bus = c.createGain(), amp = c.createGain(), dry = c.createGain(), wet = c.createGain(), end = t + d + 0.4, list = [];
+  (VOW[vw] || VOW.a).forEach(([fr, gg]) => { const bp = c.createBiquadFilter(), x = c.createGain(); bp.type = 'bandpass'; bp.frequency.value = Math.max(fr * 0.9, f * 1.02); bp.Q.value = Math.max(3, fr / 90); x.gain.value = gg; bus.connect(bp); bp.connect(x); x.connect(amp); });
+  [-11, -5, 0, 4, 9].forEach((ct, i) => { const o = c.createOscillator(), g = c.createGain(), ff = f * 2 ** (ct / 1200), on = t + Math.random() * 0.05; o.type = 'sawtooth'; o.frequency.setValueAtTime(ff * 0.985, on); o.frequency.linearRampToValueAtTime(ff, on + 0.12);
+    const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 4.4 + Math.random() * 1.2; lg.gain.value = ff * 0.0035; l.connect(lg); lg.connect(o.frequency);
+    g.gain.value = 0.2; o.connect(g); g.connect(bus); o.start(on); o.stop(end); l.start(on); l.stop(end); list.push(o); });
+  amp.gain.setValueAtTime(0.0001, t); amp.gain.linearRampToValueAtTime(v * 1.5, t + 0.16); amp.gain.setValueAtTime(v * 1.5, t + d); amp.gain.linearRampToValueAtTime(0.0001, t + d + 0.3);
+  dry.gain.value = 0.6; wet.gain.value = 0.7; amp.connect(dry); dry.connect(out()); amp.connect(wet); wet.connect(reverb());
+}
+/* Gesang mit Silben: notes = [[midi, Schläge, Vokal], …] */
+const chant = (l, notes, bpm) => ({ l, f: t => { const b = 60 / (bpm || 72); let x = 0; notes.forEach(([m, len, vw]) => { if (m != null) choir(mf(m), t + x * b, len * b * 1.02, 0.9, vw); x += len; }); return x * b + 2.2; } });
+/* „Benedicamus Domino – Deo gratias“ im Stil des Gregorianischen Chorals (dorisch, frei nachgebaut) */
+const BENEDICAMUS = [[50, 1, 'e'], [52, 1, 'e'], [53, 1, 'e'], [52, 0.5, 'e'], [50, 1.5, 'e'], [53, 1, 'i'], [55, 1, 'a'], [57, 2, 'a'], [55, 1, 'u'], [57, 0.5, 'o'], [55, 0.5, 'o'], [53, 1, 'i'], [52, 1, 'i'], [50, 2.5, 'o'], [null, 1],
+  [50, 1, 'e'], [53, 1, 'o'], [55, 1, 'a'], [53, 0.5, 'a'], [52, 0.5, 'a'], [50, 1, 'i'], [48, 1, 'a'], [50, 3, 'a']];
+const KYRIE = [[50, 1, 'i'], [53, 1, 'i'], [55, 1.5, 'e'], [53, 0.5, 'e'], [55, 1, 'e'], [57, 1, 'e'], [55, 1, 'i'], [53, 1, 'o'], [52, 0.5, 'o'], [50, 2.5, 'o']];
 /* Ein Ton auf einem Instrument (m = MIDI-Nummer, d = Dauer in Sekunden) */
 function I(n, m, t, d, v) {
   v = v == null ? 1 : v; const f = mf(m);
@@ -310,6 +334,7 @@ function I(n, m, t, d, v) {
     case 'organ': return organ(f, t, d, v); case 'epiano': case 'keys': return epiano(f, t, d, v);
     case 'xylo': return bars(f, t, v * 0.35, [[1, 1], [3.93, 0.25, 0.5]], 0.45); case 'glock': return bars(f, t, v * 0.22, [[1, 1], [2.76, 0.35, 0.6], [5.4, 0.15, 0.3]], 1.6);
     case 'metallo': return bars(f, t, v * 0.28, [[1, 1], [2.76, 0.2, 0.5]], 2.6); case 'marimba': return bars(f, t, v * 0.4, [[1, 1], [4, 0.1, 0.3]], 0.9);
+    case 'choir': return choir(f, t, d, v, 'a');
     case 'pauke': thud(f * 1.06, f, t, 1.4, v * 0.7); return noiseHit(t, 0.08, v * 0.15, 'lowpass', 600);
   }
   return MT.piano(m, t, d, 0.32 * v);
@@ -354,7 +379,17 @@ const MELN = () => V({ drum: 'Xylophon', klav: 'Klavier', sing: 'Stimme', blas: 
 
 /* ================= Vorlesen (Sprachausgabe des Geräts, Deutsch) ================= */
 const SP = { on: false, btn: null };
-function deVoice() { try { const vs = speechSynthesis.getVoices().filter(v => /^de/i.test(v.lang)); return vs.find(v => /Anna|Petra|Helena|Marlene|Google Deutsch/i.test(v.name)) || vs.find(v => v.localService) || vs[0] || null; } catch (e) { return null; } }
+const VKEY = 'mtThVoice';
+function deVoices() { try { return speechSynthesis.getVoices().filter(v => /^de/i.test(v.lang)); } catch (e) { return []; } }
+/* Möglichst natürliche Stimme: „Premium“/„Erweitert“ (iPad/iPhone: kostenlos ladbar), sonst Standard-Stimmen; Spaß-Stimmen nie.
+   Stimmen, die über das Internet sprechen (z. B. „Online“), bekommen keinen Vorzug – Vorlesen soll auf dem Gerät bleiben. */
+function vScore(v) { const n = v.name || ''; let s = 0;
+  if (/Premium/i.test(n)) s += 50; if (/Enhanced|Erweitert|Verbessert|Optimiert/i.test(n)) s += 40; if (v.localService) s += 10;
+  if (/Anna|Helena|Petra|Markus|Yannick|Martin|Katja|Conrad|Hedda|Stefan/i.test(n)) s += 5; if (/de-DE/i.test(v.lang)) s += 3;
+  if (/Grandma|Grandpa|Oma|Opa|Eddy|Flo|Reed|Rocko|Sandy|Shelley|Bahh|Bells|Boing|Bubbles|Cellos|Wobble|News|Jester|Organ|Superstar|Trinoids|Whisper|Zarvox|Albert|Fred|Junior|Ralph|Kathy/i.test(n)) s -= 80;
+  return s; }
+function deVoice() { const vs = deVoices(); let id = ''; try { id = localStorage.getItem(VKEY) || ''; } catch (e) {} return vs.find(v => v.voiceURI === id) || vs.slice().sort((a, b) => vScore(b) - vScore(a))[0] || null; }
+const vLabel = v => v.name.replace(/\s*\((Deutsch|German)[^)]*\)/i, '') + (/Premium|Enhanced|Erweitert/i.test(v.name) ? ' ★' : '');
 function speakStop() { SP.on = false; try { speechSynthesis.cancel(); } catch (e) {} document.querySelectorAll('.th-say').forEach(e => e.classList.remove('th-say')); if (SP.btn) { SP.btn.innerHTML = SP.html; SP.btn.classList.remove('pbstop'); } SP.btn = null; }
 function speak(parts, btn) {
   if (!('speechSynthesis' in window)) { MT.toast('Dieses Gerät kann leider nicht vorlesen.'); return; }
@@ -363,7 +398,7 @@ function speak(parts, btn) {
   SP.on = true; SP.btn = btn; if (btn) { SP.html = btn.innerHTML; btn.innerHTML = '■ Stopp'; btn.classList.add('pbstop'); }
   let i = 0; const v = deVoice();
   const next = () => { if (!SP.on) return; document.querySelectorAll('.th-say').forEach(e => e.classList.remove('th-say')); if (i >= parts.length) { speakStop(); return; }
-    const p = parts[i++]; if (p.el) { p.el.classList.add('th-say'); } const u = new SpeechSynthesisUtterance(p.t); u.lang = 'de-DE'; if (v) u.voice = v; u.rate = 0.95; u.onend = next; u.onerror = next; speechSynthesis.speak(u); };
+    const p = parts[i++]; if (p.el) { p.el.classList.add('th-say'); } const u = new SpeechSynthesisUtterance(p.t); u.lang = 'de-DE'; if (v) u.voice = v; u.rate = /Premium|Enhanced|Erweitert/i.test((v && v.name) || '') ? 1 : 0.96; u.pitch = 1; u.onend = next; u.onerror = next; speechSynthesis.speak(u); };
   try { speechSynthesis.cancel(); } catch (e) {} setTimeout(next, 60);
 }
 const sayText = el => (el.dataset.say || el.textContent || '').replace(/\s+/g, ' ').trim();
@@ -748,6 +783,18 @@ function l5sing() {
       { q: 'Wie oft schwingen die Stimmlippen bei einem mittleren Ton ungefähr?', o: ['200- bis 400-mal pro Sekunde', '2-mal pro Sekunde', 'einmal pro Minute'], a: 0, w: 'Sie schwingen sehr schnell – hunderte Male pro Sekunde.' }
     ] };
 }
+function churchFig() {
+  return `<div class="th-anim"><svg viewBox="0 0 300 170" role="img" aria-label="Mönche singen in einer Kirche"><path d="M60 165V70 Q150 -10 240 70V165z" fill="#3b4a6b"/><path d="M110 165V90 Q150 40 190 90V165z" fill="#f2d98c" opacity=".9"/><path d="M150 52v108M118 100h64M118 130h64" stroke="#3b4a6b" stroke-width="3"/>
+    ${[78, 222].map(x => `<g><circle cx="${x}" cy="118" r="11" fill="#c9a27e"/><path d="M${x - 16} 165 q0 -32 16 -36 q16 4 16 36z" fill="#5b3a29"/></g>`).join('')}
+    <g class="th-notes"><text x="70" y="96">♪</text><text x="212" y="92">♫</text><text x="142" y="34">♪</text></g></svg></div>`;
+}
+function stoneFig() {
+  return `<div class="th-anim"><svg viewBox="0 0 300 170" role="img" aria-label="Steinzeit-Musik: Hände, Trommelstock und Knochenflöte"><rect x="0" y="0" width="300" height="170" rx="16" fill="#5b4636"/><path d="M0 120 Q80 100 150 118 T300 112 V170 H0z" fill="#3e2f24"/>
+    <g fill="#c0392b" opacity=".85"><path d="M40 30c0-6 4-6 4 0v14c0-8 4-8 4 0v-2c0-6 4-6 4 0v6c0-5 4-5 4 0v14c0 10-6 16-12 16s-10-6-10-14l-4-10c-2-4 2-6 4-2l2 4z"/><path d="M245 24c0-6 4-6 4 0v14c0-8 4-8 4 0v-2c0-6 4-6 4 0v6c0-5 4-5 4 0v14c0 10-6 16-12 16s-10-6-10-14l-4-10c-2-4 2-6 4-2l2 4z" transform="rotate(12 250 50)"/></g>
+    <g class="th-bone"><rect x="92" y="62" width="120" height="14" rx="7" fill="#efe3c8"/><circle cx="92" cy="64" r="7" fill="#efe3c8"/><circle cx="92" cy="74" r="7" fill="#efe3c8"/><circle cx="212" cy="64" r="7" fill="#efe3c8"/><circle cx="212" cy="74" r="7" fill="#efe3c8"/><g fill="#5b4636"><circle cx="125" cy="69" r="3"/><circle cx="145" cy="69" r="3"/><circle cx="165" cy="69" r="3"/><circle cx="185" cy="69" r="3"/></g></g>
+    <g class="th-notes"><text x="222" y="58">♪</text><text x="236" y="44">♫</text></g><text class="th-lab2" x="150" y="100" text-anchor="middle" fill="#efe3c8" style="fill:#efe3c8">Knochenflöte, ca. 40.000 Jahre alt</text>
+    <g class="th-stick"><line x1="60" y1="150" x2="110" y2="128" stroke="#c97a3a" stroke-width="6" stroke-linecap="round"/></g><ellipse cx="120" cy="140" rx="26" ry="9" fill="#7f8c8d"/></svg></div>`;
+}
 function voiceFig() {
   return `<div class="th-anim"><svg viewBox="0 0 290 220" role="img" aria-label="Lunge, Kehlkopf und Mund"><path d="M130 10c-30 0-50 22-50 50 0 18 8 30 20 38v20h60V98c12-8 20-20 20-38 0-28-20-50-50-50z" fill="#f6dccb"/>
     <path d="M150 58 q16 6 20 18" stroke="#c0392b" stroke-width="4" fill="none"/><text class="th-lab2" x="190" y="60">Mund, Nase</text>
@@ -854,28 +901,41 @@ LESSONS.l6 = () => {
   const ut = [[60, 1], [62, 1], [64, 1], [65, 1], [67, 1], [69, 1.5]];
   return { t: TITLES().l6,
     pages: [
-      { h: 'Musik ohne Noten', x: p('Lange Zeit gab es keine Noten. Lieder wurden <b>vorgesungen und nachgesungen</b> und so von Generation zu Generation weitergegeben. Das nennt man mündliche Überlieferung.',
-        'Das Problem: Wer ein Lied nicht gehört hatte, konnte es nicht lernen. Und Lieder veränderten sich mit der Zeit.',
-        V({ drum: 'Auch Trommelrhythmen wurden in vielen Kulturen – zum Beispiel in Afrika – nur mündlich weitergegeben, oft mit Silben wie „dum“ und „tak“.', band: 'Auch heute lernen viele Bands Songs nach Gehör – ganz ohne Noten!', def: '' })),
-        fig: '<div class="th-time-l"><span>bis ca. 800</span><b>vorsingen und nachsingen</b></div>', snd: [S.seq('Vorsingen …', inst, ut, 90), S.seq('… und nachsingen', inst, ut, 90)] },
-      { h: 'Die Neumen (ab etwa 800)', x: p('Im Mittelalter sangen Mönche in den Klöstern viele lateinische Gesänge, den <b>Gregorianischen Choral</b>. Um sich die Melodien zu merken, schrieben sie kleine Zeichen über den Text: die <b>Neumen</b>.',
-        'Die Neumen zeigten nur ungefähr, ob die Melodie nach oben oder unten geht – wie Handbewegungen auf Papier. Wie hoch genau und wie lang ein Ton war, stand nicht da.'),
+      { h: 'Musik gibt es, seit es Menschen gibt', x: p('Musik ist so alt wie die Menschheit. Schon die ersten Menschen machten mit <b>Geräuschen und Lauten</b> eine Art von Musik: Sie klatschten, stampften, riefen und sangen und schlugen mit Stöcken auf Holz, Steine oder Knochen.',
+        'Musik gehörte zu Festen, zur Jagd, zu Ritualen und zum gemeinsamen Arbeiten. Die ältesten Instrumente, die man gefunden hat, sind <b>Flöten aus Vogelknochen und Mammut-Elfenbein</b>. Sie sind etwa 40.000 Jahre alt und stammen aus Höhlen auf der Schwäbischen Alb in Süddeutschland.'),
+        fig: stoneFig(), snd: [{ l: 'Steinzeit-Musik: klatschen, stampfen, rufen', f: t => { const b = 0.42; [0, 2, 4, 6, 8, 10, 12, 14].forEach(i => P('stampfen', t + i * b)); [1, 3, 5, 7, 9, 11, 13, 15].forEach(i => P('klatschen', t + i * b)); [2, 3.5, 6, 10, 11.5, 14].forEach(i => P('holzblock', t + i * b, 0.8)); I('voice', 57, t + 4 * b, 0.8, 0.8); I('voice', 64, t + 5 * b, 1.2, 0.8); I('voice', 57, t + 12 * b, 0.8, 0.8); I('voice', 60, t + 13 * b, 1.2, 0.8); return 16 * b + 0.6; } },
+          S.seq('So könnte eine Knochenflöte klingen', 'recorder', [[72, 1], [74, 0.5], [76, 1.5], [74, 1], [72, 0.5], [69, 1], [72, 2]], 84)] },
+      { h: 'Mündlich überliefert', x: p('Weil es lange keine Notenschrift gab, wurden Lieder und Musikstücke <b>mündlich überliefert</b>: Jemand hat <b>vorgesungen</b>, die anderen haben <b>nachgesungen</b>. So wurde Musik von Generation zu Generation weitergegeben.',
+        'Das Problem: Wer ein Lied nicht gehört hatte, konnte es nicht lernen. Und Lieder veränderten sich mit der Zeit, weil sich jeder etwas anders erinnerte.',
+        V({ drum: 'Auch Trommelrhythmen wurden in vielen Kulturen – zum Beispiel in Afrika – nur mündlich weitergegeben, oft mit Silben wie „dum“ und „tak“.', band: 'Auch heute lernen viele Bands Songs nach Gehör – ganz ohne Noten!', def: '' }),
+        'Probier es selbst: Hör dir die kleine Melodie an und sing sie dann nach. Die App nimmt dich auf, damit du dich vergleichen kannst.'),
+        fig: '<div class="th-time-l"><span>seit es Menschen gibt bis ca. 800</span><b>vorsingen und nachsingen</b></div>', snd: [S.seq('Vorsingen anhören', inst, ut, 90)], echo: { s: S.seq('Vorsingen', inst, ut, 90) } },
+      { h: 'Der Gregorianische Choral', x: p('Im Mittelalter sangen die <b>Mönche</b> in den Klöstern jeden Tag viele Gesänge im Gottesdienst. Diese Gesänge nennt man den <b>Gregorianischen Choral</b>. Der Name kommt von <b>Papst Gregor dem Großen</b> (um 600) – man erzählte sich, er habe die Gesänge gesammelt und geordnet.',
+        'So erkennst du den Gregorianischen Choral:') +
+        `<ul class="th-ul" data-read><li><b>einstimmig</b>: Alle singen dieselbe Melodie, es gibt keine zweite Stimme.</li><li><b>ohne Instrumente</b>: nur Stimmen, meist Männerstimmen, oft mit viel Hall in einer großen Kirche.</li><li><b>auf Latein</b>, der Sprache der Kirche.</li><li><b>freier Rhythmus</b>: Es gibt keinen Takt. Die Melodie folgt der Sprache und dem Atem.</li><li><b>ruhige Melodie</b>: meist kleine Schritte, oft mehrere Töne auf einer Silbe.</li></ul>` +
+        p('Bis heute singen Mönche so – und viele spätere Musik ist aus diesen Gesängen entstanden.'),
+        fig: churchFig(), snd: [chant('Gregorianischer Choral: „Benedicamus Domino“ (im Stil nachgebaut)', BENEDICAMUS, 66)] },
+      { h: 'Die Neumen (ab etwa 800)', x: p('Die Mönche mussten sich Hunderte Melodien merken. Darum schrieben sie ab etwa 800 kleine Zeichen über den Text: die <b>Neumen</b>.',
+        'Die Neumen zeigten nur ungefähr, ob die Melodie nach oben oder unten geht – wie Handbewegungen auf Papier. Wie hoch genau und wie lang ein Ton war, stand nicht da. Man musste die Melodie also trotzdem vorher gehört haben.',
+        'Die Mönche schrieben die Bücher mit der Hand ab. So kamen die Gesänge in Klöster in ganz Europa.'),
         fig: `<svg class="th-svg" viewBox="0 0 320 110" role="img" aria-label="Neumen über dem Text"><g class="th-draw" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"><path d="M30 60 l10 -20"/><path d="M80 40 q8 -12 16 0"/><path d="M140 30 l8 20 l8 -14"/><path d="M200 50 l14 -20 l10 24"/><path d="M262 40 l12 18"/></g><text class="th-latin" x="20" y="100">Ky - ri - e  e - lei - son</text></svg>`,
-        snd: [S.seq('Gregorianischer Gesang (Beispiel)', 'voice', [[62, 1], [65, 1], [64, 0.5], [62, 0.5], [64, 1], [65, 1], [67, 2], [65, 1], [64, 1], [62, 2]], 70)] },
+        snd: [chant('„Kyrie eleison“ mit Neumen (im Stil nachgebaut)', KYRIE, 66)] },
       { h: 'Guido von Arezzo (um 1000)', x: p('Der italienische Mönch <b>Guido von Arezzo</b> hatte eine geniale Idee: Er zog <b>Linien</b> und setzte die Zeichen darauf oder dazwischen. Jetzt sah man genau, wie hoch ein Ton ist.',
         'Er gab den Tönen auch Namen nach einem Lied: <b>ut – re – mi – fa – sol – la</b>. Daraus wurde später das „do re mi“, das man heute noch zum Singen benutzt.'),
         fig: staff({ w: 320, lines: 4, notes: [{ s: 0, d: 'q', lab: 'ut' }, { s: 1, lab: 're' }, { s: 2, lab: 'mi' }, { s: 3, lab: 'fa' }, { s: 4, lab: 'sol' }, { s: 5, lab: 'la' }].map(n => ({ ...n, d: 'q', up: true })), cls: 'th-square', aria: 'vier Linien mit Noten' }),
-        snd: [S.seq('ut – re – mi – fa – sol – la', inst, ut, 80)] },
+        snd: [S.seq('ut – re – mi – fa – sol – la', inst, ut, 80)], echo: { s: S.seq('ut – re – mi – fa – sol – la', AR() === 'sing' || AR() === 'allg' ? 'voice' : inst, ut, 80), t: 'Sing die Silben ut – re – mi – fa – sol – la nach!' } },
       { h: 'Notenwerte und fünf Linien (ab etwa 1250)', x: p('Später erfand man Zeichen für die <b>Tondauer</b>: Jetzt konnte man auch sehen, ob ein Ton lang oder kurz ist (Mensuralnotation).',
         'Um 1600 sah die Notenschrift schon fast so aus wie heute: <b>fünf Linien</b>, runde Notenköpfe, Taktstriche und Notenschlüssel.',
         V({ klav: 'Für Tasteninstrumente gab es eine Zeit lang eigene Schriften: die Orgeltabulaturen mit Buchstaben und Zahlen.', band: 'Für Laute und Gitarre gab es schon im 16. Jahrhundert Tabulaturen – Linien für die Saiten, Zahlen für die Bünde. Gitarristen benutzen sie heute noch!', drum: 'Für das Schlagzeug gibt es eigene Noten erst seit etwa 100 Jahren – seit es das Drumset gibt.', blas: 'Trompeter lernten ihre Signale lange Zeit auswendig. Erst später spielten Bläser nach Noten im Orchester.', def: '' })),
         fig: staff({ w: 320, clef: 'g', notes: [{ n: 'c4', d: 'h' }, { n: 'e4', d: 'q' }, { n: 'g4', d: 'q' }, { n: 'c5', d: 'w' }] }), snd: [S.seq('Anhören', MEL(), [[60, 2], [64, 1], [67, 1], [72, 4]], 100)] },
       { h: 'Notenschrift heute', x: p('Heute ist die Notenschrift fast überall auf der Welt gleich. Eine Musikerin in Japan kann dieselben Noten lesen wie du.',
         'Noten werden heute meist am Computer geschrieben. Und mit einer App wie dieser kannst du sie dir sogar vorspielen lassen!') +
-        box('Merke: vorsingen und nachsingen → Neumen (ab ca. 800, Mönche) → Linien und ut-re-mi von Guido von Arezzo (um 1000) → Notenwerte (ab ca. 1250) → fünf Linien wie heute (ab ca. 1600).'),
+        box('Merke: Musik gibt es, seit es Menschen gibt, lange nur mündlich überliefert (vorsingen und nachsingen) → Neumen (ab ca. 800, Mönche) → Linien und ut-re-mi von Guido von Arezzo (um 1000) → Notenwerte (ab ca. 1250) → fünf Linien wie heute (ab ca. 1600).'),
         fig: `<div class="th-tl">${[['800', 'Neumen'], ['1000', 'Guido: Linien'], ['1250', 'Notenwerte'], ['1600', '5 Linien'], ['heute', 'Computer']].map(([a, b], i) => `<div style="animation-delay:${i * 0.4}s"><b>${a}</b><span>${b}</span></div>`).join('')}</div>`, snd: [] }
     ],
     quiz: [
+      { q: 'Seit wann gibt es Musik?', o: ['Seit es Menschen gibt', 'Seit etwa 1600', 'Seit es Klaviere gibt'], a: 0, w: 'Schon die ersten Menschen machten mit Geräuschen und Lauten eine Art von Musik.' },
+      { q: 'Woraus waren die ältesten gefundenen Instrumente?', o: ['Aus Vogelknochen und Mammut-Elfenbein', 'Aus Plastik', 'Aus Messing'], a: 0, w: 'Flöten aus Knochen und Elfenbein, etwa 40.000 Jahre alt.' },
       { q: 'Wie wurde Musik weitergegeben, bevor es Noten gab?', o: ['Durch Vorsingen und Nachsingen', 'Mit Schallplatten', 'Mit dem Handy'], a: 0, w: 'Lieder wurden mündlich weitergegeben.' },
       { q: 'Wie heißen die ersten Notenzeichen der Mönche?', o: ['Neumen', 'Noten', 'Tabulaturen'], a: 0, w: 'Neumen – kleine Zeichen über dem Text.' },
       { q: 'Was zeigten die Neumen NICHT genau?', o: ['Wie hoch und wie lang ein Ton ist', 'Dass die Melodie auf- oder abwärts geht', 'Den Text'], a: 0, w: 'Sie zeigten nur die ungefähre Richtung der Melodie.' },
@@ -883,6 +943,9 @@ LESSONS.l6 = () => {
       { q: 'Wie hießen die Tonsilben von Guido von Arezzo?', o: ['ut – re – mi – fa – sol – la', 'a – b – c – d – e – f', 'eins – zwei – drei – vier'], a: 0, w: 'Daraus wurde später „do re mi“.' },
       { q: 'Wie viele Notenlinien benutzen wir heute?', o: ['5', '4', '6'], a: 0, w: 'Seit etwa 1600: fünf Linien.' },
       { q: 'Was konnte man durch die Mensuralnotation (ab ca. 1250) zusätzlich sehen?', o: ['Wie lang ein Ton ist', 'Wie laut ein Ton ist', 'Welches Instrument spielt'], a: 0, w: 'Jetzt gab es Zeichen für die Tondauer.' },
+      { q: 'Wie klingt der Gregorianische Choral?', o: ['Einstimmig, ohne Instrumente, auf Latein', 'Mehrstimmig mit Orgel und Schlagzeug', 'Auf Englisch mit Gitarre'], a: 0, w: 'Einstimmig, ohne Instrumente, auf Latein und mit freiem Rhythmus.' },
+      { q: 'Nach wem ist der Gregorianische Choral benannt?', o: ['Nach Papst Gregor dem Großen', 'Nach Guido von Arezzo', 'Nach Carl Orff'], a: 0, w: 'Papst Gregor der Große lebte um 600.' },
+      { q: 'Hör zu: Was ist das?', snd: chant('Anhören', KYRIE, 66), o: ['Gregorianischer Choral', 'Rock-Song', 'Klavierstück'], a: 0, w: 'Einstimmige Männerstimmen im Kirchenhall, ohne Instrumente – Gregorianischer Choral.' },
       { q: 'Wo sangen die Mönche den Gregorianischen Choral?', o: ['In Klöstern und Kirchen', 'In Konzerthallen', 'Im Radio'], a: 0, w: 'Gregorianischer Choral wurde in Klöstern gesungen.' }
     ] };
 };
@@ -1003,7 +1066,7 @@ LESSONS.l9 = () => {
 LESSONS.l10 = () => ({ drum: l10drum, klav: l10klav, sing: l10sing, blas: l10blas, band: l10band, allg: l10allg }[AR()] || l10allg)();
 function drumNotes(g, bars) { try { if (window.DRUM && window.DRUM.notation) { window.DRUM.css(); return `<div class="th-dn">${window.DRUM.notation(g, bars || 1, { id: 'thDnHl' })}</div>`; } } catch (e) {} return ''; }
 function l10drum() {
-  const map = [['Hi-Hat', 'x über der 5. Linie', 'hh'], ['Crash', 'x über der Hilfslinie', 'cr'], ['Tom 1', '4. Zwischenraum', 't1'], ['Snare', '3. Zwischenraum', 'sn'], ['Stand-Tom', '1. Zwischenraum', 'ft'], ['Bass Drum', 'unterster Zwischenraum', 'bd']];
+  const map = [['Hi-Hat', 'x über der 5. Linie', 'hh'], ['Crash', 'x über der Hilfslinie', 'cr'], ['Tom 1', '4. Zwischenraum', 't1'], ['Snare', '3. Zwischenraum', 'sn'], ['Stand-Tom', '2. Zwischenraum', 'ft'], ['Bass Drum', 'unterster Zwischenraum', 'bd']];
   const beat = { hh: 'x.x.x.x.x.x.x.x.', sn: '....x.......x...', bd: 'x.......x.......' };
   return { t: TITLES().l10,
     pages: [
@@ -1151,7 +1214,7 @@ function l10allg() {
 /* ---------- Wiederholungen ---------- */
 const REVIEW = {
   w1: { ids: ['l1', 'l2', 'l3', 'l4', 'l5'], sum: () => [['Klang', 'Schall entsteht durch Schwingung. Ton = gleichmäßig, Klang = mit Obertönen, Geräusch = unregelmäßig, Stille gehört dazu.'], ['Hoch und tief', 'Schnelle Schwingung = hoch, langsame = tief. Gemessen in Hertz, a’ = 440 Hz.'], ['Laut und leise', 'p = leise, f = laut, crescendo = lauter, decrescendo = leiser.'], ['Puls und Tempo', 'Der Puls ist der gleichmäßige Grundschlag, das Tempo misst man in BPM.'], [TITLES().l5, V({ drum: 'Bass Drum, Snare, Hi-Hat, Toms und Becken.', klav: 'Cembalo zupft, Cristofori erfand um 1700 das Pianoforte mit Hämmerchen.', sing: 'Lunge → Stimmlippen im Kehlkopf → Mund und Nase.', blas: 'Blech: Lippen schwingen. Holz: Rohrblatt oder Kante.', band: 'Schlagzeug = Rhythmus, Bass = Fundament, Gitarre/Keyboard = Akkorde, Gesang = Melodie.', allg: 'Saiten, Holz, Blech, Schlagwerk (Orff), Tasten, Stimme.', def: '' })]] },
-  w2: { ids: ['l6', 'l7', 'l8', 'l9', 'l10'], sum: () => [['Notenschrift', 'Neumen (ab 800) → Guido von Arezzo: Linien und ut-re-mi (um 1000) → Notenwerte → 5 Linien (ab 1600).'], ['Notensystem', '5 Linien, 4 Zwischenräume, gezählt von unten. Hilfslinien für sehr hohe und tiefe Töne.'], ['Schlüssel', 'Violinschlüssel = G-Schlüssel (2. Linie), Bassschlüssel = F-Schlüssel (4. Linie), neutraler Schlüssel für Schlagzeug.'], ['Notennamen', 'c d e f g a h c. Das c liegt links neben den zwei schwarzen Tasten.'], [TITLES().l10, V({ drum: 'Bass Drum unten, Snare im 3. Zwischenraum, Hi-Hat mit x oben.', klav: 'Akkolade: oben Violinschlüssel (rechts), unten Bassschlüssel (links). Fingersatz 1–5.', sing: 'Sopran, Alt, Tenor, Bass – SATB.', blas: 'Griffe, Tonumfang, notiert und klingend.', band: 'C = Dur, Am = Moll. Tab: Linien = Saiten, Zahlen = Bünde.', allg: 'Große, kleine, eingestrichene, zweigestrichene Oktave.', def: '' })]] }
+  w2: { ids: ['l6', 'l7', 'l8', 'l9', 'l10'], sum: () => [['Notenschrift', 'Musik gibt es, seit es Menschen gibt – lange nur mündlich überliefert. Dann Neumen (ab 800) → Guido von Arezzo: Linien und ut-re-mi (um 1000) → Notenwerte → 5 Linien (ab 1600).'], ['Notensystem', '5 Linien, 4 Zwischenräume, gezählt von unten. Hilfslinien für sehr hohe und tiefe Töne.'], ['Schlüssel', 'Violinschlüssel = G-Schlüssel (2. Linie), Bassschlüssel = F-Schlüssel (4. Linie), neutraler Schlüssel für Schlagzeug.'], ['Notennamen', 'c d e f g a h c. Das c liegt links neben den zwei schwarzen Tasten.'], [TITLES().l10, V({ drum: 'Bass Drum unten, Snare im 3. Zwischenraum, Hi-Hat mit x oben.', klav: 'Akkolade: oben Violinschlüssel (rechts), unten Bassschlüssel (links). Fingersatz 1–5.', sing: 'Sopran, Alt, Tenor, Bass – SATB.', blas: 'Griffe, Tonumfang, notiert und klingend.', band: 'C = Dur, Am = Moll. Tab: Linien = Saiten, Zahlen = Bünde.', allg: 'Große, kleine, eingestrichene, zweigestrichene Oktave.', def: '' })]] }
 };
 function buildReview(id) {
   const R = REVIEW[id]; if (!R) return null; let qs = [];
@@ -1169,10 +1232,329 @@ const isDone = id => { const r = data().d[id]; return !!(r && r.s >= PASS * 100)
 function nextId() { const ids = allIds().filter(built); return ids.find(id => !isDone(id)) || ids[0]; }
 function homeText() { const el = $('#homeTh'); if (!el) return; const n = allIds().filter(id => id[0] === 'l' && isDone(id)).length; el.textContent = n ? `${n} von 40 Lektionen geschafft` : 'Neu – 40 Lektionen'; }
 
+/* ================= Mitmachen: auf jeder Seite 1–3 kleine praktische Übungen (Martin 9.12.) =================
+   Arten: do (selbst ausprobieren, Haken setzen, evtl. Stoppuhr/Hörbeispiel), drill (kleine Hör-/Lese-Runden mit sofortiger Rückmeldung),
+   tap (im Takt tippen, wird ausgewertet), key (Tasten auf der Klaviatur finden), kit (Schlagzeug antippen), echo (vorspielen → nachsingen mit Aufnahme). */
+const rnd = n => Math.floor(Math.random() * n);
+const X = {
+  do: (t, o) => Object.assign({ k: 'do', t }, o || {}),
+  pick: (q, o, a, w, more) => ({ k: 'drill', t: q, n: 1, gen: () => Object.assign({ o, a, w, mix: true }, more || {}) }),
+  drill: (t, gen, n) => ({ k: 'drill', t, gen, n: n || 5 }),
+  tap: (t, bpm, pat, o) => Object.assign({ k: 'tap', t, bpm, pat, snd: 'klatschen' }, o || {}),
+  key: (t, steps, from, to, o) => Object.assign({ k: 'key', t, steps, from, to }, o || {}),
+  kit: (t, seq) => ({ k: 'kit', t, seq }),
+  echo: (s, t, h) => ({ k: 'echo', s, t, h }),
+  draw: (t, snd, text) => ({ k: 'draw', t, snd, text })
+};
+const DRN = { bd: 'Bass Drum', sn: 'Snare', hh: 'Hi-Hat', t1: 'Tom 1', t2: 'Tom 2', ft: 'Stand-Tom', cr: 'Crash-Becken', ri: 'Ride-Becken' };
+const kname = m => NN[SEMI.indexOf(((m % 12) + 12) % 12)] || '';
+/* Bausteine für Runden */
+const G = {
+  hilo: (inst, base, span) => () => { const up = Math.random() < 0.5, m1 = base + rnd(span || 7), m2 = up ? m1 + 3 + rnd(6) : m1 - 3 - rnd(6);
+    return { q: 'Ist der zweite Ton höher oder tiefer?', snd: S.seq('Anhören', inst, [[m1, 1], [m2, 1.5]], 72), o: ['höher', 'tiefer'], a: up ? 0 : 1, w: up ? 'Der zweite Ton war höher.' : 'Der zweite Ton war tiefer.' }; },
+  drumHilo: () => () => { const ks = ['t1', 't2', 'ft', 'bd'], i = rnd(4); let j = rnd(4); while (j === i) j = rnd(4); const up = j < i;
+    return { q: 'Klingt die zweite Trommel höher oder tiefer?', snd: { l: 'Anhören', f: t => { P(ks[i], t); P(ks[i], t + 0.35); P(ks[j], t + 1); P(ks[j], t + 1.35); return 2; } }, o: ['höher', 'tiefer'], a: up ? 0 : 1, w: `Erst ${DRN[ks[i]]}, dann ${DRN[ks[j]]} – ${up ? 'höher' : 'tiefer'}.` }; },
+  kind: (k, ger) => () => { const i = rnd(3), s = [S.one('Anhören', 'sine', 64 + rnd(8), 1.4), S.one('Anhören', k[0], k[1], 1.5), S.hit('Anhören', ger[0], 3, 0.4)][i];
+    return { q: 'Ton, Klang oder Geräusch?', snd: s, o: ['Ton', 'Klang', 'Geräusch'], a: i, w: ['Ganz gleichmäßig wie ein Piepton – ein reiner Ton.', 'Mit Obertönen – ein Klang (' + k[2] + ').', 'Kein bestimmter Ton – ein Geräusch.'][i] }; },
+  tonKlang: k => () => { const i = rnd(2); return { q: 'Reiner Ton oder Klang?', snd: i ? S.one('Anhören', k[0], k[1], 1.5) : S.one('Anhören', 'sine', k[1], 1.4), o: ['reiner Ton', 'Klang'], a: i, w: i ? 'Das war ' + k[2] + ' – ein Klang mit Obertönen.' : 'Ganz glatt und gleichmäßig – ein reiner Ton.' }; },
+  updown: inst => () => { const i = rnd(3), b = 60 + rnd(5), ns = i === 0 ? [0, 2, 4, 5, 7] : i === 1 ? [7, 5, 4, 2, 0] : [0, 0, 0, 0, 0];
+    return { q: 'Geht die Melodie nach oben, nach unten oder bleibt sie gleich?', snd: S.seq('Anhören', inst, ns.map(x => [b + x, 1]), 120), o: ['nach oben', 'nach unten', 'bleibt gleich'], a: i, w: ['Die Töne stiegen – aufwärts.', 'Die Töne fielen – abwärts.', 'Immer derselbe Ton.'][i] }; },
+  loud: (inst, m, dr) => () => { const up = Math.random() < 0.5, v1 = up ? 0.25 : 1.1, v2 = up ? 1.1 : 0.25;
+    return { q: 'Ist der zweite Ton lauter oder leiser?', snd: { l: 'Anhören', f: t => { if (dr) { P('sn', t, v1); P('sn', t + 0.3, v1); P('sn', t + 1.1, v2); P('sn', t + 1.4, v2); } else { I(inst, m, t, 0.8, v1); I(inst, m, t + 1.1, 0.8, v2); } return 2.2; } }, o: ['lauter', 'leiser'], a: up ? 0 : 1, w: up ? 'Der zweite war lauter (forte).' : 'Der zweite war leiser (piano).' }; },
+  cresc: (inst, dr) => () => { const up = Math.random() < 0.5;
+    return { q: 'Crescendo oder Decrescendo?', snd: { l: 'Anhören', f: t => { for (let i = 0; i < 8; i++) { const v = up ? 0.12 + i * 0.13 : 1.05 - i * 0.13; if (dr) P('sn', t + i * 0.3, v); else I(inst, [60, 62, 64, 65, 67, 65, 64, 62][i], t + i * 0.3, 0.27, v); } return 2.8; } }, o: ['crescendo (lauter werden)', 'decrescendo (leiser werden)'], a: up ? 0 : 1, w: up ? 'Es wurde immer lauter.' : 'Es wurde immer leiser.' }; },
+  longer: (inst, m, dr) => () => { const first = Math.random() < 0.5, d1 = first ? 1.6 : 0.35, d2 = first ? 0.35 : 1.6;
+    return { q: 'Welcher Ton ist länger?', snd: { l: 'Anhören', f: t => { if (dr) { P(first ? 'cr' : 'hh', t); P(first ? 'hh' : 'cr', t + 2); return 3.6; } I(inst, m, t, d1); I(inst, m, t + d1 + 0.5, d2); return d1 + d2 + 0.9; } }, o: ['der erste', 'der zweite'], a: first ? 0 : 1, w: first ? 'Der erste klang länger.' : 'Der zweite klang länger.' }; },
+  tempo: () => () => { const fast = Math.random() < 0.5, a = fast ? 70 : 130, b = fast ? 130 : 70;
+    return { q: 'Ist das zweite Tempo schneller oder langsamer?', snd: { l: 'Anhören', f: t => { for (let i = 0; i < 4; i++) P('click', t + i * 60 / a, 0.9); const t2 = t + 4 * 60 / a + 0.8; for (let i = 0; i < 4; i++) P('clickA', t2 + i * 60 / b, 0.9); return (t2 - t) + 4 * 60 / b + 0.3; } }, o: ['schneller', 'langsamer'], a: fast ? 0 : 1, w: fast ? 'Das zweite war schneller.' : 'Das zweite war langsamer.' }; },
+  /* Hören: Welches Instrument? list = [[Name, Klang-Objekt], …] */
+  which: (q, list) => () => { const i = rnd(list.length); return { q, snd: list[i][1], o: list.map(x => x[0]), a: i, w: 'Das war: ' + list[i][0] + '.' }; },
+  /* Noten lesen */
+  name: (pool, clef) => () => { const n = pick(pool), c = n[0], wr = shuffle(NN.filter(x => x !== c)).slice(0, 3);
+    return { q: 'Wie heißt diese Note?', fig: staff({ w: 200, clef: clef || 'g', notes: [{ n, d: 'w', x: 130 }] }), o: [c, ...wr], a: 0, mix: true, w: 'Das ist ein ' + c + '.', after: S.one('', 'piano', midiOf(n), 1) }; },
+  line: () => () => { const s = rnd(9), on = s % 2 === 0;
+    return { q: 'Sitzt die Note auf einer Linie oder in einem Zwischenraum?', fig: staff({ w: 200, notes: [{ s, d: 'w', x: 110 }] }), o: ['auf einer Linie', 'in einem Zwischenraum'], a: on ? 0 : 1, w: on ? 'Die Linie geht mitten durch den Notenkopf.' : 'Die Note liegt zwischen zwei Linien.' }; },
+  lineNo: () => () => { const k = rnd(5);
+    return { q: 'Auf welcher Linie sitzt die Note? (von unten gezählt)', fig: staff({ w: 200, notes: [{ s: k * 2, d: 'w', x: 110 }] }), o: [1, 2, 3, 4, 5].map(x => x + '. Linie'), a: k, w: 'Sie sitzt auf der ' + (k + 1) + '. Linie.' }; },
+  higher: inst => () => { const a = rnd(9), b0 = rnd(9), b = b0 === a ? (a + 3) % 9 : b0, ms = [64, 65, 67, 69, 71, 72, 74, 76, 77];
+    return { q: 'Welche Note klingt höher?', fig: staff({ w: 220, notes: [{ s: a, d: 'w', lab: 'A', x: 80 }, { s: b, d: 'w', lab: 'B', x: 160 }] }), o: ['A', 'B'], a: a > b ? 0 : 1, w: 'Die höhere Note steht weiter oben.', after: S.seq('', inst, [[ms[a], 1], [ms[b], 1]], 90) }; },
+  ledger: () => () => { const up = Math.random() < 0.5, s = up ? 12 : -2;
+    return { q: 'Wo steht diese Note?', fig: staff({ w: 200, notes: [{ s, d: 'w', x: 110 }] }), o: ['über dem System (Hilfslinie)', 'unter dem System (Hilfslinie)', 'mitten im System'], a: up ? 0 : 1, w: up ? 'Die Note steht über den fünf Linien – auf einer Hilfslinie.' : 'Die Note steht unter den fünf Linien – auf einer Hilfslinie.' }; },
+  clef: () => () => { const i = rnd(3);
+    return { q: 'Welcher Notenschlüssel ist das?', fig: staff({ w: 160, clef: ['g', 'f', 'perc'][i] }), o: ['Violinschlüssel', 'Bassschlüssel', 'Schlagzeugschlüssel (neutral)'], a: i, w: ['Der Kringel um die 2. Linie – Violinschlüssel (G).', 'Zwei Punkte um die 4. Linie – Bassschlüssel (F).', 'Zwei dicke Striche – neutraler Schlüssel fürs Schlagzeug.'][i] }; },
+  drumPos: () => () => { const L = [['Bass Drum', 1, 'bd'], ['Stand-Tom', 3, 'ft'], ['Snare', 5, 'sn'], ['Tom 1', 7, 't1'], ['Hi-Hat', 9, 'hh', 1]], i = rnd(L.length), x = L[i];
+    return { q: 'Welches Instrument ist hier notiert?', fig: staff({ w: 200, clef: 'perc', notes: [{ s: x[1], d: 'q', x9: !!x[3], x: 120, up: x[1] > 2 }] }), o: L.map(y => y[0]), a: i, w: 'Das ist die ' + x[0] + '.', after: S.hit('', x[2], 2, 0.35) }; }
+};
+
+/* Übungen je Lektion und Seite (Reihenfolge = Seiten). Bereichs-Lektionen 5 und 10 je Bereich. */
+const EXF = {
+  l1: L => { const k = V({ drum: ['piano', 60, 'Klavier'], klav: ['piano', 60, 'Klavier'], sing: ['voice', 57, 'Stimme'], blas: ['trumpet', 60, 'Trompete'], band: ['egit', 52, 'E-Gitarre'], allg: ['violin', 67, 'Geige'], def: ['piano', 60, 'Klavier'] });
+    const ger = V({ drum: ['sn', 'Snare'], band: ['hh', 'Hi-Hat'], allg: ['schellen', 'Schellenkranz'], def: ['noise', 'Rauschen'] });
+    return [
+      [X.do('Leg zwei Finger vorne an deinen Hals und summe ein „mmm“. Spürst du das Kribbeln? Das ist die Schwingung deiner Stimmlippen!'), X.do('Leg ein Lineal so auf den Tisch, dass ein Stück übersteht. Halte es fest und zupf das freie Ende: Du siehst und hörst die Schwingung.')],
+      [X.do('Summ 5 Sekunden lang einen ganz gleichmäßigen Ton auf „uuu“ – so ruhig wie ein Piepton.', { timer: true }), X.pick('Wie klingt ein reiner Ton?', ['ganz gleichmäßig, wie ein Piepton', 'rauschend wie Wind', 'knackig wie eine Trommel'], 0, 'Ein reiner Ton ist eine ganz gleichmäßige Schwingung.')],
+      [X.drill('Hör genau hin: reiner Ton oder Klang?', G.tonKlang(k)), X.do('Sing einen Ton erst auf „u“, dann auf „a“. Die Tonhöhe bleibt gleich – nur die Klangfarbe ändert sich.')],
+      [X.drill('Ton, Klang oder Geräusch?', G.kind(k, ger)), X.do('Mach drei verschiedene Geräusche: reiben, klopfen, schnipsen. Kannst du dabei einen bestimmten Ton heraushören?')],
+      [X.do('Schließ die Augen und sei 10 Sekunden lang ganz still. Wie viele Geräusche hörst du trotzdem?', { timer: true }), X.tap('Klatsch mit – aber in den Pausen bist du ganz still! (klatsch – klatsch – klatsch – Pause)', 90, [0, 1, 2, 4, 5, 6])]
+    ]; },
+  l2: L => { const inst = MEL(), ar = AR(), s3 = L.pages[2].snd;
+    const p3 = ar === 'drum' ? [X.kit('Tippe die Trommeln von tief nach hoch an.', ['bd', 'ft', 't1']), X.drill('Hör zu: höher oder tiefer?', G.drumHilo())]
+      : ar === 'klav' ? [X.key('Finde auf der Klaviatur:', [{ lab: 'den tiefsten Ton (ganz links)', ms: [48] }, { lab: 'den höchsten Ton (ganz rechts)', ms: [72] }, { lab: 'einen Ton genau in der Mitte (das c’)', ms: [60] }], 48, 72), X.drill('Hör zu: höher oder tiefer?', G.hilo('piano', 55, 10))]
+      : [X.drill('Hoch oder tief? Welches Instrument spielt?', G.which('Welches Instrument spielt?', s3.map(x => [x.l, x]))), ar === 'sing' ? X.do('Sag „Hallo“ einmal mit ganz hoher und einmal mit ganz tiefer Stimme. Wo im Körper spürst du die tiefe Stimme?') : ar === 'blas' ? X.do('Blas über eine leere Flasche. Füll etwas Wasser ein und blas noch mal: Die Luftsäule wird kürzer – wird der Ton höher oder tiefer?') : X.do('Such zu Hause zwei Gegenstände: einen großen und einen kleinen (z. B. Topf und Tasse). Klopf vorsichtig darauf: Welcher klingt tiefer?')];
+    return [
+      [X.drill('Hör zu: Ist der zweite Ton höher oder tiefer?', G.hilo(ar === 'drum' ? 'xylo' : inst, ar === 'band' ? 52 : 60)), X.do('Sing einen tiefen Ton und rutsch langsam ganz nach oben – wie eine Sirene. Und wieder hinunter!')],
+      [X.pick('Ein Ton schwingt 880-mal pro Sekunde. Wie klingt er im Vergleich zum a’ mit 440 Hertz?', ['höher', 'tiefer', 'gleich hoch'], 0, 'Doppelt so schnell = eine Oktave höher.'), X.pick('Welchen Ton können unsere Ohren NICHT hören?', ['5 Hertz', '440 Hertz', '5000 Hertz'], 0, 'Unter etwa 20 Hertz hören wir nichts mehr.')],
+      p3,
+      [X.drill('Hör zu: Wohin geht die Melodie?', G.updown(ar === 'drum' ? 'xylo' : inst)), X.echo(S.seq('Aufwärts', ar === 'drum' ? 'xylo' : inst, [[60, 1], [62, 1], [64, 1], [65, 1], [67, 2]], 90), ar === 'sing' ? 'Sing die fünf Töne aufwärts nach!' : 'Sing die fünf Töne aufwärts nach – oder spiel sie auf deinem Instrument.')]
+    ]; },
+  l3: () => { const inst = MEL(), m = AR() === 'band' ? 57 : AR() === 'sing' ? 62 : 67, dr = AR() === 'drum';
+    return [
+      [X.drill('Hör zu: lauter oder leiser?', G.loud(inst, m, dr)), X.do('Klatsch erst ganz leise wie Regentropfen – dann laut wie Donner.')],
+      [X.pick('Was ist lauter?', ['mf (mezzoforte)', 'p (piano)'], 0, 'mf = mittellaut, p = leise.'), X.pick('Was ist am lautesten?', ['ff', 'f', 'mf'], 0, 'ff = fortissimo = sehr laut.'), X.do('Sag deinen Namen dreimal: in pp, in mf und in ff.')],
+      [X.drill('Hör zu: crescendo oder decrescendo?', G.cresc(inst, dr)), X.do('Klatsch 8-mal und werde dabei immer lauter (crescendo). Dann klatsch 8-mal und werde immer leiser (decrescendo).')]
+    ]; },
+  l4: () => { const dr = AR() === 'drum', inst = MEL(), m = AR() === 'band' ? 55 : 67, k = dr ? 'bd' : AR() === 'allg' ? 'handtrommel' : 'klatschen';
+    const song = { f: (t, b) => { [[72, 1], [71, 0.5], [69, 0.5], [67, 1], [64, 1], [65, 1], [67, 1], [69, 2]].reduce((x, [mm, l]) => { I(inst === 'egit' ? 'guitar' : inst, mm - (AR() === 'band' ? 12 : 0), t + x * b, l * b * 0.9, 0.8); return x + l; }, 0); } };
+    return [
+      [X.drill('Hör zu: Welcher Ton ist länger?', G.longer(inst, m, dr)), X.do('Sing ein langes „Laaaaa“ und dann vier kurze „la la la la“.')],
+      [X.tap('Tippe zur Melodie den Puls mit – 8 gleichmäßige Schläge.', 90, [0, 1, 2, 3, 4, 5, 6, 7], { snd: k, bg: song, noClick: true }), X.do('Leg die Hand an deinen Hals oder auf dein Herz und fühl deinen eigenen Puls. Ist er eher langsam oder schnell?')],
+      [X.drill('Hör zu: schneller oder langsamer?', G.tempo()), X.tap('Halte das Tempo! Nach dem Einzählen tippst du allein weiter – 8 Schläge bei 120 BPM.', 120, [0, 1, 2, 3, 4, 5, 6, 7], { snd: k, noClick: true })],
+      [X.tap('Tippe den Rhythmus: lang – lang – kurz kurz – lang („ta – ta – ti-ti – ta“). Der Klick spielt den Puls.', 80, [0, 1, 2, 2.5, 3, 4, 5, 6, 6.5, 7], { snd: k }), X.do('Dein Fuß tippt den Puls, deine Hände klatschen „lang – kurz kurz – lang“. Schaffst du beides gleichzeitig?')]
+    ]; },
+  l5: L => (V({ drum: EX5drum, klav: EX5klav, sing: EX5sing, blas: EX5blas, band: EX5band, allg: EX5allg, def: EX5allg }))(L),
+  l6: L => { const inst = AR() === 'sing' || AR() === 'allg' ? 'voice' : MEL(), pg = L.pages;
+    const neume = d => `<svg class="th-svg" viewBox="0 0 120 70" style="max-width:120px"><path d="${d}" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
+    return [
+      [X.tap('Mach mit wie in der Steinzeit: stampf – klatsch – stampf – klatsch … Tippe den Rhythmus.', 84, [0, 1, 2, 3, 4, 5, 6, 6.5, 7], { snd: 'stampfen' }), X.do('Find drei Dinge in deiner Nähe, mit denen man Musik machen kann – zum Beispiel Stifte, einen Becher oder eine Dose. Spiel damit einen kleinen Rhythmus.')],
+      [X.echo(pg[1].echo.s, 'Erst hörst du die Melodie, dann singst du sie nach – so wie früher, ganz ohne Noten.'), X.do('Stille Post mit Musik: Sing jemandem eine kurze Melodie vor. Diese Person singt sie der nächsten vor … Klingt sie am Ende noch gleich?')],
+      [X.do('Hör dir den Choral an und mach dabei die Augen zu. Zähl mit: Hörst du Instrumente? Hörst du eine zweite Stimme?'), X.pick('Welche Sprache singen die Mönche im Gregorianischen Choral?', ['Latein', 'Deutsch', 'Englisch'], 0, 'Latein war die Sprache der Kirche.')],
+      [X.echo(chant('Kyrie eleison', KYRIE, 66), 'Lies die Neumen oben mit und sing die Zeile „Ky – ri – e e – lei – son“ nach. Die Neumen zeigen dir, wann die Melodie nach oben oder unten geht.', '🎤 Neumen-Zeile nachsingen'),
+       X.draw('Zeichne selbst Neumen! Hör dir das „Kyrie“ an und zeichne mit dem Finger über jede Silbe, ob die Melodie nach oben oder unten geht.', chant('Kyrie anhören', KYRIE, 66), 'Ky – ri – e   e – lei – son'),
+       X.pick('Diese Neume zeigt schräg nach oben. Was macht die Melodie?', ['Sie geht nach oben', 'Sie geht nach unten', 'Sie bleibt gleich'], 0, 'Neumen zeigen die Richtung der Melodie.', { fig: neume('M20 60 L100 12'), mix: false })],
+      [X.echo(pg[4].echo.s, pg[4].echo.t), X.pick('Welche Silbe kommt nach „mi“?', ['fa', 're', 'sol'], 0, 'ut – re – mi – fa – sol – la.')],
+      [X.drill('Hör zu: Welcher Ton ist länger?', G.longer(MEL(), 67, false), 3), X.pick('Was konnte man ab etwa 1250 aufschreiben, was vorher fehlte?', ['Wie lang ein Ton ist', 'Wie laut gesungen wird', 'Wer singen darf'], 0, 'Die Mensuralnotation zeigte die Tondauer.')],
+      [X.pick('Was kam zuerst?', ['Vorsingen und Nachsingen', 'Neumen', 'Guidos Notenlinien', 'Fünf Linien wie heute'], 0, 'Ganz am Anfang wurde Musik nur mündlich weitergegeben.'), X.do('Schau dir ein Liederbuch oder ein Notenblatt an: Findest du die fünf Linien, einen Notenschlüssel und runde Notenköpfe?')]
+    ]; },
+  l7: () => [
+    [X.do('Die Notenhand: Halte deine linke Hand quer vor dich, die Finger zeigen nach rechts. Deine fünf Finger sind die fünf Linien – der kleine Finger unten ist die 1. Linie. Zeig auf die 3. Linie!'), X.drill('Auf welcher Linie sitzt die Note?', G.lineNo())],
+    [X.drill('Linie oder Zwischenraum?', G.line()), X.do('Auf deiner Notenhand sind die Lücken zwischen den Fingern die Zwischenräume. Zeig auf den 2. Zwischenraum!')],
+    [X.drill('Welche Note klingt höher?', G.higher(MEL())), X.echo(S.seq('Aufwärts im System', MEL() === 'egit' ? 'guitar' : MEL(), [[64, 1], [65, 1], [67, 1], [69, 1], [71, 2]], 90), 'Hör zu, wie die Töne Schritt für Schritt steigen – und sing sie nach.')],
+    [X.drill('Wo steht die Note?', G.ledger(), 4), X.pick('Wofür braucht man Hilfslinien?', ['Für Töne, die zu hoch oder zu tief für die fünf Linien sind', 'Für besonders laute Töne', 'Damit die Noten schöner aussehen'], 0, 'Hilfslinien verlängern das System nach oben oder unten.')]
+  ],
+  l8: () => [
+    [X.pick('Was sagt dir der Notenschlüssel?', ['Welcher Ton auf welcher Linie liegt', 'Wie schnell man spielt', 'Wie laut man spielt'], 0, 'Erst der Schlüssel legt fest, welche Töne wo liegen.'), X.drill('Welcher Schlüssel ist das?', G.clef(), 3)],
+    [X.do('Mal mit dem Finger einen Violinschlüssel in die Luft: Starte in der Mitte auf der 2. Linie, kringle dich herum, zieh nach oben und dann den langen Bogen nach unten.'), X.drill('Wie heißt die Note im Violinschlüssel?', G.name(['g4', 'g4', 'a4', 'f4', 'e4']), 3)],
+    [X.do('Auf deiner Notenhand: Die zwei Punkte des Bassschlüssels umschließen die 4. Linie. Welcher Finger ist das? Zeig ihn!'), X.drill('Wie heißt die Note im Bassschlüssel?', G.name(['f3', 'f3', 'g3', 'e3'], 'f'), 3)],
+    [X.pick('Welchen Schlüssel liest ein Schlagzeuger?', ['den neutralen Schlüssel', 'den Violinschlüssel', 'den Bassschlüssel'], 0, 'Zwei dicke Striche – jede Linie ist ein Instrument.'), X.drill('Welcher Schlüssel ist das?', G.clef(), 3)],
+    [X.pick('Welchen Schlüssel brauchst du meistens?', V({ drum: ['den neutralen Schlüssel', 'den Bassschlüssel'], klav: ['Violin- und Bassschlüssel', 'nur den neutralen Schlüssel'], blas: ['den Violinschlüssel (Tenorhorn auch)', 'nur den neutralen Schlüssel'], band: ['je nach Instrument: Bass im Bassschlüssel, Gitarre und Gesang im Violinschlüssel', 'alle nur den neutralen Schlüssel'], sing: ['Violinschlüssel (tiefe Männerstimmen: Bassschlüssel)', 'nur den neutralen Schlüssel'], def: ['den Violinschlüssel, für tiefe Instrumente den Bassschlüssel', 'nur den neutralen Schlüssel'] }), 0, 'Genau – so steht es in deinen Noten.'), X.do('Schau in deine Noten: Welcher Schlüssel steht am Anfang jeder Zeile?')]
+  ],
+  l9: L => { const ar = AR();
+    const last = ar === 'klav' ? [X.key('Finde jedes d – es liegt genau zwischen den zwei schwarzen Tasten:', [{ lab: 'alle d', ms: [50, 62] }], 48, 72), X.key('Und jetzt jedes h – rechts neben den drei schwarzen Tasten:', [{ lab: 'alle h', ms: [59, 71] }], 48, 72)]
+      : ar === 'band' ? [X.pick('Wie heißt die dickste Saite der Gitarre?', ['E', 'A', 'G'], 0, 'E – A – D – G – H – E.'), X.drill('Hör zu: Welche leere Saite?', G.which('Welche leere Saite klingt?', [['E (dick)', S.one('', 'guitar', 40, 1.6)], ['A', S.one('', 'guitar', 45, 1.6)], ['G', S.one('', 'guitar', 55, 1.6)], ['e (dünn)', S.one('', 'guitar', 64, 1.6)]]), 4)]
+      : ar === 'sing' ? [X.echo(S.seq('do – re – mi – fa – sol', 'voice', [[60, 1], [62, 1], [64, 1], [65, 1], [67, 2]], 90), 'Sing nach: do – re – mi – fa – sol. Zeig bei jedem Ton mit der Hand nach oben.'), X.pick('Welcher Notenname gehört zu „sol“, wenn do = c ist?', ['g', 'f', 'a'], 0, 'do = c, re = d, mi = e, fa = f, sol = g.')]
+      : ar === 'drum' ? [X.pick('Die Band sagt: „Wir spielen den Song in G.“ Was ist G?', ['ein Notenname (der Grundton)', 'ein Schlagzeug-Becken', 'die Geschwindigkeit'], 0, 'Auch als Schlagzeuger hörst du Notennamen.'), X.do('Tippe auf einem Xylophon oder Klavier die Töne c – d – e – f – g – a – h – c. Sag die Namen laut mit.')]
+      : ar === 'blas' ? [X.do('Nimm deine Grifftabelle: Such die Griffe für c, d und e und spiel sie langsam nacheinander.'), X.pick('Wie heißen die sieben Stammtöne?', ['c d e f g a h', 'a b c d e f g', 'do re mi fa sol la si'], 0, 'Bei uns: c – d – e – f – g – a – h.')]
+      : [X.key('Auf dem Glockenspiel liegen die Töne wie die weißen Tasten. Spiel: c – e – g – c', [{ lab: 'c', ms: [60] }, { lab: 'e', ms: [64] }, { lab: 'g', ms: [67] }, { lab: 'c’’ (das hohe c)', ms: [72] }], 60, 72, { inst: 'glock', labels: true }), X.pick('Wie viele Stammtöne gibt es?', ['7', '8', '12'], 0, 'c – d – e – f – g – a – h.')];
+    return [
+      [X.key('Tippe die sieben Stammtöne der Reihe nach:', [60, 62, 64, 65, 67, 69, 71].map(m => ({ lab: kname(m), ms: [m] })), 60, 72), X.pick('Welcher Ton kommt nach dem g?', ['a', 'h', 'f'], 0, 'c – d – e – f – g – a – h.'), X.pick('Welcher Ton kommt nach dem a?', ['h', 'b', 'c'], 0, 'Bei uns heißt er h (im Englischen b).')],
+      [X.key('Finde jedes c – es liegt links neben den zwei schwarzen Tasten:', [{ lab: 'alle c', ms: [48, 60, 72] }], 48, 72), X.key('Finde jedes f – links neben den drei schwarzen Tasten:', [{ lab: 'alle f', ms: [53, 65] }], 48, 72)],
+      [X.drill('Wie heißt die Note?', G.name(['c4', 'd4', 'e4', 'f4', 'g4', 'a4', 'h4', 'c5'])), X.do('Sing die Tonleiter c – d – e – f – g – a – h – c und sag dabei die Namen.')],
+      [X.do('Sag den Merksatz dreimal laut: „Es Geht Hans Durch Felder“ – e, g, h, d, f. Und das Wort in den Zwischenräumen: F-A-C-E.'), X.drill('Wie heißt die Note?', G.name(['e4', 'g4', 'h4', 'd5', 'f5', 'f4', 'a4', 'c5', 'e5']))],
+      last
+    ]; },
+  l10: L => (V({ drum: EX10drum, klav: EX10klav, sing: EX10sing, blas: EX10blas, band: EX10band, allg: EX10allg, def: EX10allg }))(L)
+};
+function EX5drum() { return [
+  [X.kit('Tippe der Reihe nach:', ['bd', 'sn', 'hh']), X.do('Setz dich gerade hin. Rechter Fuß = Bass Drum, linker Fuß = Hi-Hat. Tippe abwechselnd mit beiden Füßen auf den Boden: rechts – links – rechts – links.')],
+  [X.tap('Spiel die Bass Drum auf 1 und 3.', 90, [0, 2, 4, 6], { snd: 'bd' }), X.do('Stampf mit dem rechten Fuß auf 1 und 3 und zähl laut: „Eins – zwei – drei – vier“.')],
+  [X.tap('Spiel die Snare auf 2 und 4.', 90, [1, 3, 5, 7], { snd: 'sn' }), X.drill('Hör zu: Welches Instrument?', G.which('Welches Instrument spielt?', [['Snare', S.hit('', 'sn', 3, 0.35)], ['Bass Drum', S.hit('', 'bd', 3, 0.4)], ['Hi-Hat', S.hit('', 'hh', 4, 0.25)]]), 4)],
+  [X.tap('Hi-Hat in Achteln: „1 und 2 und 3 und 4 und“.', 80, [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5], { snd: 'hh' }), X.do('Tippe mit dem linken Fuß auf und zu: Fuß unten = Hi-Hat geschlossen, Fuß hoch = offen.')],
+  [X.kit('Spiel ein Fill von hoch nach tief:', ['t1', 't2', 'ft']), X.drill('Hör zu: höher oder tiefer?', G.drumHilo(), 4)],
+  [X.drill('Hör zu: Welches Instrument?', G.which('Welches Instrument spielt?', [['Crash-Becken', S.hit('', 'cr', 1, 1.5)], ['Hi-Hat', S.hit('', 'hh', 4, 0.25)], ['Snare', S.hit('', 'sn', 3, 0.35)]]), 4), X.kit('Akzent! Erst Bass Drum und dann das Crash-Becken:', ['bd', 'cr'])],
+  [X.tap('Der Beat läuft – du spielst die Snare auf 2 und 4 dazu.', 92, [1, 3, 5, 7], { snd: 'sn', bg: { f: (t, b) => { for (let i = 0; i < 16; i++) P('hh', t + i * b / 2, 0.6); [0, 2, 4, 6].forEach(x => P('bd', t + x * b)); } }, noClick: true }),
+   X.do('Beat mit dem Körper: Fuß stampft auf 1 und 3, Hand klatscht auf 2 und 4, die andere Hand tippt gleichmäßig aufs Knie.')]
+]; }
+function EX5klav(L) { const s = L.pages; return [
+  [X.pick('Was steckt im Klavier?', ['über 200 Saiten', 'viele Pfeifen', 'ein Lautsprecher'], 0, 'Das Klavier ist eigentlich ein Saiteninstrument.'), X.do('Wenn du an einem echten Klavier bist: Öffne vorsichtig den Deckel und schau zu, wie die Hämmerchen beim Spielen auf die Saiten schlagen.')],
+  [X.drill('Hör zu: Cembalo oder Klavier?', G.which('Cembalo oder Klavier?', [['Cembalo', S.seq('', 'cembalo', [[60, 0.5], [64, 0.5], [67, 0.5], [72, 1]], 100)], ['Klavier', S.seq('', 'piano', [[60, 0.5], [64, 0.5], [67, 0.5], [72, 1]], 100)]]), 4), X.do('Spann ein Gummiband und zupf es: So ähnlich zupft das Cembalo seine Saiten.')],
+  [X.drill('Hör zu: lauter oder leiser?', G.loud('piano', 64), 4), X.do('Am echten Klavier: Spiel denselben Ton ganz sanft (piano) und dann kräftig (forte). Das konnte das Cembalo nicht!')],
+  [X.key('Spiel den Anfang von „Für Elise“:', [76, 75, 76, 75, 76, 71, 74, 72, 69].map(m => ({ lab: m === 75 ? 'dis (schwarze Taste)' : kname(m), ms: [m] })), 64, 77, { labels: true })],
+  [X.pick('Wie viele Tasten hat ein Klavier?', ['88', '52', '61'], 0, '52 weiße und 36 schwarze.'), X.key('Finde alle c auf dieser Klaviatur:', [{ lab: 'alle c', ms: [48, 60, 72] }], 48, 72)]
+]; }
+function EX5sing() { return [
+  [X.do('Leg die Hände seitlich an deine unteren Rippen. Atme durch die Nase ein: Spürst du, wie Bauch und Flanken weit werden?'), X.do('Atme aus auf ein langes „sssss“ wie eine Schlange. Wie viele Sekunden schaffst du?', { timer: true })],
+  [X.do('Leg zwei Finger an den Kehlkopf und schluck. Spürst du, wie er sich bewegt? Jetzt summ einen tiefen und einen hohen Ton.'), X.echo(S.seq('tief – mittel – hoch', 'voice', [[57, 1.5], [62, 1.5], [67, 2]], 80), 'Sing nach: tief – mittel – hoch.')],
+  [X.drill('Hör zu: Welcher Vokal?', () => { const i = rnd(5), v = ['voice', 'voice_e', 'voice_i', 'voice_o', 'voice_u'][i]; return { q: 'Welcher Vokal wird gesungen?', snd: S.one('Anhören', v, 57 + rnd(5), 1.4), o: ['a', 'e', 'i', 'o', 'u'], a: i, w: 'Das war ein „' + 'aeiou'[i] + '“.' }; }), X.do('Sing einen Ton und wechsle langsam: a – e – i – o – u. Schau dabei in einen Spiegel: Was machen Mund und Lippen?')],
+  [X.drill('Hör zu: Kinderstimme oder Männerstimme?', G.which('Wer singt?', [['Kinderstimme', S.seq('', 'voice', [[67, 1], [69, 1], [71, 1.5]], 100)], ['Männerstimme', S.seq('', 'voice', [[43, 1], [45, 1], [47, 1.5]], 100)]]), 4), X.do('Sag „Hallo“ so hoch wie eine Maus und so tief wie ein Bär.')]
+]; }
+function EX5blas() { const fam = [['Querflöte', S.seq('', 'flute', [[72, 1], [76, 1], [79, 1.5]], 100)], ['Klarinette', S.seq('', 'clarinet', [[58, 1], [62, 1], [65, 1.5]], 100)], ['Altsaxophon', S.seq('', 'sax', [[61, 1], [65, 1], [68, 1.5]], 100)], ['Trompete', S.seq('', 'trumpet', [[60, 1], [64, 1], [67, 1.5]], 100)], ['Tenorhorn', S.seq('', 'horn', [[46, 1], [50, 1], [53, 1.5]], 100)]];
+  return [
+  [X.do('Blas über den Rand einer leeren Flasche, bis ein Ton entsteht. So funktioniert die Querflöte!'), X.drill('Hör zu: Welches Instrument?', G.which('Welches Instrument spielt?', fam))],
+  [X.do('Lippen-Brummen: Leg die Lippen locker aufeinander und blas, bis sie „brrr“ machen. Genau so schwingen die Lippen im Mundstück.'), X.drill('Hör zu: Welches Blechblasinstrument?', G.which('Welches Instrument spielt?', [fam[3], fam[4], ['Tuba', S.seq('', 'tuba', [[34, 1], [38, 1], [41, 1.5]], 90)]]), 4)],
+  [X.drill('Hör zu: Welches Holzblasinstrument?', G.which('Welches Instrument spielt?', fam.slice(0, 3)), 4), X.pick('Warum gehört das Saxophon zu den Holzbläsern?', ['Wegen des Rohrblatts', 'Weil es aus Holz ist', 'Weil es leise ist'], 0, 'Entscheidend ist, wie der Ton entsteht.')],
+  [X.pick('Wer spielt in der Bläserklasse oft die Melodie?', ['die hohen Instrumente', 'die tiefen Instrumente'], 0, 'Tiefe Instrumente spielen oft die Begleitung.', { mix: false }), X.do('Frag in deiner Bläserklasse nach: Wer spielt im nächsten Stück die Melodie, wer die Begleitung?')]
+]; }
+function EX5band(L) { const s = L.pages, inst = [['Schlagzeug', s[1].snd[0]], ['E-Bass', s[2].snd[0]], ['Gitarre', s[3].snd[0]], ['Keyboard', s[3].snd[1]]];
+  return [
+  [X.drill('Hör zu: Welches Instrument spielt allein?', G.which('Welches Band-Instrument spielt?', inst), 4), X.do('Denk an deinen Lieblingssong: Welche Instrumente hörst du darin?')],
+  [X.tap('Spiel die Snare auf 2 und 4 zum Beat.', 96, [1, 3, 5, 7], { snd: 'sn', bg: { f: (t, b) => { for (let i = 0; i < 16; i++) P('hh', t + i * b / 2, 0.6); [0, 2, 4, 6].forEach(x => P('bd', t + x * b)); } }, noClick: true }), X.do('Air-Drums: Spiel den Beat in der Luft – rechter Fuß Bass Drum, rechte Hand Hi-Hat, linke Hand Snare.')],
+  [X.tap('Tippe jeden Schlag mit, auf dem der Bass spielt.', 96, [0, 1, 2, 3, 4, 5, 6, 7], { snd: 'click', bg: { f: (t, b) => { [40, 40, 40, 40, 45, 45, 43, 43].forEach((m, i) => I('bass', m, t + i * b, b * 0.9)); } }, noClick: true }), X.pick('Welche Saiten hat ein E-Bass?', ['E – A – D – G', 'C – D – E – F', 'E – A – D – G – H – E'], 0, 'Die vier tiefsten Saiten der Gitarre.')],
+  [X.key('Spiel einen Akkord: Drück c, e und g zusammen (nacheinander antippen).', [{ lab: 'c, e und g (C-Dur)', ms: [60, 64, 67] }], 60, 72, { inst: 'epiano' }), X.drill('Hör zu: Gitarre oder Keyboard?', G.which('Welches Instrument spielt die Akkorde?', inst.slice(2)), 4)],
+  [X.echo(s[4].snd[0], 'Sing die Melodie nach – wie der Leadsänger einer Band.'), X.do('Sing den Refrain deines Lieblingssongs und klatsch dazu auf 2 und 4.')]
+]; }
+function EX5allg(L) { const F = [['Saiteninstrument', S.seq('', 'violin', [[67, 1], [71, 1], [74, 2]], 90)], ['Holzblasinstrument', S.seq('', 'flute', [[72, 1], [76, 1], [79, 2]], 90)], ['Blechblasinstrument', S.seq('', 'trumpet', [[60, 1], [64, 1], [67, 2]], 90)], ['Schlaginstrument', S.seq('', 'xylo', [[72, 0.5], [76, 0.5], [79, 0.5], [84, 1]], 100)], ['Tasteninstrument', S.seq('', 'piano', [[60, 1], [64, 1], [[60, 64, 67], 2]], 90)]];
+  return [
+  [X.drill('Hör zu: Welche Familie?', G.which('Zu welcher Familie gehört das Instrument?', F)), X.do('Zähl auf: Welche Instrumente kennst du aus jeder Familie? Schaffst du drei pro Familie?')],
+  [X.drill('Hör zu: gestrichen oder gezupft?', G.which('Wird die Saite gestrichen oder gezupft?', [['gestrichen (Geige)', S.seq('', 'violin', [[67, 1], [71, 1], [74, 2]], 90)], ['gezupft (Gitarre)', S.seq('', 'guitar', [[55, 0.5], [59, 0.5], [62, 0.5], [67, 1.5]], 100)]]), 4), X.do('Spann ein Gummiband über eine offene Schachtel und zupf es. Schon hast du ein Saiteninstrument gebaut!')],
+  [X.drill('Hör zu: Holz oder Blech?', G.which('Holz- oder Blechblasinstrument?', [['Holz (Klarinette)', S.seq('', 'clarinet', [[58, 1], [62, 1], [65, 2]], 90)], ['Blech (Trompete)', F[2][1]], ['Holz (Querflöte)', F[1][1]], ['Blech (Horn)', S.seq('', 'horn', [[53, 1], [57, 1], [60, 2]], 90)]]), 4), X.do('Lippen-Brummen wie ein Blechbläser: Lippen locker, blasen, bis es „brrr“ macht.')],
+  [X.tap('Spiel auf dem Holzblock: ta – ta – ti-ti – ta.', 90, [0, 1, 2, 2.5, 3, 4, 5, 6, 6.5, 7], { snd: 'holzblock' }), X.do('Bodypercussion wie mit Orff-Instrumenten: stampfen = Pauke, klatschen = Trommel, schnipsen = Triangel. Spiel: stampf – klatsch – schnipp – klatsch.')],
+  [X.echo(S.seq('Melodie', 'voice', [[60, 1], [64, 1], [67, 2]], 90), 'Sing nach – deine Stimme ist auch ein Instrument!'), X.drill('Hör zu: hohe oder tiefe Stimme?', G.which('Hohe oder tiefe Stimme?', [['hoch (Sopran)', S.seq('', 'voice', [[72, 1], [76, 1.5]], 90)], ['tief (Bass)', S.seq('', 'voice', [[43, 1], [47, 1.5]], 90)]]), 4)]
+]; }
+function EX10drum() { return [
+  [X.drill('Welches Instrument ist notiert?', G.drumPos()), X.kit('Von unten nach oben im System: Bass Drum, Stand-Tom, Snare, Tom 1, Hi-Hat.', ['bd', 'ft', 'sn', 't1', 'hh'])],
+  [X.kit('Tippe die wichtigsten drei an:', ['bd', 'sn', 'hh']), X.pick('Wo steht die Snare?', ['im 3. Zwischenraum', 'auf der 1. Linie', 'über dem System'], 0, 'Die Snare steht im 3. Zwischenraum.')],
+  [X.tap('Lies den Beat und spiel die Bass Drum (1 und 3) zur Hi-Hat.', 90, [0, 2, 4, 6], { snd: 'bd', bg: { f: (t, b) => { for (let i = 0; i < 16; i++) P('hh', t + i * b / 2, 0.6); } }, noClick: true }), X.do('Sprich den Beat: „Bum – tschak – bum bum – tschak“. Bum = Bass Drum, tschak = Snare.')],
+  [X.pick('Hälse nach unten bedeuten meist …', ['Füße (Bass Drum, Hi-Hat-Pedal)', 'Hände', 'sehr laut'], 0, 'Hände oben, Füße unten.', { mix: false }), X.do('Spiel abwechselnd R – L – R – L mit den Händen auf deinen Oberschenkeln. Dann doppelt: R R L L.')]
+]; }
+function EX10klav() { return [
+  [X.pick('Welche Hand spielt meistens das obere System?', ['die rechte Hand', 'die linke Hand'], 0, 'Oben Violinschlüssel = rechte Hand, unten Bassschlüssel = linke Hand.', { mix: false }), X.key('Rechte Hand: Tippe c – d – e – f – g ab dem mittleren c.', [60, 62, 64, 65, 67].map(m => ({ lab: kname(m), ms: [m] })), 48, 72)],
+  [X.key('Finde das mittlere c (c’):', [{ lab: 'c’', ms: [60] }], 48, 72), X.drill('Wie heißt die Note?', G.name(['c4', 'd4', 'e4', 'f4', 'g4']), 3)],
+  [X.do('Leg die rechte Hand auf c – d – e – f – g: Daumen (1) auf dem c, kleiner Finger (5) auf dem g. Spiel 1 – 2 – 3 – 4 – 5 und zurück.'), X.key('Spiel mit Fingersatz: 1 – 2 – 3 – 4 – 5 – 4 – 3 – 2 – 1', [60, 62, 64, 65, 67, 65, 64, 62, 60].map((m, i) => ({ lab: 'Finger ' + [1, 2, 3, 4, 5, 4, 3, 2, 1][i] + ' (' + kname(m) + ')', ms: [m] })), 60, 72)]
+]; }
+function EX10sing() { return [
+  [X.drill('Hör zu: Welche Stimmlage?', G.which('Welche Stimme singt?', [['Sopran', S.seq('', 'voice', [[72, 1], [74, 1], [76, 1.5]], 90)], ['Alt', S.seq('', 'voice', [[62, 1], [64, 1], [65, 1.5]], 90)], ['Tenor', S.seq('', 'voice', [[55, 1], [57, 1], [59, 1.5]], 90)], ['Bass', S.seq('', 'voice', [[43, 1], [45, 1], [47, 1.5]], 90)]]), 4), X.do('Welche Stimmlage singst du im Chor? Sing deinen tiefsten und deinen höchsten bequemen Ton.')],
+  [X.pick('Welchen Schlüssel liest der Tenor meistens?', ['Violinschlüssel mit kleiner 8 unten', 'neutralen Schlüssel', 'gar keinen'], 0, 'Er klingt eine Oktave tiefer als notiert.'), X.do('Nimm Chornoten aus deinem Chor: Find deine eigene Stimme und fahr sie mit dem Finger entlang.')],
+  [X.echo(S.seq('Hal-lo, wie geht’s?', 'voice', [[67, 1], [64, 1], [65, 0.5], [67, 0.5], [60, 2]], 90), 'Sing nach und sprich dabei die Silben: „Hal – lo, wie – geht’s?“'), X.do('Klatsch die Silben deines Namens: Ma-xi-mi-li-an hat 5 Silben. Wie viele hat deiner?')]
+]; }
+function EX10blas() { return [
+  [X.pick('Was zeigt eine Grifftabelle?', ['Welche Ventile oder Klappen du für einen Ton drückst', 'Wie laut du spielst', 'Wie schnell das Stück ist'], 0, 'Für jede Note gibt es einen Griff.'), X.do('Such in deiner Grifftabelle den Griff für das notierte c und spiel ihn – oder zeig ihn ohne Blasen.')],
+  [X.drill('Hör zu: höher oder tiefer?', G.hilo(V({ blas: 'trumpet', def: 'trumpet' }), 58, 10), 4), X.do('Spiel deinen tiefsten und deinen höchsten sicheren Ton. Das ist im Moment dein Tonumfang!')],
+  [X.pick('Die Trompete (in B) spielt ein notiertes c’. Was klingt?', ['ein b (einen Ganzton tiefer)', 'ein c’', 'ein d’'], 0, 'B-Instrumente klingen einen Ganzton tiefer als notiert.'), X.drill('Hör zu: Klavier c’ und Trompete „c’“ – gleich oder verschieden?', () => ({ q: 'Klingen die beiden Töne gleich hoch?', snd: { l: 'Anhören', f: t => { I('piano', 60, t, 1); I('trumpet', 58, t + 1.3, 1); return 2.6; } }, o: ['nein, die Trompete klingt tiefer', 'ja, genau gleich'], a: 0, w: 'Die B-Trompete klingt einen Ganzton tiefer.' }), 1)]
+]; }
+function EX10band() { return [
+  [X.key('Spiel den Akkord C (c – e – g):', [{ lab: 'c, e, g', ms: [60, 64, 67] }], 57, 72, { inst: 'epiano' }), X.key('Und jetzt Am (a – c – e):', [{ lab: 'a, c, e', ms: [57, 60, 64] }], 57, 72, { inst: 'epiano' }), X.pick('Was bedeutet das Akkordsymbol „Am“?', ['a-Moll', 'A-Dur', 'a mit Metronom'], 0, 'Das kleine m steht für Moll.')],
+  [X.pick('Eine 3 auf der untersten Tab-Linie bedeutet …', ['tiefe E-Saite, 3. Bund', '3-mal spielen', 'die 3. Saite'], 0, 'Linie = Saite, Zahl = Bund.'), X.do('Wenn du eine Gitarre hast: Spiel die leeren Saiten von tief nach hoch und sag die Namen: E – A – D – G – H – E.')],
+  [X.pick('Was zeigt eine Tabulatur NICHT genau?', ['den Rhythmus', 'die Saite', 'den Bund'], 0, 'Den Rhythmus zeigen Noten genauer.'), X.do('Such im Internet nach den Akkorden deines Lieblingssongs. Welche Akkorde kommen vor?')]
+]; }
+function EX10allg() { return [
+  [X.key('Finde alle c – jedes ist eine Oktave höher:', [{ lab: 'alle c', ms: [36, 48, 60, 72, 84] }], 36, 84, { ww: 14 }), X.echo(S.seq('c – c’ (Oktave)', 'piano', [[48, 1.5], [60, 1.5], [48, 1], [60, 2]], 80), 'Hör den Oktavsprung und sing ihn nach – tief und hoch.')],
+  [X.pick('Wie schreibt man das c der eingestrichenen Oktave?', ['c’', 'C', 'c'], 0, 'Eingestrichen = mit einem Strich.'), X.pick('Wie schreibt man die Große Oktave?', ['mit Großbuchstaben: C, D, E …', 'mit Strichen: c’, d’', 'mit Zahlen'], 0, 'Große Oktave = Großbuchstaben.')],
+  [X.drill('Hör zu: tiefe oder hohe Oktave?', G.which('In welchem Bereich spielt das Instrument?', [['tief (Pauke)', S.seq('', 'pauke', [[41, 1], [36, 1.5]], 80)], ['tief (Cello)', S.seq('', 'cello', [[36, 1], [43, 1.5]], 80)], ['hoch (Querflöte)', S.seq('', 'flute', [[79, 1], [84, 1.5]], 80)], ['hoch (Glockenspiel)', S.seq('', 'glock', [[84, 1], [91, 1.5]], 80)]]), 4), X.do('Such dir drei Instrumente aus und sortiere sie von tief nach hoch.')]
+]; }
+function attachEx(id, L) {
+  if (!EXF[id] || L.review) return;
+  let ex = []; try { ex = EXF[id](L) || []; } catch (e) { console.error(e); }
+  L.pages.forEach((pg, i) => { pg.ex = ex[i] || []; });
+}
+
+/* ----- Darstellung ----- */
+const EXS = { taps: null, card: null };
+function exHTML(pg) {
+  if (!pg.ex || !pg.ex.length) return '';
+  return `<div class="th-ex"><b class="th-exh">✋ Jetzt bist du dran!</b><p class="th-exsub">Probier es selbst aus – du kannst dabei immer auch patschen, klatschen, singen oder dich bewegen.</p>${pg.ex.map((e, i) => `<div class="th-exc" data-ex="${i}"><span class="th-exn">${i + 1}</span><div class="th-exb">${e.k === 'echo' ? echoHTML(e) : ''}</div></div>`).join('')}</div>`;
+}
+function exBind(v, pg) {
+  if (!pg.ex) return;
+  v.querySelectorAll('.th-exc').forEach(card => { const e = pg.ex[+card.dataset.ex], b = card.querySelector('.th-exb');
+    if (e.k === 'do') exDo(b, e); else if (e.k === 'drill') exDrill(b, e); else if (e.k === 'tap') exTap(b, e); else if (e.k === 'key') exKey(b, e); else if (e.k === 'kit') exKit(b, e); else if (e.k === 'echo') echoBind(e); else if (e.k === 'draw') exDraw(b, e); });
+}
+const exDone = (b, ok) => { const c = b.closest('.th-exc'); if (c && ok) c.classList.add('ok'); };
+function exDo(b, e) {
+  b.innerHTML = `<p data-read>${e.t}</p><div class="row">${e.timer ? '<button type="button" class="btn small ghost" data-tm>⏱ Stoppuhr</button><b class="th-tm" hidden>0,0 s</b>' : ''}<button type="button" class="btn small ghost" data-ok>✓ Geschafft</button></div>`;
+  const ok = b.querySelector('[data-ok]'); ok.onclick = () => { const on = !b.closest('.th-exc').classList.contains('ok'); b.closest('.th-exc').classList.toggle('ok', on); ok.textContent = on ? '✓ Super!' : '✓ Geschafft'; };
+  const tm = b.querySelector('[data-tm]'); if (tm) { const out = b.querySelector('.th-tm'); let t0 = 0, iv = 0;
+    tm.onclick = () => { if (iv) { clearInterval(iv); iv = 0; tm.textContent = '⏱ Nochmal'; exDone(b, true); return; } t0 = performance.now(); out.hidden = false; tm.textContent = '■ Stopp';
+      iv = setInterval(() => { if (!document.body.contains(out)) { clearInterval(iv); return; } out.textContent = ((performance.now() - t0) / 1000).toFixed(1).replace('.', ',') + ' s'; }, 100); }; }
+}
+function exDrill(b, e) {
+  let r = 0, right = 0, cur = null;
+  const next = auto => {
+    cur = e.gen(); let opts = cur.o.map((t, i) => ({ t, ok: i === cur.a })); if (cur.mix) opts = shuffle(opts); cur.opts = opts;
+    b.innerHTML = `<p data-read><b>${e.t}</b>${e.n > 1 ? ` <small class="th-exr">Runde ${r + 1} von ${e.n}</small>` : ''}</p>${cur.q && e.n > 1 && cur.q !== e.t ? `<p class="th-exq">${cur.q}</p>` : ''}${cur.fig ? `<div class="th-exfig">${cur.fig}</div>` : ''}
+      ${cur.snd ? '<button type="button" class="btn small primary" data-s>▶ Anhören</button>' : ''}<div class="th-exo">${opts.map((o, i) => `<button type="button" class="th-opt" data-o="${i}">${o.t}</button>`).join('')}</div><p class="th-exm" aria-live="polite"></p>`;
+    const sb = b.querySelector('[data-s]'); if (sb) sb.onclick = () => play(cur.snd);
+    b.querySelectorAll('[data-o]').forEach(btn => btn.onclick = () => {
+      if (b.dataset.ans) return; b.dataset.ans = '1'; const o = opts[+btn.dataset.o]; if (o.ok) right++; r++;
+      btn.classList.add(o.ok ? 'th-right' : 'th-wrong'); if (!o.ok) b.querySelectorAll('[data-o]').forEach((x, i) => { if (opts[i].ok) x.classList.add('th-right'); });
+      if (cur.after) play(cur.after);
+      const m = b.querySelector('.th-exm'), fin = r >= e.n;
+      m.innerHTML = `${o.ok ? '✓ Richtig!' : '✗ Nicht ganz.'} ${cur.w ? esc(cur.w.replace(/<[^>]+>/g, '')) : ''} ${fin ? (e.n > 1 ? `<b>${right} von ${e.n} richtig${right === e.n ? ' 🎉' : ''}</b>` : '') : ''}
+        <button type="button" class="btn small ghost" data-n>${fin ? '↻ Nochmal' : 'Nächste ▶'}</button>`;
+      if (fin && right >= Math.ceil(e.n * 0.6)) exDone(b, true);
+      m.querySelector('[data-n]').onclick = () => { if (fin) { r = 0; right = 0; } delete b.dataset.ans; next(true); };
+    });
+    if (auto && cur.snd) play(cur.snd);
+  };
+  next(false);
+}
+/* Im Takt tippen: Einzählen (4 Klicks), dann tippen. Auswertung über die Audio-Uhr, ±0,15 s gilt als getroffen. */
+function exTap(b, e) {
+  const beat = 60 / e.bpm, total = Math.ceil(Math.max(...e.pat) + 1);
+  b.innerHTML = `<p data-read>${e.t}</p><div class="row"><button type="button" class="btn small ghost" data-demo>▶ Vormachen</button><button type="button" class="btn small primary" data-go>Los: einzählen und mitmachen</button></div>
+    <button type="button" class="th-pad" data-pad disabled>Hier tippen</button><small class="th-exsub">Tipp: Klatsch oder patsch dabei mit – oder stampf mit dem Fuß.</small><p class="th-exm" aria-live="polite"></p>`;
+  const pad = b.querySelector('[data-pad]'), msg = b.querySelector('.th-exm');
+  const flash = () => { pad.classList.remove('hit'); void pad.offsetWidth; pad.classList.add('hit'); };
+  b.querySelector('[data-demo]').onclick = () => play({ l: '', f: (t, at) => { for (let i = 0; i < total; i++) if (!e.noClick) P(i % 4 ? 'click' : 'clickA', t + i * beat, 0.5); if (e.bg) e.bg.f(t, beat); e.pat.forEach(x => { P(e.snd, t + x * beat); at(x * beat, flash); }); return total * beat + 0.5; } });
+  b.querySelector('[data-go]').onclick = () => {
+    const taps = [], lat = (() => { try { const c = MT.ctx(); return (c.outputLatency || c.baseLatency || 0); } catch (er) { return 0; } })();
+    let t0 = 0; msg.textContent = 'Eins – zwei – drei – vier …';
+    play({ l: '', f: (t, at) => { t0 = t + 4 * beat; for (let i = 0; i < 4; i++) { P(i ? 'click' : 'clickA', t + i * beat, 1); at(i * beat, () => { msg.textContent = ['Eins', 'zwei', 'drei', 'vier – los!'][i]; }); }
+      for (let i = 0; i < total; i++) if (!e.noClick) P(i % 4 ? 'click' : 'clickA', t0 + i * beat, 0.45); if (e.bg) e.bg.f(t0, beat);
+      at(4 * beat - 0.2, () => { pad.disabled = false; pad.focus(); }); at(4 * beat + total * beat + 0.3, done); return 4 * beat + total * beat + 0.5; } });
+    const perf0 = performance.now(), ac0 = MT.now();
+    pad.onpointerdown = ev => { ev.preventDefault(); const tt = ac0 + (ev.timeStamp - perf0) / 1000 - lat; taps.push(tt); P(e.snd, MT.now() + 0.005); flash(); };
+    function done() {
+      pad.disabled = true; pad.onpointerdown = null; const used = new Set(); let hit = 0, off = 0;
+      e.pat.forEach(x => { const want = t0 + x * beat; let bi = -1, bd = 1; taps.forEach((tp, i) => { const d = Math.abs(tp - want); if (!used.has(i) && d < bd) { bd = d; bi = i; } }); if (bi >= 0 && bd <= 0.15) { used.add(bi); hit++; off += taps[bi] - want; } });
+      const extra = taps.length - used.size, n = e.pat.length, avg = hit ? off / hit : 0;
+      msg.innerHTML = !taps.length ? 'Du hast nicht getippt. Versuch es noch mal!' : `<b>${hit} von ${n} Schlägen getroffen${hit === n && extra < 2 ? ' 🎉' : ''}</b>${extra > 1 ? ` · ${extra} Schläge zu viel` : ''}${hit && Math.abs(avg) > 0.05 ? ` · Du warst etwas zu ${avg < 0 ? 'früh' : 'spät'}.` : hit ? ' · Schön genau!' : ''}`;
+      if (hit >= Math.ceil(n * 0.75) && extra <= 2) exDone(b, true);
+    }
+  };
+}
+/* Tasten finden: steps = [{lab, ms:[…]}] – erst wenn alle Töne eines Schritts getippt sind, kommt der nächste */
+function exKey(b, e) {
+  let si = 0, got = new Set();
+  b.innerHTML = `<p data-read>${e.t}</p><p class="th-exq" data-p></p><div class="th-exkb">${keyboard({ from: e.from, to: e.to, labels: e.labels ? true : false, ww: e.ww || 30, wh: 100 })}</div><p class="th-exm" aria-live="polite"></p>`;
+  const pr = b.querySelector('[data-p]'), msg = b.querySelector('.th-exm');
+  const show = () => { pr.innerHTML = si < e.steps.length ? `Tippe: <b>${esc(e.steps[si].lab)}</b>${e.steps.length > 1 ? ` <small>(${si + 1} von ${e.steps.length})</small>` : ''}` : '<b>Alles gefunden! 🎉</b> <button type="button" class="btn small ghost" data-r>↻ Nochmal</button>';
+    const r = pr.querySelector('[data-r]'); if (r) r.onclick = () => { si = 0; got = new Set(); b.querySelectorAll('[data-m]').forEach(k => k.classList.remove('th-on', 'th-bad')); msg.textContent = ''; show(); }; };
+  b.querySelectorAll('[data-m]').forEach(k => k.addEventListener('pointerdown', ev => { ev.preventDefault(); const m = +k.dataset.m; try { MT.wake && MT.wake(); } catch (er) {}
+    I(e.inst || 'piano', m, MT.now() + 0.02, 0.6, 0.9); if (si >= e.steps.length) return; const st = e.steps[si];
+    if (st.ms.includes(m)) { k.classList.add('th-on'); got.add(m); msg.textContent = '✓ ' + kname(m); if (st.ms.every(x => got.has(x))) { si++; got = new Set(); if (si < e.steps.length) setTimeout(() => b.querySelectorAll('[data-m]').forEach(x => x.classList.remove('th-on')), 450); else exDone(b, true); show(); } }
+    else { k.classList.add('th-bad'); setTimeout(() => k.classList.remove('th-bad'), 400); msg.textContent = '✗ Das war ' + (kname(m) || 'eine schwarze Taste') + '. Versuch es noch mal.'; } }));
+  show();
+}
+/* Selbst zeichnen (Neumen): Finger/Stift auf einer Fläche mit Text darunter */
+function exDraw(b, e) {
+  b.innerHTML = `<p data-read>${e.t}</p><div class="row"><button type="button" class="btn small primary" data-s>▶ ${esc(e.snd.l)}</button><button type="button" class="btn small ghost" data-clr>🧽 Löschen</button><button type="button" class="btn small ghost" data-ok>✓ Fertig</button></div>
+    <div class="th-draw"><canvas width="640" height="220" aria-label="Zeichenfläche"></canvas><div class="th-drawtxt">${esc(e.text || '')}</div></div>`;
+  const cv = b.querySelector('canvas'), g = cv.getContext('2d'); let on = false;
+  const col = () => getComputedStyle(b).color || '#222';
+  const pos = ev => { const r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) * cv.width / r.width, (ev.clientY - r.top) * cv.height / r.height]; };
+  cv.onpointerdown = ev => { ev.preventDefault(); on = true; try { cv.setPointerCapture(ev.pointerId); } catch (er) {} const [x, y] = pos(ev); g.strokeStyle = col(); g.lineWidth = 6; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 0.1, y); g.stroke(); };
+  cv.onpointermove = ev => { if (!on) return; ev.preventDefault(); const [x, y] = pos(ev); g.lineTo(x, y); g.stroke(); };
+  cv.onpointerup = cv.onpointercancel = () => { on = false; };
+  b.querySelector('[data-s]').onclick = () => play(e.snd);
+  b.querySelector('[data-clr]').onclick = () => g.clearRect(0, 0, cv.width, cv.height);
+  b.querySelector('[data-ok]').onclick = () => exDone(b, true);
+}
+/* Schlagzeug antippen in vorgegebener Reihenfolge */
+function exKit(b, e) {
+  b.innerHTML = `<p data-read>${e.t}</p><p class="th-exq" data-p></p><div class="th-kitbox th-exkit"></div><p class="th-exm" aria-live="polite"></p>`;
+  const box = b.querySelector('.th-exkit'), pr = b.querySelector('[data-p]'), msg = b.querySelector('.th-exm'); let si = 0, kit = null;
+  const show = () => { pr.innerHTML = si < e.seq.length ? `Tippe: <b>${DRN[e.seq[si]]}</b> <small>(${si + 1} von ${e.seq.length})</small>` : '<b>Super! 🎉</b> <button type="button" class="btn small ghost" data-r>↻ Nochmal</button>'; if (kit && si < e.seq.length) try { kit.target([e.seq[si]]); } catch (er) {} const r = pr.querySelector('[data-r]'); if (r) r.onclick = () => { si = 0; msg.textContent = ''; show(); }; };
+  if (!(window.DRUM && window.DRUM.kit)) { b.innerHTML = `<p data-read>${e.t}</p><p>Spiel die Reihenfolge am echten Schlagzeug: ${e.seq.map(k => DRN[k]).join(' – ')}.</p>`; return; }
+  try { kit = window.DRUM.kit(box, 'thExKit' + Math.random().toString(36).slice(2, 7), k => { window.DRUM.hit(k, 0, 1); kit && kit.flash(k); if (si >= e.seq.length) return;
+    if (k === e.seq[si]) { si++; msg.textContent = '✓ ' + DRN[k]; if (si >= e.seq.length) { exDone(b, true); try { kit.target([]); } catch (er) {} } show(); } else msg.textContent = '✗ Das war ' + (DRN[k] || 'ein anderes Teil') + '.'; }); } catch (er) { box.remove(); }
+  show();
+}
+
 function open(id) {
   speakStop(); try { MT.hush(); } catch (e) {}
   const L = id[0] === 'w' ? buildReview(id) : LESSONS[id] && LESSONS[id]();
   if (!L) { MT.toast('Diese Lektion kommt bald.'); return; }
+  attachEx(id, L);
   ST.id = id; ST.L = L; ST.page = 0; ST.mode = 'page'; data().last = id; MT.save(); render();
 }
 function startQuiz() {
@@ -1190,7 +1572,7 @@ function finishQuiz() {
 }
 
 function render() {
-  const v = $('#v-theo'); if (!v) return; css();
+  const v = $('#v-theo'); if (!v) return; css(); echoClear();
   if (ST.mode === 'list' || !ST.L) return renderList(v);
   if (ST.mode === 'page') return renderPage(v);
   if (ST.mode === 'quiz') return renderQuiz(v);
@@ -1204,25 +1586,34 @@ function renderList(v) {
   <p class="lead">40 kurze Lektionen ${esc(areaLine())}. Mit Bildern, Hörbeispielen und Vorlesen 🔊. Nach jeder Lektion ein paar Fragen, nach fünf Lektionen eine Wiederholung.</p>
   <div class="panel th-start"><div><b>${done ? `${done} von 40 Lektionen geschafft` : 'Los geht’s – ganz ohne Vorkenntnisse!'}</b><div class="th-prog"><i style="width:${done / 40 * 100}%"></i></div></div>
     <button class="btn primary" id="thGo">${D.last && !isDone(D.last) && built(D.last) ? 'Weiterlernen: ' : done ? 'Weiter mit: ' : 'Starten: '}${esc(T[D.last && !isDone(D.last) && built(D.last) ? D.last : nx])}</button></div>
-  ${BLOCKS.map((b, bi) => `<div class="panel th-block"><h2>Block ${bi + 1}: ${esc(typeof b.n === 'function' ? b.n() : b.n)}</h2><div class="th-list">${b.ids.map(id => {
+  <h2 class="th-tocH" id="thToc">Inhaltsverzeichnis</h2>
+  <div class="th-jump">${BLOCKS.map((b, bi) => { const ls = b.ids.filter(id => id[0] === 'l'), dn = ls.filter(isDone).length; return `<button type="button" data-jump="${bi}"><b>${bi + 1}</b><span>${esc(typeof b.n === 'function' ? b.n() : b.n)}</span><small>${b.ids.some(built) ? dn + ' von 5' : 'kommt bald'}</small></button>`; }).join('')}</div>
+  ${BLOCKS.map((b, bi) => `<div class="panel th-block" id="thBlk${bi}"><h2>Block ${bi + 1}: ${esc(typeof b.n === 'function' ? b.n() : b.n)}</h2><div class="th-list">${b.ids.map(id => {
     const r = D.d[id], ok = isDone(id), bl = built(id), no = lessonNo(id);
     return `<button type="button" class="th-item${id[0] === 'w' ? ' th-w' : ''}${ok ? ' th-ok' : ''}${bl ? '' : ' th-soon'}" data-id="${id}"${bl ? '' : ' aria-disabled="true"'}><span class="th-no">${ok ? '✓' : no || '↻'}</span><span class="th-t">${esc(T[id])}</span><small>${!bl ? 'kommt bald' : r ? `beste Runde ${r.s} %` : id[0] === 'w' ? '10 Fragen' : ''}</small></button>`; }).join('')}</div></div>`).join('')}
+  <div class="panel th-voice"><h2>🔊 Vorlesestimme</h2><div class="row"><select id="thVoice" aria-label="Vorlesestimme"></select><button type="button" class="btn small ghost" id="thVTest">▶ Probehören</button></div>
+    <p class="lead" style="font-size:14px;margin:8px 0 0">Die App nimmt automatisch die schönste deutsche Stimme deines Geräts. <b>Tipp fürs iPad/iPhone:</b> Viel natürlichere Stimmen gibt es kostenlos unter <i>Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch</i>. Lade dort z. B. „Anna“ in der Variante <b>Premium</b> oder <b>Erweitert</b> und öffne danach die App neu. Die Siri-Stimmen geben Apple-Geräte leider nicht für Webseiten frei.</p></div>
   <p class="lead" style="font-size:14px;margin-top:14px">Die Inhalte orientieren sich am LehrplanPLUS Musik der bayerischen Realschule (Lernbereich „Musik und ihre Grundlagen“). Alle Klänge werden in der App erzeugt, das Vorlesen übernimmt dein Gerät.</p>`;
   $('#thBack').onclick = () => MT.show('home');
   $('#thGo').onclick = () => open(D.last && !isDone(D.last) && built(D.last) ? D.last : nx);
+  v.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { const el = $('#thBlk' + b.dataset.jump); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  voiceUI();
   v.querySelectorAll('.th-item').forEach(b => b.onclick = () => { if (!built(b.dataset.id)) { MT.toast('Diese Lektion kommt bald – sie ist schon geplant.'); return; } open(b.dataset.id); });
 }
 function head(v, sub) {
-  const no = lessonNo(ST.id);
-  return `<div class="row" style="justify-content:space-between"><button class="btn small ghost back" id="thList">← Übersicht</button><span class="th-crumb">${no ? 'Lektion ' + no : 'Wiederholung'}${sub ? ' · ' + sub : ''}</span></div><h1 class="th-h1">${esc(ST.L.t)}</h1>`;
+  const no = lessonNo(ST.id), L = ST.L;
+  return `<div class="row" style="justify-content:space-between"><button class="btn small ghost back" id="thList">← Inhaltsverzeichnis</button><span class="th-crumb">${no ? 'Lektion ' + no : 'Wiederholung'}${sub ? ' · ' + sub : ''}</span></div><h1 class="th-h1">${esc(L.t)}</h1>
+  <details class="th-toc"><summary>☰ Inhalt dieser Lektion</summary><ol>${L.pages.map((pp, i) => `<li><button type="button" data-toc="${i}"${ST.mode === 'page' && ST.page === i ? ' aria-current="true"' : ''}>${pp.h}</button></li>`).join('')}<li><button type="button" data-toc="-1"${ST.mode !== 'page' ? ' aria-current="true"' : ''}>${L.review ? '10 Fragen' : 'Fragen zur Lektion'}</button></li></ol></details>`;
 }
+function tocBind(v) { v.querySelectorAll('[data-toc]').forEach(b => b.onclick = () => { speakStop(); const i = +b.dataset.toc; if (i < 0) startQuiz(); else { ST.mode = 'page'; ST.page = i; render(); } }); }
 function renderPage(v) {
   const L = ST.L, pg = L.pages[ST.page], last = ST.page === L.pages.length - 1;
   v.innerHTML = head(v, `Seite ${ST.page + 1} von ${L.pages.length}`) + `
-  <div class="th-dots">${L.pages.map((_, i) => `<i class="${i === ST.page ? 'on' : i < ST.page ? 'done' : ''}"></i>`).join('')}<i class="q">?</i></div>
+  <div class="th-dots">${L.pages.map((pp, i) => `<button type="button" data-pg="${i}" class="${i === ST.page ? 'on' : i < ST.page ? 'done' : ''}" aria-label="Seite ${i + 1}: ${esc(pp.h.replace(/<[^>]+>/g, ''))}"></button>`).join('')}<button type="button" data-pg="-1" class="q" aria-label="Zu den Fragen">?</button></div>
   <div class="panel th-page"><div class="row" style="justify-content:space-between;align-items:flex-start"><h2 data-read>${pg.h}</h2><button type="button" class="btn small ghost th-read" id="thRead">🔊 Vorlesen</button></div>
     <div class="th-body"><div class="th-txt">${pg.x}</div>${pg.fig ? `<div class="th-fig">${pg.fig}</div>` : ''}</div>
     ${pg.snd && pg.snd.length ? `<div class="th-snd"><b>🎧 Hörbeispiele</b><div class="row">${pg.snd.map((s, i) => `<button type="button" class="btn small ghost" data-snd="${i}">▶ ${esc(s.l)}</button>`).join('')}</div></div>` : ''}
+    ${exHTML(pg)}
   </div>
   <div class="row th-nav"><button class="btn ghost" id="thPrev"${ST.page ? '' : ' disabled'}>← Zurück</button><button class="btn primary" id="thNext">${last ? (L.review ? 'Zu den 10 Fragen ▶' : 'Zu den Fragen ▶') : 'Weiter ▶'}</button></div>`;
   $('#thList').onclick = () => { speakStop(); ST.mode = 'list'; render(); };
@@ -1230,15 +1621,70 @@ function renderPage(v) {
   $('#thPrev').onclick = () => { speakStop(); ST.page--; render(); };
   $('#thNext').onclick = () => { speakStop(); if (last) startQuiz(); else { ST.page++; render(); } };
   v.querySelectorAll('[data-snd]').forEach(b => b.onclick = () => play(pg.snd[+b.dataset.snd]));
+  exBind(v, pg);
+  v.querySelectorAll('.th-dots [data-pg]').forEach(d => d.onclick = () => { speakStop(); const i = +d.dataset.pg; if (i < 0) startQuiz(); else { ST.page = i; render(); } });
+  tocBind(v);
   if (pg.kit) { const k = $('#thKit'); if (k && window.DRUM && window.DRUM.kit) { try { ST.kit = window.DRUM.kit(k, 'thKitSvg', key => { window.DRUM.hit(key, 0, 1); ST.kit && ST.kit.flash(key); }); if (typeof pg.kit === 'string') ST.kit.target([pg.kit]); } catch (e) { k.textContent = ''; } } else if (k) k.remove(); }
   window.scrollTo(0, 0);
 }
+function voiceUI() {
+  const sel = $('#thVoice'); if (!sel) return; const vs = deVoices();
+  if (!vs.length) { sel.innerHTML = '<option>Standard-Stimme des Geräts</option>'; sel.disabled = true; setTimeout(() => { if (deVoices().length && $('#thVoice')) voiceUI(); }, 700); }
+  else { const cur = deVoice(); sel.disabled = false; sel.innerHTML = vs.slice().sort((a, b) => vScore(b) - vScore(a)).filter(v => vScore(v) > -50).map(v => `<option value="${esc(v.voiceURI)}"${cur && v.voiceURI === cur.voiceURI ? ' selected' : ''}>${esc(vLabel(v))}</option>`).join(''); }
+  sel.onchange = () => { try { localStorage.setItem(VKEY, sel.value); } catch (e) {} };
+  $('#thVTest').onclick = e => speak([{ t: 'Hallo! So klinge ich, wenn ich dir die Lektionen vorlese.' }], e.currentTarget);
+}
+/* ---------- Nachsingen mit Aufnahme (Martin 9.12.): vorspielen → Schüler singt nach → eigene Aufnahme anhören.
+   Die Aufnahme bleibt nur im Arbeitsspeicher und verschwindet beim Verlassen der Seite. */
+const EC = { url: '', mr: null, st: null, t: 0, raf: 0, run: 0 };
+function echoHTML(e) {
+  return `<div class="th-echo" id="thEcho"><b>${esc(e.h || '🎤 Jetzt du: nachsingen!')}</b><p>${esc(e.t || 'Erst hörst du die Melodie, dann singst du sie nach. Danach kannst du dich mit dem Original vergleichen.')}</p>
+    <div class="row"><button type="button" class="btn primary" id="thEchoGo">▶ Anhören, dann 🎤 nachsingen</button><button type="button" class="btn small ghost" id="thEchoStop" hidden>■ Fertig</button>
+    <button type="button" class="btn small ghost" id="thEchoMine" hidden>▶ Meine Aufnahme</button><button type="button" class="btn small ghost" id="thEchoBoth" hidden>▶ Original, dann ich</button></div>
+    <div class="th-meter" id="thEchoMeter" hidden><i></i></div><p class="th-echoMsg" id="thEchoMsg" aria-live="polite"></p><small class="th-echoNote">Die Aufnahme bleibt nur auf diesem Gerät und wird nicht gespeichert.</small></div>`;
+}
+const echoMsg = (h, rec) => { const m = $('#thEchoMsg'); if (m) { m.innerHTML = h; m.classList.toggle('rec', !!rec); } };
+function echoStop(keep) { EC.run++; clearTimeout(EC.t); cancelAnimationFrame(EC.raf); try { if (EC.mr && EC.mr.state !== 'inactive') { EC.keep = !!keep; EC.mr.stop(); } } catch (e) {} if (EC.st) { EC.st.getTracks().forEach(t => t.stop()); EC.st = null; } const s = $('#thEchoStop'), m = $('#thEchoMeter'); if (s) s.hidden = true; if (m) m.hidden = true; }
+function echoClear() { echoStop(false); if (EC.url) { try { URL.revokeObjectURL(EC.url); } catch (e) {} EC.url = ''; } if (EC.au) { try { EC.au.pause(); } catch (e) {} EC.au = null; } }
+function echoBind(e) {
+  const go = $('#thEchoGo'); if (!go) return;
+  if (EC.url) { $('#thEchoMine').hidden = $('#thEchoBoth').hidden = false; }
+  go.onclick = async () => {
+    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)) { echoMsg('Aufnehmen geht in diesem Browser leider nicht. Sing trotzdem laut nach!'); play(e.s); return; }
+    echoClear(); const run = EC.run;
+    echoMsg('Mikrofon wird vorbereitet …');
+    try { const st = await navigator.mediaDevices.getUserMedia({ audio: true }); st.getTracks().forEach(t => t.stop()); } catch (err) { echoMsg('Ohne Erlaubnis für das Mikrofon geht das Nachsingen nicht. Du kannst sie in den Einstellungen deines Geräts geben.'); return; }
+    if (run !== EC.run) return;
+    echoMsg('👂 Hör gut zu …'); const dur = play(e.s) || 3, run2 = EC.run;
+    EC.t = setTimeout(() => { if (run2 === EC.run) echoRec(dur); }, dur * 1000 - 300);
+  };
+  $('#thEchoStop').onclick = () => echoStop(true);
+  $('#thEchoMine').onclick = () => echoPlay();
+  $('#thEchoBoth').onclick = () => { const d = play(e.s) || 3; EC.t = setTimeout(() => echoPlay(), d * 1000 + 200); };
+}
+async function echoRec(dur) {
+  const run = EC.run; let st;
+  try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true } }); } catch (e) { echoMsg('Das Mikrofon ließ sich nicht öffnen.'); return; }
+  if (run !== EC.run) { st.getTracks().forEach(t => t.stop()); return; }
+  EC.st = st; const types = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', ''], type = types.find(t => !t || (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)));
+  const mr = new MediaRecorder(st, type ? { mimeType: type } : undefined), ch = []; EC.mr = mr; EC.keep = true;
+  mr.ondataavailable = ev => { if (ev.data && ev.data.size) ch.push(ev.data); };
+  mr.onstop = () => { if (!EC.keep || !ch.length) return; EC.url = URL.createObjectURL(new Blob(ch, { type: mr.mimeType || type || 'audio/mp4' }));
+    const a = $('#thEchoMine'), b = $('#thEchoBoth'); if (a) a.hidden = false; if (b) b.hidden = false; echoMsg('✓ Aufgenommen! Hör dich an und vergleiche mit dem Original.'); };
+  mr.start(); echoMsg('🔴 Jetzt du! Sing nach …', true); $('#thEchoStop').hidden = false;
+  try { const c = MT.ctx(), src = c.createMediaStreamSource(st), an = c.createAnalyser(); an.fftSize = 512; src.connect(an); const buf = new Uint8Array(an.fftSize), bar = $('#thEchoMeter i'); $('#thEchoMeter').hidden = false;
+    const tick = () => { an.getByteTimeDomainData(buf); let m = 0; for (let i = 0; i < buf.length; i++) m = Math.max(m, Math.abs(buf[i] - 128)); if (bar) bar.style.width = Math.min(100, m / 90 * 100) + '%'; EC.raf = requestAnimationFrame(tick); }; tick(); } catch (e) {}
+  EC.t = setTimeout(() => { if (run === EC.run) echoStop(true); }, (dur + 1.5) * 1000);
+}
+function echoPlay() { if (!EC.url) return; try { MT.hush(); } catch (e) {} if (EC.au) { try { EC.au.pause(); } catch (e) {} } const a = new Audio(EC.url); EC.au = a; a.play().catch(() => MT.toast('Abspielen hat nicht geklappt.')); }
+window.addEventListener('mt-hush', () => { if (EC.mr && EC.mr.state === 'recording') echoStop(true); });
 function play(s) {
   if (!s) return; speakStop(); try { MT.wake && MT.wake(); } catch (e) {}
   MT.pbStart(() => { try { s.end && s.end(); } catch (e) {} });
   const t0 = MT.now() + 0.12, at = (sec, fn) => MT.pbTimer(() => { try { fn(); } catch (e) {} }, Math.max(0, (t0 - MT.now() + sec) * 1000));
   let dur = 1; try { dur = s.f(t0, at) || 1; } catch (e) { console.error(e); }
   MT.pbTimer(() => MT.pbDone(), dur * 1000 + 250);
+  return dur;
 }
 function renderQuiz(v) {
   const q = ST.qs[ST.qi], n = ST.qs.length;
@@ -1251,6 +1697,7 @@ function renderQuiz(v) {
     <div class="row"><button class="btn primary" id="thQn" hidden>${ST.qi + 1 >= n ? 'Ergebnis ansehen' : 'Nächste Frage ▶'}</button></div></div>
   <p class="lead" style="font-size:14px">${ST.right} richtig</p>`;
   $('#thList').onclick = () => { speakStop(); ST.mode = 'list'; render(); };
+  tocBind(v);
   $('#thRead').onclick = e => speak(partsOf(v.querySelector('.th-q')).filter(x => !/<svg/.test(x.el.innerHTML)), e.currentTarget);
   if (q.snd) $('#thQs').onclick = () => play(q.snd);
   v.querySelectorAll('.th-opt').forEach(b => b.onclick = () => {
@@ -1266,8 +1713,8 @@ function renderResult(v) {
   const R = ST.res, ids = allIds(), i = ids.indexOf(ST.id), nx = ids.slice(i + 1).find(built);
   v.innerHTML = head(v, 'Ergebnis') + `<div class="panel th-res ${R.ok ? 'ok' : ''}"><div class="th-big">${R.ok ? '🎉' : '💪'}</div>
     <h2>${ST.right} von ${R.n} richtig (${R.s} %)</h2><p>${R.ok ? (ST.L.review ? 'Super, Wiederholung geschafft!' : 'Super, Lektion geschafft!') : 'Fast! Ab 70 % ist die Lektion geschafft. Schau dir die Seiten noch einmal an und probier es nochmal.'}</p>
-    <div class="row" style="justify-content:center">${R.ok && nx ? `<button class="btn primary" id="thNx">Weiter: ${esc(TITLES()[nx])} ▶</button>` : ''}<button class="btn ${R.ok ? 'ghost' : 'primary'}" id="thAgain">Fragen nochmal</button><button class="btn ghost" id="thPages">Seiten ansehen</button><button class="btn ghost" id="thOv">Zur Übersicht</button></div></div>`;
-  $('#thList').onclick = $('#thOv').onclick = () => { ST.mode = 'list'; render(); };
+    <div class="row" style="justify-content:center">${R.ok && nx ? `<button class="btn primary" id="thNx">Weiter: ${esc(TITLES()[nx])} ▶</button>` : ''}<button class="btn ${R.ok ? 'ghost' : 'primary'}" id="thAgain">Fragen nochmal</button><button class="btn ghost" id="thPages">Seiten ansehen</button><button class="btn ghost" id="thOv">Zum Inhaltsverzeichnis</button></div></div>`;
+  $('#thList').onclick = $('#thOv').onclick = () => { ST.mode = 'list'; render(); }; tocBind(v);
   if ($('#thNx')) $('#thNx').onclick = () => open(nx);
   $('#thAgain').onclick = () => startQuiz();
   $('#thPages').onclick = () => { ST.mode = 'page'; ST.page = 0; render(); };
@@ -1359,13 +1806,49 @@ function css() {
 #v-theo .th-lead{font:600 17px Nunito,sans-serif;width:100%;max-width:420px}#v-theo .th-lead div{position:relative;height:22px}#v-theo .th-lead div b{position:absolute;left:0;color:var(--th-c)}#v-theo .th-lead span{display:block;margin-bottom:8px}
 #v-theo .th-tab{font:800 12px Nunito,sans-serif;fill:var(--mut)}#v-theo .th-tabn{font:800 14px Nunito,sans-serif;fill:currentColor;text-anchor:middle}#v-theo .th-tabbox{width:100%;max-width:420px}
 #v-theo .th-dn{width:100%;overflow-x:auto}#v-theo .th-dn svg{max-width:100%;height:auto}
+#v-theo .th-dots button{width:14px;height:14px;border-radius:50%;background:var(--line);border:0;padding:0;cursor:pointer}#v-theo .th-dots button.on{background:var(--th-c);transform:scale(1.25)}#v-theo .th-dots button.done{background:color-mix(in srgb,var(--th-c) 45%,var(--line))}#v-theo .th-dots button.q{width:auto;height:auto;background:none;font:800 16px Nunito,sans-serif;color:var(--mut)}
+#v-theo .th-toc{margin:4px 0 6px}#v-theo .th-toc summary{cursor:pointer;font-weight:800;color:var(--th-c);padding:6px 0}#v-theo .th-toc ol{margin:4px 0 8px;padding-left:24px;display:grid;gap:2px}#v-theo .th-toc li button{background:none;border:0;padding:6px 4px;font:700 16px Nunito,sans-serif;color:var(--ink);cursor:pointer;text-align:left}#v-theo .th-toc li button[aria-current]{color:var(--th-c);text-decoration:underline}
+#v-theo .th-tocH{margin:22px 0 8px}#v-theo .th-jump{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}#v-theo .th-jump button{display:grid;grid-template-columns:30px 1fr;column-gap:8px;text-align:left;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:8px 10px;font:inherit;cursor:pointer}#v-theo .th-jump b{grid-row:1/3;width:28px;height:28px;border-radius:50%;background:var(--th-c);color:#fff;display:grid;place-items:center}#v-theo .th-jump span{font-weight:800;font-size:14px;line-height:1.2}#v-theo .th-jump small{color:var(--mut);font-size:12px}
+#v-theo .th-voice h2{margin:0 0 8px;font-size:19px}#v-theo .th-voice select{font:700 16px Nunito,sans-serif;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);max-width:100%;min-height:44px}
+#v-theo .th-ex{margin-top:16px;border-top:2px dashed var(--line);padding-top:12px}
+#v-theo .th-exsub{display:block;margin:0 0 10px;font-size:14px;color:var(--mut,#666)}
+#v-theo .th-exh{display:block;font-size:18px;color:#178a4a;margin-bottom:8px}
+#v-theo .th-exc{display:flex;gap:10px;align-items:flex-start;border:2px solid color-mix(in srgb,#178a4a 35%,var(--line));background:color-mix(in srgb,#178a4a 5%,var(--card));border-radius:16px;padding:12px;margin-bottom:10px}
+#v-theo .th-exc.ok{border-color:#178a4a}
+#v-theo .th-exn{flex:0 0 30px;height:30px;border-radius:50%;background:#178a4a;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+#v-theo .th-exc.ok .th-exn{font-size:0}#v-theo .th-exc.ok .th-exn::after{content:'✓';font-size:17px}
+#v-theo .th-exb{flex:1;min-width:0}#v-theo .th-exb>p{margin:2px 0 8px}
+#v-theo .th-exb .th-echo{margin-top:0;border:0;background:none;padding:0}
+#v-theo .th-exr{color:var(--mut,#777);font-weight:600}
+#v-theo .th-exq{margin:0 0 8px}
+#v-theo .th-exfig{max-width:240px;margin:4px 0 8px}
+#v-theo .th-exo{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:8px}
+#v-theo .th-exo .th-opt{min-height:44px;padding:8px 12px;font-size:16px}
+#v-theo .th-exm{margin:8px 0 0;min-height:1em}
+#v-theo .th-tm{font-size:18px;min-width:70px}
+#v-theo .th-pad{display:block;width:100%;max-width:360px;height:110px;margin:10px 0 0;border-radius:18px;border:3px solid #178a4a;background:color-mix(in srgb,#178a4a 12%,var(--card));color:var(--ink);font:800 20px Nunito,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:pointer}
+#v-theo .th-pad:disabled{opacity:.45;cursor:default}
+#v-theo .th-pad.hit{animation:thPad .18s}
+@keyframes thPad{0%{transform:scale(.96);background:#178a4a;color:#fff}100%{transform:scale(1)}}
+#v-theo .th-exkb{max-width:520px;touch-action:manipulation}#v-theo .th-exkb svg{width:100%;height:auto}
+#v-theo .th-exkb [data-m]{cursor:pointer}
+#v-theo .th-exkb .th-on{fill:#178a4a!important}#v-theo .th-exkb .th-bad{fill:#e0457b!important}
+#v-theo .th-draw{position:relative;max-width:560px;margin-top:8px;border:2px dashed color-mix(in srgb,#178a4a 50%,var(--line));border-radius:14px;background:var(--card)}
+#v-theo .th-draw canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
+#v-theo .th-drawtxt{position:absolute;left:0;right:0;bottom:10px;text-align:center;font:italic 700 22px Georgia,serif;letter-spacing:2px;pointer-events:none;white-space:pre}
+#v-theo .th-exkit{max-width:420px}
+#v-theo .th-ul{margin:4px 0 10px;padding-left:22px}#v-theo .th-ul li{margin:3px 0}
+#v-theo .th-echo{margin-top:14px;border:2px solid #e0457b;background:color-mix(in srgb,#e0457b 7%,var(--card));border-radius:14px;padding:12px 14px}#v-theo .th-echo>b{font-size:18px}#v-theo .th-echo p{margin:6px 0 10px}#v-theo .th-echoMsg{font-weight:800;min-height:1.3em}#v-theo .th-echoMsg.rec{color:#e0457b;animation:thBlink 1s infinite}@keyframes thBlink{50%{opacity:.5}}#v-theo .th-echoNote{color:var(--mut)}
+#v-theo .th-meter{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0 0}#v-theo .th-meter i{display:block;height:100%;width:0;background:#e0457b;transition:width .06s}
+#v-theo .th-notes text{fill:#f2b632;font-size:20px;animation:thFloat 2.4s ease-in-out infinite}#v-theo .th-notes text:nth-child(2){animation-delay:1.2s}@keyframes thFloat{0%{opacity:0;transform:translateY(8px)}40%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+#v-theo .th-stick{transform-origin:60px 150px;animation:thStick .84s ease-in-out infinite}@keyframes thStick{50%{transform:rotate(-14deg)}}
 #v-theo .th-sum{display:grid;gap:2px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:8px}#v-theo .th-sum span{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){#v-theo *{animation:none!important}}
 `; document.head.appendChild(s);
 }
 
 window.THEO = {
-  show(v) { if (v !== 'theo') { if (SP.on) speakStop(); if (v === 'home') homeText(); return; } ST.mode = 'list'; ST.L = null; render(); },
+  show(v) { if (v !== 'theo') { if (SP.on) speakStop(); echoClear(); if (v === 'home') homeText(); return; } ST.mode = 'list'; ST.L = null; render(); },
   open, _L: LESSONS, _R: REVIEW, _ST: ST, _T: TITLES, _B: BLOCKS, _build: id => id[0] === 'w' ? buildReview(id) : LESSONS[id] && LESSONS[id]()
 };
 setTimeout(homeText, 0);
