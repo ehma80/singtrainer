@@ -3302,7 +3302,8 @@ function css() {
 #v-theo .th-sym{display:inline-block;width:1.3em;height:1.3em;vertical-align:-0.3em}#v-theo .th-dyn .th-sym{width:30px;height:30px}#v-theo .th-match{display:grid;gap:8px;margin:6px 0 12px}#v-theo .th-match label{display:grid;grid-template-columns:minmax(120px,1fr) minmax(150px,1.2fr);gap:8px;align-items:center;font-weight:700}#v-theo .th-match select{font:inherit;padding:8px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}#v-theo .th-match select.th-right{border-color:var(--ok);background:var(--oks)}#v-theo .th-match select.th-wrong{border-color:var(--acc)}#v-theo .th-mfix{grid-column:2;color:var(--ok);font-weight:700}
 #v-theo .th-lock{opacity:.6}#v-theo .th-excnt{text-align:center;font-weight:700;color:var(--th-c);margin:8px 0 0}
 #v-theo .th-mini{width:120px;max-width:100%;margin:0 auto}#v-theo .th-mini svg{width:100%;height:auto;display:block}#v-theo .th-exfig{max-width:240px;margin:4px 0 8px}
-#v-theo .th-exo{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:8px}
+#v-theo .th-exo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:8px;margin-top:8px}
+#v-theo button,#v-theo .th-opt,#v-theo .th-match span,#v-theo .th-match select{min-width:0;max-width:100%;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
 #v-theo .th-exo .th-opt{min-height:44px;padding:8px 12px;font-size:16px}
 #v-theo .th-exm{margin:8px 0 0;min-height:1em}
 #v-theo .th-tm{font-size:18px;min-width:70px}
