@@ -1577,7 +1577,7 @@ function shareUrl(list){const one=list.length===1;return location.origin+locatio
 const canShareLinks=()=>/^https?:$/.test(location.protocol);
 async function shareLink(title,url,fallbackInput){if(navigator.share){try{await navigator.share({title,text:title+' – zum Üben im '+AREAS[area()],url});return}catch(e){if(e&&e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(url);toast('Link kopiert – jetzt z. B. in eine Mail oder den Kursraum einfügen.')}catch(e){if(fallbackInput){fallbackInput.hidden=false;fallbackInput.value=url;fallbackInput.select()}toast('Link markiert – bitte kopieren.')}}
-/* Umzug von einer anderen Domain (z. B. musik.grammarbox.de → musik-trainer.de): Die alte Adresse schickt alles aus ihrem Gerätespeicher
+/* Umzug von einer anderen Domain (Einstellung umzugVon): Die alte Adresse schickt alles aus ihrem Gerätespeicher
    im Link-Teil hinter # mit (#umzug2=…&weiter=…, geht an keinen Server). Profile werden zusammengeführt, alles andere (Anmeldung, Lehrkraft-Passwort,
    Einstellungen) nur übernommen, wenn es hier noch fehlt. Danach einmal neu laden, damit alle Programmteile die Daten sehen. */
 async function umzugHolen(code,weiter){let n=-1;
