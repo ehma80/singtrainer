@@ -906,7 +906,7 @@ function bindLevels() {
     T.showCode = code; renderTeacher(); top(); });
 }
 function renderTeacher() {
-  if (unlocked()) pushChanged();
+  if (unlocked()) { if (!sessionOpen) openSession(); pushChanged(); }
   const v = $('#v-lkt'), lk = LK();
   let h = `<button class="btn small ghost back" id="lktBack">← ${!unlocked() ? (MT.P() ? 'Menü' : 'Zurück') : T.open ? 'Zurück' : T.sec === 'add' && T.area ? 'Bereich wählen' : T.sec ? 'Übersicht' : (MT.P() ? 'Menü' : 'Zurück')}</button><h1>Für Lehrkräfte</h1>`;
   if (!unlocked()) {
