@@ -1,6 +1,6 @@
 /* Musiktrainer: Übungszeit und Fortschritt (Martin 8.12.)
-   - Schüler: kleine Uhr unten rechts mit den heute geübten Minuten („🕒 12 Min“). Gezählt wird nur, solange die App offen ist
-     und benutzt wird (nach 3 Minuten ohne Tippen macht die Uhr Pause).
+   - Uhr oben in der Kopfzeile: aktive Übungszeit dieser Sitzung. Läuft nur in einem Modul und nur bei Eingabe; nach 3 Minuten
+     ohne Eingabe oder beim Schließen der App wieder 0 (Martin 10.12.). Antippen zeigt heute / 7 Tage.
    - Je Modul: Übungszeit pro Tag + die letzten Ergebnisse (welche Übung, geschafft oder nicht).
    - Angemeldete Schüler (Zugang mit Passwort vom Zettel): Der Fortschritt liegt zusätzlich VERSCHLÜSSELT auf dem Webspace der
      Schule (sync.php). Den Schlüssel kennen nur der Schüler (sein Passwort) und die Lehrkraft (sie sieht das Passwort in ihrer
@@ -21,8 +21,8 @@ const sha = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', te.e
 const ymd = d => { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const school = () => !!(MT.school && MT.school());
 const TICK = 15, IDLE = 180, KEEP_DAYS = 120, KEEP_LOG = 150;
-// Ansichten, die nicht als Üben zählen (Start, Bereichswahl, Lehrerverwaltung)
-const NOCOUNT = new Set(['start', 'area', 'lkt', 'lehrkraft', 'np', 'ttx', 'bandlk']);
+// Ansichten, die nicht als Üben zählen (Start, Bereichswahl, Menü, Stimme/Mikrofontest, Erfolge, Profil, Lehrerverwaltung)
+const NOCOUNT = new Set(['start', 'area', 'home', 'voice', 'test', 'win', 'prof', 'lkt', 'lehrkraft', 'np', 'ttx', 'bandlk']);
 const NAMES = { home: 'Menü', mel: 'Melodie', har: 'Harmonie', mem: 'Auswendig', rhy: 'Rhythmus', not: 'Noten', lieder: 'Unsere Lieder', cust: 'Eigene Melodien', bl: 'Bläser-Übungen', inst: 'Instrument', gehoer: 'Gehörbildung', theo: 'Theorie', mg: 'Musikgeschichte', kt: 'Klaviertrainer', dr: 'Schlagzeugtrainer', drk: 'Mein Schlagzeug', beat: 'Beat-Generator', klav: 'Mein Klavier', komp: 'Melodie komponieren', band: 'Band', bigband: 'Bigband', chords: 'Leadsheets', tt: 'Texttrainer', win: 'Erfolge', prof: 'Profil' };
 const modName = m => NAMES[m] || m;
 
@@ -41,20 +41,52 @@ const daySecs = (days, k) => { const o = days[k] || {}; return Object.values(o).
 const todaySecs = () => daySecs(F().days, ymd());
 const fmtMin = s => { const m = Math.floor(s / 60); return m < 60 ? m + ' Min' : Math.floor(m / 60) + ' Std ' + (m % 60) + ' Min'; };
 
-/* ---------- Zeit messen ---------- */
-let lastAct = Date.now(), dirty = false;
-['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(ev => window.addEventListener(ev, () => { lastAct = Date.now(); }, { passive: true, capture: true }));
-function counting() {
+/* ---------- Zeit messen (Martin 10.12.: nur aktive Zeit) ----------
+   Die Uhr oben in der Kopfzeile läuft nur, solange man aktiv in einem Modul übt (nicht im Menü, auf der Startseite oder in
+   der Lehrerverwaltung). Aktiv = in den letzten 3 Minuten getippt, gescrollt, geschrieben – oder es läuft gerade Ton
+   (Vorlesen, Aufnahme anhören, Video). Länger als 3 Minuten keine Eingabe oder App geschlossen → die Uhr steht wieder auf 0.
+   Die gesammelte aktive Zeit je Modul bleibt für die Lehrkraft erhalten (f.days). */
+let lastAct = Date.now(), dirty = false, ticks = 0, unsaved = false;
+const SK = 'mtAktiv';
+let SESS = 0;
+try { const o = JSON.parse(sessionStorage.getItem(SK) || 'null'); if (o && Date.now() - (o.t || 0) < IDLE * 1000) SESS = o.s || 0; } catch (e) {}
+const sessSave = () => { try { sessionStorage.setItem(SK, JSON.stringify({ s: SESS, t: Date.now() })); } catch (e) {} };
+function idleCheck() { if (Date.now() - lastAct >= IDLE * 1000 && SESS) { SESS = 0; sessSave(); } }
+function act() { idleCheck(); lastAct = Date.now(); }
+['pointerdown', 'keydown', 'touchstart', 'wheel', 'input'].forEach(ev => window.addEventListener(ev, act, { passive: true, capture: true }));
+window.addEventListener('scroll', act, { passive: true, capture: true });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { idleCheck(); clock(); } });
+// Läuft gerade Ton (Vorlesen, Original-Aufnahme, Video)? Dann zählt Zuhören als aktiv.
+function playing() {
+  try { if (window.speechSynthesis && speechSynthesis.speaking) return true; } catch (e) {}
+  return [...document.querySelectorAll('audio,video')].some(m => !m.paused && !m.ended);
+}
+// Ist man gerade in einem Modul? (für alle – die Uhr oben läuft auch bei Lehrkräften, gespeichert wird aber nur für Schüler)
+function inModule() {
   if (document.visibilityState !== 'visible') return false;
+  const v = MT.view && MT.view(); return !!(v && !NOCOUNT.has(v));
+}
+// Wird die Zeit für den Fortschritt gespeichert? (Profil oder angemeldeter Schüler, keine Lehrkraft)
+function logging() {
   if (!MT.P || (!MT.P() && !(window.KONTO && window.KONTO.me && window.KONTO.me()))) return false;
-  const me = window.KONTO && window.KONTO.me && window.KONTO.me(); if (me && me.rolle !== 's') return false;   // Lehrkräfte zählen nicht
-  const v = MT.view && MT.view(); if (!v || NOCOUNT.has(v)) return false;
+  const me = window.KONTO && window.KONTO.me && window.KONTO.me(); return !(me && me.rolle !== 's');   // Lehrkräfte zählen nicht
+}
+function counting() {
+  if (!inModule()) return false;
+  if (playing()) lastAct = Date.now();
   return Date.now() - lastAct < IDLE * 1000;
 }
 setInterval(() => {
-  if (!counting()) { clock(); return; }
-  const f = F(), d = ymd(), v = MT.view(); (f.days[d] = f.days[d] || {})[v] = (f.days[d][v] || 0) + TICK; dirty = true; save(); clock();
-}, TICK * 1000);
+  idleCheck();
+  if (counting()) {
+    SESS++; sessSave();
+    if (logging()) { const f = F(), d = ymd(), v = MT.view(); (f.days[d] = f.days[d] || {})[v] = (f.days[d][v] || 0) + 1; dirty = true; unsaved = true; if (++ticks % TICK === 0) { save(); unsaved = false; } }
+  }
+  clock();
+}, 1000);
+// Beim Wegwechseln das Gezählte sofort sichern
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && unsaved) { save(); unsaved = false; } });
+window.addEventListener('pagehide', () => { if (unsaved) { save(); unsaved = false; } });
 
 /* ---------- Ergebnisse (von den Modulen gemeldet) ---------- */
 // MT.fortLog('mel', 'Melodie 12', true)
@@ -63,21 +95,26 @@ function log(mod, titel, ok) {
 }
 MT.fortLog = log;
 
-/* ---------- Uhr für Schüler ---------- */
+/* ---------- Uhr in der Kopfzeile ----------
+   Zeigt die aktive Übungszeit dieser Sitzung (mm:ss). Außerhalb der Module und in einer Pause ist sie blass.
+   Antippen: heute / letzte 7 Tage geübt. (Die frühere kleine Uhr unten rechts ist damit entfallen.) */
+const pad = n => String(n).padStart(2, '0');
 function clock() {
-  let el = $('#fortUhr');
-  const v = MT.view && MT.view(), me = window.KONTO && window.KONTO.me && window.KONTO.me();
-  const on = !!(MT.P && (MT.P() || (me && me.rolle === 's'))) && !(me && me.rolle !== 's') && v && !NOCOUNT.has(v);
-  if (!on) { if (el) el.hidden = true; return; }
-  if (!el) {
-    el = document.createElement('button'); el.id = 'fortUhr'; el.type = 'button'; el.setAttribute('aria-label', 'Heute geübt');
-    el.style.cssText = 'position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:60;border:1px solid #c7cfdb;background:rgba(255,255,255,.95);color:#1d2433;border-radius:999px;padding:5px 11px;font:600 14px/1.2 system-ui,-apple-system,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer';
-    el.onclick = () => { const f = F(), now = new Date(); let w = 0; for (let i = 0; i < 7; i++) { const d = new Date(now); d.setDate(d.getDate() - i); w += daySecs(f.days, ymd(d)); }
-      MT.toast('🕒 Heute hast du schon ' + fmtMin(todaySecs()) + ' geübt. In den letzten 7 Tagen: ' + fmtMin(w) + '.'); };
-    document.body.appendChild(el);
-  }
-  el.hidden = false; el.textContent = '🕒 ' + Math.floor(todaySecs() / 60) + ' Min'; el.style.opacity = counting() ? '1' : '.6';
+  const el = document.getElementById('hClockT'), chip = document.getElementById('hClock'); if (!el) return;
+  const s = SESS, h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  el.textContent = h ? h + ':' + pad(m) + ':' + pad(s % 60) : m + ':' + pad(s % 60);
+  if (chip) { const on = inModule() && Date.now() - lastAct < IDLE * 1000; chip.style.opacity = on ? '1' : '.55';
+    chip.title = on ? 'Aktive Übungszeit – läuft' : (inModule() ? 'Pause – tippe, um weiterzumachen' : 'Läuft, sobald du ein Modul übst'); }
 }
+document.addEventListener('click', e => {
+  if (!(e.target.closest && e.target.closest('#hClock'))) return;
+  const intro = 'In dieser Sitzung aktiv geübt: ' + fmtMin(SESS) + '.';
+  if (!logging()) { MT.toast('🕒 ' + intro + ' Die Uhr läuft nur in den Modulen und steht nach 3 Minuten ohne Eingabe wieder auf 0.'); return; }
+  const f = F(), now = new Date(); let w = 0; for (let i = 0; i < 7; i++) { const d = new Date(now); d.setDate(d.getDate() - i); w += daySecs(f.days, ymd(d)); }
+  MT.toast('🕒 ' + intro + ' Heute insgesamt: ' + fmtMin(todaySecs()) + ', letzte 7 Tage: ' + fmtMin(w) + '.');
+});
+{ const c = document.getElementById('hClock'); if (c) { c.style.cursor = 'pointer'; c.setAttribute('role', 'button'); c.setAttribute('tabindex', '0'); c.setAttribute('aria-label', 'Aktive Übungszeit'); } }
+{ const old = document.getElementById('fortUhr'); if (old) old.remove(); }
 
 /* ---------- Webspace (nur angemeldete Schüler mit Passwort vom Zettel) ---------- */
 const normCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -230,13 +267,25 @@ function profHTML(p) {
   return `<b style="display:block;margin-top:8px">Stand in den Modulen</b><div class="meta" style="margin:2px 0 4px">🔥 ${p.flames || 0} Flammen · ${p.solved || 0} Übungen insgesamt geschafft${p.crowns ? ' · 👑 ' + p.crowns : ''}</div>
     ${rows.length ? `<table style="width:100%;border-collapse:collapse;font-size:13px">${rows.map(r => `<tr style="border-top:1px solid #e5e9f0"><td style="padding:4px 6px 4px 0;font-weight:700;white-space:nowrap">${esc(r[0])}</td><td style="padding:4px 6px">${esc(r[1])}</td><td class="meta" style="padding:4px 0">${esc(r[2])}</td></tr>`).join('')}</table>` : '<div class="meta">Noch keine Übung geschafft.</div>'}`;
 }
-// Ergebnisse je Modul (7 Tage): richtig/falsch
-function modResHTML(log) {
-  const wk = log.filter(l => l[0] > Date.now() - 7 * 864e5), by = {};
-  wk.forEach(l => { const o = by[l[1]] = by[l[1]] || [0, 0]; o[l[3] ? 0 : 1]++; });
-  const e = Object.entries(by).sort((a, b) => (b[1][0] + b[1][1]) - (a[1][0] + a[1][1]));
-  return e.length ? `<b style="display:block;margin-top:8px">Richtig / falsch je Modul (7 Tage)</b><div class="meta">${e.map(([m, [ok, bad]]) => `${esc(modName(m))}: <span style="color:#0e7a4f">✓ ${ok}</span> <span style="color:#b42318">✗ ${bad}</span>`).join(' · ')}</div>` : '';
+// Je Modul (Martin 10.12.): welche Module, wie lange aktiv geübt, wie erfolgreich
+function modTableHTML(d) {
+  const by = {}, wkT = Date.now() - 7 * 864e5, M = m => by[m] = by[m] || { w: 0, all: 0, ok7: 0, bad7: 0, ok: 0, bad: 0, last: '' };
+  for (const [k, o] of Object.entries(d.days)) for (const [m, s] of Object.entries(o)) { if (!s) continue; const x = M(m); x.all += s; if (k > x.last) x.last = k; }
+  for (const [m, s] of Object.entries(d.wk)) M(m).w += s;
+  d.log.forEach(l => { const x = M(l[1]); l[3] ? x.ok++ : x.bad++; if (l[0] > wkT) l[3] ? x.ok7++ : x.bad7++; const k = ymd(new Date(l[0])); if (k > x.last) x.last = k; });
+  const e = Object.entries(by).filter(([m, x]) => m !== 'home' && (x.all >= 30 || x.ok + x.bad)).sort((a, b) => b[1].w - a[1].w || b[1].all - a[1].all);
+  if (!e.length) return '<b style="display:block;margin-top:8px">Module</b><div class="meta">Noch nichts geübt.</div>';
+  const mn = s => s < 60 ? (s ? '< 1 Min' : '–') : Math.round(s / 60) + ' Min';
+  const res = (ok, bad) => { const n = ok + bad; if (!n) return '<span class="meta">–</span>'; const q = Math.round(ok / n * 100), col = q >= 70 ? '#0e7a4f' : q >= 40 ? '#a15c00' : '#b42318';
+    return `<span style="color:#0e7a4f">✓ ${ok}</span> <span style="color:#b42318">✗ ${bad}</span> <b style="color:${col}">${q} %</b>`; };
+  const td = 'padding:4px 6px;white-space:nowrap';
+  return `<b style="display:block;margin-top:8px">Module: aktive Zeit und Erfolg</b><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">
+    <thead><tr style="text-align:left;border-bottom:1px solid #c7cfdb"><th style="${td};padding-left:0">Modul</th><th style="${td}">Zeit 7 Tage</th><th style="${td}">Zeit gesamt</th><th style="${td}">Ergebnisse 7 Tage</th><th style="${td}">Ergebnisse gesamt</th><th style="${td}">Zuletzt</th></tr></thead>
+    <tbody>${e.map(([m, x]) => `<tr style="border-top:1px solid #e5e9f0"><td style="${td};padding-left:0;font-weight:700">${esc(modName(m))}</td><td style="${td}">${mn(x.w)}</td><td style="${td}">${mn(x.all)}</td><td style="${td}">${res(x.ok7, x.bad7)}</td><td style="${td}">${res(x.ok, x.bad)}</td><td style="${td}" class="meta">${dDE(x.last)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="meta" style="margin-top:2px">Gezählt wird nur aktive Zeit in den Modulen (Pause nach 3 Minuten ohne Eingabe). Erfolg = Anteil der geschafften Übungen.</div>`;
 }
+// Kurzliste für die Übersicht: die meistgeübten Module der letzten 7 Tage
+const topMods = d => Object.entries(d.wk).filter(([m, s]) => m !== 'home' && s >= 30).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([m]) => modName(m)).join(', ') || '–';
 
 const FV = { data: {}, open: '', busy: false, sig: '' };
 function sumRec(rec) {
@@ -265,26 +314,24 @@ function teacherHTML(list, titel) {
   if (sig !== FV.sig) { FV.sig = sig; setTimeout(() => load(kids).then(() => { if (window.LK && window.LK.rerender && MT.view() === 'lkt') window.LK.rerender(); }), 0); }
   const m = s => s == null ? '…' : Math.round(s / 60) + ' Min';
   const row = x => { const d = FV.data[x.id];
-    const cells = !x.code || x.pwSet ? '<td colspan="5" class="meta">eigenes Passwort – Fortschritt nicht sichtbar (gib ein neues Passwort)</td>'
-      : !d ? '<td colspan="5" class="meta">lädt …</td>' : d.err ? '<td colspan="5" class="meta">nicht erreichbar</td>' : d.leer ? '<td colspan="5" class="meta">noch nicht geübt (oder noch nicht angemeldet)</td>'
-      : `<td>${m(d.heute)}</td><td><b>${m(d.w)}</b></td><td>${m(d.all)}</td><td>${dDE(d.lastDay)}</td><td>${d.ok + d.bad ? `<span style="color:#0e7a4f">✓ ${d.ok}</span> · <span style="color:#b42318">✗ ${d.bad}</span>` : '–'}</td>`;
-    return `<tr data-fpopen="${esc(x.id)}" style="cursor:pointer"><td><b>${esc(x.name)}</b><div class="meta" style="font-family:ui-monospace,Menlo,monospace">${esc(x.user)}</div></td>${cells}</tr>${FV.open === x.id && d && d.days ? `<tr><td colspan="6">${detailHTML(d)}</td></tr>` : ''}`; };
+    const cells = !x.code || x.pwSet ? '<td colspan="6" class="meta">eigenes Passwort – Fortschritt nicht sichtbar (gib ein neues Passwort)</td>'
+      : !d ? '<td colspan="6" class="meta">lädt …</td>' : d.err ? '<td colspan="6" class="meta">nicht erreichbar</td>' : d.leer ? '<td colspan="6" class="meta">noch nicht geübt (oder noch nicht angemeldet)</td>'
+      : `<td>${m(d.heute)}</td><td><b>${m(d.w)}</b></td><td>${m(d.all)}</td><td class="meta">${esc(topMods(d))}</td><td>${dDE(d.lastDay)}</td><td>${d.ok + d.bad ? `<span style="color:#0e7a4f">✓ ${d.ok}</span> · <span style="color:#b42318">✗ ${d.bad}</span>` : '–'}</td>`;
+    return `<tr data-fpopen="${esc(x.id)}" style="cursor:pointer"><td><b>${esc(x.name)}</b><div class="meta" style="font-family:ui-monospace,Menlo,monospace">${esc(x.user)}</div></td>${cells}</tr>${FV.open === x.id && d && d.days ? `<tr><td colspan="7">${detailHTML(d)}</td></tr>` : ''}`; };
   return `<div class="panel" style="border-color:#0f5e9c"><h2>📈 Fortschritt – ${esc(titel)}</h2>
-    <p class="lead" style="margin:0 0 8px">Übungszeit und Ergebnisse deiner Schülerinnen und Schüler. Gezählt wird nur, solange sie angemeldet sind und die App benutzen. Tippe auf einen Namen für Details.</p>
+    <p class="lead" style="margin:0 0 8px">Übungszeit und Ergebnisse deiner Schülerinnen und Schüler. Gezählt wird nur aktive Zeit in den Modulen (nach 3 Minuten ohne Eingabe macht die Uhr Pause). Tippe auf einen Namen: welche Module, wie lange und wie erfolgreich.</p>
     <div class="row" style="margin:0 0 8px"><button class="btn small" type="button" data-fpreload>🔄 Neu laden</button><button class="btn small ghost" type="button" data-fpback>Zurück zur Liste</button></div>
-    <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="text-align:left;border-bottom:1px solid #c7cfdb"><th style="padding:6px 4px">Name</th><th>Heute</th><th>7 Tage</th><th>Gesamt</th><th>Zuletzt</th><th>Ergebnisse (7 Tage)</th></tr></thead>
-    <tbody>${kids.map(row).join('') || '<tr><td colspan="6" class="meta">Keine Schüler in dieser Auswahl.</td></tr>'}</tbody></table></div>
+    <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="text-align:left;border-bottom:1px solid #c7cfdb"><th style="padding:6px 4px">Name</th><th>Heute</th><th>7 Tage</th><th>Gesamt</th><th>Module (7 Tage)</th><th>Zuletzt</th><th>Ergebnisse (7 Tage)</th></tr></thead>
+    <tbody>${kids.map(row).join('') || '<tr><td colspan="7" class="meta">Keine Schüler in dieser Auswahl.</td></tr>'}</tbody></table></div>
     <p class="meta" style="margin:8px 0 0">🔒 Der Fortschritt liegt verschlüsselt auf dem Webspace der Schule. Lesen können ihn nur das Kind selbst und Lehrkräfte, die sein Passwort kennen. Nach „Neues Passwort“ beginnt die Aufzeichnung neu.</p></div>`;
 }
 function detailHTML(d) {
-  const mods = Object.entries(d.wk).sort((a, b) => b[1] - a[1]);
   const res = d.log.slice(-40).reverse();
   const fmtT = t => { const x = new Date(t); return x.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ' ' + x.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); };
   const days = []; for (let i = 13; i >= 0; i--) { const x = new Date(); x.setDate(x.getDate() - i); const k = ymd(x); days.push([k, daySecs(d.days, k)]); }
   const mx = Math.max(60, ...days.map(x => x[1]));
   return `<div style="padding:6px 0 10px"><b>Letzte 14 Tage</b><div style="display:flex;gap:3px;align-items:flex-end;height:60px;margin:4px 0 2px">${days.map(([k, s]) => `<div title="${dDE(k)}: ${Math.round(s / 60)} Min" style="flex:1;background:${s ? '#2563c9' : '#e5e9f0'};height:${Math.max(3, Math.round(s / mx * 56))}px;border-radius:3px 3px 0 0"></div>`).join('')}</div><div class="meta" style="display:flex;justify-content:space-between"><span>${dDE(days[0][0])}</span><span>heute</span></div>
-    <b style="display:block;margin-top:8px">Was geübt wurde (7 Tage)</b>${mods.length ? `<div class="meta">${mods.map(([k, s]) => `${esc(modName(k))}: <b>${Math.round(s / 60)} Min</b>`).join(' · ')}</div>` : '<div class="meta">–</div>'}
-    ${modResHTML(d.log)}${profHTML(d.p)}
+    ${modTableHTML(d)}${profHTML(d.p)}
     <b style="display:block;margin-top:8px">Letzte Ergebnisse</b>${res.length ? `<div style="font-size:13px">${res.map(l => `<div>${l[3] ? '<span style="color:#0e7a4f">✓ geschafft</span>' : '<span style="color:#b42318">✗ nicht geschafft</span>'} · ${esc(modName(l[1]))}${l[2] ? ' – ' + esc(l[2]) : ''} <span class="meta">(${fmtT(l[0])})</span></div>`).join('')}</div>` : '<div class="meta">Noch keine Ergebnisse.</div>'}</div>`;
 }
 function bindTeacher(root, rerender, back) {
