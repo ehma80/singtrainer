@@ -349,7 +349,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline-color:var(
 .mixgo{background:linear-gradient(135deg,#f2b632,#e8952b)!important;color:var(--mtb)!important}.mixgo .pl svg path{fill:var(--mtb)}
 .areas .ar-allg,#adPriv,#devPriv{background:var(--mtb2)!important}
 header.top{max-width:none;background:var(--mtb);color:#fff;padding:10px max(calc((100% - 852px)/2),14px);margin-bottom:6px}
-header.top{position:sticky;top:0;z-index:40;box-shadow:0 2px 10px rgba(10,20,40,.18)}
+header.top{position:sticky;top:0;z-index:7;box-shadow:0 2px 10px rgba(10,20,40,.18)}
 .mtlogo{flex:none;width:42px;height:42px;padding:0;border:0;border-radius:11px;background:none;cursor:pointer;box-shadow:0 0 0 2px rgba(255,255,255,.28),0 3px 8px rgba(0,0,0,.25);transition:transform .12s}.mtlogo svg{display:block;width:42px!important;height:42px!important;border-radius:11px}.mtlogo:hover{transform:scale(1.06)}.mtlogo:active{transform:scale(.94)}.mtlogo:focus-visible{outline:3px solid var(--mtgold);outline-offset:2px}
 @media(max-width:520px){.mtlogo,.mtlogo svg{width:36px!important;height:36px!important}}
 .hinfo{display:flex;gap:6px;align-items:center;margin-left:auto}.hchip{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fff;border-radius:999px;padding:4px 10px;font-size:14px;line-height:1.2;white-space:nowrap}.hchip[hidden]{display:none}.hchip svg{width:15px;height:15px;color:var(--mtgold)}.hchip b{font-weight:700;font-variant-numeric:tabular-nums;max-width:40vw;overflow:hidden;text-overflow:ellipsis}
@@ -407,6 +407,7 @@ body.landing.devask:not(.asklogin) #areaDev{display:block;position:fixed;top:50%
 #klLogin{display:none}body.landing.devask.asklogin #klLogin{display:block;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:31;width:min(92vw,580px);max-height:90vh;overflow:auto;margin:0!important;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 #klLogin .ktBox>.panel{border:0;box-shadow:none;padding:0;margin:0!important}#klLogin .ktBox h2:first-child{display:none}#klLogin .ktBox>.panel>p.lead{display:none}
 #klLogin .ktBox .row:has(>[data-ktskip]){display:none}#klLogin .ktBox .row:has(>[data-ktmode]):not(:has([data-ktout])){display:none}
+#klX,#adX{position:sticky;top:0;z-index:2;font-size:20px;min-width:44px;min-height:44px;background:var(--card);border-radius:50%!important;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 #klLogin .klk{color:var(--mut);font-weight:800;margin:0 0 4px}#klLogin .kls{color:var(--mut);font-size:13px;font-weight:800;float:right;margin:4px 10px 0 0}
 #adKl{display:none;color:var(--mut);font-weight:800;margin:0 0 4px}body.landing.devask #adKl{display:block}
 #lkLink{background:var(--mtb)!important;border-color:var(--mtb)!important}
