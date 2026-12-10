@@ -401,6 +401,7 @@ body.landing.devask:not(.asklogin) #areaDev{display:block;position:fixed;top:50%
 #klLogin{display:none}body.landing.devask.asklogin #klLogin{display:block;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:31;width:min(92vw,580px);max-height:90vh;overflow:auto;margin:0!important;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 #klLogin .ktBox>.panel{border:0;box-shadow:none;padding:0;margin:0!important}#klLogin .ktBox h2:first-child{display:none}#klLogin .ktBox>.panel>p.lead{display:none}
 #klLogin .ktBox .row:has(>[data-ktskip]){display:none}#klLogin .ktBox .row:has(>[data-ktmode]):not(:has([data-ktout])){display:none}
+body.landing.devask.asklogin #klLogin,body.landing.devask:not(.asklogin) #areaDev{top:calc(var(--hh,0px) + 10px)!important;transform:translateX(-50%)!important;max-height:calc(100vh - var(--hh,0px) - 20px)!important;max-height:calc(100dvh - var(--hh,0px) - 20px)!important;-webkit-overflow-scrolling:touch}
 #klX,#adX{position:sticky;top:0;z-index:2;font-size:20px;min-width:44px;min-height:44px;background:var(--card);border-radius:50%!important;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 #klLogin .klk{color:var(--mut);font-weight:800;margin:0 0 4px}#klLogin .kls{color:var(--mut);font-size:13px;font-weight:800;float:right;margin:4px 10px 0 0}
 #adKl{display:none;color:var(--mut);font-weight:800;margin:0 0 4px}body.landing.devask #adKl{display:block}
