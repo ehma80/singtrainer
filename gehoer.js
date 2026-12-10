@@ -3305,7 +3305,28 @@ REVIEW.w12 = { sum: () => [['Band', 'Schlagzeug, E-Bass, Gitarre, Keyboard, Gesa
 /* Höchstzahl Übungen: null = Standard (3–4 je Lektion), sonst Zahl je Seite */
 function exCap(id, L) {
   if (typeof IK_IDS !== 'undefined' && IK_IDS.has(id)) return 4; /* Instrumentenkunde (Martin 9.12.): 3–4 je Seite */
+  if (MODE === 'mg') return 4; /* Musikgeschichte (Martin 10.12.): 3–4 je Seite, Rest füllt mgFill */
   return null;
+}
+/* Musikgeschichte (Martin 10.12.): jede Seite bekommt 3–4 Übungen. Fehlende werden ergänzt:
+   Bewegen/Singen zum Hörbeispiel bzw. Standbild/Erklären, Kurz-Check aus den Lektionsfragen, Hörquiz mit den Hörbeispielen der Lektion */
+function mgFill(id, L) {
+  if (L.review || !L.pages) return;
+  const qs = (L.quiz || []).filter(q => q && q.o && !q.m), snds = [], seen = new Set();
+  L.pages.forEach(pg => (pg.snd || []).forEach(s => { if (s && s.l && !seen.has(s.l)) { seen.add(s.l); snds.push(s); } }));
+  const nm = s => s.l.replace(/\s*\(.*?\)\s*/g, ' ').replace(/\s*[–-]\s.*$/, '').trim();
+  const T1 = ['Erklärt euch zu zweit in drei Sätzen, worum es auf der Seite „%“ geht. Dann tauscht ihr die Rollen.', 'Stellt die Seite „%“ als Standbild dar: Mehrere Kinder bilden zusammen eine Szene, die anderen raten, was gezeigt wird.', 'Schreib die drei wichtigsten Begriffe der Seite „%“ in dein Heft und zeichne zu einem davon ein kleines Bild.', 'Denk dir eine eigene Quizfrage zur Seite „%“ aus und stelle sie deiner Klasse.'];
+  const T2 = ['Hör dir das Hörbeispiel noch einmal an und bewege dich dazu: Patsch den Grundschlag auf die Oberschenkel und zeig mit den Armen, ob die Musik gerade laut oder leise, hoch oder tief ist.', 'Hör dir das Hörbeispiel zweimal an. Beim zweiten Mal summst oder singst du die Melodie leise mit und dirigierst dazu mit einer Hand.', 'Hör dir das Hörbeispiel an und geh im Raum im Tempo der Musik. Bleib stehen, wenn die Musik aufhört oder sich stark verändert.'];
+  L.pages.forEach((pg, i) => {
+    const ex = (pg.ex || []).slice(0, 4); if (ex.length >= 3) { pg.ex = ex; return; }
+    const has = k => ex.some(e => e.k === k), hasSnd = (pg.snd || []).length > 0, add = [];
+    add.push(X.do((hasSnd ? T2[i % T2.length] : T1[i % T1.length]).replace('%', pg.h)));
+    if (qs.length) { const pick = [qs[(i * 2) % qs.length], qs[(i * 2 + 1) % qs.length]]; let k = 0; add.push(X.drill('Kurz-Check: Weißt du es noch?', () => { const q = pick[k++ % pick.length]; return Object.assign({ mix: true }, q, { o: q.o.slice() }); }, pick[0] === pick[1] ? 1 : 2)); }
+    if (snds.length >= 2) { const list = snds.slice(0, 4).map(s => [nm(s), { l: 'Anhören', f: s.f }]); add.push(X.drill('🎧 Hörquiz: Welches Hörbeispiel aus dieser Lektion ist das?', G.which('Welches Hörbeispiel hörst du?', list), Math.min(3, list.length))); }
+    if (!hasSnd) add.push(X.do(T1[(i + 1) % T1.length].replace('%', pg.h)));
+    const want = snds.length >= 2 ? 4 : 3; for (const e of add) { if (ex.length >= want) break; ex.push(e); }
+    pg.ex = ex;
+  });
 }
 function attachEx(id, L) {
   if (!EXF[id] || L.review) return;
@@ -3496,7 +3517,7 @@ function open(id) {
   speakStop(); try { MT.hush(); } catch (e) {}
   const L = id[0] === 'w' ? buildReview(id) : LESSONS[id] && LESSONS[id]();
   if (!L) { MT.toast('Diese Lektion kommt bald.'); return; }
-  attachEx(id, L); fixSym(L);
+  attachEx(id, L); if (MODE === 'mg') mgFill(id, L); fixSym(L);
   if (ST.id !== id) ST.exOk = new Set(); ST.id = id; ST.L = L; ST.page = 0; ST.mode = 'page'; data().last = id; MT.save(); render();
 }
 function startQuiz() {
