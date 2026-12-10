@@ -88,7 +88,7 @@ const CSS = `
 .ak-ch{color:#2a5aa8;font-weight:800;min-height:1.2em;padding-right:.35em;cursor:pointer;white-space:nowrap}.ak-none{cursor:default}.ak-tx{white-space:pre}
 .ak-only .ak-tx{display:none}.ak-only .ak-ch{padding-right:1em}.ak-sec{font-weight:800;margin:.9em 0 .3em;color:var(--mut);text-transform:uppercase;font-size:.75em;letter-spacing:.06em}.ak-gap{height:.6em}
 .ak-dias{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.ak-dia{width:84px;height:auto;background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:10px;color:var(--ink,#222)}
-.ak-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;position:sticky;top:0;z-index:4;background:var(--bg,#fff);padding:6px 0;border-bottom:1px solid var(--line,#ddd)}
+.ak-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;position:sticky;top:var(--hh,0px);z-index:4;background:var(--bg,#fff);padding:6px 0;border-bottom:1px solid var(--line,#ddd)}
 .ak-tools .btn{padding:6px 10px}.ak-pop{position:fixed;z-index:60;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--bg,#fff);border:2px solid #2a5aa8;border-radius:14px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 .ak-pop .ak-dia{width:160px}
 .vd-box{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}.vd-box iframe,.vd-box>div{position:absolute;inset:0;width:100%;height:100%;border:0}
