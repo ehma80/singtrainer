@@ -514,14 +514,15 @@ const LESSONS = {};
    Die IDs bleiben gleich, damit gespeicherter Fortschritt (P.th.d[id]) erhalten bleibt. */
 const TH_BLOCKS = [
   { g: 5, n: 'Klang und Töne', ids: ['l1', 'l2', 'l3', 'l4', 'l5', 'w1'] },
-  { g: 5, n: 'Noten lesen', ids: ['l6', 'l7', 'l8', 'l8b', 'l8c', 'l9', 'l10', 'w2'] },
+  { g: 5, n: 'Noten lesen', ids: ['l6', 'l7', 'l8', 'l8c', 'l9', 'l10', 'w2'] },
   { g: 5, n: 'Notenwerte und Pausen', ids: ['l11', 'l12', 'l13', 'l14', 'l15', 'w3'] },
   { g: 5, n: 'Takt und Dynamik', ids: ['l16', 'l17', 'l31', 'w4'] },
+  { g: 5, n: 'Die Tonleiter', ids: ['l59', 'l21', 'l22', 'l23', 'l60', 'l61', 'l62', 'l63', 'w5'] },
   { g: 5, n: 'Instrumente kennenlernen', ids: ['l45', 'l46', 'l47', 'l48', 'l49', 'w10'] },
-  { g: 6, n: 'Vorzeichen und Tonleitern', ids: ['l21', 'l22', 'l23', 'l24', 'l32', 'w5'] },
-  { g: 6, n: 'Stimme, Intervalle und Akkorde', ids: ['l42', 'l26', 'l27', 'w6'] },
+  { g: 6, n: 'Moll, Bassschlüssel und Quintenzirkel', ids: ['l64', 'l24', 'l65', 'l8b', 'l66', 'l25', 'w13'] },
+  { g: 6, n: 'Tempo, Stimme, Intervalle und Akkorde', ids: ['l32', 'l42', 'l26', 'l27', 'w6'] },
   { g: 6, n: 'Das Sinfonieorchester', ids: ['l41', 'l44', 'l50', 'l51', 'l52', 'l53', 'w11'] },
-  { g: 7, n: 'Akkorde, Takt und Rhythmus', ids: ['l28', 'l29', 'l25', 'l18', 'l19', 'l20', 'w7'] },
+  { g: 7, n: 'Akkorde, Takt und Rhythmus', ids: ['l28', 'l29', 'l18', 'l19', 'l20', 'w7'] },
   { g: 7, n: 'Form und Gestaltung', ids: ['l35', 'l34', 'l33', 'l30', 'w9'] },
   { g: 7, n: 'Bandinstrumente', ids: ['l43', 'l54', 'l55', 'l56', 'l57', 'l58', 'w12'] },
   { g: 0, n: () => V({ sing: 'Meine Stimme', drum: 'Rund ums Schlagzeug', klav: 'Rund ums Klavier', blas: 'Rund ums Blasinstrument', band: 'Die Band', allg: 'Instrumente und Orchester', def: 'Mein Instrument' }), ids: ['l36', 'l37', 'l38', 'l39', 'l40', 'w8'] }
@@ -542,7 +543,7 @@ const TITLES = () => ({
   l11: 'Ganze, Halbe und Viertel', l12: 'Achtel und Sechzehntel', l13: 'Die Pausen', l14: 'Punktierte Noten und Haltebogen',
   l15: V({ drum: 'Rhythmus am Schlagzeug: zählen und spielen', klav: 'Rhythmus mit beiden Händen', sing: 'Rhythmus mit Sprache und Bodypercussion', blas: 'Rhythmus mit der Zunge', band: 'Der Groove', allg: 'Rhythmus mit Orff-Instrumenten', def: 'Rhythmus auf meinem Instrument' }),
   l16: 'Takt und Taktstrich', l17: 'Der 4/4- und der 3/4-Takt', l18: 'Der 2/4- und der 6/8-Takt', l19: 'Der Auftakt', l20: 'Synkopen und Triolen',
-  l21: 'Ganztöne und Halbtöne', l22: 'Die Vorzeichen: ♯, ♭ und ♮', l23: 'Die Dur-Tonleiter', l24: 'Die Moll-Tonleiter', l25: 'Tonarten und Quintenzirkel',
+  l21: 'Halbton und Ganzton', l22: 'Die Vorzeichen: ♯, ♭ und ♮', l23: 'C-Dur: der Bauplan von Dur', l24: 'Die Moll-Tonleiter', l25: 'Der Quintenzirkel',
   l26: 'Intervalle: Abstände zwischen Tönen', l27: 'Dur- und Molldreiklang', l28: 'Akkordsymbole lesen', l29: 'Hauptstufen und Kadenz',
   l30: V({ drum: 'Schlagzeug und Harmonie: Song-Teile hören', klav: 'Begleiten mit Akkorden', sing: 'Mehrstimmig singen', blas: 'Harmonie im Bläsersatz', band: 'Akkordfolgen in Songs', allg: 'Melodie und Begleitung', def: 'Melodie und Begleitung' }),
   l31: 'Dynamik genauer: mp, sf und plötzliche Wechsel', l32: 'Tempobezeichnungen', l33: 'Artikulation: staccato, legato, Akzent', l34: 'Wiederholungszeichen und Wegweiser', l35: 'Formen: Strophe, Refrain, A-B-A und Rondo',
@@ -554,6 +555,7 @@ const TITLES = () => ({
   l45: 'Wie Instrumente klingen', l46: 'Saiteninstrumente: zupfen, streichen, schlagen', l47: 'Blasinstrumente: Holz und Blech', l48: 'Schlaginstrumente und Orff-Instrumente', l49: 'Tasteninstrumente: Klavier, Orgel, Keyboard',
   l50: 'Die Holzbläser im Orchester', l51: 'Die Blechbläser im Orchester', l52: 'Pauken und Schlagwerk', l53: 'Dirigent, Partitur und Sitzordnung',
   l54: 'Das Schlagzeug in der Band', l55: 'Der E-Bass', l56: 'Gitarre und E-Gitarre', l57: 'Keyboard und Synthesizer', l58: 'Gesang, Mikrofon und Bühnentechnik',
+  l59: 'Was ist eine Tonleiter?', l60: 'G-Dur', l61: 'D-Dur', l62: 'F-Dur', l63: 'B-Dur', l64: 'Dur-Tonleitern wiederholen', l65: 'Weitere Moll-Tonarten', l66: 'Noten im Bassschlüssel lesen und spielen',
   l40: V({ sing: 'Stimmpflege und Stimmbruch', drum: 'Schlagzeug in vielen Stilen', klav: 'Vom Klavier zum Keyboard', blas: 'Blasorchester und Bigband', band: 'Songform und Zusammenspiel', allg: 'Das Orchester und die Partitur', def: '' }),
   ...Object.fromEntries(BLOCKS.map(b => [b.ids[b.ids.length - 1], 'Wiederholung: ' + bName(b)]))
 });
@@ -3312,10 +3314,473 @@ REVIEW.w12 = { sum: () => [['Band', 'Schlagzeug, E-Bass, Gitarre, Keyboard, Gesa
 /* alte Zusammenfassungen ohne die verschobenen Themen */
 [['w4', 'Orchester'], ['w6', 'Popinstrumente'], ['w9', 'Streich und Zupf']].forEach(([w, h]) => { const f = REVIEW[w] && REVIEW[w].sum; if (f) REVIEW[w].sum = () => f().filter(x => x[0] !== h); });
 
+/* ================= TONLEITERN (Martin 10.12.2026) =================
+   5. Klasse: Die Tonleiter – Halbton/Ganzton, Vorzeichen, C-, G-, D-, F-, B-Dur (l59, l21, l22, l23, l60–l63, w5)
+   6. Klasse: Wiederholung, Moll, Bassschlüssel, Quintenzirkel (l64, l24, l65, l8b, l66, l25, w13)
+   Übungen mit virtueller Klaviatur und Boomwhackers (X.bw = Klangrohre antippen), Hörbeispiele selbst berechnet, 3–4 Übungen je Seite. */
+['l59', 'l21', 'l22', 'l23', 'l60', 'l61', 'l62', 'l63', 'l64', 'l24', 'l65', 'l8b', 'l66', 'l25'].forEach(x => IK_IDS.add(x));
+/* Boomwhacker-Farben (übliche Farben der Klangrohre); Halbton-Rohre zeigen wir zweifarbig */
+const BWC = { 0: '#e53935', 2: '#fb8c00', 4: '#fdd835', 5: '#7cb342', 7: '#00897b', 9: '#5e35b1', 11: '#d81b60' };
+const BWN = { 0: 'Rot', 2: 'Orange', 4: 'Gelb', 5: 'Hellgrün', 7: 'Dunkelgrün', 9: 'Lila', 11: 'Pink' };
+const pc = m => ((m % 12) + 12) % 12;
+function bwSvg(ms, o) {
+  o = o || {}; const W = 40, n = ms.length, H = 190, nm = o.flat ? cnb : cn;
+  let g = `<svg class="th-svg th-bw" viewBox="0 0 ${n * W + 8} ${H}" role="img" aria-label="Boomwhackers">`;
+  ms.forEach((m, i) => { const h = Math.max(70, 170 - (m - 55) * 4), x = 6 + i * W, y = H - 26 - h, c = BWC[pc(m)], hl = o.mark && o.mark.includes(m);
+    g += `<g data-m="${m}" style="cursor:pointer">`;
+    if (c) g += `<rect x="${x}" y="${y}" width="${W - 10}" height="${h}" rx="9" fill="${c}"${hl ? ' stroke="#222" stroke-width="4"' : ''}/>`;
+    else g += `<rect x="${x}" y="${y}" width="${(W - 10) / 2}" height="${h}" rx="6" fill="${BWC[pc(m - 1)]}"/><rect x="${x + (W - 10) / 2}" y="${y}" width="${(W - 10) / 2}" height="${h}" rx="6" fill="${BWC[pc(m + 1)]}"/>`;
+    g += `<rect x="${x + 4}" y="${y + 6}" width="5" height="${h - 12}" rx="2.5" fill="#fff" opacity=".35"/><text x="${x + (W - 10) / 2}" y="${H - 8}" text-anchor="middle" style="font:800 13px Nunito,sans-serif;fill:#333">${(o.labs && o.labs[i]) || nm(m)}</text></g>`; });
+  return g + '</svg>';
+}
+const bwFig = (ms, o) => `<figure class="th-ic th-bwf">${bwSvg(ms, o)}${o && o.cap ? `<figcaption>${o.cap}</figcaption>` : ''}</figure>`;
+const TLX = {
+  /* Boomwhackers antippen: ms = Rohre, steps wie bei X.key */
+  bw: (t, ms, steps, o) => X.key(t, steps, 0, 0, Object.assign({ bw: ms, inst: 'marimba' }, o || {})),
+  /* Tonleiter als Tasten-Schritte */
+  sc: (r, iv, flat) => iv.map(x => ({ lab: (flat ? cnb : cn)(r + x), ms: [r + x] })),
+  /* Tonleiter mit Fehler: richtig oder falsch? */
+  wrong: (t, keys) => X.drill(t, () => { const [nm, r, flat, bad] = pick(keys), ok = Math.random() < 0.5, ms = MAJ.map(x => r + x);
+    if (!ok) ms[bad] += ms[bad] === r + MAJ[bad] && [3].includes(bad) ? 1 : -1;
+    return { q: nm + ': Klingt die Tonleiter richtig oder ist ein Ton falsch?', snd: S.seq('Anhören', 'piano', ms.map((m, i) => [m, i === 7 ? 1.5 : 1]), 116), o: ['richtig', 'ein Ton ist falsch'], a: ok ? 0 : 1, w: ok ? 'Alles stimmt: Ganz – Ganz – Halb – Ganz – Ganz – Ganz – Halb.' : 'Die ' + (bad + 1) + '. Stufe war falsch – da fehlte das Vorzeichen.' }; }, 4),
+  /* Vorzeichen einer Tonart */
+  acc: (t, list) => X.drill(t, () => { const i = rnd(list.length); return { q: 'Welche Vorzeichen hat ' + list[i][0] + '?', o: list.map(x => x[1]), a: i, w: list[i][0] + ': ' + list[i][1] + '.' }; }, 4),
+  stufe: (t, r, flat, iv) => X.drill(t, () => { iv = iv || MAJ; const k = 1 + rnd(6), nm = (flat ? cnb : cn); const wr = shuffle([1, 2, 3, 4, 5, 6].filter(x => x !== k)).slice(0, 2);
+    return { q: 'Welcher Ton ist die ' + (k + 1) + '. Stufe?', o: [nm(r + iv[k]), ...wr.map(x => nm(r + iv[x]))], a: 0, mix: true, w: 'Zähl von ' + nm(r) + ' aus: ' + iv.slice(0, k + 1).map(x => nm(r + x)).join(' – ') + '.' }; }, 4)
+};
+const MAJN = ['Ganz', 'Ganz', 'Halb', 'Ganz', 'Ganz', 'Ganz', 'Halb'];
+const ENTE = [[0, 1], [2, 1], [4, 1], [5, 1], [7, 2], [7, 2], [9, 1], [9, 1], [9, 1], [9, 1], [7, 3]];
+const ente = (l, r, inst, minor) => S.seq(l, inst || 'piano', ENTE.map(([d, x]) => [r + (minor ? MIN : MAJ)[MAJ.indexOf(d)], x]), 132);
+const HANS = [[7, 1], [4, 1], [4, 2], [5, 1], [2, 1], [2, 2], [0, 1], [2, 1], [4, 1], [5, 1], [7, 1], [7, 1], [7, 2]];
+const hans = (l, r, inst) => S.seq(l, inst || 'piano', HANS.map(([d, x]) => [r + d, x]), 132);
+const JAKOB = [[0, 1], [2, 1], [4, 1], [0, 1], [0, 1], [2, 1], [4, 1], [0, 1], [4, 1], [5, 1], [7, 2], [4, 1], [5, 1], [7, 2]];
+const jakob = (l, r, inst, minor) => S.seq(l, inst || 'piano', JAKOB.map(([d, x]) => [r + (minor ? MIN : MAJ)[MAJ.indexOf(d)], x]), 120);
+const ksFig = (ks, cap, clef) => `<figure class="th-ic">${staff({ w: 140, clef: clef || 'g', ks })}<figcaption>${cap}</figcaption></figure>`;
+const scFig = (ns, half, o) => scaleFig(ns, half, Object.assign({ w: 360 }, o || {}));
+const SC2 = {
+  h: [['h3'], ['c4', '#'], ['d4'], ['e4'], ['f4', '#'], ['g4'], ['a4'], ['h4']],
+  g: [['g3'], ['a3'], ['h3', 'b'], ['c4'], ['d4'], ['e4', 'b'], ['f4'], ['g4']],
+  aH: [['a3'], ['h3'], ['c4'], ['d4'], ['e4'], ['f4'], ['g4', '#'], ['a4']],
+  Cb: [['c3'], ['d3'], ['e3'], ['f3'], ['g3'], ['a3'], ['h3'], ['c4']],
+  Fb: [['f2'], ['g2'], ['a2'], ['h2', 'b'], ['c3'], ['d3'], ['e3'], ['f3']],
+  Gb: [['g2'], ['a2'], ['h2'], ['c3'], ['d3'], ['e3'], ['f3', '#'], ['g3']]
+};
+const ALLE5 = [['C-Dur', 'keine'], ['G-Dur', 'fis'], ['D-Dur', 'fis, cis'], ['F-Dur', 'b'], ['B-Dur', 'b, es']];
+const BW8 = [60, 62, 64, 65, 67, 69, 71, 72];
+
+/* ---------- 5. Klasse: Was ist eine Tonleiter? ---------- */
+ikDef('l59', () => ({
+  pages: [
+    { h: 'Eine Leiter aus Tönen', x: ['Stell dir eine <b>Leiter</b> vor: Sprosse für Sprosse geht es nach oben. Genauso ist eine <b>Tonleiter</b> gebaut. Sie ist eine Reihe von Tönen, die Schritt für Schritt höher (oder tiefer) wird.', 'Eine Tonleiter macht keine Sprünge. Man kann sie <b>aufwärts</b> und <b>abwärts</b> spielen oder singen.', 'Fast jedes Lied, das du kennst, ist aus den Tönen einer Tonleiter gebaut – so wie ein Haus aus Steinen.'],
+      fig: stairFig(MAJ, [2, 6]), snd: [majSnd('Tonleiter aufwärts', 60, ins()), S.seq('Tonleiter abwärts', ins(), MAJ.slice().reverse().map((x, i) => [60 + x, i === 7 ? 1.5 : 1]), 120)],
+      ex: [X.do('Stell dich hin und geh bei jedem Ton der Tonleiter eine kleine Stufe höher: erst in die Hocke, am Ende mit den Armen ganz nach oben. Dann wieder abwärts!'), X.drill('Hör zu: Geht die Tonleiter nach oben oder nach unten?', () => { const up = Math.random() < 0.5, r = 57 + rnd(6), ms = MAJ.map(x => r + x); if (!up) ms.reverse(); return { q: 'Aufwärts oder abwärts?', snd: S.seq('Anhören', 'piano', ms.map(m => [m, 1]), 130), o: ['aufwärts', 'abwärts'], a: up ? 0 : 1, w: up ? 'Die Töne wurden immer höher.' : 'Die Töne wurden immer tiefer.' }; }, 4), X.echo(S.seq('do re mi fa so la ti do', 'voice', MAJ.map((x, i) => [60 + x, i === 7 ? 1.5 : 1]), 100), 'Sing die Tonleiter nach – auf „la“ oder mit „do – re – mi …“.')] },
+    { h: 'Von c bis c’', x: ['Die einfachste Tonleiter beginnt auf dem Ton <b>c</b> und endet auf dem nächsten <b>c’</b>. Dazwischen liegen d, e, f, g, a und h. Zusammen sind das <b>acht Töne</b>.', 'Der achte Ton heißt wie der erste, klingt aber höher. Den Abstand vom ersten zum achten Ton nennt man <b>Oktave</b> (lateinisch: die Achte).', 'Der erste Ton ist der <b>Grundton</b>. Nach ihm bekommt die Tonleiter ihren Namen. Auf ihm fühlt sich ein Lied „zu Hause“ an.'],
+      fig: scFig(SCALES.C.ns, [], { labs: ['c’', 'd’', 'e’', 'f’', 'g’', 'a’', 'h’', 'c’’'] }) + keyboard({ from: 60, to: 72, labels: true, mark: { 60: '#6a3fa0', 72: '#6a3fa0' } }), snd: [majSnd('c bis c’', 60, 'piano'), S.seq('Grundton und Oktave: c – c’', 'piano', [[60, 1.5], [72, 1.5], [[60, 72], 2]], 80)],
+      ex: [X.key('Spiel die Tonleiter von c bis c’ auf den weißen Tasten.', TLX.sc(60, MAJ), 60, 72), X.drill('Wie heißt die Note?', G.name(['c4', 'd4', 'e4', 'f4', 'g4', 'a4', 'h4', 'c5'], 'g'), 5), X.do('Sing den Grundton c, dann die ganze Tonleiter hinauf und wieder zurück zum c. Merkst du, wie sich das letzte c „fertig“ anfühlt?')] },
+    { h: 'Tonleitern mit Boomwhackers', x: ['<b>Boomwhackers</b> sind bunte Klangrohre aus Kunststoff. Schlägt man sie auf das Knie, auf den Boden oder gegeneinander, klingt jedes Rohr in einem bestimmten Ton.', 'Je <b>länger</b> das Rohr ist, desto <b>tiefer</b> klingt es. Das kurze Rohr klingt hoch. Jeder Ton hat seine eigene Farbe: c ist rot, d orange, e gelb, f hellgrün, g dunkelgrün, a lila und h pink.', 'Mit acht Rohren könnt ihr in der Klasse eine ganze Tonleiter spielen: Jeder hat einen Ton und schlägt, wenn er dran ist.'],
+      fig: bwFig(BW8, { cap: 'Die Tonleiter c – c’ als Boomwhackers' }), snd: [S.seq('Tonleiter auf Boomwhackers', 'marimba', BW8.map((m, i) => [m, i === 7 ? 1.5 : 1]), 120)],
+      ex: [TLX.bw('Tippe die Rohre der Tonleiter von unten nach oben an.', BW8, TLX.sc(60, MAJ)), X.drill('Welche Farbe hat dieses Rohr?', () => { const k = pick([0, 2, 4, 5, 7, 9, 11]); return { q: 'Welche Farbe hat das Rohr für den Ton ' + cn(k) + '?', o: Object.values(BWN), a: Object.keys(BWN).indexOf(String(k)), w: cn(k) + ' = ' + BWN[k] + '.' }; }, 4), X.do('Boomwhacker-Kette in der Klasse: Acht Kinder stellen sich nach der Tonleiter auf. Spielt die Tonleiter hinauf und hinunter – immer schneller, ohne Lücke!')] },
+    { h: 'Lieder aus Tonleiter-Tönen', x: ['„Alle meine Entchen“ beginnt genau wie eine Tonleiter: c – d – e – f – g. Dann geht es mit a weiter und wieder zurück bis zum c.', 'Das Lied endet auf dem <b>Grundton</b>. Das machen fast alle Lieder: Am Schluss kommen sie nach Hause.', 'Ein alter Name für die Stufen der Tonleiter ist <b>do – re – mi – fa – so – la – ti – do</b>. Diese Silben kann man singen, ohne die Notennamen zu kennen.'],
+      box: 'Merke: Eine Tonleiter ist eine Reihe von Tönen in Schritten nach oben oder unten. Sie hat acht Töne, der erste heißt Grundton, der achte klingt eine Oktave höher und heißt wie der erste.',
+      fig: staff({ w: 360, clef: 'g', notes: ['c4', 'd4', 'e4', 'f4', 'g4', 'g4', 'a4', 'a4', 'a4', 'a4', 'g4'].map((n, i) => ({ n, d: i === 4 || i === 5 ? 'h' : 'q', lab: n[0] })) }), snd: [ente('Alle meine Entchen', 60, ins())],
+      ex: [X.key('Spiel den Anfang von „Alle meine Entchen“: c – d – e – f – g – g.', [60, 62, 64, 65, 67, 67].map(m => ({ lab: cn(m), ms: [m] })), 60, 72), TLX.bw('Spiel „Alle meine Entchen“ auf den Boomwhackers.', BW8.slice(0, 6), [60, 62, 64, 65, 67, 67, 69, 69, 69, 69, 67].map(m => ({ lab: cn(m), ms: [m] }))), X.pick('Auf welchem Ton enden die meisten Lieder?', ['auf dem Grundton', 'auf dem höchsten Ton', 'auf irgendeinem Ton'], 0, 'Am Ende kommt das Lied nach Hause – auf den Grundton.')] }
+  ],
+  quiz: [
+    { q: 'Was ist eine Tonleiter?', o: ['Töne in Schritten nach oben oder unten', 'ein Lied mit vielen Sprüngen', 'ein Instrument'], a: 0, w: 'Schritt für Schritt wie eine Leiter.' },
+    { q: 'Wie viele Töne hat eine Tonleiter mit dem Schlusston?', o: ['8', '5', '12'], a: 0, w: 'Von c bis c’ sind es acht Töne.' },
+    { q: 'Wie heißt der erste Ton einer Tonleiter?', o: ['Grundton', 'Schlusston', 'Hochton'], a: 0, w: 'Nach dem Grundton heißt die Tonleiter.' },
+    { q: 'Wie nennt man den Abstand vom 1. zum 8. Ton?', o: ['Oktave', 'Quinte', 'Halbton'], a: 0, w: 'Oktave heißt „die Achte“.' },
+    { q: 'Welches Boomwhacker-Rohr klingt tiefer?', o: ['das längere', 'das kürzere', 'beide gleich'], a: 0, w: 'Länger = tiefer.' },
+    { q: 'Welche Farbe hat bei Boomwhackers der Ton c?', o: ['Rot', 'Gelb', 'Lila'], a: 0, w: 'c ist rot – das hohe c auch.' },
+    { q: 'Hör zu: Aufwärts oder abwärts?', snd: S.seq('Anhören', 'piano', MAJ.slice().reverse().map(x => [60 + x, 1]), 130), o: ['abwärts', 'aufwärts'], a: 0, w: 'Die Töne wurden tiefer.' }
+  ],
+  qm: [['Grundton', 'erster Ton'], ['Oktave', 'Abstand 1 bis 8'], ['langes Rohr', 'tiefer Ton']]
+}));
+
+/* ---------- Halbton und Ganzton (neu, ausführlicher) ---------- */
+ikDef('l21', () => ({
+  pages: [
+    { h: 'Der Halbton', x: ['Auf der Klaviatur liegen weiße und schwarze Tasten. Der Abstand von einer Taste zur <b>allernächsten</b> – egal ob weiß oder schwarz – heißt <b>Halbton</b>.', 'Der Halbton ist der kleinste Schritt in unserer Musik. Von c zur schwarzen Taste rechts daneben ist ein Halbton, und von dort zum d wieder einer.', 'Ein Halbton klingt eng und ein bisschen spannend, wie zwei Töne, die sich fast berühren.'],
+      fig: keyboard({ from: 60, to: 67, mark: { 60: '#6a3fa0', 61: '#e0457b' }, labels: true }), snd: [ivSnd('Halbton c – cis', 60, 61, ins()), ivSnd('Halbton e – f', 64, 65, ins())],
+      ex: [X.key('Spiel Halbtöne: Tippe c und dann die Taste direkt daneben.', [{ lab: 'c', ms: [60] }, { lab: 'cis (schwarze Taste rechts)', ms: [61] }, { lab: 'd', ms: [62] }], 60, 67), X.drill('Hör zu: Ganzton oder Halbton?', GG.ganzHalb(ins()), 5), X.do('Sing ganz langsam einen Ton und rutsch dann nur ein winziges Stück höher. So klein ist ein Halbton!')] },
+    { h: 'Der Ganzton', x: ['Zwei Halbtöne zusammen ergeben einen <b>Ganzton</b>. Von c nach d ist ein Ganzton, denn dazwischen liegt eine schwarze Taste.', 'Merk dir: Liegt zwischen zwei weißen Tasten eine schwarze, ist es ein Ganzton. Ein Ganzton klingt offener als ein Halbton.', 'Der Anfang von „Alle meine Entchen“ (c – d – e) besteht aus Ganztönen.'],
+      fig: keyboard({ from: 60, to: 67, mark: { 60: '#6a3fa0', 62: '#e0457b' }, labels: true }), snd: [ivSnd('Ganzton c – d', 60, 62, ins()), ivSnd('Zum Vergleich: Halbton c – cis', 60, 61, ins())],
+      ex: [X.key('Spiel Ganztöne von c aus: immer eine Taste überspringen.', [60, 62, 64].map(m => ({ lab: cn(m), ms: [m] })), 60, 67), X.drill('Ganzton oder Halbton? Schau auf die Klaviatur.', () => { const a = pick([60, 62, 64, 65, 67, 69, 71]), half = Math.random() < 0.5, b = a + (half ? 1 : 2); return { q: 'Ganzton oder Halbton?', fig: keyboard({ from: 60, to: 74, mark: { [a]: '#6a3fa0', [b]: '#e0457b' } }), o: ['Halbton', 'Ganzton'], a: half ? 0 : 1, w: half ? 'Direkt daneben – ein Halbton.' : 'Eine Taste dazwischen – ein Ganzton.' }; }, 5), X.do('Patsche zweimal auf die Oberschenkel für einen Ganzton (2 Halbtöne) und einmal für einen Halbton. Sag dabei: „ganz – ganz – halb“.')] },
+    { h: 'Halbtöne zwischen weißen Tasten', x: ['Schau genau hin: Zwischen <b>e und f</b> und zwischen <b>h und c</b> gibt es keine schwarze Taste. Dort liegen zwei weiße Tasten direkt nebeneinander.', 'Das sind die <b>natürlichen Halbtöne</b>. Alle anderen weißen Nachbarn sind Ganztöne: c–d, d–e, f–g, g–a und a–h.', 'Eine Oktave hat genau <b>zwölf Halbtöne</b>: sieben weiße und fünf schwarze Tasten.'],
+      fig: keyboard({ from: 60, to: 72, mark: { 64: '#e0457b', 65: '#e0457b', 71: '#e0457b', 72: '#e0457b' }, labels: true }), snd: [ivSnd('Halbton e – f', 64, 65, ins()), ivSnd('Halbton h – c', 71, 72, ins())],
+      ex: [X.key('Finde die beiden natürlichen Halbtöne.', [{ lab: 'e und f', ms: [64, 65] }, { lab: 'h und c’', ms: [71, 72] }], 60, 72), X.drill('Ganzton oder Halbton?', () => { const L = [['c – d', 1], ['d – e', 1], ['e – f', 0], ['f – g', 1], ['g – a', 1], ['a – h', 1], ['h – c', 0]], i = rnd(7); return { q: L[i][0] + ': Ganzton oder Halbton?', o: ['Halbton', 'Ganzton'], a: L[i][1], w: L[i][1] ? 'Dazwischen liegt eine schwarze Taste.' : 'Keine schwarze Taste dazwischen.' }; }, 5), X.do('Zähl auf der Klaviatur oder einem Bild alle Tasten von c bis zum nächsten c (ohne das letzte). Kommst du auf 12 Halbtöne?')] },
+    { h: 'Halbtöne bei Gitarre und Boomwhackers', x: ['Auf der Gitarre ist ein Halbton genau <b>ein Bund</b>, ein Ganzton sind zwei Bünde. Beim Xylophon liegen die Halbton-Platten in einer zweiten Reihe – wie die schwarzen Tasten.', 'Auch Boomwhackers gibt es für Halbtöne. In unserer App sind sie zweifarbig: halb in der Farbe des Tons darunter, halb in der Farbe darüber.', 'Ganz- und Halbtöne sind der Bauplan jeder Tonleiter. Wer sie hört und findet, versteht später Dur und Moll.'],
+      box: 'Merke: Halbton = nächste Taste (kleinster Schritt). Ganzton = zwei Halbtöne. Zwischen e–f und h–c liegen natürliche Halbtöne. Eine Oktave hat 12 Halbtöne.',
+      fig: bwFig([60, 61, 62, 63, 64, 65], { cap: 'c – cis – d – dis – e – f: lauter Halbtöne' }), snd: [S.seq('Halbtöne aufwärts', 'marimba', [60, 61, 62, 63, 64, 65].map(m => [m, 1]), 110)],
+      ex: [TLX.bw('Spiel lauter Halbtöne: c – cis – d – dis – e – f.', [60, 61, 62, 63, 64, 65], [60, 61, 62, 63, 64, 65].map(m => ({ lab: cn(m), ms: [m] }))), TLX.bw('Spiel nur Ganztöne: c – d – e.', [60, 61, 62, 63, 64, 65], [60, 62, 64].map(m => ({ lab: cn(m), ms: [m] }))), X.pick('Wie viele Bünde sind auf der Gitarre ein Ganzton?', ['2', '1', '4'], 0, 'Ein Bund = Halbton, zwei Bünde = Ganzton.')] }
+  ],
+  quiz: [
+    { q: 'Was ist ein Halbton?', o: ['der Abstand zur allernächsten Taste', 'ein halb so lauter Ton', 'eine halbe Note'], a: 0, w: 'Der kleinste Schritt auf der Klaviatur.' },
+    { q: 'Wie viele Halbtöne hat ein Ganzton?', o: ['2', '1', '4'], a: 0, w: 'Ganzton = 2 Halbtöne.' },
+    { q: 'Zwischen welchen weißen Tasten liegt ein Halbton?', o: ['e–f und h–c', 'c–d und f–g', 'g–a und a–h'], a: 0, w: 'Dort fehlt die schwarze Taste.' },
+    { q: 'Ist c – d ein Ganzton oder ein Halbton?', o: ['Ganzton', 'Halbton'], a: 0, w: 'Dazwischen liegt eine schwarze Taste.' },
+    { q: 'Wie viele Halbtöne hat eine Oktave?', o: ['12', '8', '7'], a: 0, w: '7 weiße + 5 schwarze Tasten.' },
+    { q: 'Welche Tasten sind markiert – Ganz- oder Halbton?', fig: keyboard({ from: 60, to: 67, mark: { 65: '#e0457b', 67: '#e0457b' } }), o: ['Ganzton (f – g)', 'Halbton (f – g)'], a: 0, w: 'Zwischen f und g liegt eine schwarze Taste.' },
+    { q: 'Hör zu: Ganzton oder Halbton?', snd: ivSnd('Anhören', 64, 65), o: ['Halbton', 'Ganzton'], a: 0, w: 'e – f ist ein Halbton.' }
+  ],
+  qm: [['Halbton', 'nächste Taste'], ['Ganzton', 'zwei Halbtöne'], ['Oktave', '12 Halbtöne']]
+}));
+
+/* ---------- Die Vorzeichen (neu, ausführlicher) ---------- */
+ikDef('l22', () => ({
+  pages: [
+    { h: 'Das Kreuz ♯', x: ['Das <b>Kreuz ♯</b> vor einer Note <b>erhöht</b> den Ton um einen Halbton. An den Namen hängt man die Silbe <b>„-is“</b>: aus c wird <b>cis</b>, aus f wird <b>fis</b>, aus g wird <b>gis</b>.', 'Auf der Klaviatur ist das meistens die schwarze Taste rechts daneben. Das Kreuz steht in den Noten immer genau auf der Linie oder im Zwischenraum der Note.'],
+      fig: staff({ w: 300, clef: 'g', notes: [{ n: 'f4', d: 'w', x: 110, lab: 'f' }, { n: 'f4', acc: '#', d: 'w', x: 180, lab: 'fis' }, { n: 'c5', acc: '#', d: 'w', x: 250, lab: 'cis' }], h: 110 }) + keyboard({ from: 60, to: 74, mark: { 66: '#e0457b', 73: '#e0457b' }, labels: true }),
+      snd: [S.seq('f – fis', 'piano', [[65, 1], [66, 1.5]], 80), S.seq('c – cis', 'piano', [[72, 1], [73, 1.5]], 80)],
+      ex: [X.key('Finde fis, cis und gis.', [{ lab: 'fis', ms: [66] }, { lab: 'cis', ms: [61, 73] }, { lab: 'gis', ms: [68] }], 60, 74), X.drill('Wie heißt der Ton mit Kreuz?', () => { const k = pick(['c', 'd', 'f', 'g', 'a']); return { q: k + ' mit Kreuz heißt …', o: [k + 'is', k + 'es', k + '-Kreuz'], a: 0, mix: true, w: 'Kreuz = + „is“: ' + k + 'is.' }; }, 4), X.do('Zeig mit dem Daumen nach oben, wenn du „Kreuz“ hörst – der Ton geht nach oben. Sag dazu fünf Kreuz-Namen: cis, dis, fis, gis, ais.')] },
+    { h: 'Das Be ♭', x: ['Das <b>Be ♭</b> <b>erniedrigt</b> den Ton um einen Halbton. An den Namen hängt man <b>„-es“</b>: aus d wird <b>des</b>, aus g wird <b>ges</b>.', 'Drei Ausnahmen: aus e wird <b>es</b>, aus a wird <b>as</b> – und aus h wird einfach <b>b</b>. Das Zeichen sieht aus wie ein kleines b, daher hat es seinen Namen.'],
+      fig: staff({ w: 300, clef: 'g', notes: [{ n: 'h4', acc: 'b', d: 'w', x: 110, lab: 'b' }, { n: 'e4', acc: 'b', d: 'w', x: 180, lab: 'es' }, { n: 'a4', acc: 'b', d: 'w', x: 250, lab: 'as' }], h: 110 }),
+      snd: [S.seq('h – b', 'piano', [[71, 1], [70, 1.5]], 80), S.seq('e – es', 'piano', [[64, 1], [63, 1.5]], 80)],
+      ex: [X.key('Finde b, es und as.', [{ lab: 'b', ms: [70] }, { lab: 'es', ms: [63] }, { lab: 'as', ms: [68] }], 60, 72), X.drill('Wie heißt dieser Ton?', GG.accName(), 4), X.do('Daumen nach unten bei „Be“! Sag die drei Ausnahmen dreimal schnell hintereinander: „es – as – b“.')] },
+    { h: 'Ein Ton, zwei Namen', x: ['Die schwarze Taste zwischen c und d kann <b>cis</b> heißen (c erhöht) oder <b>des</b> (d erniedrigt). Es ist derselbe Ton mit zwei Namen.', 'Welchen Namen man nimmt, hängt von der Tonart ab. In Kreuz-Tonarten schreibt man cis, in Be-Tonarten des.', 'Ein Kreuz kann auch auf einer weißen Taste landen: e mit Kreuz heißt <b>eis</b> und klingt wie f.'],
+      fig: keyboard({ from: 60, to: 72, mark: { 61: '#e0457b', 63: '#e0457b', 66: '#e0457b', 68: '#e0457b', 70: '#e0457b' } }) + `<p class="th-cap">cis/des · dis/es · fis/ges · gis/as · ais/b</p>`, snd: [S.seq('cis = des', 'piano', [[61, 1.5], [61, 1.5]], 80)],
+      ex: [X.drill('Welcher zweite Name passt?', () => { const L = [['cis', 'des'], ['dis', 'es'], ['fis', 'ges'], ['gis', 'as'], ['ais', 'b']], i = rnd(5); return { q: 'Welcher Ton klingt genau wie ' + L[i][0] + '?', o: L.map(x => x[1]), a: i, w: L[i][0] + ' = ' + L[i][1] + '.' }; }, 4), X.key('Tippe den Ton, der cis und des heißt.', [{ lab: 'cis = des', ms: [61, 73] }], 60, 74), TLX.bw('Spiel auf den Boomwhackers: f – fis – g – as – a.', [65, 66, 67, 68, 69], [65, 66, 67, 68, 69].map(m => ({ lab: cnb(m) === 'ges' ? 'fis' : cnb(m), ms: [m] })))] },
+    { h: 'Wie lange gilt ein Vorzeichen?', x: ['Ein Vorzeichen vor einer Note gilt <b>bis zum Ende des Taktes</b>. Mit dem <b>Auflösungszeichen ♮</b> hebt man es vorher auf – dann gilt wieder der normale Ton.', 'Stehen die Vorzeichen gleich am Anfang hinter dem Notenschlüssel, gelten sie für das <b>ganze Stück</b> und in jeder Oktave. Man nennt das die <b>Tonart-Vorzeichnung</b>.'],
+      box: 'Merke: ♯ erhöht um einen Halbton (+is). ♭ erniedrigt um einen Halbton (+es; Ausnahmen es, as, b). ♮ löst auf. Vorzeichen vor einer Note gelten bis zum Taktende, am Zeilenanfang für das ganze Stück.',
+      fig: staff({ w: 320, clef: 'g', notes: [{ n: 'f4', acc: '#', d: 'q', x: 100, lab: 'fis' }, { n: 'f4', d: 'q', x: 150, lab: 'fis' }, { n: 'f4', acc: 'n', d: 'q', x: 210, lab: 'f' }, { n: 'g4', d: 'q', x: 260, lab: 'g' }], bar: [295], h: 110 }),
+      snd: [S.seq('fis – fis – f – g', 'piano', [[66, 1], [66, 1], [65, 1], [67, 1.5]], 90)],
+      ex: [X.pick('Takt: fis – f – f. Wie heißt der zweite Ton (ohne eigenes Vorzeichen)?', ['fis – das Kreuz gilt bis zum Taktende', 'f'], 0, 'Erst ♮ oder der nächste Taktstrich hebt es auf.', { mix: false }), X.pick('Was bedeutet ♮?', ['Auflösungszeichen: wieder der normale Ton', 'doppelt erhöhen', 'Pause'], 0, 'Es hebt das Vorzeichen auf.'), X.do('Sing c – cis – d – dis – e: lauter Halbtöne! Ganz langsam und vorsichtig, dann wieder zurück.')] }
+  ],
+  quiz: [
+    { q: 'Was macht ein Kreuz ♯?', o: ['Es erhöht den Ton um einen Halbton', 'Es erniedrigt den Ton', 'Es macht den Ton lauter'], a: 0, w: 'Kreuz = höher.' },
+    { q: 'Was macht ein Be ♭?', o: ['Es erniedrigt den Ton um einen Halbton', 'Es erhöht den Ton', 'Es verlängert den Ton'], a: 0, w: 'Be = tiefer.' },
+    { q: 'Wie heißt f mit Kreuz?', o: ['fis', 'fes', 'f-Kreuz'], a: 0, w: 'Kreuz = + is.' },
+    { q: 'Wie heißt h mit Be?', o: ['b', 'hes', 'his'], a: 0, w: 'Die große Ausnahme: h mit Be heißt b.' },
+    { q: 'Welcher Ton klingt genau wie cis?', o: ['des', 'ces', 'dis'], a: 0, w: 'Gleiche Taste, zwei Namen.' },
+    { q: 'Wie lange gilt ein Vorzeichen vor einer Note?', o: ['bis zum Ende des Taktes', 'nur für diese eine Note', 'für immer'], a: 0, w: 'Bis zum nächsten Taktstrich.' },
+    { q: 'Wie heißt dieser Ton?', fig: staff({ w: 190, clef: 'g', notes: [{ n: 'c5', acc: '#', d: 'w', x: 120 }] }), o: ['cis', 'ces', 'c'], a: 0, w: 'c mit Kreuz = cis.' }
+  ],
+  qm: [['♯', 'erhöht (+is)'], ['♭', 'erniedrigt (+es)'], ['♮', 'löst auf']]
+}));
+
+/* ---------- C-Dur: der Bauplan ---------- */
+ikDef('l23', () => ({
+  pages: [
+    { h: 'Acht Stufen', x: ['Jeder Ton einer Tonleiter ist eine <b>Stufe</b>. Man zählt sie vom Grundton aus: 1, 2, 3 … bis 8. Die 8. Stufe ist wieder der Grundton, eine Oktave höher.', 'Die wichtigste Tonleiter heißt <b>Dur-Tonleiter</b>. Sie klingt hell, kräftig und oft fröhlich. Viele Kinderlieder, Hymnen und Popsongs stehen in Dur.', 'Die Dur-Tonleiter auf c heißt <b>C-Dur</b>.'],
+      fig: stairFig(MAJ, [2, 6]), snd: [majSnd('C-Dur-Tonleiter', 60, ins()), S.seq('do re mi fa so la ti do', 'voice', MAJ.map((x, i) => [60 + x, i === 7 ? 1.5 : 1]), 110)],
+      ex: [X.echo(S.seq('do re mi fa so la ti do', 'voice', MAJ.map((x, i) => [60 + x, i === 7 ? 1.5 : 1]), 100), 'Sing die Dur-Tonleiter nach: do – re – mi – fa – so – la – ti – do.'), TLX.stufe('Welcher Ton ist das in C-Dur?', 60, false), X.do('Zeig die Stufen mit den Fingern: Bei jedem Ton der Tonleiter hebst du einen Finger mehr. Bei 8 sind beide Hände oben (mit Daumen und drei Fingern).')] },
+    { h: 'Der Bauplan von Dur', x: ['Die Stufen sind nicht alle gleich groß. Zwischen der <b>3. und 4.</b> und zwischen der <b>7. und 8.</b> Stufe liegt ein <b>Halbton</b>. Alle anderen Schritte sind <b>Ganztöne</b>.', 'Der Bauplan heißt: Ganz – Ganz – <b>Halb</b> – Ganz – Ganz – Ganz – <b>Halb</b>. Wer ihn kennt, kann auf jedem Ton eine Dur-Tonleiter bauen.', 'In den Noten zeichnet man die Halbtöne oft mit einem kleinen Dach ∧ ein.'],
+      fig: scFig(SCALES.C.ns, [2, 6]) + `<p class="th-cap">${MAJN.map(x => x === 'Halb' ? '<b style="color:#e0457b">Halb</b>' : x).join(' – ')}</p>`, snd: [majSnd('C-Dur', 60, 'piano')],
+      ex: [X.drill('Ganz oder Halb? (C-Dur)', () => { const k = rnd(7), nm = cn(60 + MAJ[k]) + ' – ' + cn(60 + MAJ[k + 1]); return { q: 'Stufe ' + (k + 1) + ' → ' + (k + 2) + ' (' + nm + '): Ganzton oder Halbton?', o: ['Ganzton', 'Halbton'], a: MAJN[k] === 'Halb' ? 1 : 0, w: 'Halbtöne liegen nur zwischen 3–4 und 7–8.' }; }, 5), X.tap('Klatsch den Bauplan: lauter Klatscher für Ganz, ein leiser Patscher für Halb – im Takt mit.', 90, [0, 1, 2, 3, 4, 5, 6]), X.pick('Zwischen welchen Stufen liegen bei Dur die Halbtöne?', ['3–4 und 7–8', '1–2 und 4–5', '2–3 und 6–7'], 0, 'Ganz – Ganz – Halb – Ganz – Ganz – Ganz – Halb.')] },
+    { h: 'C-Dur spielen', x: ['Bei C-Dur passt der Bauplan genau auf die <b>weißen Tasten</b> von c bis c’. Die Halbtöne e–f und h–c liegen dort, wo keine schwarze Taste ist.', 'Darum braucht C-Dur <b>keine Vorzeichen</b>. Am Klavier spielt man die Tonleiter mit dem Fingersatz 1-2-3, Daumen untersetzen, 1-2-3-4-5.', 'Auf Boomwhackers braucht ihr dafür alle acht Farben von Rot bis Rot.'],
+      fig: keyboard({ from: 60, to: 72, labels: true, mark: { 64: '#e0457b', 65: '#e0457b', 71: '#e0457b', 72: '#e0457b' } }) + bwFig(BW8, {}), snd: [majSnd('C-Dur am Klavier', 60, 'piano'), S.seq('C-Dur auf Boomwhackers', 'marimba', BW8.map(m => [m, 1]), 120)],
+      ex: [X.key('Spiel die C-Dur-Tonleiter.', TLX.sc(60, MAJ), 60, 72), TLX.bw('Spiel C-Dur auf den Boomwhackers – erst aufwärts, dann abwärts.', BW8, TLX.sc(60, MAJ).concat(TLX.sc(60, MAJ.slice(0, 7).reverse()))), X.do('Klassen-Spiel: Jeder bekommt einen Boomwhacker. Die Lehrkraft zeigt Stufen mit den Fingern (1 bis 8), das passende Rohr schlägt. Wer ist am schnellsten?')] },
+    { h: 'Lieder in C-Dur', x: ['„Alle meine Entchen“ steht in C-Dur: Es beginnt auf c und endet auf c. Auch „Hänschen klein“ kann man in C-Dur spielen.', 'Die Stufen 1, 3 und 5 zusammen ergeben den <b>C-Dur-Dreiklang</b> c – e – g. Er klingt wie das „Zuhause“ der Tonart.', 'Viele Lieder fangen mit einem Ton aus diesem Dreiklang an und enden auf dem Grundton.'],
+      box: 'Merke: Dur = Ganz – Ganz – Halb – Ganz – Ganz – Ganz – Halb (Halbtöne zwischen 3–4 und 7–8). C-Dur liegt auf den weißen Tasten von c bis c’ und hat keine Vorzeichen. Dreiklang: c – e – g.',
+      fig: row(`<figure class="th-ic">${keyboard({ from: 60, to: 72, ww: 18, wh: 70, mark: { 60: '#6a3fa0', 64: '#6a3fa0', 67: '#6a3fa0' } })}<figcaption>C-Dur-Dreiklang c – e – g</figcaption></figure>`), snd: [ente('Alle meine Entchen (C-Dur)', 60, ins()), hans('Hänschen klein (C-Dur)', 60, ins()), triad('C-Dur-Dreiklang', 60, false)],
+      ex: [X.key('Spiel den C-Dur-Dreiklang: c, e und g gleichzeitig.', [{ lab: 'c + e + g', ms: [60, 64, 67] }], 60, 72), TLX.bw('Spiel „Hänschen klein“ auf den Boomwhackers: g – e – e, f – d – d, c – d – e – f – g – g – g.', BW8.slice(0, 5), [67, 64, 64, 65, 62, 62, 60, 62, 64, 65, 67, 67, 67].map(m => ({ lab: cn(m), ms: [m] }))), X.drill('Endet das Lied auf dem Grundton?', () => { const ok = Math.random() < 0.5, ns = ENTE.slice(0, 10).map(([d, x]) => [60 + d, x]).concat([[ok ? 60 : 62, 2]]); return { q: 'Endet die Melodie zu Hause auf c?', snd: S.seq('Anhören', 'piano', [[64, 1], [62, 1], [64, 1], [65, 1], [67, 2], [65, 1], [64, 1], [62, 1], [ok ? 60 : 62, 2]], 120), o: ['ja, sie ist fertig', 'nein, sie klingt offen'], a: ok ? 0 : 1, w: ok ? 'Sie endet auf dem Grundton c.' : 'Sie endet auf d – das klingt unfertig.' }; }, 4)] }
+  ],
+  quiz: [
+    { q: 'Wo liegen bei Dur die Halbtöne?', o: ['zwischen 3–4 und 7–8', 'zwischen 1–2 und 5–6', 'zwischen 2–3 und 5–6'], a: 0, w: 'Ganz – Ganz – Halb – Ganz – Ganz – Ganz – Halb.' },
+    { q: 'Welche Dur-Tonleiter hat keine Vorzeichen?', o: ['C-Dur', 'G-Dur', 'F-Dur'], a: 0, w: 'C-Dur = nur weiße Tasten.' },
+    { q: 'Wie heißt die 5. Stufe von C-Dur?', o: ['g', 'f', 'a'], a: 0, w: 'c – d – e – f – g.' },
+    { q: 'Wie heißt der Bauplan von Dur?', o: ['Ganz–Ganz–Halb–Ganz–Ganz–Ganz–Halb', 'Ganz–Halb–Ganz–Ganz–Halb–Ganz–Ganz', 'immer Ganz'], a: 0, w: 'Halbtöne zwischen 3–4 und 7–8.' },
+    { q: 'Welche Töne hat der C-Dur-Dreiklang?', o: ['c – e – g', 'c – d – e', 'c – f – a'], a: 0, w: 'Stufen 1, 3 und 5.' },
+    { q: 'Wie klingt Dur meistens?', o: ['hell und kräftig', 'dunkel und traurig', 'gar nicht'], a: 0, w: 'Dur klingt hell.' },
+    { q: 'Hör zu: Ist das eine Dur-Tonleiter?', snd: majSnd('Anhören', 60), o: ['ja', 'nein'], a: 0, w: 'Das war C-Dur.' }
+  ],
+  qm: [['Stufe 1', 'Grundton'], ['Stufe 3–4', 'Halbton'], ['C-Dur', 'keine Vorzeichen']]
+}));
+
+/* ---------- G-Dur ---------- */
+ikDef('l60', () => ({
+  pages: [
+    { h: 'Eine Dur-Tonleiter auf g', x: ['Was passiert, wenn wir die Dur-Tonleiter auf <b>g</b> beginnen? Wir spielen zuerst nur weiße Tasten: g – a – h – c – d – e – f – g.', 'Prüfen wir den Bauplan: g–a ganz, a–h ganz, h–c halb, c–d ganz, d–e ganz – bis hier stimmt alles.', 'Aber dann: e–f ist ein Halbton, f–g ein Ganzton. Genau verkehrt herum! So klingt die Tonleiter am Ende schief.'],
+      fig: scFig([['g4'], ['a4'], ['h4'], ['c5'], ['d5'], ['e5'], ['f5'], ['g5']], [2, 5]), snd: [S.seq('Nur weiße Tasten ab g (klingt schief)', 'piano', [67, 69, 71, 72, 74, 76, 77, 79].map((m, i) => [m, i === 7 ? 1.5 : 1]), 116), majSnd('Richtig: G-Dur', 67, 'piano')],
+      ex: [TLX.wrong('Hör genau: richtig oder schief?', [['G-Dur', 67, false, 6]]), X.drill('Ganz oder Halb? (weiße Tasten ab g)', () => { const L = [['g – a', 'Ganzton'], ['h – c', 'Halbton'], ['e – f', 'Halbton'], ['f – g', 'Ganzton'], ['d – e', 'Ganzton']], i = rnd(5); return { q: L[i][0] + '?', o: ['Ganzton', 'Halbton'], a: L[i][1] === 'Ganzton' ? 0 : 1, w: L[i][0] + ' ist ein ' + L[i][1] + '.' }; }, 4), X.do('Sing do – re – mi – fa – so – la – ti – do und beginne auf einem tieferen Ton als sonst. Deine Stimme macht den Bauplan automatisch richtig!')] },
+    { h: 'Das fis rettet die Tonleiter', x: ['Wir brauchen zwischen der 6. und 7. Stufe einen Ganzton und zwischen der 7. und 8. einen Halbton. Darum erhöhen wir das f zu <b>fis</b>.', 'Jetzt lautet die Tonleiter: g – a – h – c – d – e – <b>fis</b> – g. Der Bauplan stimmt wieder: Ganz – Ganz – Halb – Ganz – Ganz – Ganz – Halb.', 'Das fis klingt wie ein Ton, der zum Grundton g hinaufzieht. Man nennt die 7. Stufe darum <b>Leitton</b>.'],
+      fig: scFig(SCALES.G.ns, [2, 6]) + keyboard({ from: 67, to: 79, labels: true, mark: { 78: '#e0457b' } }), snd: [majSnd('G-Dur-Tonleiter', 67, ins()), S.seq('Leitton fis → g', 'piano', [[78, 2], [79, 2]], 70)],
+      ex: [X.key('Spiel die G-Dur-Tonleiter (mit fis!).', TLX.sc(55, MAJ), 55, 67), TLX.stufe('Welcher Ton ist das in G-Dur?', 55, false), X.echo(S.seq('G-Dur', 'voice', MAJ.map((x, i) => [55 + x, i === 7 ? 1.5 : 1]), 100), 'Sing die G-Dur-Tonleiter nach – auf „la“.')] },
+    { h: 'Ein Kreuz am Anfang', x: ['Damit man nicht vor jedes f ein Kreuz schreiben muss, steht es gleich am Anfang jeder Zeile auf der <b>f-Linie</b> (oberste Linie). Das ist die <b>Vorzeichnung</b>.', 'Sie bedeutet: Jedes f im Stück wird als <b>fis</b> gespielt, egal in welcher Oktave. Ein Kreuz am Anfang zeigt meistens <b>G-Dur</b> an.'],
+      fig: row(ksFig([[8, '#']], 'G-Dur: ein Kreuz (fis)')) + staff({ w: 360, clef: 'g', ks: [[8, '#']], notes: ['g4', 'a4', 'h4', 'c5', 'd5', 'e5', 'f5', 'g5'].map(n => ({ n, d: 'q', lab: n[0] === 'f' ? 'fis' : n[0] })) }), snd: [majSnd('G-Dur', 67, 'piano')],
+      ex: [X.pick('Ein Kreuz steht am Anfang auf der obersten Linie. Wie spielst du ein f?', ['als fis', 'als f', 'als fes'], 0, 'Die Vorzeichnung gilt für das ganze Stück.'), X.drill('Wie heißt die Note in G-Dur?', () => { const n = pick(['g4', 'a4', 'h4', 'd5', 'f5', 'f4', 'e5']); return { q: 'Wie heißt diese Note in G-Dur?', fig: staff({ w: 200, clef: 'g', ks: [[8, '#']], notes: [{ n, d: 'w', x: 140 }] }), o: [n[0] === 'f' ? 'fis' : n[0], n[0] === 'f' ? 'f' : n[0] + 'is'], a: 0, mix: true, w: n[0] === 'f' ? 'Wegen des Kreuzes am Anfang: fis.' : 'Das ist ' + n[0] + '.' }; }, 5), X.do('Male im Heft ein Notensystem, setz einen Violinschlüssel und dahinter das Kreuz genau auf die oberste Linie.')] },
+    { h: 'G-Dur hören und spielen', x: ['„Hänschen klein“ beginnt in G-Dur auf dem Ton d’’, der 5. Stufe. Spiel es auf der Klaviatur oder mit Boomwhackers.', 'Für G-Dur braucht ihr bei Boomwhackers das <b>fis-Rohr</b> statt des f-Rohrs. Gitarre und Geige spielen G-Dur besonders gern, weil es gut auf ihren Saiten liegt.'],
+      box: 'Merke: G-Dur: g – a – h – c – d – e – fis – g. Ein Kreuz (fis) als Vorzeichnung auf der obersten Linie. Die 7. Stufe fis ist der Leitton zum g.',
+      fig: bwFig([67, 69, 71, 72, 74, 76, 78, 79], { cap: 'G-Dur auf Boomwhackers (mit fis)' }), snd: [hans('Hänschen klein (G-Dur)', 67, ins()), ente('Alle meine Entchen (G-Dur)', 67, ins())],
+      ex: [TLX.bw('Spiel G-Dur auf den Boomwhackers.', [67, 69, 71, 72, 74, 76, 78, 79], TLX.sc(67, MAJ)), X.key('Spiel „Alle meine Entchen“ in G-Dur: g – a – h – c – d – d.', [55, 57, 59, 60, 62, 62].map(m => ({ lab: cn(m), ms: [m] })), 55, 67), X.drill('C-Dur oder G-Dur?', () => { const g = Math.random() < 0.5; return { q: 'Welchen Liedanfang hörst du – C-Dur (tiefer) oder G-Dur (höher)?', snd: ente('Anhören', g ? 67 : 60, 'piano'), o: ['C-Dur', 'G-Dur'], a: g ? 1 : 0, w: g ? 'Das war G-Dur, es beginnt auf g.' : 'Das war C-Dur, es beginnt auf c.' }; }, 4)] }
+  ],
+  quiz: [
+    { q: 'Welches Vorzeichen hat G-Dur?', o: ['fis', 'b', 'cis und fis'], a: 0, w: 'G-Dur: ein Kreuz (fis).' },
+    { q: 'Warum braucht G-Dur ein fis?', o: ['Damit der Halbton zwischen Stufe 7 und 8 liegt', 'Weil es schöner aussieht', 'Damit es lauter klingt'], a: 0, w: 'Nur so stimmt der Bauplan.' },
+    { q: 'Wo steht das Kreuz von G-Dur in der Vorzeichnung?', o: ['auf der obersten Linie (f)', 'auf der untersten Linie', 'unter dem System'], a: 0, w: 'Auf der f-Linie.' },
+    { q: 'Wie heißt die 7. Stufe von G-Dur?', o: ['fis', 'f', 'e'], a: 0, w: 'g – a – h – c – d – e – fis.' },
+    { q: 'Wie nennt man die 7. Stufe, die zum Grundton zieht?', o: ['Leitton', 'Grundton', 'Schlusston'], a: 0, w: 'Sie leitet zum Grundton.' },
+    { q: 'Was bedeutet ein Kreuz am Zeilenanfang?', o: ['Jedes f wird zu fis', 'Nur das erste f wird zu fis', 'Das Stück ist laut'], a: 0, w: 'Vorzeichnung gilt für alle f.' },
+    { q: 'Hör zu: Stimmt diese G-Dur-Tonleiter?', snd: S.seq('Anhören', 'piano', [67, 69, 71, 72, 74, 76, 77, 79].map(m => [m, 1]), 116), o: ['nein, das fis fehlt', 'ja'], a: 0, w: 'Da war f statt fis.' }
+  ],
+  qm: [['G-Dur', 'fis'], ['C-Dur', 'keine Vorzeichen'], ['Leitton', '7. Stufe']]
+}));
+
+/* ---------- D-Dur ---------- */
+ikDef('l61', () => ({
+  pages: [
+    { h: 'Dur auf d: zwei Probleme', x: ['Jetzt bauen wir Dur auf <b>d</b>: d – e – f – g – a – h – c – d. Mit nur weißen Tasten stimmt der Bauplan an zwei Stellen nicht.', 'Zwischen e und f liegt ein Halbton, wir brauchen aber einen Ganzton. Und zwischen c und d liegt ein Ganzton, wir brauchen aber einen Halbton.', 'Die Lösung: Wir erhöhen <b>f zu fis</b> und <b>c zu cis</b>.'],
+      fig: scFig(SCALES.D.ns, [2, 6]), snd: [S.seq('Nur weiße Tasten ab d (klingt nach Moll)', 'piano', [62, 64, 65, 67, 69, 71, 72, 74].map((m, i) => [m, i === 7 ? 1.5 : 1]), 116), majSnd('Richtig: D-Dur', 62, 'piano')],
+      ex: [TLX.wrong('Richtig oder ein Ton falsch?', [['D-Dur', 62, false, 2], ['D-Dur', 62, false, 6]]), TLX.stufe('Welcher Ton ist das in D-Dur?', 62, false), X.do('Klatsch die Tonleiter mit und sag die Namen laut: d – e – FIS – g – a – h – CIS – d. Die Kreuz-Töne klatschst du besonders kräftig.')] },
+    { h: 'Zwei Kreuze: fis und cis', x: ['D-Dur hat <b>zwei Kreuze</b>. In der Vorzeichnung steht immer zuerst das <b>fis</b> (oberste Linie), dann das <b>cis</b> (dritter Zwischenraum).', 'Diese Reihenfolge bleibt immer gleich. Kommen weitere Kreuz-Tonarten dazu, wird hinten einfach ein neues Kreuz angehängt.', 'Das cis ist in D-Dur der Leitton zum d.'],
+      fig: row(ksFig([[8, '#']], 'G-Dur: fis'), ksFig([[8, '#'], [5, '#']], 'D-Dur: fis, cis')), snd: [majSnd('D-Dur-Tonleiter', 62, ins()), S.seq('Leitton cis → d', 'piano', [[73, 2], [74, 2]], 70)],
+      ex: [X.key('Spiel die D-Dur-Tonleiter (fis und cis!).', TLX.sc(62, MAJ), 60, 75), X.drill('Wie heißt die Note in D-Dur?', () => { const n = pick(['d4', 'e4', 'f4', 'g4', 'a4', 'h4', 'c5']); const sh = n[0] === 'f' || n[0] === 'c'; return { q: 'Wie heißt diese Note in D-Dur?', fig: staff({ w: 200, clef: 'g', ks: [[8, '#'], [5, '#']], notes: [{ n, d: 'w', x: 150 }] }), o: [sh ? n[0] + 'is' : n[0], sh ? n[0] : n[0] + 'is'], a: 0, mix: true, w: sh ? 'Wegen der Vorzeichnung: ' + n[0] + 'is.' : 'Das ist ' + n[0] + '.' }; }, 5), X.do('Zeichne die Vorzeichnung von D-Dur ins Heft: Violinschlüssel, Kreuz auf die oberste Linie, zweites Kreuz in den 3. Zwischenraum.')] },
+    { h: 'D-Dur und die Streicher', x: ['D-Dur ist die Lieblings-Tonart vieler Streicher. Geige, Bratsche und Cello haben leere Saiten auf <b>d</b> und <b>a</b>, die in D-Dur besonders schön mitklingen.', 'Darum stehen viele berühmte Stücke für Orchester in D-Dur, zum Beispiel viele Konzerte und Sinfonien aus Barock und Klassik.', 'Auch Trompeten klangen früher in D-Dur besonders festlich.'],
+      fig: row(FT('geige', 'klein'), FT('cello', 'klein')), snd: [S.seq('D-Dur auf der Geige', 'violin', MAJ.map((x, i) => [74 + x, i === 7 ? 2 : 1]), 100), S.seq('D-Dur festlich (Trompete)', 'trumpet', [[62, 1], [66, 1], [69, 1], [74, 2], [69, 1], [74, 3]], 110)],
+      ex: [IKX.hoer('Welches Instrument spielt die Tonleiter?', ['geige', 'cello', 'trompete'], 4), X.pick('Welche leeren Saiten der Geige passen besonders gut zu D-Dur?', ['d und a', 'f und b', 'es und as'], 0, 'd ist Grundton, a die 5. Stufe.'), X.do('Spiel Luftgeige: Streich mit dem Arm langsam hin und her und sing dabei die D-Dur-Tonleiter auf „la“.')] },
+    { h: 'D-Dur mit Boomwhackers', x: ['Für D-Dur braucht ihr bei Boomwhackers <b>zwei Halbton-Rohre</b>: fis und cis. Alle anderen Töne kommen aus dem normalen Satz.', 'Spielt die Tonleiter zuerst langsam und gemeinsam. Danach könnt ihr „Alle meine Entchen“ in D-Dur ausprobieren. Hört genau hin: Klingt es genauso fröhlich wie in C-Dur? Es ist nur ein bisschen höher, denn der Bauplan ist derselbe.'],
+      box: 'Merke: D-Dur: d – e – fis – g – a – h – cis – d. Zwei Kreuze (fis, cis), Reihenfolge immer erst fis, dann cis. Leitton cis.',
+      fig: bwFig([62, 64, 66, 67, 69, 71, 73, 74], { cap: 'D-Dur auf Boomwhackers (fis und cis)' }), snd: [S.seq('D-Dur auf Boomwhackers', 'marimba', MAJ.map(x => [62 + x, 1]), 120), ente('Alle meine Entchen (D-Dur)', 62, ins())],
+      ex: [TLX.bw('Spiel D-Dur auf den Boomwhackers.', [62, 64, 66, 67, 69, 71, 73, 74], TLX.sc(62, MAJ)), TLX.bw('Spiel „Alle meine Entchen“ in D-Dur: d – e – fis – g – a – a.', [62, 64, 66, 67, 69, 71], [62, 64, 66, 67, 69, 69].map(m => ({ lab: cn(m), ms: [m] }))), TLX.acc('Welche Vorzeichen hat die Tonart?', ALLE5.slice(0, 3))] }
+  ],
+  quiz: [
+    { q: 'Wie viele Kreuze hat D-Dur?', o: ['2', '1', '3'], a: 0, w: 'fis und cis.' },
+    { q: 'Welche Vorzeichen hat D-Dur?', o: ['fis und cis', 'fis', 'b und es'], a: 0, w: 'Zwei Kreuze.' },
+    { q: 'Welches Kreuz steht in der Vorzeichnung immer zuerst?', o: ['fis', 'cis', 'gis'], a: 0, w: 'Erst fis, dann cis.' },
+    { q: 'Wie heißt die 7. Stufe (Leitton) von D-Dur?', o: ['cis', 'c', 'h'], a: 0, w: 'cis zieht zum d.' },
+    { q: 'Wie heißt die 3. Stufe von D-Dur?', o: ['fis', 'f', 'g'], a: 0, w: 'd – e – fis.' },
+    { q: 'Für welche Instrumente liegt D-Dur besonders gut?', o: ['Streicher', 'Blockflöte allein', 'Pauke allein'], a: 0, w: 'Wegen der leeren Saiten d und a.' },
+    { q: 'Welche Vorzeichnung ist das?', fig: staff({ w: 140, clef: 'g', ks: [[8, '#'], [5, '#']] }), o: ['D-Dur', 'G-Dur', 'C-Dur'], a: 0, w: 'Zwei Kreuze = D-Dur.' }
+  ],
+  qm: [['D-Dur', 'fis, cis'], ['G-Dur', 'fis'], ['Leitton von D-Dur', 'cis']]
+}));
+
+/* ---------- F-Dur ---------- */
+ikDef('l62', () => ({
+  pages: [
+    { h: 'Dur auf f: diesmal nach unten', x: ['Bauen wir Dur auf <b>f</b>: f – g – a – h – c – d – e – f. Prüf den Bauplan: f–g ganz, g–a ganz, a–h ganz … Halt!', 'Zwischen der 3. und 4. Stufe brauchen wir einen Halbton, aber a–h ist ein Ganzton. Diesmal erhöhen wir nicht, sondern wir <b>erniedrigen</b> das h.', 'Aus h wird <b>b</b>. Jetzt heißt die Tonleiter: f – g – a – <b>b</b> – c – d – e – f.'],
+      fig: scFig(SCALES.F.ns, [2, 6]), snd: [S.seq('Nur weiße Tasten ab f (klingt fremd)', 'piano', [65, 67, 69, 71, 72, 74, 76, 77].map((m, i) => [m, i === 7 ? 1.5 : 1]), 116), majSnd('Richtig: F-Dur', 65, 'piano')],
+      ex: [TLX.wrong('Richtig oder ein Ton falsch?', [['F-Dur', 65, true, 3]].map(x => x)), X.key('Spiel die F-Dur-Tonleiter (mit b!).', TLX.sc(65, MAJ, true), 65, 77), X.do('Sing die F-Dur-Tonleiter auf „la“ und halte beim b kurz an. Hör genau: Der Schritt a – b ist ganz eng.')] },
+    { h: 'Ein Be am Anfang', x: ['F-Dur hat <b>ein Be</b>: das b. In der Vorzeichnung steht es auf der <b>h-Linie</b>, der mittleren Linie des Systems.', 'Denk an die Ausnahme beim Namen: h mit Be heißt nicht „hes“, sondern einfach <b>b</b>. In englischen Noten heißt dieser Ton übrigens „B flat“.', 'Ein Be am Anfang zeigt meistens <b>F-Dur</b> an.'],
+      fig: row(ksFig([[4, 'b']], 'F-Dur: ein Be (b)')) + staff({ w: 360, clef: 'g', ks: [[4, 'b']], notes: ['f4', 'g4', 'a4', 'h4', 'c5', 'd5', 'e5', 'f5'].map(n => ({ n, d: 'q', lab: n[0] === 'h' ? 'b' : n[0] })) }), snd: [majSnd('F-Dur', 65, ins())],
+      ex: [X.drill('Wie heißt die Note in F-Dur?', () => { const n = pick(['f4', 'g4', 'a4', 'h4', 'c5', 'h4', 'e5']); return { q: 'Wie heißt diese Note in F-Dur?', fig: staff({ w: 200, clef: 'g', ks: [[4, 'b']], notes: [{ n, d: 'w', x: 140 }] }), o: [n[0] === 'h' ? 'b' : n[0], n[0] === 'h' ? 'h' : n[0] + 'is'], a: 0, mix: true, w: n[0] === 'h' ? 'Wegen des Be am Anfang: b.' : 'Das ist ' + n[0] + '.' }; }, 5), TLX.stufe('Welcher Ton ist das in F-Dur?', 65, true), X.do('Zeichne die Vorzeichnung von F-Dur: Violinschlüssel und ein Be genau auf die mittlere Linie.')] },
+    { h: 'F-Dur singen und spielen', x: ['„Bruder Jakob“ ist ein Kanon, den man gut in F-Dur singen kann. Er beginnt auf dem Grundton f: f – g – a – f.', 'Ein <b>Kanon</b> ist ein Lied, bei dem alle dasselbe singen, aber nacheinander einsetzen. So entsteht Mehrstimmigkeit.', 'Auf Boomwhackers braucht ihr für F-Dur statt des h-Rohrs das <b>b-Rohr</b>.'],
+      fig: bwFig([65, 67, 69, 70, 72, 74, 76, 77], { flat: true, cap: 'F-Dur auf Boomwhackers (mit b)' }), snd: [jakob('Bruder Jakob (F-Dur)', 65, ins()), S.seq('F-Dur auf Boomwhackers', 'marimba', MAJ.map(x => [65 + x, 1]), 120)],
+      ex: [TLX.bw('Spiel „Bruder Jakob“: f – g – a – f, f – g – a – f, a – b – c, a – b – c.', [65, 67, 69, 70, 72], [65, 67, 69, 65, 65, 67, 69, 65, 69, 70, 72, 69, 70, 72].map(m => ({ lab: cnb(m), ms: [m] })), { flat: true }), X.echo(jakob('Bruder Jakob', 65, 'voice'), 'Sing den Anfang von „Bruder Jakob“ nach.'), X.do('Singt „Bruder Jakob“ als Kanon in zwei Gruppen: Die zweite Gruppe beginnt, wenn die erste bei „Schläfst du noch“ ist.')] },
+    { h: 'Kreuz oder Be?', x: ['Jetzt kennst du beide Arten: <b>G-Dur</b> und <b>D-Dur</b> brauchen Kreuze, <b>F-Dur</b> braucht ein Be. Bei Kreuz-Tonarten wird ein Ton erhöht, bei Be-Tonarten erniedrigt.', 'Welche Art eine Tonart braucht, hängt nur vom Grundton und vom Bauplan ab. Probier es selbst aus: Leg den Bauplan auf den Grundton und schau, wo es nicht passt.'],
+      box: 'Merke: F-Dur: f – g – a – b – c – d – e – f. Ein Be (b) als Vorzeichnung auf der mittleren Linie. h mit Be heißt b.',
+      fig: row(ksFig([], 'C-Dur'), ksFig([[8, '#']], 'G-Dur'), ksFig([[4, 'b']], 'F-Dur')), snd: [majSnd('C-Dur', 60, 'piano'), majSnd('G-Dur', 67, 'piano'), majSnd('F-Dur', 65, 'piano')],
+      ex: [TLX.acc('Welche Vorzeichen hat die Tonart?', ALLE5.slice(0, 4)), X.drill('Welche Tonart zeigt die Vorzeichnung?', () => { const L = [[[], 'C-Dur'], [[[8, '#']], 'G-Dur'], [[[8, '#'], [5, '#']], 'D-Dur'], [[[4, 'b']], 'F-Dur']], i = rnd(4); return { q: 'Welche Dur-Tonart ist das?', fig: staff({ w: 140, clef: 'g', ks: L[i][0] }), o: L.map(x => x[1]), a: i, w: 'Das ist ' + L[i][1] + '.' }; }, 4), X.pick('Wird bei F-Dur ein Ton erhöht oder erniedrigt?', ['erniedrigt (h → b)', 'erhöht (f → fis)'], 0, 'F-Dur ist eine Be-Tonart.')] }
+  ],
+  quiz: [
+    { q: 'Welches Vorzeichen hat F-Dur?', o: ['b', 'fis', 'es'], a: 0, w: 'F-Dur: ein Be (b).' },
+    { q: 'Wie heißt h mit Be?', o: ['b', 'hes', 'his'], a: 0, w: 'Die Ausnahme: b.' },
+    { q: 'Wo steht das Be von F-Dur?', o: ['auf der mittleren Linie (h)', 'auf der obersten Linie', 'im untersten Zwischenraum'], a: 0, w: 'Auf der h-Linie.' },
+    { q: 'Wie heißt die 4. Stufe von F-Dur?', o: ['b', 'h', 'c'], a: 0, w: 'f – g – a – b.' },
+    { q: 'Was ist ein Kanon?', o: ['Alle singen dasselbe, setzen aber nacheinander ein', 'Ein Lied ohne Text', 'Ein lautes Lied'], a: 0, w: 'Zum Beispiel „Bruder Jakob“.' },
+    { q: 'Ist F-Dur eine Kreuz- oder eine Be-Tonart?', o: ['Be-Tonart', 'Kreuz-Tonart', 'ohne Vorzeichen'], a: 0, w: 'Ein Be: b.' },
+    { q: 'Hör zu: Stimmt diese F-Dur-Tonleiter?', snd: S.seq('Anhören', 'piano', [65, 67, 69, 71, 72, 74, 76, 77].map(m => [m, 1]), 116), o: ['nein, da war h statt b', 'ja'], a: 0, w: 'Die 4. Stufe muss b sein.' }
+  ],
+  qm: [['F-Dur', 'b'], ['G-Dur', 'fis'], ['D-Dur', 'fis, cis']]
+}));
+
+/* ---------- B-Dur ---------- */
+ikDef('l63', () => ({
+  pages: [
+    { h: 'Dur auf b', x: ['Die letzte Tonleiter in diesem Block beginnt auf dem Ton <b>b</b> – das ist schon eine schwarze Taste. Sie heißt <b>B-Dur</b>.', 'Wenn wir den Bauplan anlegen, merken wir: Neben dem b brauchen wir noch ein zweites Be, nämlich <b>es</b>. Sonst wäre zwischen der 3. und 4. Stufe kein Halbton.', 'Die Tonleiter heißt: <b>b</b> – c – d – <b>es</b> – f – g – a – b.'],
+      fig: scFig(SCALES.B.ns, [2, 6]) + keyboard({ from: 57, to: 70, labels: true, mark: { 58: '#e0457b', 63: '#e0457b', 70: '#e0457b' } }), snd: [majSnd('B-Dur-Tonleiter', 58, ins()), S.seq('Mit e statt es (falsch)', 'piano', [58, 60, 62, 64, 65, 67, 69, 70].map(m => [m, 1]), 116)],
+      ex: [X.key('Spiel die B-Dur-Tonleiter (b und es!).', TLX.sc(58, MAJ, true), 57, 70), TLX.wrong('Richtig oder ein Ton falsch?', [['B-Dur', 58, true, 3]]), TLX.stufe('Welcher Ton ist das in B-Dur?', 58, true)] },
+    { h: 'Zwei Be: b und es', x: ['B-Dur hat <b>zwei Be</b>. In der Vorzeichnung steht immer zuerst das <b>b</b> (mittlere Linie), dann das <b>es</b> (oberster Zwischenraum).', 'Merk dir: Der Name der Be-Tonart ist immer das <b>vorletzte Be</b> der Vorzeichnung. Bei b und es ist das vorletzte Be das b – also B-Dur.'],
+      fig: row(ksFig([[4, 'b']], 'F-Dur: b'), ksFig([[4, 'b'], [7, 'b']], 'B-Dur: b, es')), snd: [majSnd('F-Dur', 65, 'piano'), majSnd('B-Dur', 58, 'piano')],
+      ex: [X.drill('Wie heißt die Note in B-Dur?', () => { const n = pick(['h3', 'c4', 'd4', 'e4', 'f4', 'g4', 'a4', 'h4', 'e5']); const fl = n[0] === 'h' || n[0] === 'e'; const nm = n[0] === 'h' ? 'b' : n[0] === 'e' ? 'es' : n[0]; return { q: 'Wie heißt diese Note in B-Dur?', fig: staff({ w: 200, clef: 'g', ks: [[4, 'b'], [7, 'b']], notes: [{ n, d: 'w', x: 150 }] }), o: [nm, fl ? n[0] : n[0] + 'es'], a: 0, mix: true, w: fl ? 'Wegen der Vorzeichnung: ' + nm + '.' : 'Das ist ' + n[0] + '.' }; }, 5), X.pick('Welches Be steht in der Vorzeichnung immer zuerst?', ['b', 'es', 'as'], 0, 'Erst b, dann es.'), X.do('Zeichne die Vorzeichnung von B-Dur ins Heft: erst das b auf die mittlere Linie, dann das es in den obersten Zwischenraum.')] },
+    { h: 'B-Dur: die Tonart der Bläser', x: ['Viele Blasinstrumente sind „in B“ gebaut: Trompete, Klarinette, Tenorhorn und Tenorsaxophon. B-Dur liegt für sie besonders gut.', 'Darum stehen sehr viele Stücke für Blasorchester und Bläserklassen in B-Dur. Die Einspielübung beginnt oft mit der B-Dur-Tonleiter.', V({ blas: 'Du kennst B-Dur bestimmt schon von deinem Instrument!', def: 'Wenn du eine Blaskapelle hörst, spielt sie sehr oft in B-Dur.' })],
+      fig: row(FT('trompete', 'klein'), FT('klarinette', 'klein')), snd: [majSnd('B-Dur auf der Trompete', 58, 'trumpet'), majSnd('B-Dur auf der Klarinette', 58, 'clarinet')],
+      ex: [IKX.hoer('Welches Blasinstrument spielt B-Dur?', ['trompete', 'klarinette', 'posaune'], 4), X.do(V({ blas: 'Spiel auf deinem Instrument die B-Dur-Tonleiter, so weit du kannst. Langsam und mit schönem Ton!', def: 'Spiel Luft-Trompete: Summe die B-Dur-Tonleiter mit geschlossenen Lippen und drück dabei drei Ventile in der Luft.' })), X.pick('Warum stehen viele Bläser-Stücke in B-Dur?', ['Weil Trompete, Klarinette und Tenorhorn in B gebaut sind', 'Weil B-Dur keine Vorzeichen hat', 'Weil es am lautesten ist'], 0, 'B-Dur liegt für B-Instrumente gut.')] },
+    { h: 'Alle fünf Tonleitern', x: ['Jetzt kennst du fünf Dur-Tonleitern: <b>C-Dur</b> (keine Vorzeichen), <b>G-Dur</b> (fis), <b>D-Dur</b> (fis, cis), <b>F-Dur</b> (b) und <b>B-Dur</b> (b, es).', 'Ein Trick für Kreuz-Tonarten: Die neue Tonleiter beginnt immer auf der <b>5. Stufe</b> der vorigen (C → G → D). Für Be-Tonarten beginnt sie auf der 4. Stufe (C → F → B).', 'In der 6. Klasse lernst du, wie alle Tonarten in einem Kreis zusammenhängen.'],
+      box: 'Merke: B-Dur: b – c – d – es – f – g – a – b. Zwei Be (b, es). Kreuz-Tonarten: G (fis), D (fis, cis). Be-Tonarten: F (b), B (b, es). C-Dur hat keine Vorzeichen.',
+      fig: row(ksFig([], 'C'), ksFig([[8, '#']], 'G'), ksFig([[8, '#'], [5, '#']], 'D'), ksFig([[4, 'b']], 'F'), ksFig([[4, 'b'], [7, 'b']], 'B')), snd: [majSnd('C-Dur', 60), majSnd('G-Dur', 55), majSnd('D-Dur', 62), majSnd('F-Dur', 65), majSnd('B-Dur', 58)],
+      ex: [TLX.acc('Welche Vorzeichen hat die Tonart?', ALLE5), TLX.bw('Spiel B-Dur auf den Boomwhackers.', [58, 60, 62, 63, 65, 67, 69, 70], TLX.sc(58, MAJ, true), { flat: true }), X.drill('Welche Tonart zeigt die Vorzeichnung?', () => { const L = [[[], 'C-Dur'], [[[8, '#']], 'G-Dur'], [[[8, '#'], [5, '#']], 'D-Dur'], [[[4, 'b']], 'F-Dur'], [[[4, 'b'], [7, 'b']], 'B-Dur']], i = rnd(5); return { q: 'Welche Dur-Tonart ist das?', fig: staff({ w: 140, clef: 'g', ks: L[i][0] }), o: L.map(x => x[1]), a: i, w: 'Das ist ' + L[i][1] + '.' }; }, 5)] }
+  ],
+  quiz: [
+    { q: 'Welche Vorzeichen hat B-Dur?', o: ['b und es', 'b', 'fis und cis'], a: 0, w: 'Zwei Be.' },
+    { q: 'Wie heißt die 4. Stufe von B-Dur?', o: ['es', 'e', 'f'], a: 0, w: 'b – c – d – es.' },
+    { q: 'Welche Instrumente sind oft „in B“ gebaut?', o: ['Trompete und Klarinette', 'Geige und Cello', 'Klavier und Orgel'], a: 0, w: 'Darum ist B-Dur bei Bläsern beliebt.' },
+    { q: 'Welche Tonart hat fis und cis?', o: ['D-Dur', 'G-Dur', 'B-Dur'], a: 0, w: 'Zwei Kreuze = D-Dur.' },
+    { q: 'Welche Tonart hat ein b?', o: ['F-Dur', 'B-Dur', 'C-Dur'], a: 0, w: 'Ein Be = F-Dur.' },
+    { q: 'Wie erkennst du eine Be-Tonart am Namen?', o: ['Das vorletzte Be gibt den Namen', 'Das erste Kreuz gibt den Namen', 'Gar nicht'], a: 0, w: 'b, es → B-Dur.' },
+    { q: 'Welche Vorzeichnung ist das?', fig: staff({ w: 140, clef: 'g', ks: [[4, 'b'], [7, 'b']] }), o: ['B-Dur', 'F-Dur', 'D-Dur'], a: 0, w: 'Zwei Be = B-Dur.' }
+  ],
+  qm: [['B-Dur', 'b, es'], ['F-Dur', 'b'], ['D-Dur', 'fis, cis']]
+}));
+
+/* ---------- 6. Klasse: Dur-Tonleitern wiederholen ---------- */
+ikDef('l64', () => ({
+  pages: [
+    { h: 'Der Bauplan noch einmal', x: ['In der 5. Klasse hast du die Dur-Tonleiter kennengelernt. Sie hat acht Stufen und den Bauplan Ganz – Ganz – <b>Halb</b> – Ganz – Ganz – Ganz – <b>Halb</b>.', 'Ein Halbton ist der Abstand zur allernächsten Taste, ein Ganzton sind zwei Halbtöne. Die natürlichen Halbtöne liegen zwischen e–f und h–c.', 'Wer den Bauplan kann, kann auf jedem Ton eine Dur-Tonleiter bauen.'],
+      fig: stairFig(MAJ, [2, 6]) + scFig(SCALES.C.ns, [2, 6]), snd: [majSnd('C-Dur', 60, ins()), GG.ganzHalb(ins())().snd],
+      ex: [X.drill('Hör zu: Ganzton oder Halbton?', GG.ganzHalb(ins()), 5), X.key('Spiel C-Dur zur Wiederholung.', TLX.sc(60, MAJ), 60, 72), X.pick('Wo liegen bei Dur die Halbtöne?', ['3–4 und 7–8', '2–3 und 5–6', '1–2 und 4–5'], 0, 'Ganz – Ganz – Halb – Ganz – Ganz – Ganz – Halb.')] },
+    { h: 'Vorzeichen wiederholen', x: ['Das <b>Kreuz ♯</b> erhöht um einen Halbton (+is), das <b>Be ♭</b> erniedrigt um einen Halbton (+es). Ausnahmen beim Be: es, as und b.', 'Steht ein Vorzeichen vor einer Note, gilt es bis zum Taktende. Am Zeilenanfang gilt es für das ganze Stück.'],
+      fig: staff({ w: 320, clef: 'g', notes: [{ n: 'f4', acc: '#', d: 'w', lab: 'fis' }, { n: 'c5', acc: '#', d: 'w', lab: 'cis' }, { n: 'h4', acc: 'b', d: 'w', lab: 'b' }, { n: 'e4', acc: 'b', d: 'w', lab: 'es' }] }), snd: [S.seq('fis – cis – b – es', 'piano', [[66, 1], [73, 1], [70, 1], [63, 1.5]], 80)],
+      ex: [X.drill('Wie heißt dieser Ton?', GG.accName(), 5), X.key('Finde fis, cis, b und es.', [{ lab: 'fis', ms: [66] }, { lab: 'cis', ms: [61, 73] }, { lab: 'b', ms: [70, 58] }, { lab: 'es', ms: [63] }], 57, 74), X.do('Daumen hoch bei Kreuz, Daumen runter bei Be: Eine Partnerin oder ein Partner ruft Tonnamen (fis, es, cis, b, gis, as), du zeigst so schnell wie möglich.')] },
+    { h: 'Fünf Dur-Tonarten', x: ['<b>C-Dur</b> hat keine Vorzeichen. <b>G-Dur</b> hat ein Kreuz (fis), <b>D-Dur</b> zwei Kreuze (fis, cis).', '<b>F-Dur</b> hat ein Be (b), <b>B-Dur</b> zwei Be (b, es). Die Vorzeichen stehen in einer festen Reihenfolge am Zeilenanfang.', 'Kreuz-Tonarten: Der Grundton liegt einen Halbton über dem letzten Kreuz. Be-Tonarten: Der Name ist das vorletzte Be.'],
+      fig: row(ksFig([], 'C'), ksFig([[8, '#']], 'G'), ksFig([[8, '#'], [5, '#']], 'D'), ksFig([[4, 'b']], 'F'), ksFig([[4, 'b'], [7, 'b']], 'B')), snd: [majSnd('G-Dur', 55), majSnd('D-Dur', 62), majSnd('F-Dur', 65), majSnd('B-Dur', 58)],
+      ex: [TLX.acc('Welche Vorzeichen hat die Tonart?', ALLE5), X.drill('Welche Tonart zeigt die Vorzeichnung?', () => { const L = [[[], 'C-Dur'], [[[8, '#']], 'G-Dur'], [[[8, '#'], [5, '#']], 'D-Dur'], [[[4, 'b']], 'F-Dur'], [[[4, 'b'], [7, 'b']], 'B-Dur']], i = rnd(5); return { q: 'Welche Dur-Tonart ist das?', fig: staff({ w: 140, clef: 'g', ks: L[i][0] }), o: L.map(x => x[1]), a: i, w: 'Das ist ' + L[i][1] + '.' }; }, 5), TLX.wrong('Stimmt die Tonleiter?', [['G-Dur', 67, false, 6], ['D-Dur', 62, false, 2], ['F-Dur', 65, true, 3], ['B-Dur', 58, true, 3]])] },
+    { h: 'Tonleitern spielen', x: ['Spiel alle fünf Tonleitern noch einmal auf der Klaviatur oder mit Boomwhackers. Achte auf die schwarzen Tasten und Halbton-Rohre.', 'Beim Spielen merkst du: Alle Dur-Tonleitern klingen gleich – nur höher oder tiefer. Das liegt am gleichen Bauplan.'],
+      box: 'Merke: Dur-Bauplan G – G – H – G – G – G – H. C: keine, G: fis, D: fis cis, F: b, B: b es. Kreuz-Tonart: Grundton einen Halbton über dem letzten Kreuz. Be-Tonart: vorletztes Be.',
+      fig: bwFig([62, 64, 66, 67, 69, 71, 73, 74], { cap: 'D-Dur' }) + bwFig([58, 60, 62, 63, 65, 67, 69, 70], { flat: true, cap: 'B-Dur' }), snd: [ente('Alle meine Entchen in G-Dur', 67, ins()), ente('… und in B-Dur', 58, ins())],
+      ex: [X.key('Spiel die D-Dur-Tonleiter.', TLX.sc(62, MAJ), 60, 75), TLX.bw('Spiel die F-Dur-Tonleiter auf den Boomwhackers.', [65, 67, 69, 70, 72, 74, 76, 77], TLX.sc(65, MAJ, true), { flat: true }), X.drill('Welche Tonart hörst du – C-Dur oder G-Dur?', () => { const g = Math.random() < 0.5; return { q: 'C-Dur (beginnt auf c) oder G-Dur (beginnt auf g)?', snd: S.seq('Anhören', 'piano', [[g ? 67 : 60, 1]].concat(ENTE.map(([d, x]) => [(g ? 67 : 60) + d, x])), 132), o: ['C-Dur', 'G-Dur'], a: g ? 1 : 0, w: g ? 'G-Dur – höher.' : 'C-Dur – tiefer.' }; }, 4)] }
+  ],
+  quiz: [
+    { q: 'Wie heißt der Bauplan von Dur?', o: ['G–G–H–G–G–G–H', 'G–H–G–G–H–G–G', 'H–G–G–H–G–G–G'], a: 0, w: 'Halbtöne zwischen 3–4 und 7–8.' },
+    { q: 'Welche Vorzeichen hat D-Dur?', o: ['fis, cis', 'b, es', 'fis'], a: 0, w: 'Zwei Kreuze.' },
+    { q: 'Welche Vorzeichen hat B-Dur?', o: ['b, es', 'b', 'fis, cis'], a: 0, w: 'Zwei Be.' },
+    { q: 'Wie heißt e mit Be?', o: ['es', 'ees', 'eis'], a: 0, w: 'Ausnahme: es.' },
+    { q: 'Wie viele Halbtöne hat ein Ganzton?', o: ['2', '1', '3'], a: 0, w: '2 Halbtöne.' },
+    { q: 'Das letzte Kreuz ist cis. Welche Dur-Tonart ist es?', o: ['D-Dur', 'C-Dur', 'G-Dur'], a: 0, w: 'Einen Halbton über cis liegt d.' },
+    { q: 'Hör zu: Stimmt diese Tonleiter?', snd: majSnd('Anhören', 62), o: ['ja', 'nein'], a: 0, w: 'Das war richtiges D-Dur.' }
+  ],
+  qm: [['G-Dur', 'fis'], ['F-Dur', 'b'], ['B-Dur', 'b, es']]
+}));
+
+/* ---------- Die Moll-Tonleiter (neu, ausführlicher) ---------- */
+ikDef('l24', () => ({
+  pages: [
+    { h: 'Dur hell, Moll dunkel', x: ['Neben Dur gibt es eine zweite wichtige Tonleiter: <b>Moll</b>. Viele Menschen finden, dass Moll <b>dunkler, ernster oder trauriger</b> klingt als Dur.', 'Das liegt vor allem an der <b>3. Stufe</b>. In Dur ist sie eine große Terz (vier Halbtöne) über dem Grundton, in Moll eine kleine Terz (drei Halbtöne).', 'Hör dir „Alle meine Entchen“ einmal in Dur und einmal in Moll an. Es ist dasselbe Lied – aber es wirkt plötzlich ganz anders!'],
+      fig: row(`<figure class="th-ic">${keyboard({ from: 60, to: 72, ww: 18, wh: 70, mark: { 60: '#6a3fa0', 64: '#6a3fa0', 67: '#6a3fa0' } })}<figcaption>C-Dur: c – e – g</figcaption></figure>`, `<figure class="th-ic">${keyboard({ from: 60, to: 72, ww: 18, wh: 70, mark: { 60: '#e0457b', 63: '#e0457b', 67: '#e0457b' } })}<figcaption>c-Moll: c – es – g</figcaption></figure>`), snd: [ente('Alle meine Entchen in Dur', 60, ins()), ente('Alle meine Entchen in Moll', 60, ins(), true), triad('Dur-Dreiklang', 60, false), triad('Moll-Dreiklang', 60, true)],
+      ex: [X.drill('Hör zu: Dur oder Moll?', GG.durMoll(ins()), 5), X.do('Sing „Alle meine Entchen“ fröhlich in Dur. Dann sing es ganz langsam und traurig – wie ein Entchen, das sich verlaufen hat. Was verändert sich?'), X.drill('Dur-Lied oder Moll-Lied?', () => { const mi = Math.random() < 0.5; return { q: 'Klingt das Lied in Dur oder in Moll?', snd: (Math.random() < 0.5 ? ente : jakob)('Anhören', 57 + rnd(5), 'piano', mi), o: ['Dur', 'Moll'], a: mi ? 1 : 0, w: mi ? 'Moll – dunkler.' : 'Dur – heller.' }; }, 4)] },
+    { h: 'Der Bauplan von Moll', x: ['Die <b>natürliche Moll-Tonleiter</b> hat einen anderen Bauplan als Dur: Ganz – <b>Halb</b> – Ganz – Ganz – <b>Halb</b> – Ganz – Ganz.', 'Die Halbtöne liegen also zwischen der <b>2. und 3.</b> und zwischen der <b>5. und 6.</b> Stufe. Darum sind die 3., 6. und 7. Stufe tiefer als in Dur.', 'Auf den Stufen singt man in Moll: la – ti – do – re – mi – fa – so – la.'],
+      fig: scFig(SCALES.a.ns, [1, 4]) + `<p class="th-cap">Ganz – <b style="color:#e0457b">Halb</b> – Ganz – Ganz – <b style="color:#e0457b">Halb</b> – Ganz – Ganz</p>`, snd: [minSnd('a-Moll-Tonleiter', 57, ins()), majSnd('Zum Vergleich: A-Dur', 57, ins())],
+      ex: [X.drill('Ganz oder Halb? (a-Moll)', () => { const k = rnd(7), MN = ['Ganz', 'Halb', 'Ganz', 'Ganz', 'Halb', 'Ganz', 'Ganz']; return { q: 'Stufe ' + (k + 1) + ' → ' + (k + 2) + ' (' + cn(57 + MIN[k]) + ' – ' + cn(57 + MIN[k + 1]) + '): Ganz- oder Halbton?', o: ['Ganzton', 'Halbton'], a: MN[k] === 'Halb' ? 1 : 0, w: 'Moll: Halbtöne zwischen 2–3 und 5–6.' }; }, 5), X.drill('Hör zu: Dur- oder Moll-Tonleiter?', GG.scaleDM(ins()), 5), X.echo(minSnd('a-Moll', 57, 'voice'), 'Sing die a-Moll-Tonleiter nach – auf „la“.')] },
+    { h: 'a-Moll: nur weiße Tasten', x: ['Am einfachsten ist <b>a-Moll</b>. Es beginnt auf a und läuft auf den weißen Tasten bis zum nächsten a. Es braucht <b>keine Vorzeichen</b>.', 'Die Halbtöne h–c und e–f liegen genau an der richtigen Stelle: zwischen 2–3 und 5–6.', 'Auf Boomwhackers beginnt a-Moll mit dem lila Rohr und endet beim kurzen lila Rohr.'],
+      fig: keyboard({ from: 57, to: 69, labels: true, mark: { 57: '#e0457b', 69: '#e0457b' } }) + bwFig([57, 59, 60, 62, 64, 65, 67, 69], { cap: 'a-Moll auf Boomwhackers' }), snd: [minSnd('a-Moll am Klavier', 57, 'piano'), S.seq('a-Moll auf Boomwhackers', 'marimba', MIN.map(x => [57 + x, 1]), 120)],
+      ex: [X.key('Spiel die a-Moll-Tonleiter (nur weiße Tasten).', TLX.sc(57, MIN), 57, 69), TLX.bw('Spiel a-Moll auf den Boomwhackers.', [57, 59, 60, 62, 64, 65, 67, 69], TLX.sc(57, MIN)), TLX.stufe('Welcher Ton ist das in a-Moll?', 57, false, MIN)] },
+    { h: 'Moll in der Musik', x: ['Moll benutzen Komponisten oft für ernste, geheimnisvolle oder traurige Stimmungen – aber auch für wilde und spannende Musik. Viele Volkslieder aus Osteuropa und viele Filmmusiken stehen in Moll.', 'Ob Musik fröhlich oder traurig wirkt, hängt aber nicht nur von Dur und Moll ab. Auch Tempo, Lautstärke, Rhythmus und Instrumente spielen eine große Rolle.', 'Ein schnelles Moll-Stück kann sehr lebendig klingen.'],
+      box: 'Merke: Moll klingt meist dunkler (kleine Terz). Natürliches Moll: Ganz – Halb – Ganz – Ganz – Halb – Ganz – Ganz (Halbtöne 2–3 und 5–6). a-Moll hat keine Vorzeichen.',
+      fig: '', snd: [S.seq('Moll langsam', 'cello', MIN.slice(0, 5).map(x => [45 + x, 1.5]).concat([[45, 3]]), 60), S.seq('Moll schnell und wild', 'violin', [69, 71, 72, 74, 76, 74, 72, 71, 69, 76, 72, 69].map(m => [m, 0.5]), 160)],
+      ex: [X.drill('Wie wirkt die Musik?', () => { const i = rnd(2); return { q: 'Moll – aber wie wirkt es?', snd: i ? S.seq('Anhören', 'violin', [69, 71, 72, 74, 76, 74, 72, 71, 69, 76, 72, 69].map(m => [m, 0.5]), 170) : S.seq('Anhören', 'cello', MIN.slice(0, 5).map(x => [45 + x, 1.5]).concat([[45, 3]]), 56), o: ['ruhig und traurig', 'schnell und wild'], a: i, w: 'Tempo und Instrument verändern die Wirkung.' }; }, 4), X.do('Bewege dich zu Moll-Musik: einmal langsam und schwer, einmal schnell und wild. Wie fühlt sich dein Körper jeweils an?'), X.pick('Hängt die Wirkung nur von Dur oder Moll ab?', ['Nein, auch Tempo, Lautstärke und Instrumente zählen', 'Ja, Moll ist immer traurig'], 0, 'Moll kann auch wild und lebendig sein.')] }
+  ],
+  quiz: [
+    { q: 'Wie klingt Moll meistens im Vergleich zu Dur?', o: ['dunkler, ernster', 'heller, fröhlicher', 'genau gleich'], a: 0, w: 'Die tiefere 3. Stufe macht den Unterschied.' },
+    { q: 'Wo liegen bei natürlichem Moll die Halbtöne?', o: ['zwischen 2–3 und 5–6', 'zwischen 3–4 und 7–8', 'gar keine'], a: 0, w: 'Bauplan von Moll.' },
+    { q: 'Welche Moll-Tonleiter hat keine Vorzeichen?', o: ['a-Moll', 'c-Moll', 'e-Moll'], a: 0, w: 'a-Moll = weiße Tasten von a bis a.' },
+    { q: 'Welche Terz hat Moll über dem Grundton?', o: ['kleine Terz (3 Halbtöne)', 'große Terz (4 Halbtöne)', 'Quinte'], a: 0, w: 'Die kleine Terz klingt dunkler.' },
+    { q: 'Wie heißt der Moll-Dreiklang auf c?', o: ['c – es – g', 'c – e – g', 'c – f – a'], a: 0, w: 'Kleine Terz es.' },
+    { q: 'Wirkt Moll immer traurig?', o: ['Nein, schnelle Moll-Stücke können wild klingen', 'Ja, immer'], a: 0, w: 'Tempo und Instrumente zählen mit.' },
+    { q: 'Hör zu: Dur oder Moll?', snd: minSnd('Anhören', 57), o: ['Moll', 'Dur'], a: 0, w: 'Das war a-Moll.' }
+  ],
+  qm: [['Dur', 'große Terz'], ['Moll', 'kleine Terz'], ['a-Moll', 'keine Vorzeichen']]
+}));
+
+/* ---------- Weitere Moll-Tonarten ---------- */
+ikDef('l65', () => ({
+  pages: [
+    { h: 'Paralleltonarten', x: ['a-Moll und C-Dur haben <b>dieselben Töne</b> – sie beginnen nur auf einem anderen Grundton. Man nennt sie <b>Paralleltonarten</b>.', 'Die Moll-Parallele beginnt immer auf der <b>6. Stufe</b> der Dur-Tonleiter. Man kann auch sagen: <b>drei Halbtöne tiefer</b> als der Dur-Grundton.', 'Paralleltonarten haben immer <b>dieselbe Vorzeichnung</b>.'],
+      fig: keyboard({ from: 57, to: 72, labels: true, mark: { 57: '#e0457b', 60: '#6a3fa0' } }) + `<p class="th-cap">C-Dur beginnt auf c, a-Moll auf a – gleiche Töne, gleiche Vorzeichen</p>`, snd: [majSnd('C-Dur', 60, ins()), minSnd('a-Moll', 57, ins())],
+      ex: [X.drill('Finde die Paralleltonart.', () => { const L = [['C-Dur', 'a-Moll'], ['G-Dur', 'e-Moll'], ['F-Dur', 'd-Moll'], ['D-Dur', 'h-Moll'], ['B-Dur', 'g-Moll']], i = rnd(5); return { q: 'Paralleltonart von ' + L[i][0] + '?', o: L.map(x => x[1]), a: i, w: L[i][0] + ' ↔ ' + L[i][1] + '.' }; }, 5), X.key('Zähle von c drei Halbtöne nach unten. Wo landest du?', [{ lab: 'h', ms: [59] }, { lab: 'b', ms: [58] }, { lab: 'a – die Moll-Parallele!', ms: [57] }], 55, 64), X.do('Sing C-Dur aufwärts (do bis do), dann sing von „la“ aus aufwärts: das ist a-Moll – mit denselben Tönen!')] },
+    { h: 'e-Moll und h-Moll', x: ['Die Parallele zu G-Dur ist <b>e-Moll</b>. Beide haben ein Kreuz: fis. e-Moll heißt: e – fis – g – a – h – c – d – e.', 'Die Parallele zu D-Dur ist <b>h-Moll</b>. Beide haben zwei Kreuze: fis und cis. h-Moll heißt: h – cis – d – e – fis – g – a – h.'],
+      fig: scFig(SCALES.e.ns, [1, 4]) + scFig(SC2.h, [1, 4]), snd: [minSnd('e-Moll', 64, ins()), minSnd('h-Moll', 59, ins())],
+      ex: [X.key('Spiel die e-Moll-Tonleiter (mit fis).', TLX.sc(64, MIN), 62, 77), TLX.bw('Spiel h-Moll auf den Boomwhackers (cis und fis).', [59, 61, 62, 64, 66, 67, 69, 71], TLX.sc(59, MIN)), TLX.stufe('Welcher Ton ist das in e-Moll?', 64, false, MIN)] },
+    { h: 'd-Moll und g-Moll', x: ['Die Parallele zu F-Dur ist <b>d-Moll</b>. Beide haben ein Be: b. d-Moll heißt: d – e – f – g – a – b – c – d.', 'Die Parallele zu B-Dur ist <b>g-Moll</b>. Beide haben zwei Be: b und es. g-Moll heißt: g – a – b – c – d – es – f – g.', 'd-Moll gilt als besonders ernste Tonart. Viele berühmte Orgel- und Orchesterstücke stehen in d-Moll.'],
+      fig: scFig(SCALES.d.ns, [1, 4]) + scFig(SC2.g, [1, 4]), snd: [minSnd('d-Moll', 62, ins()), minSnd('g-Moll', 55, ins()), S.seq('d-Moll ernst (Orgel)', 'organ', [[62, 1], [61, 1], [62, 3], [57, 1], [58, 1], [55, 1], [57, 3]], 80)],
+      ex: [X.key('Spiel die d-Moll-Tonleiter (mit b).', TLX.sc(62, MIN, true), 60, 75), TLX.bw('Spiel g-Moll auf den Boomwhackers (b und es).', [55, 57, 58, 60, 62, 63, 65, 67], TLX.sc(55, MIN, true), { flat: true }), X.drill('Welche Moll-Tonart hat diese Vorzeichen?', () => { const L = [['keine', 'a-Moll'], ['fis', 'e-Moll'], ['fis, cis', 'h-Moll'], ['b', 'd-Moll'], ['b, es', 'g-Moll']], i = rnd(5); return { q: 'Moll mit ' + L[i][0] + '?', o: L.map(x => x[1]), a: i, w: L[i][0] + ' → ' + L[i][1] + '.' }; }, 5)] },
+    { h: 'Harmonisches Moll', x: ['Am Ende einer natürlichen Moll-Tonleiter fehlt etwas: Zwischen der 7. und 8. Stufe liegt ein Ganzton, kein Halbton. Es gibt also keinen Leitton, der zum Grundton zieht.', 'Darum erhöhen Musiker oft die 7. Stufe. In a-Moll wird aus g ein <b>gis</b>. Diese Form heißt <b>harmonisches Moll</b>. Sie klingt ein bisschen orientalisch.', 'Das gis schreibt man nicht in die Vorzeichnung, sondern jedes Mal direkt vor die Note.'],
+      box: 'Merke: Paralleltonarten haben dieselben Töne und Vorzeichen; Moll beginnt auf der 6. Stufe von Dur (3 Halbtöne tiefer). C/a, G/e, D/h (Kreuze), F/d, B/g (Be). Harmonisches Moll: 7. Stufe erhöht (a-Moll: gis).',
+      fig: scFig(SC2.aH, [1, 4, 6]), snd: [minSnd('a-Moll natürlich', 57, 'piano'), S.seq('a-Moll harmonisch (mit gis)', 'piano', [0, 2, 3, 5, 7, 8, 11, 12].map((x, i) => [57 + x, i === 7 ? 1.5 : 1]), 116)],
+      ex: [X.key('Spiel a-Moll harmonisch (mit gis).', [0, 2, 3, 5, 7, 8, 11, 12].map(x => ({ lab: cn(57 + x), ms: [57 + x] })), 57, 69), X.drill('Natürlich oder harmonisch?', () => { const h = Math.random() < 0.5; return { q: 'Natürliches oder harmonisches Moll?', snd: S.seq('Anhören', 'piano', [0, 2, 3, 5, 7, 8, h ? 11 : 10, 12].map(x => [57 + x, 1]), 116), o: ['natürlich', 'harmonisch (mit Leitton)'], a: h ? 1 : 0, w: h ? 'Der Leitton gis zog nach oben.' : 'Ohne Leitton – natürlich.' }; }, 4), X.pick('Wie heißt die erhöhte 7. Stufe in a-Moll?', ['gis', 'g', 'fis'], 0, 'g wird zu gis.')] }
+  ],
+  quiz: [
+    { q: 'Was sind Paralleltonarten?', o: ['Dur und Moll mit denselben Tönen und Vorzeichen', 'Zwei gleich laute Stücke', 'Tonarten mit gleichem Grundton'], a: 0, w: 'Zum Beispiel C-Dur und a-Moll.' },
+    { q: 'Auf welcher Stufe der Dur-Tonleiter beginnt die Moll-Parallele?', o: ['auf der 6.', 'auf der 5.', 'auf der 3.'], a: 0, w: 'C-Dur: c d e f g a → a-Moll.' },
+    { q: 'Was ist die Paralleltonart von G-Dur?', o: ['e-Moll', 'g-Moll', 'd-Moll'], a: 0, w: 'Beide haben ein fis.' },
+    { q: 'Was ist die Paralleltonart von F-Dur?', o: ['d-Moll', 'f-Moll', 'a-Moll'], a: 0, w: 'Beide haben ein b.' },
+    { q: 'Welche Vorzeichen hat g-Moll?', o: ['b, es', 'fis', 'keine'], a: 0, w: 'Wie B-Dur.' },
+    { q: 'Was ist beim harmonischen Moll anders?', o: ['Die 7. Stufe ist erhöht', 'Die 3. Stufe ist erhöht', 'Es hat keine Halbtöne'], a: 0, w: 'Leitton, z. B. gis in a-Moll.' },
+    { q: 'Was ist die Paralleltonart von D-Dur?', o: ['h-Moll', 'd-Moll', 'e-Moll'], a: 0, w: 'Beide: fis, cis.' }
+  ],
+  qm: [['C-Dur', 'a-Moll'], ['G-Dur', 'e-Moll'], ['B-Dur', 'g-Moll']]
+}));
+
+/* ---------- Bassschlüssel (6. Klasse): mehr Übungen je Seite ---------- */
+{ const old = EXF.l8b; EXF.l8b = L => { const lowI = AR() === 'band' ? 'bass' : AR() === 'blas' ? 'tuba' : AR() === 'sing' ? 'voice' : AR() === 'allg' ? 'cello' : 'piano', base = old ? old(L) : [];
+  const add = [
+    [X.drill('Hoch oder tief? Welcher Schlüssel passt?', () => { const lo = Math.random() < 0.5, m = lo ? 40 + rnd(10) : 72 + rnd(8); return { q: 'Für diesen Ton: Violin- oder Bassschlüssel?', snd: S.one('Anhören', 'piano', m, 1.4), o: ['Violinschlüssel', 'Bassschlüssel'], a: lo ? 1 : 0, w: lo ? 'Tiefer Ton → Bassschlüssel.' : 'Hoher Ton → Violinschlüssel.' }; }, 4)],
+    [X.key('Finde auf der Klaviatur das kleine f (unter dem c’).', [{ lab: 'f', ms: [53] }], 48, 60)],
+    [X.do('Zeichne fünf Bassschlüssel ins Heft: erst den Punkt auf die 4. Linie, dann den Bogen, dann die zwei Punkte.')],
+    [X.key('Spiel die Linien-Töne im Bassschlüssel: G – H – d – f – a.', [43, 47, 50, 53, 57].map(m => ({ lab: kname(m), ms: [m] })), 43, 60)],
+    [X.drill('Wer liest den Bassschlüssel?', () => { const L = [['Cello', 1], ['Querflöte', 0], ['Tuba', 1], ['Trompete', 0], ['Kontrabass', 1], ['Geige', 0], ['Fagott', 1]], i = rnd(L.length); return { q: 'Liest ' + L[i][0] + ' meistens den Bassschlüssel?', o: ['ja', 'nein'], a: L[i][1] ? 0 : 1, w: L[i][1] ? L[i][0] + ' klingt tief – Bassschlüssel.' : L[i][0] + ' klingt hoch – Violinschlüssel.' }; }, 5)]
+  ];
+  return L.pages.map((pg, i) => (base[i] || []).concat(add[i] || []).slice(0, 4)); }; }
+
+/* ---------- Noten im Bassschlüssel lesen und spielen ---------- */
+ikDef('l66', () => { const lowI = AR() === 'band' ? 'bass' : AR() === 'blas' ? 'tuba' : AR() === 'allg' ? 'cello' : 'piano'; return {
+  pages: [
+    { h: 'Die Tonleiter im Bassschlüssel', x: ['Im Bassschlüssel stehen die Töne zwei Stufen anders als im Violinschlüssel. Auf der untersten Linie liegt das große <b>G</b>, im untersten Zwischenraum das große <b>A</b>.', 'Das kleine <b>c</b> liegt im zweiten Zwischenraum. Von dort geht die C-Dur-Tonleiter c – d – e – f – g – a – h – c’ bis über das System hinaus.', 'Merksätze helfen: Linien „Grüne Hunde dürfen fast alles“ (G – H – D – F – A), Zwischenräume „Alle Cowboys essen Gurken“ (A – C – E – G).'],
+      fig: scFig(SC2.Cb, [2, 6], { clef: 'f', labs: ['c', 'd', 'e', 'f', 'g', 'a', 'h', 'c’'] }), snd: [majSnd('C-Dur tief', 48, lowI)],
+      ex: [X.drill('Wie heißt die Note im Bassschlüssel?', G.name(['c3', 'd3', 'e3', 'f3', 'g3', 'a3', 'h3'], 'f'), 6), X.key('Spiel die tiefe C-Dur-Tonleiter von c bis c’.', TLX.sc(48, MAJ), 48, 60), X.do('Sag die beiden Merksätze und zeig dabei auf deiner „Notenhand“ (fünf Finger = fünf Linien) die passenden Linien und Zwischenräume.')] },
+    { h: 'Das c’ als Brücke', x: ['Das <b>c’</b> (eingestrichenes c) liegt genau in der Mitte zwischen den beiden Schlüsseln. Im Violinschlüssel steht es auf einer Hilfslinie <b>unter</b> dem System, im Bassschlüssel auf einer Hilfslinie <b>über</b> dem System.', 'Es ist derselbe Ton. Am Klavier liegt er ungefähr in der Mitte der Tastatur. Darum heißt er auf Englisch „middle C“.', 'Die beiden Systeme zusammen nennt man <b>Klaviersystem</b>. So lesen Pianisten Noten für beide Hände.'],
+      fig: `<p class="th-cap">Violinschlüssel</p>${staff({ w: 260, clef: 'g', notes: [{ n: 'c4', d: 'w', x: 160, lab: 'c’' }] })}<p class="th-cap">Bassschlüssel</p>${staff({ w: 260, clef: 'f', notes: [{ n: 'c4', d: 'w', x: 160, lab: 'c’' }] })}`, snd: [S.one('c’ – derselbe Ton', 'piano', 60, 1.8)],
+      ex: [X.key('Finde das c’ (Mitte der Klaviatur).', [{ lab: 'c’', ms: [60] }], 48, 72), X.drill('Violin- oder Bassschlüssel: welcher Ton ist höher?', () => { const a = pick(['c3', 'e3', 'g3', 'a3']), b = pick(['e4', 'g4', 'c5']); const sw = Math.random() < 0.5; return { q: 'Welche Note klingt höher?', fig: row(staff({ w: 150, clef: sw ? 'g' : 'f', notes: [{ n: sw ? b : a, d: 'w', x: 110 }] }), staff({ w: 150, clef: sw ? 'f' : 'g', notes: [{ n: sw ? a : b, d: 'w', x: 110 }] })), o: ['die linke', 'die rechte'], a: sw ? 0 : 1, w: 'Die Note im Violinschlüssel klingt hier höher.' }; }, 4), X.pick('Wo steht das c’ im Bassschlüssel?', ['auf einer Hilfslinie über dem System', 'auf der untersten Linie', 'im zweiten Zwischenraum'], 0, 'Eine Hilfslinie über dem System.')] },
+    { h: 'Tonleitern im Bassschlüssel', x: ['Auch im Bassschlüssel gibt es Vorzeichen. Bei <b>G-Dur</b> steht das Kreuz auf der 4. Linie (f), bei <b>F-Dur</b> das Be auf der 2. Linie (h).', 'Die Vorzeichen stehen also an anderen Stellen als im Violinschlüssel, bedeuten aber dasselbe: Jedes f wird zu fis, jedes h zu b.'],
+      fig: row(ksFig([[6, '#']], 'G-Dur im Bassschlüssel', 'f'), ksFig([[2, 'b']], 'F-Dur im Bassschlüssel', 'f')) + scFig(SC2.Fb, [2, 6], { clef: 'f', labs: ['F', 'G', 'A', 'B', 'c', 'd', 'e', 'f'] }), snd: [majSnd('G-Dur tief', 43, lowI), majSnd('F-Dur tief', 41, lowI)],
+      ex: [X.drill('Wie heißt die Note (Bassschlüssel mit Vorzeichnung)?', () => { const g = Math.random() < 0.5, n = g ? pick(['f3', 'g3', 'a3', 'f2', 'd3']) : pick(['h2', 'c3', 'h3', 'a2', 'd3']); const sp = g ? n[0] === 'f' : n[0] === 'h'; const nm = sp ? (g ? 'fis' : 'b') : n[0]; return { q: (g ? 'G-Dur' : 'F-Dur') + ': Wie heißt diese Note?', fig: staff({ w: 200, clef: 'f', ks: g ? [[6, '#']] : [[2, 'b']], notes: [{ n, d: 'w', x: 150 }] }), o: [nm, sp ? n[0] : n[0] + (g ? 'is' : 'es')], a: 0, mix: true, w: sp ? 'Wegen der Vorzeichnung: ' + nm + '.' : 'Das ist ' + n[0] + '.' }; }, 5), X.key('Spiel die tiefe F-Dur-Tonleiter (mit b).', TLX.sc(41, MAJ, true), 41, 53), X.do('Schreib die G-Dur-Tonleiter im Bassschlüssel ins Heft – mit Vorzeichnung und den Notennamen darunter.')] },
+    { h: 'Bass spielen', x: ['Der <b>Bass</b> ist das Fundament der Musik. Er spielt meistens den <b>Grundton</b> der Akkorde, zum Beispiel c – f – g – c.', 'Cello, Kontrabass, E-Bass, Tuba und die linke Hand am Klavier spielen solche Basslinien. Ihre Noten stehen im Bassschlüssel.', 'Auch Boomwhackers gibt es tief: Mit einer Kappe am Ende klingen sie eine Oktave tiefer.'],
+      box: 'Merke: Bassschlüssel: Linien G – H – d – f – a, Zwischenräume A – c – e – g. Das c’ steht im Violinschlüssel unter, im Bassschlüssel über dem System. Der Bass spielt meist den Grundton.',
+      fig: staff({ w: 340, clef: 'f', notes: [{ n: 'c3', d: 'h', lab: 'c' }, { n: 'f2', d: 'h', lab: 'F' }, { n: 'g2', d: 'h', lab: 'G' }, { n: 'c3', d: 'h', lab: 'c' }] }), snd: [{ l: 'Basslinie c – F – G – c mit Klavier', f: t => { [[48, [60, 64, 67]], [41, [60, 65, 69]], [43, [59, 62, 67]], [48, [60, 64, 67]]].forEach(([b, ch], i) => { I(lowI, b, t + i * 1.2, 1.1); ch.forEach(m => I('piano', m, t + i * 1.2, 1.1, 0.6)); }); return 5.2; } }],
+      ex: [X.key('Spiel die Basslinie: c – F – G – c.', [48, 41, 43, 48].map(m => ({ lab: m < 48 ? kname(m).toUpperCase() : kname(m), ms: [m] })), 41, 53), X.drill('Welcher Basston passt? Hör auf den Akkord.', () => { const L = [['C-Dur', 48, [60, 64, 67], 'c'], ['F-Dur', 41, [60, 65, 69], 'F'], ['G-Dur', 43, [59, 62, 67], 'G']], i = rnd(3); return { q: 'Welcher Grundton gehört zum Akkord?', snd: { l: 'Anhören', f: t => { L[i][2].forEach(m => I('piano', m, t, 1.6, 0.8)); return 2; } }, o: L.map(x => x[3]), a: i, w: L[i][0] + ' → Basston ' + L[i][3] + '.' }; }, 4), X.tap('Spiel die Basslinie mit: Patsch auf jeden Schlag einmal auf die Oberschenkel.', 80, [0, 1, 2, 3, 4, 5, 6, 7], { snd: 'handtrommel' })] }
+  ],
+  quiz: [
+    { q: 'Welcher Ton liegt im Bassschlüssel auf der untersten Linie?', o: ['G', 'E', 'A'], a: 0, w: '„Grüne Hunde …“' },
+    { q: 'Wo liegt das kleine c im Bassschlüssel?', o: ['im 2. Zwischenraum', 'auf der 4. Linie', 'auf der untersten Linie'], a: 0, w: 'A – C – E – G in den Zwischenräumen.' },
+    { q: 'Wo steht das c’ im Violinschlüssel?', o: ['auf einer Hilfslinie unter dem System', 'auf der 3. Linie', 'im obersten Zwischenraum'], a: 0, w: 'Eine Hilfslinie darunter.' },
+    { q: 'Wo steht das Kreuz von G-Dur im Bassschlüssel?', o: ['auf der 4. Linie (f)', 'auf der obersten Linie', 'im untersten Zwischenraum'], a: 0, w: 'Im Bassschlüssel liegt f auf der 4. Linie.' },
+    { q: 'Welchen Ton spielt der Bass meistens?', o: ['den Grundton des Akkords', 'den höchsten Ton', 'gar keinen'], a: 0, w: 'Der Bass ist das Fundament.' },
+    { q: 'Wie heißen die beiden Systeme für Klavier zusammen?', o: ['Klaviersystem', 'Doppelschlüssel', 'Partitur'], a: 0, w: 'Violin- und Bassschlüssel zusammen.' },
+    { q: 'Wie heißt diese Note im Bassschlüssel?', fig: staff({ w: 200, clef: 'f', notes: [{ n: 'c3', d: 'w', x: 130 }] }), o: ['c', 'a', 'e'], a: 0, w: 'Zweiter Zwischenraum = c.' }
+  ],
+  qm: [['Linien', 'G – H – D – F – A'], ['Zwischenräume', 'A – C – E – G'], ['Bass', 'Grundton']]
+}; });
+
+/* ---------- Der Quintenzirkel (6. Klasse, neu, ausführlicher) ---------- */
+ikDef('l25', () => ({
+  pages: [
+    { h: 'Die Quinte', x: ['Eine <b>Quinte</b> ist der Abstand über <b>fünf Stufen</b>, zum Beispiel c – d – e – f – <b>g</b>. Der erste Ton zählt mit. Die Quinte klingt offen und stark.', 'Du hast schon gemerkt: Jede neue Kreuz-Tonart beginnt eine Quinte über der vorigen. C → G → D. Bei jedem Schritt kommt ein Kreuz dazu.', 'Bei den Be-Tonarten geht es eine Quinte <b>abwärts</b>: C → F → B. Bei jedem Schritt kommt ein Be dazu.'],
+      fig: keyboard({ from: 60, to: 74, labels: true, mark: { 60: '#6a3fa0', 67: '#6a3fa0', 74: '#e0457b' } }) + bwFig([60, 67], { cap: 'c und g: eine Quinte' }), snd: [ivSnd('Quinte c – g', 60, 67, ins()), { l: 'C – G – D (Quinten aufwärts)', f: t => { [60, 67, 74].forEach((m, i) => I('piano', m, t + i * 0.8, 0.75)); return 3; } }],
+      ex: [X.key('Spiel Quinten von c aus: c – g – d’.', [60, 67, 74].map(m => ({ lab: kname(m), ms: [m] })), 60, 76), X.drill('Hör zu: Quinte oder Terz?', GG.ivHear([2, 4], ins()), 5), TLX.bw('Spiel mit Boomwhackers Quinten: c + g gleichzeitig, dann d + a.', [60, 62, 67, 69], [{ lab: 'c + g', ms: [60, 67] }, { lab: 'd + a', ms: [62, 69] }])] },
+    { h: 'Der Kreis der Tonarten', x: ['Im <b>Quintenzirkel</b> sind alle Dur-Tonarten im Kreis angeordnet – wie auf einer Uhr. Oben steht <b>C-Dur</b> ohne Vorzeichen.', '<b>Im Uhrzeigersinn</b> geht es immer eine Quinte höher und es kommt ein <b>Kreuz</b> dazu: C – G – D – A – E – H – Fis.', '<b>Gegen den Uhrzeigersinn</b> geht es eine Quinte tiefer und es kommt ein <b>Be</b> dazu: C – F – B – Es – As – Des – Ges. Unten treffen sich beide Seiten.'],
+      fig: circleFig(), snd: [{ l: 'C – G – D – A – E (im Uhrzeigersinn)', f: t => { [60, 67, 62, 69, 64].forEach((m, i) => I('piano', m, t + i * 0.7, 0.65)); return 4; } }, { l: 'C – F – B – Es (gegen den Uhrzeigersinn)', f: t => { [60, 65, 58, 63].forEach((m, i) => I('piano', m, t + i * 0.7, 0.65)); return 3.4; } }],
+      ex: [X.drill('Welche Tonart kommt als Nächstes?', () => { const D = ['C', 'G', 'D', 'A', 'E', 'H'], B = ['C', 'F', 'B', 'Es', 'As', 'Des'], cw = Math.random() < 0.5, L = cw ? D : B, i = rnd(5); return { q: (cw ? 'Im Uhrzeigersinn' : 'Gegen den Uhrzeigersinn') + ' nach ' + L[i] + '-Dur?', o: [L[i + 1], ...shuffle(D.concat(B).filter(x => x !== L[i + 1] && x !== L[i])).slice(0, 2)].map(x => x + '-Dur'), a: 0, mix: true, w: 'Immer eine Quinte ' + (cw ? 'höher' : 'tiefer') + ': ' + L[i + 1] + '-Dur.' }; }, 5), X.pick('Wie viele Kreuze hat A-Dur?', ['3', '2', '4'], 0, 'C 0 – G 1 – D 2 – A 3.'), X.do('Stellt euch zu zwölft im Kreis auf wie eine Uhr. Jeder ist eine Tonart. Geht im Uhrzeigersinn reihum und sagt Tonart und Zahl der Kreuze.')] },
+    { h: 'Die Reihenfolge der Vorzeichen', x: ['Die Kreuze kommen immer in derselben Reihenfolge dazu: <b>fis – cis – gis – dis – ais – eis</b>. Jedes neue Kreuz liegt eine Quinte über dem vorigen.', 'Die Be kommen in der umgekehrten Reihenfolge: <b>b – es – as – des – ges – ces</b>. Wer die Kreuz-Reihe rückwärts liest, findet die Be-Reihe.', 'Merksätze für die Tonarten: „<b>G</b>eh <b>D</b>u <b>A</b>lter <b>E</b>sel, <b>H</b>ol <b>Fis</b>che“ (Kreuz) und „<b>F</b>rische <b>B</b>rötchen <b>Es</b>sen <b>As</b>se <b>Des</b> <b>Ges</b>angs“ (Be).'],
+      fig: row(ksFig([[8, '#'], [5, '#'], [9, '#']], 'A-Dur: fis, cis, gis'), ksFig([[4, 'b'], [7, 'b'], [3, 'b']], 'Es-Dur: b, es, as')), snd: [majSnd('A-Dur', 57, ins()), majSnd('Es-Dur', 63, ins())],
+      ex: [X.drill('Welches Kreuz kommt als Nächstes?', () => { const K = ['fis', 'cis', 'gis', 'dis', 'ais'], i = rnd(4); return { q: 'Nach ' + K.slice(0, i + 1).join(', ') + ' kommt …', o: K, a: i + 1, w: 'Reihenfolge: fis – cis – gis – dis – ais – eis.' }; }, 4), X.drill('Welches Be kommt als Nächstes?', () => { const K = ['b', 'es', 'as', 'des', 'ges'], i = rnd(4); return { q: 'Nach ' + K.slice(0, i + 1).join(', ') + ' kommt …', o: K, a: i + 1, w: 'Reihenfolge: b – es – as – des – ges – ces.' }; }, 4), X.do('Sag den Merksatz „Geh Du Alter Esel, Hol Fische“ und zähl dabei an den Fingern die Kreuze: G = 1, D = 2, A = 3, E = 4, H = 5, Fis = 6.')] },
+    { h: 'Tonarten bestimmen und Moll im Kreis', x: ['So bestimmst du eine Dur-Tonart an der Vorzeichnung: Bei Kreuzen liegt der Grundton einen <b>Halbton über dem letzten Kreuz</b> (letztes Kreuz gis → A-Dur). Bei Be ist der Name das <b>vorletzte Be</b> (b, es, as → Es-Dur). Nur F-Dur mit einem Be musst du dir merken.', 'Innen im Quintenzirkel stehen die <b>Moll-Paralleltonarten</b> mit denselben Vorzeichen: a, e, h, fis … und d, g, c, f.', 'Ob ein Stück in Dur oder Moll steht, hörst du am Klang und siehst du oft am letzten Ton.'],
+      box: 'Merke: Quintenzirkel: im Uhrzeigersinn je eine Quinte höher und ein ♯ mehr (C, G, D, A, E, H), gegen den Uhrzeigersinn je ein ♭ mehr (F, B, Es, As, Des). Kreuze: fis cis gis dis ais eis; Be: b es as des ges ces. Innen: Moll-Parallelen.',
+      fig: circleFig(), snd: [majSnd('A-Dur (3 Kreuze)', 57, 'piano'), minSnd('fis-Moll (auch 3 Kreuze)', 54, 'piano')],
+      ex: [X.drill('Welche Dur-Tonart ist das?', () => { const L = [[[[8, '#']], 'G-Dur'], [[[8, '#'], [5, '#']], 'D-Dur'], [[[8, '#'], [5, '#'], [9, '#']], 'A-Dur'], [[[4, 'b']], 'F-Dur'], [[[4, 'b'], [7, 'b']], 'B-Dur'], [[[4, 'b'], [7, 'b'], [3, 'b']], 'Es-Dur']], i = rnd(6); return { q: 'Welche Dur-Tonart zeigt die Vorzeichnung?', fig: staff({ w: 150, clef: 'g', ks: L[i][0] }), o: L.map(x => x[1]), a: i, w: 'Das ist ' + L[i][1] + '.' }; }, 5), X.drill('Moll-Parallele im Quintenzirkel', () => { const L = [['A-Dur', 'fis-Moll'], ['Es-Dur', 'c-Moll'], ['E-Dur', 'cis-Moll'], ['B-Dur', 'g-Moll'], ['D-Dur', 'h-Moll']], i = rnd(5); return { q: 'Welche Moll-Tonart steht innen bei ' + L[i][0] + '?', o: L.map(x => x[1]), a: i, w: L[i][0] + ' ↔ ' + L[i][1] + '.' }; }, 4), X.pick('Das letzte Kreuz ist dis. Welche Dur-Tonart?', ['E-Dur', 'D-Dur', 'H-Dur'], 0, 'Einen Halbton über dis liegt e.')] }
+  ],
+  quiz: [
+    { q: 'Wo stehen im Quintenzirkel die Kreuz-Tonarten?', o: ['im Uhrzeigersinn rechts von C', 'gegen den Uhrzeigersinn', 'in der Mitte'], a: 0, w: 'C – G – D – A …' },
+    { q: 'Welche Tonart folgt im Quintenzirkel nach D-Dur (im Uhrzeigersinn)?', o: ['A-Dur', 'G-Dur', 'E-Dur'], a: 0, w: 'Eine Quinte höher: d → a.' },
+    { q: 'Wie viele Be hat Es-Dur?', o: ['3', '2', '1'], a: 0, w: 'b, es, as.' },
+    { q: 'In welcher Reihenfolge kommen die Kreuze?', o: ['fis – cis – gis – dis', 'cis – fis – dis – gis', 'f – c – g – d'], a: 0, w: 'Immer eine Quinte weiter.' },
+    { q: 'Das letzte Kreuz ist gis. Welche Dur-Tonart?', o: ['A-Dur', 'G-Dur', 'E-Dur'], a: 0, w: 'Einen Halbton über gis liegt a.' },
+    { q: 'Was steht innen im Quintenzirkel?', o: ['die Moll-Paralleltonarten', 'die Notenwerte', 'die Tempi'], a: 0, w: 'a, e, h … und d, g, c.' },
+    { q: 'Was ist eine Quinte?', o: ['Abstand über fünf Stufen', 'fünf Halbtöne', 'fünf Takte'], a: 0, w: 'c – g zum Beispiel.' }
+  ],
+  qm: [['Uhrzeigersinn', 'ein Kreuz mehr'], ['gegen den Uhrzeigersinn', 'ein Be mehr'], ['innen', 'Moll']]
+}));
+
+REVIEW.w5 = { sum: () => [['Tonleiter', 'Acht Töne in Schritten, Grundton = 1. Stufe, Oktave = 8. Stufe. Boomwhackers: langes Rohr = tief, jede Note eine Farbe (c rot, d orange, e gelb, f hellgrün, g dunkelgrün, a lila, h pink).'], ['Halbton und Ganzton', 'Halbton = nächste Taste, Ganzton = 2 Halbtöne. e–f und h–c sind Halbtöne. Oktave = 12 Halbtöne.'], ['Vorzeichen', '♯ erhöht (+is), ♭ erniedrigt (+es; es, as, b). ♮ löst auf. Gilt bis zum Taktende, am Zeilenanfang für das ganze Stück.'], ['Dur', 'Ganz – Ganz – Halb – Ganz – Ganz – Ganz – Halb. C: keine, G: fis, D: fis cis, F: b, B: b es.']] };
+REVIEW.w13 = { sum: () => [['Dur wiederholt', 'Bauplan G–G–H–G–G–G–H. C: keine, G: fis, D: fis cis, F: b, B: b es.'], ['Moll', 'Kleine Terz, klingt dunkler. Natürlich: G–H–G–G–H–G–G (Halbtöne 2–3, 5–6). Parallelen: C/a, G/e, D/h, F/d, B/g. Harmonisch: 7. Stufe erhöht (gis).'], ['Bassschlüssel', 'F-Schlüssel, Punkte um die 4. Linie (f). Linien G H D F A, Zwischenräume A C E G. c’ = Hilfslinie über dem System.'], ['Quintenzirkel', 'Im Uhrzeigersinn je ein ♯ (C G D A E H), gegen den Uhrzeigersinn je ein ♭ (F B Es As Des). Kreuze fis cis gis dis ais, Be b es as des ges. Innen Moll.']] };
+{ const s7 = REVIEW.w7.sum; REVIEW.w7.sum = () => s7().filter(([h]) => h !== 'Quintenzirkel'); }
+{ const s6 = REVIEW.w6.sum; REVIEW.w6.sum = () => [['Tempo', 'Largo – Adagio – Andante – Moderato – Allegro – Presto. Viertel = 80 heißt 80 BPM. accel. schneller, rit. langsamer.']].concat(s6()); }
+
+/* Martin 10.12.: Auf jeder Theorie-Seite 3–4 Übungen. Fehlende werden aus Verständnisfragen der Lektion und Mitmach-Aufgaben ergänzt. */
+function thFill(id, L, i, ex) {
+  const out = (ex || []).slice(), pg = L.pages[i] || {}; if (out.length >= 3) return out;
+  const qs = (L.quiz || []).filter(q => q && !q.m && q.o && q.a >= 0), n = qs.length, used = new Set();
+  const qx = k => { if (!n) return null; for (let j = 0; j < n; j++) { const q = qs[(i * 2 + k + j) % n]; if (!used.has(q)) { used.add(q); return X.pick('Verständnisfrage: ' + q.q, q.o, q.a, q.w || '', Object.assign({}, q.fig ? { fig: q.fig } : {}, q.snd ? { snd: q.snd } : {})); } } return null; };
+  const snd = (pg.snd || []).find(s => s && s.l);
+  const extra = [qx(0), snd ? X.do('Hör dir „' + snd.l.replace(/<[^>]+>/g, '') + '“ oben noch einmal an und mach mit: summen, klatschen oder mitsingen.') : null,
+    X.do('Erklär einer Partnerin oder einem Partner (oder deinem Kuscheltier) in zwei, drei Sätzen, worum es auf dieser Seite geht: „' + String(pg.h || '').replace(/<[^>]+>/g, '') + '“.'), qx(1)].filter(Boolean);
+  while (out.length < 3 && extra.length) out.push(extra.shift());
+  return out;
+}
+
 /* Höchstzahl Übungen: null = Standard (3–4 je Lektion), sonst Zahl je Seite */
 function exCap(id, L) {
   if (MODE === 'mg') return 4; /* Musikgeschichte (Martin 10.12.): 3–4 je Seite, Rest füllt mgFill */
   if (typeof IK_IDS !== 'undefined' && IK_IDS.has(id)) return 4; /* Instrumentenkunde (Martin 9.12.): 3–4 je Seite */
+  if (MODE === 'theo') return 4; /* Martin 10.12.: jede Theorie-Seite 3–4 Übungen */
   return null;
 }
 /* Musikgeschichte (Martin 10.12.): jede Seite bekommt 3–4 Übungen. Fehlende werden ergänzt:
@@ -3339,8 +3804,8 @@ function mgFill(id, L) {
   });
 }
 function attachEx(id, L) {
-  if (!EXF[id] || L.review) return;
-  const cap = exCap(id, L); if (cap) { let ex = []; try { ex = EXF[id](L) || []; } catch (e) { console.error(e); } L.pages.forEach((pg, i) => { pg.ex = (ex[i] || []).filter(Boolean).slice(0, cap); }); return; }
+  if (L.review || (!EXF[id] && MODE !== 'theo')) return;
+  const cap = exCap(id, L); if (cap) { let ex = []; try { ex = EXF[id] ? EXF[id](L) || [] : []; } catch (e) { console.error(e); } L.pages.forEach((pg, i) => { let a = (ex[i] || []).filter(Boolean).slice(0, cap); if (MODE === 'theo') a = thFill(id, L, i, a); pg.ex = a; }); return; }
   let ex = []; try { ex = EXF[id](L) || []; } catch (e) { console.error(e); }
   /* Martin 9.12.: 3–4 Übungen je Lektion – erst je Seite die erste, dann weitere bis 4 */
   const pages = L.pages.map((pg, i) => (ex[i] || []).filter(Boolean)), keep = pages.map(a => a.slice(0, 1)); let tot = keep.reduce((a, k) => a + k.length, 0);
@@ -3420,15 +3885,16 @@ function exTap(b, e) {
 }
 /* Tasten finden: steps = [{lab, ms:[…]}] – erst wenn alle Töne eines Schritts getippt sind, kommt der nächste */
 function exKey(b, e) {
+  e.steps = e.steps.map(x => typeof x === 'number' ? { lab: kname(x), ms: [x] } : x); /* auch einfache Tonzahlen erlauben */
   let si = 0, got = new Set();
-  b.innerHTML = `<p data-read>${e.t}</p><p class="th-exq" data-p></p><div class="th-exkb">${keyboard({ from: e.from, to: e.to, labels: e.labels ? true : false, ww: e.ww || 30, wh: 100 })}</div><p class="th-exm" aria-live="polite"></p>`;
+  b.innerHTML = `<p data-read>${e.t}</p><p class="th-exq" data-p></p><div class="th-exkb">${e.bw ? bwSvg(e.bw, e) : keyboard({ from: e.from, to: e.to, labels: e.labels ? true : false, ww: e.ww || 30, wh: 100 })}</div><p class="th-exm" aria-live="polite"></p>`;
   const pr = b.querySelector('[data-p]'), msg = b.querySelector('.th-exm');
   const show = () => { pr.innerHTML = si < e.steps.length ? `Tippe: <b>${esc(e.steps[si].lab)}</b>${e.steps.length > 1 ? ` <small>(${si + 1} von ${e.steps.length})</small>` : ''}` : '<b>Alles gefunden! 🎉</b> <button type="button" class="btn small ghost" data-r>↻ Nochmal</button>';
     const r = pr.querySelector('[data-r]'); if (r) r.onclick = () => { si = 0; got = new Set(); b.querySelectorAll('[data-m]').forEach(k => k.classList.remove('th-on', 'th-bad')); msg.textContent = ''; show(); }; };
   b.querySelectorAll('[data-m]').forEach(k => k.addEventListener('pointerdown', ev => { ev.preventDefault(); const m = +k.dataset.m; try { MT.wake && MT.wake(); } catch (er) {}
     I(e.inst || 'piano', m, MT.now() + 0.02, 0.6, 0.9); if (si >= e.steps.length) return; const st = e.steps[si];
-    if (st.ms.includes(m)) { k.classList.add('th-on'); got.add(m); msg.textContent = '✓ ' + kname(m); if (st.ms.every(x => got.has(x))) { si++; got = new Set(); if (si < e.steps.length) setTimeout(() => b.querySelectorAll('[data-m]').forEach(x => x.classList.remove('th-on')), 450); else exDone(b, true); show(); } }
-    else { k.classList.add('th-bad'); setTimeout(() => k.classList.remove('th-bad'), 400); msg.textContent = '✗ Das war ' + (kname(m) || 'eine schwarze Taste') + '. Versuch es noch mal.'; } }));
+    if (st.ms.includes(m)) { k.classList.add('th-on'); got.add(m); msg.textContent = '✓ ' + (e.bw ? (e.flat ? cnb : cn)(m) : kname(m)); if (st.ms.every(x => got.has(x))) { si++; got = new Set(); if (si < e.steps.length) setTimeout(() => b.querySelectorAll('[data-m]').forEach(x => x.classList.remove('th-on')), 450); else exDone(b, true); show(); } }
+    else { k.classList.add('th-bad'); setTimeout(() => k.classList.remove('th-bad'), 400); msg.textContent = '✗ Das war ' + ((e.bw ? (e.flat ? cnb : cn)(m) : kname(m)) || 'eine schwarze Taste') + '. Versuch es noch mal.'; } }));
   show();
 }
 /* Selbst zeichnen (Neumen): Finger/Stift auf einer Fläche mit Text darunter */
@@ -3844,7 +4310,7 @@ function css() {
 #v-theo .th-vf{animation:thVf .12s ease-in-out infinite alternate;transform-origin:40px 45px}#v-theo .th-vf2{animation-direction:alternate-reverse}@keyframes thVf{from{transform:scaleX(1)}to{transform:scaleX(.6)}}
 #v-theo span.th-q{font-family:'Noto Music','Segoe UI Symbol','Apple Symbols',serif;font-size:1.25em;line-height:1}#v-theo .th-chart{display:flex;flex-wrap:wrap;gap:6px;max-width:400px}#v-theo .th-chart span{display:grid;place-items:center;min-width:52px;height:46px;border:2px solid var(--th-c);border-radius:10px;font:800 18px Nunito,sans-serif;color:var(--th-c)}#v-theo .th-tsd span{height:58px;font-size:22px}#v-theo .th-tsd small{display:block;font-size:12px;color:var(--mut)}
 #v-theo .th-form{display:flex;flex-wrap:wrap;gap:5px;max-width:420px}#v-theo .th-form span{color:#fff;font-weight:800;border-radius:8px;padding:10px 12px;min-width:38px;text-align:center}
-#v-theo .th-sym{display:inline-block;width:1.3em;height:1.3em;vertical-align:-0.3em}#v-theo .th-dyn .th-sym{width:30px;height:30px}#v-theo .th-fotos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px;margin:10px 0}#v-theo figure.foto.klein{margin:0}#v-theo figure.foto.klein img{max-height:170px;width:100%;object-fit:contain;background:#fff}#v-theo figure.foto.quiz{margin:4px auto}#v-theo figure.foto.quiz img{max-height:200px}#v-theo figure.foto.quiz figcaption span{display:none}#v-theo .th-row figure.foto{flex:1 1 200px;min-width:0}#v-theo .foto-ph{min-height:120px;border-radius:10px;background:linear-gradient(90deg,#eee,#f6f6f6,#eee);background-size:200% 100%;animation:thph 1.2s linear infinite}@keyframes thph{to{background-position:-200% 0}}#v-theo .th-glas{display:flex;gap:14px;justify-content:center;align-items:flex-end;height:120px}#v-theo .th-glas span{position:relative;width:46px;height:100px;border:3px solid #9bb;border-top:0;border-radius:0 0 10px 10px}#v-theo .th-glas i{position:absolute;left:0;right:0;bottom:0;height:var(--h);background:linear-gradient(#8fd3ff,#3b8fd6);border-radius:0 0 7px 7px;animation:thwave 2s ease-in-out infinite alternate}#v-theo .th-glas b{position:absolute;bottom:-24px;left:0;right:0;text-align:center}@keyframes thwave{to{transform:scaleY(.94)}}#v-theo .th-cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px}#v-theo .th-cmp div{border:2px solid var(--line);border-radius:14px;padding:12px;text-align:center;background:var(--card)}#v-theo .th-cmp b{display:block;font-size:18px;color:var(--th-c)}#v-theo .th-cmp span{font-size:14px}#v-theo .th-valves{display:flex;gap:18px;justify-content:center;padding:10px}#v-theo .th-valves span{display:flex;flex-direction:column;align-items:center;gap:4px}#v-theo .th-valves i{width:30px;height:60px;border-radius:8px;background:linear-gradient(#e8c25a,#b8892a);animation:thpush 1.8s ease-in-out infinite}#v-theo .th-valves span:nth-child(2) i{animation-delay:.6s}#v-theo .th-valves span:nth-child(3) i{animation-delay:1.2s}@keyframes thpush{0%,70%,100%{transform:none}35%{transform:translateY(14px)}}#v-theo .th-pp{display:flex;gap:18px;justify-content:center;align-items:baseline;font:italic 700 22px Georgia,serif}#v-theo .th-pp b{font-size:44px;color:#c0392b;animation:thpop 2.4s ease-in-out infinite}@keyframes thpop{0%,80%{transform:scale(.6);opacity:.3}90%{transform:scale(1.25);opacity:1}100%{transform:scale(1)}}#v-theo .th-grid4{display:grid;gap:6px;width:100%;min-width:260px;max-width:440px;margin:0 auto}#v-theo .th-grid4 div{display:grid;grid-template-columns:90px repeat(8,1fr);gap:4px;align-items:center}#v-theo .th-grid4 b{font-size:13px}#v-theo .th-grid4 i{display:block;height:26px;border-radius:6px;background:var(--line)}#v-theo .th-grid4 i.on{background:var(--th-c)}#v-theo .th-daw{display:grid;gap:6px;width:100%;min-width:260px}#v-theo .th-daw div{display:grid;grid-template-columns:100px 1fr;gap:8px;align-items:center}#v-theo .th-daw i{display:block;height:24px;margin-left:var(--x);width:var(--w);border-radius:6px;background:linear-gradient(90deg,#6a3fa0,#2f6fb5)}#v-theo .th-match{display:grid;gap:8px;margin:6px 0 12px}#v-theo .th-match label{display:grid;grid-template-columns:minmax(120px,1fr) minmax(150px,1.2fr);gap:8px;align-items:center;font-weight:700}#v-theo .th-match select{font:inherit;padding:8px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}#v-theo .th-match select.th-right{border-color:var(--ok);background:var(--oks)}#v-theo .th-match select.th-wrong{border-color:var(--acc)}#v-theo .th-mfix{grid-column:2;color:var(--ok);font-weight:700}
+#v-theo .th-sym{display:inline-block;width:1.3em;height:1.3em;vertical-align:-0.3em}#v-theo .th-dyn .th-sym{width:30px;height:30px}#v-theo .th-fotos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px;margin:10px 0}#v-theo figure.foto.klein{margin:0}#v-theo figure.foto.klein img{max-height:170px;width:100%;object-fit:contain;background:#fff}#v-theo figure.foto.quiz{margin:4px auto}#v-theo figure.foto.quiz img{max-height:200px}#v-theo figure.foto.quiz figcaption span{display:none}#v-theo .th-row figure.foto{flex:1 1 200px;min-width:0}#v-theo .foto-ph{min-height:120px;border-radius:10px;background:linear-gradient(90deg,#eee,#f6f6f6,#eee);background-size:200% 100%;animation:thph 1.2s linear infinite}@keyframes thph{to{background-position:-200% 0}}#v-theo .th-glas{display:flex;gap:14px;justify-content:center;align-items:flex-end;height:120px}#v-theo .th-glas span{position:relative;width:46px;height:100px;border:3px solid #9bb;border-top:0;border-radius:0 0 10px 10px}#v-theo .th-glas i{position:absolute;left:0;right:0;bottom:0;height:var(--h);background:linear-gradient(#8fd3ff,#3b8fd6);border-radius:0 0 7px 7px;animation:thwave 2s ease-in-out infinite alternate}#v-theo .th-glas b{position:absolute;bottom:-24px;left:0;right:0;text-align:center}@keyframes thwave{to{transform:scaleY(.94)}}#v-theo .th-cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px}#v-theo .th-cmp div{border:2px solid var(--line);border-radius:14px;padding:12px;text-align:center;background:var(--card)}#v-theo .th-cmp b{display:block;font-size:18px;color:var(--th-c)}#v-theo .th-cmp span{font-size:14px}#v-theo .th-valves{display:flex;gap:18px;justify-content:center;padding:10px}#v-theo .th-valves span{display:flex;flex-direction:column;align-items:center;gap:4px}#v-theo .th-valves i{width:30px;height:60px;border-radius:8px;background:linear-gradient(#e8c25a,#b8892a);animation:thpush 1.8s ease-in-out infinite}#v-theo .th-valves span:nth-child(2) i{animation-delay:.6s}#v-theo .th-valves span:nth-child(3) i{animation-delay:1.2s}@keyframes thpush{0%,70%,100%{transform:none}35%{transform:translateY(14px)}}#v-theo .th-pp{display:flex;gap:18px;justify-content:center;align-items:baseline;font:italic 700 22px Georgia,serif}#v-theo .th-pp b{font-size:44px;color:#c0392b;animation:thpop 2.4s ease-in-out infinite}@keyframes thpop{0%,80%{transform:scale(.6);opacity:.3}90%{transform:scale(1.25);opacity:1}100%{transform:scale(1)}}#v-theo .th-bw{max-width:420px}#v-theo .th-bwf{min-width:230px;max-width:340px;flex:1}#v-theo .th-bwf svg{width:100%}#v-theo .th-bw g.th-on rect:first-child{stroke:#222;stroke-width:4}#v-theo .th-bw g.th-bad{opacity:.35}#v-theo .th-grid4{display:grid;gap:6px;width:100%;min-width:260px;max-width:440px;margin:0 auto}#v-theo .th-grid4 div{display:grid;grid-template-columns:90px repeat(8,1fr);gap:4px;align-items:center}#v-theo .th-grid4 b{font-size:13px}#v-theo .th-grid4 i{display:block;height:26px;border-radius:6px;background:var(--line)}#v-theo .th-grid4 i.on{background:var(--th-c)}#v-theo .th-daw{display:grid;gap:6px;width:100%;min-width:260px}#v-theo .th-daw div{display:grid;grid-template-columns:100px 1fr;gap:8px;align-items:center}#v-theo .th-daw i{display:block;height:24px;margin-left:var(--x);width:var(--w);border-radius:6px;background:linear-gradient(90deg,#6a3fa0,#2f6fb5)}#v-theo .th-match{display:grid;gap:8px;margin:6px 0 12px}#v-theo .th-match label{display:grid;grid-template-columns:minmax(120px,1fr) minmax(150px,1.2fr);gap:8px;align-items:center;font-weight:700}#v-theo .th-match select{font:inherit;padding:8px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}#v-theo .th-match select.th-right{border-color:var(--ok);background:var(--oks)}#v-theo .th-match select.th-wrong{border-color:var(--acc)}#v-theo .th-mfix{grid-column:2;color:var(--ok);font-weight:700}
 #v-theo .th-lock{opacity:.6}#v-theo .th-excnt{text-align:center;font-weight:700;color:var(--th-c);margin:8px 0 0}
 #v-theo .th-mini{width:120px;max-width:100%;margin:0 auto}#v-theo .th-mini svg{width:100%;height:auto;display:block}#v-theo .th-exfig{max-width:240px;margin:4px 0 8px}
 #v-theo .th-exo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:8px;margin-top:8px}
