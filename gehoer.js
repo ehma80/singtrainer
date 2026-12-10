@@ -6865,7 +6865,7 @@ Object.assign(MGM, {
   licht: '60:4:.15 r:.5 64+67+72:3:1.3'
 });
 Object.assign(MGS, {
-  sonate: l => ({ l: l || 'Sonatenhauptsatzform im Kleinen: Hauptthema – Überleitung – Seitenthema – Durchführung – Reprise', f: t => { let x = t; const st = (s, b) => { const d = s.f(x); x += d + 0.4; };
+  sonate: l => ({ l: l || 'Der ganze Bauplan im Kleinen (Exposition, Durchführung, Reprise)', f: t => { let x = t; const st = (s, b) => { const d = s.f(x); x += d + 0.4; };
     st(ENS('', [['violin', MGM.sHT], ['cello', MGM.sHTB, 0.6]], 132)); st(SQ('', 'violin', MGM.sUE, 132)); st(ENS('', [['flute', MGM.sST], ['violin', MGM.sSTB, 0.35]], 112)); st(ENS('', [['violin', MGM.sDF], ['cello', '36+48:2 36+48:2 r:.5 38+50:2 38+50:2 r:.5 43:4', 0.6]], 132)); st(ENS('', [['violin', MGM.sHT], ['cello', MGM.sHTB, 0.6]], 132)); return x - t; } }),
   hthema: l => ENS(l || 'Hauptthema: kräftig, in der Grundtonart C-Dur', [['violin', MGM.sHT], ['cello', MGM.sHTB, 0.6]], 132),
   sthema: l => ENS(l || 'Seitenthema: gesanglich, in G-Dur', [['flute', MGM.sST], ['violin', MGM.sSTB, 0.35]], 112),
