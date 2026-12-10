@@ -521,10 +521,10 @@ const TH_BLOCKS = [
   { g: 5, n: 'Instrumente kennenlernen', ids: ['l45', 'l46', 'l47', 'l48', 'l49', 'w10'] },
   { g: 6, n: 'Moll, Bassschlüssel und Quintenzirkel', ids: ['l64', 'l24', 'l65', 'l8b', 'l66', 'l25', 'w13'] },
   { g: 6, n: 'Tempo, Stimme, Intervalle und Akkorde', ids: ['l32', 'l42', 'l26', 'l27', 'w6'] },
-  { g: 6, n: 'Das Sinfonieorchester', ids: ['l41', 'l44', 'l50', 'l51', 'l52', 'l53', 'w11'] },
+  { g: 6, n: 'Das Sinfonieorchester', ids: ['l41', 'l44', 'l50', 'l51', 'l52', 'l67', 'l68', 'l69', 'l53', 'w11'] },
   { g: 7, n: 'Akkorde, Takt und Rhythmus', ids: ['l28', 'l29', 'l18', 'l19', 'l20', 'w7'] },
   { g: 7, n: 'Form und Gestaltung', ids: ['l35', 'l34', 'l33', 'l30', 'w9'] },
-  { g: 7, n: 'Bandinstrumente', ids: ['l43', 'l54', 'l55', 'l56', 'l57', 'l58', 'w12'] },
+  { g: 7, n: 'Bandinstrumente', ids: ['l43', 'l54', 'l70', 'l55', 'l56', 'l57', 'l58', 'w12'] },
   { g: 0, n: () => V({ sing: 'Meine Stimme', drum: 'Rund ums Schlagzeug', klav: 'Rund ums Klavier', blas: 'Rund ums Blasinstrument', band: 'Die Band', allg: 'Instrumente und Orchester', def: 'Mein Instrument' }), ids: ['l36', 'l37', 'l38', 'l39', 'l40', 'w8'] }
 ];
 /* Musikgeschichte (Martin 9.12.) nutzt denselben Ablauf: MODE 'theo' | 'mg' tauscht nur die Blöcke, den Speicher und die Ansicht */
@@ -555,7 +555,7 @@ const TITLES = () => ({
   l45: 'Wie Instrumente klingen', l46: 'Saiteninstrumente: zupfen, streichen, schlagen', l47: 'Blasinstrumente: Holz und Blech', l48: 'Schlaginstrumente und Orff-Instrumente', l49: 'Tasteninstrumente: Klavier, Orgel, Keyboard',
   l50: 'Die Holzbläser im Orchester', l51: 'Die Blechbläser im Orchester', l52: 'Pauken und Schlagwerk', l53: 'Dirigent, Partitur und Sitzordnung',
   l54: 'Das Schlagzeug in der Band', l55: 'Der E-Bass', l56: 'Gitarre und E-Gitarre', l57: 'Keyboard und Synthesizer', l58: 'Gesang, Mikrofon und Bühnentechnik',
-  l59: 'Was ist eine Tonleiter?', l60: 'G-Dur', l61: 'D-Dur', l62: 'F-Dur', l63: 'B-Dur', l64: 'Dur-Tonleitern wiederholen', l65: 'Weitere Moll-Tonarten', l66: 'Noten im Bassschlüssel lesen und spielen',
+  l59: 'Was ist eine Tonleiter?', l60: 'G-Dur', l61: 'D-Dur', l62: 'F-Dur', l63: 'B-Dur', l64: 'Dur-Tonleitern wiederholen', l65: 'Weitere Moll-Tonarten', l66: 'Noten im Bassschlüssel lesen und spielen', l67: 'Schlagzeug spielen 1: Trommeln und Becken', l68: 'Schlagzeug spielen 2: Dein erster Beat', l69: 'Wiederholung am Schlagzeug', l70: 'Schlagzeug spielen 3: Achtel und Rock-Beat',
   l40: V({ sing: 'Stimmpflege und Stimmbruch', drum: 'Schlagzeug in vielen Stilen', klav: 'Vom Klavier zum Keyboard', blas: 'Blasorchester und Bigband', band: 'Songform und Zusammenspiel', allg: 'Das Orchester und die Partitur', def: '' }),
   ...Object.fromEntries(BLOCKS.map(b => [b.ids[b.ids.length - 1], 'Wiederholung: ' + bName(b)]))
 });
@@ -3776,6 +3776,168 @@ function thFill(id, L, i, ex) {
   return out;
 }
 
+/* ================= SCHLAGZEUG-ÜBUNGEN IN DER INSTRUMENTENKUNDE (Martin 10.12.2026) =================
+   6. Klasse: Übungen 1–25 des Schlagzeugtrainers (l67, l68) + 5 Wiederholungsübungen (l69). 7. Klasse: Übungen 26–40 (l70).
+   Übungsart 'drx': Noten + Schlagzeug-Bild, Vormachen (mit Sticks), Mitspielen mit Einzählen und Auswertung. */
+['l67', 'l68', 'l69', 'l70'].forEach(x => IK_IDS.add(x));
+/* n = Nummer im Schlagzeugtrainer, oder eigenes Muster: { t, g: {hh:'x...'}, bars, bpm, tip } */
+const DRX = (n, o) => Object.assign({ k: 'drx', n }, o || {});
+function drxEx(e) {
+  if (e.g) { const bars = e.bars || 1, len = 16 * bars, g = {}; Object.keys(e.g).forEach(k => { const s = e.g[k].replace(/\s|\|/g, ''); g[k] = (s + '.'.repeat(len)).slice(0, len); }); return { title: e.t, p: { g, len, bars }, bpm: e.bpm || 70, reps: e.reps || (bars === 1 ? 2 : 1), stick: e.stick || null, tip: e.tip || '', own: true }; }
+  try { return window.DRUM && DRUM._ex ? DRUM._ex(e.n) : null; } catch (er) { return null; }
+}
+function exDrx(b, e) {
+  const X1 = drxEx(e);
+  if (!X1 || !(window.DRUM && DRUM.kit)) { b.innerHTML = `<p data-read>${e.t || 'Schlagzeug-Übung'}</p><p>Diese Übung braucht das Schlagzeug-Modul der App.</p>`; return; }
+  const p = X1.p, ev = []; for (let s = 0; s < p.len; s++) Object.keys(p.g).forEach(k => { const c = p.g[k][s]; if (c && c !== '.') ev.push({ s, k, v: c === 'X' ? 1.3 : c === 'g' ? 0.35 : 1 }); });
+  const stickOf = s => { const c = X1.stick && X1.stick[s % X1.stick.length]; return c === 'R' || c === 'L' ? c : null; };
+  let tempo = X1.bpm; const id = 'thDrx' + Math.random().toString(36).slice(2, 7);
+  let notes = ''; try { notes = DRUM._notation(p, {}); } catch (er) { try { notes = DRUM.notation(p.g, p.bars); } catch (er2) { notes = ''; } }
+  b.innerHTML = `<p data-read><b>🥁 ${e.n ? 'Schlagzeugtrainer, Übung ' + e.n + ': ' : ''}${esc(X1.title)}</b></p>${X1.tip ? `<p class="th-exsub" data-read>${X1.tip}</p>` : ''}${e.t ? `<p data-read>${e.t}</p>` : ''}
+    <div class="th-drxn">${notes}</div><div class="th-kitbox th-exkit"></div>
+    <div class="row"><button type="button" class="btn small ghost" data-demo>▶ Vormachen</button><button type="button" class="btn small primary" data-go>Los: einzählen und mitspielen</button>
+    <label class="th-drxt">Tempo <select data-tp>${[0.7, 0.85, 1].map(f => `<option value="${f}"${f === 1 ? ' selected' : ''}>${Math.round(X1.bpm * f)}</option>`).join('')}</select></label></div>
+    <p class="th-exm" aria-live="polite"></p>`;
+  const box = b.querySelector('.th-exkit'), msg = b.querySelector('.th-exm'); let taps = null, kit = null;
+  try { kit = DRUM.kit(box, id, k => { DRUM.hit(k, 0, 1); kit && kit.flash(k); if (taps) taps.push({ k, t: MT.now() }); }); kit.use(Object.keys(p.g)); } catch (er) { box.remove(); }
+  b.querySelector('[data-tp]').onchange = ev2 => { tempo = Math.round(X1.bpm * +ev2.target.value); };
+  const run = (mine) => {
+    const beat = 60 / tempo, step = beat / 4, reps = X1.reps || 1, total = p.len * reps, lat = (() => { try { const c = MT.ctx(); return Math.min(0.25, (c.outputLatency || 0) + (c.baseLatency || 0)); } catch (er) { return 0; } })();
+    play({ l: '', f: (t, at) => {
+      for (let i = 0; i < 4; i++) { P(i ? 'click' : 'clickA', t + i * beat, 1); at(i * beat, () => { msg.textContent = ['Eins', 'zwei', 'drei', 'vier – ' + (mine ? 'los!' : 'hör zu')][i]; }); }
+      const t0 = t + 4 * beat;
+      for (let r = 0; r < reps; r++) {
+        for (let s = 0; s < p.len; s += 4) P(s % 16 ? 'click' : 'clickA', t0 + (r * p.len + s) * step, 0.35);
+        ev.forEach(x => { const tt = t0 + (r * p.len + x.s) * step, rel = tt - t; if (!mine) { DRUM.hit(x.k, tt, x.v); at(rel, () => { if (kit) { kit.flash(x.k); const h = stickOf(x.s) || (x.k === 'bd' ? null : 'R'); if (h) { try { kit.showSticks(true); kit.stick(h, x.k); } catch (er) {} } } }); } });
+      }
+      if (mine) { at(4 * beat - 0.25, () => { taps = []; msg.textContent = 'Jetzt du!'; }); at(4 * beat + total * step + 0.35, () => done(t0 - 0 + lat, step, reps)); }
+      else at(4 * beat + total * step + 0.2, () => { msg.textContent = 'So geht es. Jetzt du: „Los“ drücken.'; try { kit.showSticks(false); } catch (er) {} });
+      return 4 * beat + total * step + 0.6; } });
+  };
+  function done(t0, step, reps) {
+    const T = taps || []; taps = null; const used = new Set(); let hit = 0; const want = [];
+    for (let r = 0; r < reps; r++) ev.forEach(x => want.push({ k: x.k, t: t0 + (r * p.len + x.s) * step }));
+    want.forEach(w => { let bi = -1, bd = 1; T.forEach((tp, i) => { if (used.has(i) || tp.k !== w.k) return; const d = Math.abs(tp.t - w.t); if (d < bd) { bd = d; bi = i; } }); if (bi >= 0 && bd <= 0.14) { used.add(bi); hit++; } });
+    const extra = T.length - used.size, n = want.length, ok = hit >= Math.ceil(n * 0.75) && extra <= Math.max(2, n * 0.2);
+    msg.innerHTML = !T.length ? 'Du hast nicht getippt. Versuch es noch mal!' : `<b>${hit} von ${n} Schlägen getroffen${ok ? ' 🎉' : ''}</b>${extra > 1 ? ` · ${extra} Schläge daneben oder zu viel` : ''}${ok ? '' : ' · Tipp: Tempo kleiner stellen und erst „Vormachen“ anhören.'}`;
+    if (ok) exDone(b, true);
+  }
+  b.querySelector('[data-demo]').onclick = () => run(false);
+  b.querySelector('[data-go]').onclick = () => run(true);
+}
+const DRUMTXT = (t, s) => X.do(t, s);
+
+/* ---------- 6. Klasse: Schlagzeug spielen 1 (Übungen 1–12) ---------- */
+ikDef('l67', () => ({
+  pages: [
+    { h: 'Richtig sitzen, richtig halten', x: ['Bevor du losspielst, kommt die Haltung. Du sitzt aufrecht auf dem Hocker, die Oberschenkel sind etwa waagerecht. Der rechte Fuß liegt auf dem Pedal der <b>Bass Drum</b>, der linke auf dem Pedal der <b>Hi-Hat</b>.', 'Die Sticks hältst du locker zwischen Daumen und Zeigefinger, etwa ein Drittel vom Ende entfernt. Die anderen Finger umschließen den Stick nur leicht.', 'Der Stick soll vom Fell zurückfedern. Wer zu fest drückt, spielt hart und wird schnell müde.'],
+      fig: row(FT('drumset'), FT('snare')), snd: [{ l: 'Snare: Viertel', f: t => { for (let i = 0; i < 4; i++) DRUM.hit('sn', t + i * 0.6, 1); return 2.6; } }],
+      ex: [DRX(1), DRX(2), DRX(3)] },
+    { h: 'Bass Drum, Hi-Hat und Toms', x: ['Die <b>Bass Drum</b> ist die große Trommel am Boden. Du spielst sie mit dem rechten Fuß. Lass den Schlägel nach dem Treten wieder zurückkommen.', 'Die <b>Hi-Hat</b> besteht aus zwei Becken übereinander. Mit dem linken Fuß öffnest und schließt du sie, mit dem Stick spielst du sie meistens mit rechts.', 'Die <b>Toms</b> sind gestimmte Trommeln: Tom 1 klingt hoch, der Stand-Tom am Boden klingt tief.'],
+      fig: row(FT('hihat'), FT('drumset')), snd: [{ l: 'Bass Drum – Hi-Hat – Tom – Stand-Tom', f: t => { ['bd', 'hh', 't1', 'ft'].forEach((k, i) => DRUM.hit(k, t + i * 0.6, 1)); return 2.8; } }],
+      ex: [DRX(4), DRX(5), DRX(6)] },
+    { h: 'Rund um das Schlagzeug', x: ['Jetzt lernst du die übrigen Teile kennen. Der <b>Stand-Tom</b> steht rechts neben dir auf dem Boden. Das große <b>Ride-Becken</b> hängt rechts und klingt hell und lang.', 'Für einen Bass-und-Snare-Wechsel spielt der Fuß auf 1 und 3, die Hand auf 2 und 4. Das ist das Herz fast jedes Beats.', 'Zähl immer laut mit: „Eins – zwei – drei – vier“. So bleibst du im Takt.'],
+      fig: row(FT('becken')), snd: [{ l: 'Bass auf 1 und 3, Snare auf 2 und 4', f: t => { for (let i = 0; i < 8; i++) DRUM.hit(i % 2 ? 'sn' : 'bd', t + i * 0.55, 1); return 4.8; } }],
+      ex: [DRX(7), DRX(8), DRX(9)] },
+    { h: 'Eine Rundreise und das Crash-Becken', x: ['Bei einer <b>Rundreise</b> wandern die Sticks von Trommel zu Trommel: Snare – Tom 1 – Tom 2 – Stand-Tom. Solche Wege brauchst du später für Fills.', 'Das <b>Crash-Becken</b> ist für besondere Momente da. Man spielt es meistens auf der 1, zusammen mit der Bass Drum, zum Beispiel am Anfang eines neuen Teils.'],
+      box: 'Merke: Locker sitzen und die Sticks federnd halten. Rechter Fuß: Bass Drum, linker Fuß: Hi-Hat-Pedal. Toms: oben hoch, Stand-Tom tief. Crash auf 1 mit Bass Drum. Immer laut mitzählen.',
+      fig: row(FT('drumset')), snd: [{ l: 'Rundreise über die Trommeln', f: t => { ['sn', 't1', 't2', 'ft'].forEach((k, i) => DRUM.hit(k, t + i * 0.55, 1)); DRUM.hit('cr', t + 2.4, 1); DRUM.hit('bd', t + 2.4, 1); return 4; } }],
+      ex: [DRX(10), DRX(11), DRX(12)] }
+  ],
+  quiz: [
+    { q: 'Mit welchem Fuß spielt man die Bass Drum (Rechtshänder)?', o: ['mit dem rechten', 'mit dem linken', 'mit beiden'], a: 0, w: 'Rechts Bass Drum, links Hi-Hat-Pedal.' },
+    { q: 'Wie hält man die Sticks?', o: ['locker zwischen Daumen und Zeigefinger', 'ganz fest mit der Faust', 'nur an der Spitze'], a: 0, w: 'Der Stick soll zurückfedern.' },
+    { q: 'Welche Trommel klingt am tiefsten?', o: ['der Stand-Tom', 'Tom 1', 'die Snare'], a: 0, w: 'Groß = tief.' },
+    { q: 'Wann spielt man oft das Crash-Becken?', o: ['auf der 1, mit der Bass Drum', 'auf jedem Schlag', 'nie'], a: 0, w: 'Für besondere Momente.' },
+    { q: 'Wo spielt man im Grundbeat die Snare?', o: ['auf 2 und 4', 'auf 1 und 3', 'nur auf 1'], a: 0, w: 'Bass 1 und 3, Snare 2 und 4.' },
+    { q: 'Woraus besteht die Hi-Hat?', o: ['aus zwei Becken übereinander', 'aus einer Trommel', 'aus Holz'], a: 0, w: 'Mit dem Fuß auf und zu.' },
+    { q: 'Warum zählt man laut mit?', o: ['damit man im Takt bleibt', 'damit es lauter wird', 'weil es Pflicht ist'], a: 0, w: 'Zählen hält den Takt.' }
+  ],
+  qm: [['Bass Drum', 'rechter Fuß'], ['Hi-Hat-Pedal', 'linker Fuß'], ['Crash', 'auf der 1']]
+}));
+
+/* ---------- 6. Klasse: Schlagzeug spielen 2 (Übungen 13–25) ---------- */
+ikDef('l68', () => ({
+  pages: [
+    { h: 'Hände und Füße zusammen', x: ['Jetzt wird es spannend: Hände und Füße spielen gleichzeitig. Auf der 1 und der 3 treffen Hi-Hat und Bass Drum zusammen.', 'Übe am Anfang ganz langsam. Wenn beide genau gleichzeitig klingen, hörst du nur einen einzigen Schlag statt zwei.', 'Danach kommen Hi-Hat und Snare zusammen: rechte Hand Hi-Hat, linke Hand Snare.'],
+      fig: row(FT('hihat'), FT('snare')), snd: [{ l: 'Hi-Hat + Bass Drum', f: t => { for (let i = 0; i < 4; i++) { DRUM.hit('hh', t + i * 0.6, 1); if (i % 2 === 0) DRUM.hit('bd', t + i * 0.6, 1); } return 2.8; } }],
+      ex: [DRX(13), DRX(14), DRX(15), DRUMTXT('Trocken üben: Patsch mit der rechten Hand auf den rechten Oberschenkel (Hi-Hat), mit der linken auf den linken (Snare) und stampf mit dem rechten Fuß (Bass Drum) – erst den Grundbeat langsam, dann schneller.')] },
+    { h: 'Dein erster Beat', x: ['Hi-Hat auf jeden Schlag, Bass Drum auf 1 und 3, Snare auf 2 und 4: Das ist <b>dein erster Beat</b>. Viele Rock- und Popsongs beruhen auf diesem Muster.', 'Statt der Hi-Hat kann die rechte Hand auch das Ride-Becken spielen. Dann klingt der Beat weiter und offener.', 'Mit einem Crash auf der 1 beginnt der Beat besonders kräftig.'],
+      fig: row(FT('drumset')), snd: [{ l: 'Der erste Beat', f: t => { for (let i = 0; i < 8; i++) { DRUM.hit('hh', t + i * 0.55, 1); DRUM.hit(i % 2 ? 'sn' : 'bd', t + i * 0.55, 1); } return 4.8; } }],
+      ex: [DRX(16), DRX(17), DRX(18)] },
+    { h: 'Varianten und ein Mini-Fill', x: ['Schlagzeuger verändern den Beat ständig ein wenig. Mal spielt die Bass Drum auf 1, 2 und 3, mal die Snare auf 2, 3 und 4.', 'Ein <b>Fill</b> ist ein kurzes Zwischenspiel, meistens über die Toms. Es zeigt an, dass gleich ein neuer Teil kommt.', 'Am Anfang reichen zwei Schläge: Tom 1 und Stand-Tom am Ende des zweiten Takts.'],
+      fig: row(FT('drumset')), snd: [{ l: 'Beat mit Mini-Fill', f: t => { const b = 0.55; for (let i = 0; i < 6; i++) { DRUM.hit('hh', t + i * b, 1); DRUM.hit(i % 2 ? 'sn' : 'bd', t + i * b, 1); } DRUM.hit('t1', t + 6 * b, 1); DRUM.hit('ft', t + 7 * b, 1); DRUM.hit('cr', t + 8 * b, 1); DRUM.hit('bd', t + 8 * b, 1); return 6; } }],
+      ex: [DRX(19), DRX(20), DRX(21)] },
+    { h: 'Schneller werden', x: ['Wenn der Beat langsam sicher sitzt, wird das Tempo erhöht: 72, 80, 90 Schläge pro Minute. Bleib dabei locker und atme ruhig weiter.', 'Werde nie schneller, als du sauber spielen kannst. Profis üben neue Beats immer zuerst langsam.', 'Zum Schluss setzt du alles zusammen: Crash, Beat und drei Snare-Schläge am Ende.'],
+      box: 'Merke: Grundbeat = Hi-Hat auf jeden Schlag, Bass Drum auf 1 und 3, Snare auf 2 und 4. Ein Fill über die Toms kündigt einen neuen Teil an. Erst langsam und sauber, dann schneller.',
+      fig: row(FT('band')), snd: [{ l: 'Erster Beat – Tempo 90', f: t => { const b = 60 / 90; for (let i = 0; i < 8; i++) { DRUM.hit('hh', t + i * b, 1); DRUM.hit(i % 2 ? 'sn' : 'bd', t + i * b, 1); } return 8 * b + 0.6; } }],
+      ex: [DRX(22), DRX(23), DRX(24), DRX(25)] }
+  ],
+  quiz: [
+    { q: 'Wie geht dein erster Beat?', o: ['Hi-Hat jeder Schlag, Bass 1 und 3, Snare 2 und 4', 'Snare jeder Schlag, Bass 2 und 4', 'nur Becken'], a: 0, w: 'Das Grundmuster vieler Songs.' },
+    { q: 'Was ist ein Fill?', o: ['ein kurzes Zwischenspiel, oft über die Toms', 'ein langes Solo', 'eine Pause'], a: 0, w: 'Es kündigt einen neuen Teil an.' },
+    { q: 'Was kann die rechte Hand statt der Hi-Hat spielen?', o: ['das Ride-Becken', 'die Bass Drum', 'nichts'], a: 0, w: 'Dann klingt der Beat offener.' },
+    { q: 'Wie übt man einen neuen Beat?', o: ['erst langsam, dann schneller', 'sofort ganz schnell', 'ohne Zählen'], a: 0, w: 'Sauber vor schnell.' },
+    { q: 'Was hörst du, wenn Hi-Hat und Bass Drum genau gleichzeitig kommen?', o: ['einen einzigen Schlag', 'zwei getrennte Schläge', 'gar nichts'], a: 0, w: 'Gleichzeitig = ein Schlag.' },
+    { q: 'Welche Hand spielt meistens die Hi-Hat?', o: ['die rechte', 'die linke', 'keine'], a: 0, w: 'Rechts Hi-Hat, links Snare.' },
+    { q: 'Was bedeutet Tempo 90?', o: ['90 Schläge pro Minute', '90 Takte', '90 Sekunden'], a: 0, w: 'BPM = Schläge pro Minute.' }
+  ],
+  qm: [['Snare', '2 und 4'], ['Bass Drum', '1 und 3'], ['Fill', 'Übergang']]
+}));
+
+/* ---------- 6. Klasse: Wiederholung am Schlagzeug (5 Übungen) ---------- */
+ikDef('l69', () => ({
+  pages: [
+    { h: 'Wiederholung: einzelne Teile', x: ['Hier wiederholst du, was du am Schlagzeug gelernt hast. Die Muster sind ein bisschen anders als bisher – hör erst gut zu und spiel dann mit.', 'Achte auf drei Dinge: lockere Hände, genau mit dem Klick und laut mitzählen. Stell das Tempo kleiner, wenn es noch nicht klappt.', 'Die Snare spielst du abwechselnd mit rechts und links. Die Bass Drum und die Hi-Hat bekommen kräftige, gleichmäßige Schläge.'],
+      fig: row(FT('drumset')), snd: [],
+      ex: [DRX(0, { t: '', g: { sn: 'x...x...x...x...', bd: 'x...............' }, bpm: 66, stick: 'R...L...R...L...', tip: 'Wiederholung 1: Snare im Wechsel R L, auf der 1 kommt die Bass Drum dazu.' }),
+        DRX(0, { t: '', g: { hh: 'x...x...x...x...', bd: 'x.......x.......' }, bpm: 70, tip: 'Wiederholung 2: Hi-Hat auf jeden Schlag, Bass Drum auf 1 und 3.' }),
+        DRX(0, { t: '', g: { t1: 'x.......x.......', ft: '....x.......x...' }, bpm: 70, stick: 'R...R...R...R...', tip: 'Wiederholung 3: Tom 1 und Stand-Tom im Wechsel – hoch, tief, hoch, tief.' })] },
+    { h: 'Wiederholung: der ganze Beat', x: ['Zum Schluss kommt alles zusammen: der Grundbeat und ein kleiner Fill. Das ist schon richtiges Schlagzeugspielen!', 'Wenn du beide Übungen schaffst, kannst du in der Klasse mit Band oder Playback einen einfachen Song begleiten.', 'Hör beim Vormachen genau hin, wann der Fill beginnt. Zähl im zweiten Takt laut mit und schau auf die Noten. Die Toms stehen im Notensystem in den oberen Zwischenräumen. Danach geht es mit dem Crash wieder von vorn los. Viel Spaß beim Trommeln!'],
+      box: 'Merke: Grundbeat = Hi-Hat jeder Schlag, Bass Drum 1 und 3, Snare 2 und 4. Fill über die Toms am Ende. Locker bleiben, mitzählen, erst langsam.',
+      fig: row(FT('band')), snd: [],
+      ex: [DRX(0, { t: '', g: { cr: 'x...............', hh: '....x...x...x...', sn: '....x.......x...', bd: 'x.......x.......' }, bpm: 76, tip: 'Wiederholung 4: Grundbeat mit Crash auf der 1.' }),
+        DRX(0, { t: '', g: { hh: 'x...x...x...x...x...x...........', sn: '....x.......x.......x...........', bd: 'x.......x.......x...............', t1: '........................x.x.....', ft: '............................x.x.' }, bars: 2, bpm: 70, tip: 'Wiederholung 5: Beat und Fill: im zweiten Takt Tom 1 und Stand-Tom.' })] }
+  ],
+  quiz: [
+    { q: 'Was hilft, wenn eine Übung noch nicht klappt?', o: ['Tempo kleiner stellen', 'fester schlagen', 'aufhören zu zählen'], a: 0, w: 'Langsam und sauber üben.' },
+    { q: 'Wo spielt die Bass Drum im Grundbeat?', o: ['auf 1 und 3', 'auf 2 und 4', 'auf jedem Schlag'], a: 0, w: 'Bass 1 und 3.' },
+    { q: 'Wie spielt man die Snare bei Einzelschlägen?', o: ['abwechselnd rechts und links', 'nur rechts', 'mit dem Fuß'], a: 0, w: 'R L R L.' },
+    { q: 'Welche Trommel klingt höher?', o: ['Tom 1', 'Stand-Tom'], a: 0, w: 'Kleiner = höher.' },
+    { q: 'Wozu dient ein Fill?', o: ['Übergang zu einem neuen Teil', 'Pause', 'Stimmen der Trommeln'], a: 0, w: 'Es kündigt etwas Neues an.' }
+  ],
+  qm: [['Hi-Hat', 'jeder Schlag'], ['Crash', 'Anfang'], ['Toms', 'Fill']]
+}));
+
+/* ---------- 7. Klasse: Schlagzeug spielen 3 – Achtel und Rock-Beat (Übungen 26–40) ---------- */
+ikDef('l70', () => ({
+  pages: [
+    { h: 'Achtel: doppelt so viele Schläge', x: ['Bisher hast du Viertel gespielt: ein Schlag pro Zählzeit. Bei <b>Achteln</b> kommen doppelt so viele Schläge, du zählst „1 und 2 und 3 und 4 und“.', 'Auf der Snare spielst du Achtel abwechselnd mit rechts und links. Auf der Hi-Hat spielt die rechte Hand alle Achtel allein – das ist der „Teppich“ der meisten Beats.', 'Bleib dabei ganz locker in den Handgelenken.'],
+      fig: row(FT('snare'), FT('hihat')), snd: [{ l: 'Hi-Hat in Achteln', f: t => { for (let i = 0; i < 8; i++) DRUM.hit('hh', t + i * 0.3, i % 2 ? 0.6 : 1); return 2.8; } }],
+      ex: [DRX(26), DRX(27), DRX(28), DRX(29)] },
+    { h: 'Der Rock-Beat', x: ['Der wichtigste Beat überhaupt ist der <b>Rock-Beat</b>: Hi-Hat in Achteln, Bass Drum auf 1 und 3, Snare auf 2 und 4. Tausende Rock- und Popsongs werden so begleitet.', 'Wenn der Rock-Beat sitzt, kannst du in einer Band mitspielen. Bass und Schlagzeug bilden zusammen die <b>Rhythmusgruppe</b>: Die Bass Drum und der E-Bass spielen oft genau gleichzeitig.'],
+      fig: row(FT('drumset'), FT('ebass')), snd: [{ l: 'Rock-Beat mit E-Bass', f: t => { const b = 0.6; for (let i = 0; i < 16; i++) { DRUM.hit('hh', t + i * b / 2, i % 2 ? 0.6 : 1); if (i % 4 === 0) { DRUM.hit('bd', t + i * b / 2, 1); I('bass', 36, t + i * b / 2, b * 0.9); } if (i % 4 === 2) DRUM.hit('sn', t + i * b / 2, 1); } return 5.4; } }],
+      ex: [DRX(30), DRX(31), DRX(32), DRX(33)] },
+    { h: 'Betonungen und Varianten', x: ['Mit <b>Betonungen</b> bekommt ein Rhythmus Leben: Manche Schläge spielst du fester, andere leiser. In den Noten steht dafür ein Akzentzeichen >.', 'Spielt die Bass Drum auf jede Zählzeit, klingt der Beat wie Disco-Musik. Mit dem Ride-Becken statt der Hi-Hat klingt er heller und offener.', 'Ein Crash auf der 1 markiert den Anfang eines neuen Songteils.'],
+      fig: row(FT('becken')), snd: [{ l: 'Disco: Bass Drum auf jede Zählzeit', f: t => { const b = 0.55; for (let i = 0; i < 16; i++) { DRUM.hit('hh', t + i * b / 2, i % 2 ? 0.7 : 0.9); if (i % 2 === 0) DRUM.hit('bd', t + i * b / 2, 1); if (i % 4 === 2) DRUM.hit('sn', t + i * b / 2, 1); } return 5; } }],
+      ex: [DRX(34), DRX(35), DRX(36), DRX(37)] },
+    { h: 'Fills und Tempo', x: ['Zum Rock-Beat gehören Fills. Im zweiten Takt spielst du dann ab der 3 Achtel auf der Snare oder über die Toms. Danach geht es mit einem Crash auf der 1 weiter.', 'Übe den Rock-Beat in steigendem Tempo. Ab etwa 100 Schlägen pro Minute klingt er wie in einem schnellen Rocksong.'],
+      box: 'Merke: Achtel = „1 und 2 und …“. Rock-Beat: Hi-Hat in Achteln, Bass Drum 1 und 3, Snare 2 und 4. Bass Drum und E-Bass bilden die Rhythmusgruppe. Akzente geben Leben, Fills leiten neue Teile ein.',
+      fig: row(FT('band')), snd: [{ l: 'Rock-Beat mit Snare-Fill', f: t => { const s = 0.3; for (let i = 0; i < 12; i++) { DRUM.hit('hh', t + i * s, 0.8); if (i % 4 === 0) DRUM.hit('bd', t + i * s, 1); if (i % 4 === 2) DRUM.hit('sn', t + i * s, 1); } for (let i = 12; i < 16; i++) DRUM.hit('sn', t + i * s, 1); DRUM.hit('cr', t + 16 * s, 1); DRUM.hit('bd', t + 16 * s, 1); return 6.5; } }],
+      ex: [DRX(38), DRX(39), DRX(40)] }
+  ],
+  quiz: [
+    { q: 'Wie zählt man Achtel?', o: ['1 und 2 und 3 und 4 und', '1 2 3 4', '1 e und e'], a: 0, w: 'Doppelt so viele Schläge wie Viertel.' },
+    { q: 'Wie geht der Rock-Beat?', o: ['Hi-Hat Achtel, Bass 1 und 3, Snare 2 und 4', 'Snare Achtel, Bass jeder Schlag', 'Hi-Hat Viertel, Snare 1 und 3'], a: 0, w: 'Der wichtigste Beat.' },
+    { q: 'Was bilden Bass und Schlagzeug zusammen?', o: ['die Rhythmusgruppe', 'den Chor', 'das Orchester'], a: 0, w: 'Bass Drum und E-Bass oft gleichzeitig.' },
+    { q: 'Was zeigt das Zeichen > über einer Note?', o: ['einen Akzent: fester spielen', 'leiser spielen', 'eine Pause'], a: 0, w: 'Betonung.' },
+    { q: 'Wie klingt der Beat mit Bass Drum auf jeder Zählzeit?', o: ['wie Disco-Musik', 'wie ein Walzer', 'wie ein Marsch in 3/4'], a: 0, w: 'Four on the floor.' },
+    { q: 'Wie spielt die rechte Hand Achtel auf der Hi-Hat?', o: ['allein, alle Achtel', 'gar nicht', 'nur auf 2 und 4'], a: 0, w: 'Der Teppich des Beats.' },
+    { q: 'Womit beginnt nach einem Fill oft der neue Teil?', o: ['mit Crash und Bass Drum auf der 1', 'mit einer Pause', 'mit dem Hi-Hat-Pedal'], a: 0, w: 'Crash auf 1.' }
+  ],
+  qm: [['Achtel', '1 und 2 und'], ['Rock-Beat', 'Snare 2 und 4'], ['Akzent', 'fester']]
+}));
+
 /* Höchstzahl Übungen: null = Standard (3–4 je Lektion), sonst Zahl je Seite */
 function exCap(id, L) {
   if (MODE === 'mg') return 4; /* Musikgeschichte (Martin 10.12.): 3–4 je Seite, Rest füllt mgFill */
@@ -3824,7 +3986,7 @@ function exHTML(pg) {
 function exBind(v, pg) {
   if (!pg.ex) return;
   v.querySelectorAll('.th-exc').forEach(card => { const e = pg.ex[+card.dataset.ex], b = card.querySelector('.th-exb');
-    if (e.k === 'do') exDo(b, e); else if (e.k === 'drill') exDrill(b, e); else if (e.k === 'tap') exTap(b, e); else if (e.k === 'key') exKey(b, e); else if (e.k === 'kit') exKit(b, e); else if (e.k === 'echo') echoBind(e); else if (e.k === 'draw') exDraw(b, e); else if (e.k === 'clef') exClef(b, e); });
+    if (e.k === 'do') exDo(b, e); else if (e.k === 'drill') exDrill(b, e); else if (e.k === 'tap') exTap(b, e); else if (e.k === 'key') exKey(b, e); else if (e.k === 'kit') exKit(b, e); else if (e.k === 'echo') echoBind(e); else if (e.k === 'draw') exDraw(b, e); else if (e.k === 'clef') exClef(b, e); else if (e.k === 'drx') exDrx(b, e); });
 }
 const exDone = (b, ok) => { const c = b.closest('.th-exc'); if (c && ok) { c.classList.add('ok'); if (c.dataset.k) { ST.exOk.add(c.dataset.k); exCount(); } } };
 function exCount() { const el = $('#thExCnt'); if (el) el.innerHTML = exCntHTML(); }
@@ -4310,7 +4472,7 @@ function css() {
 #v-theo .th-vf{animation:thVf .12s ease-in-out infinite alternate;transform-origin:40px 45px}#v-theo .th-vf2{animation-direction:alternate-reverse}@keyframes thVf{from{transform:scaleX(1)}to{transform:scaleX(.6)}}
 #v-theo span.th-q{font-family:'Noto Music','Segoe UI Symbol','Apple Symbols',serif;font-size:1.25em;line-height:1}#v-theo .th-chart{display:flex;flex-wrap:wrap;gap:6px;max-width:400px}#v-theo .th-chart span{display:grid;place-items:center;min-width:52px;height:46px;border:2px solid var(--th-c);border-radius:10px;font:800 18px Nunito,sans-serif;color:var(--th-c)}#v-theo .th-tsd span{height:58px;font-size:22px}#v-theo .th-tsd small{display:block;font-size:12px;color:var(--mut)}
 #v-theo .th-form{display:flex;flex-wrap:wrap;gap:5px;max-width:420px}#v-theo .th-form span{color:#fff;font-weight:800;border-radius:8px;padding:10px 12px;min-width:38px;text-align:center}
-#v-theo .th-sym{display:inline-block;width:1.3em;height:1.3em;vertical-align:-0.3em}#v-theo .th-dyn .th-sym{width:30px;height:30px}#v-theo .th-fotos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px;margin:10px 0}#v-theo figure.foto.klein{margin:0}#v-theo figure.foto.klein img{max-height:170px;width:100%;object-fit:contain;background:#fff}#v-theo figure.foto.quiz{margin:4px auto}#v-theo figure.foto.quiz img{max-height:200px}#v-theo figure.foto.quiz figcaption span{display:none}#v-theo .th-row figure.foto{flex:1 1 200px;min-width:0}#v-theo .foto-ph{min-height:120px;border-radius:10px;background:linear-gradient(90deg,#eee,#f6f6f6,#eee);background-size:200% 100%;animation:thph 1.2s linear infinite}@keyframes thph{to{background-position:-200% 0}}#v-theo .th-glas{display:flex;gap:14px;justify-content:center;align-items:flex-end;height:120px}#v-theo .th-glas span{position:relative;width:46px;height:100px;border:3px solid #9bb;border-top:0;border-radius:0 0 10px 10px}#v-theo .th-glas i{position:absolute;left:0;right:0;bottom:0;height:var(--h);background:linear-gradient(#8fd3ff,#3b8fd6);border-radius:0 0 7px 7px;animation:thwave 2s ease-in-out infinite alternate}#v-theo .th-glas b{position:absolute;bottom:-24px;left:0;right:0;text-align:center}@keyframes thwave{to{transform:scaleY(.94)}}#v-theo .th-cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px}#v-theo .th-cmp div{border:2px solid var(--line);border-radius:14px;padding:12px;text-align:center;background:var(--card)}#v-theo .th-cmp b{display:block;font-size:18px;color:var(--th-c)}#v-theo .th-cmp span{font-size:14px}#v-theo .th-valves{display:flex;gap:18px;justify-content:center;padding:10px}#v-theo .th-valves span{display:flex;flex-direction:column;align-items:center;gap:4px}#v-theo .th-valves i{width:30px;height:60px;border-radius:8px;background:linear-gradient(#e8c25a,#b8892a);animation:thpush 1.8s ease-in-out infinite}#v-theo .th-valves span:nth-child(2) i{animation-delay:.6s}#v-theo .th-valves span:nth-child(3) i{animation-delay:1.2s}@keyframes thpush{0%,70%,100%{transform:none}35%{transform:translateY(14px)}}#v-theo .th-pp{display:flex;gap:18px;justify-content:center;align-items:baseline;font:italic 700 22px Georgia,serif}#v-theo .th-pp b{font-size:44px;color:#c0392b;animation:thpop 2.4s ease-in-out infinite}@keyframes thpop{0%,80%{transform:scale(.6);opacity:.3}90%{transform:scale(1.25);opacity:1}100%{transform:scale(1)}}#v-theo .th-bw{max-width:420px}#v-theo .th-bwf{min-width:230px;max-width:340px;flex:1}#v-theo .th-bwf svg{width:100%}#v-theo .th-bw g.th-on rect:first-child{stroke:#222;stroke-width:4}#v-theo .th-bw g.th-bad{opacity:.35}#v-theo .th-grid4{display:grid;gap:6px;width:100%;min-width:260px;max-width:440px;margin:0 auto}#v-theo .th-grid4 div{display:grid;grid-template-columns:90px repeat(8,1fr);gap:4px;align-items:center}#v-theo .th-grid4 b{font-size:13px}#v-theo .th-grid4 i{display:block;height:26px;border-radius:6px;background:var(--line)}#v-theo .th-grid4 i.on{background:var(--th-c)}#v-theo .th-daw{display:grid;gap:6px;width:100%;min-width:260px}#v-theo .th-daw div{display:grid;grid-template-columns:100px 1fr;gap:8px;align-items:center}#v-theo .th-daw i{display:block;height:24px;margin-left:var(--x);width:var(--w);border-radius:6px;background:linear-gradient(90deg,#6a3fa0,#2f6fb5)}#v-theo .th-match{display:grid;gap:8px;margin:6px 0 12px}#v-theo .th-match label{display:grid;grid-template-columns:minmax(120px,1fr) minmax(150px,1.2fr);gap:8px;align-items:center;font-weight:700}#v-theo .th-match select{font:inherit;padding:8px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}#v-theo .th-match select.th-right{border-color:var(--ok);background:var(--oks)}#v-theo .th-match select.th-wrong{border-color:var(--acc)}#v-theo .th-mfix{grid-column:2;color:var(--ok);font-weight:700}
+#v-theo .th-sym{display:inline-block;width:1.3em;height:1.3em;vertical-align:-0.3em}#v-theo .th-dyn .th-sym{width:30px;height:30px}#v-theo .th-fotos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px;margin:10px 0}#v-theo figure.foto.klein{margin:0}#v-theo figure.foto.klein img{max-height:170px;width:100%;object-fit:contain;background:#fff}#v-theo figure.foto.quiz{margin:4px auto}#v-theo figure.foto.quiz img{max-height:200px}#v-theo figure.foto.quiz figcaption span{display:none}#v-theo .th-row figure.foto{flex:1 1 200px;min-width:0}#v-theo .foto-ph{min-height:120px;border-radius:10px;background:linear-gradient(90deg,#eee,#f6f6f6,#eee);background-size:200% 100%;animation:thph 1.2s linear infinite}@keyframes thph{to{background-position:-200% 0}}#v-theo .th-glas{display:flex;gap:14px;justify-content:center;align-items:flex-end;height:120px}#v-theo .th-glas span{position:relative;width:46px;height:100px;border:3px solid #9bb;border-top:0;border-radius:0 0 10px 10px}#v-theo .th-glas i{position:absolute;left:0;right:0;bottom:0;height:var(--h);background:linear-gradient(#8fd3ff,#3b8fd6);border-radius:0 0 7px 7px;animation:thwave 2s ease-in-out infinite alternate}#v-theo .th-glas b{position:absolute;bottom:-24px;left:0;right:0;text-align:center}@keyframes thwave{to{transform:scaleY(.94)}}#v-theo .th-cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px}#v-theo .th-cmp div{border:2px solid var(--line);border-radius:14px;padding:12px;text-align:center;background:var(--card)}#v-theo .th-cmp b{display:block;font-size:18px;color:var(--th-c)}#v-theo .th-cmp span{font-size:14px}#v-theo .th-valves{display:flex;gap:18px;justify-content:center;padding:10px}#v-theo .th-valves span{display:flex;flex-direction:column;align-items:center;gap:4px}#v-theo .th-valves i{width:30px;height:60px;border-radius:8px;background:linear-gradient(#e8c25a,#b8892a);animation:thpush 1.8s ease-in-out infinite}#v-theo .th-valves span:nth-child(2) i{animation-delay:.6s}#v-theo .th-valves span:nth-child(3) i{animation-delay:1.2s}@keyframes thpush{0%,70%,100%{transform:none}35%{transform:translateY(14px)}}#v-theo .th-pp{display:flex;gap:18px;justify-content:center;align-items:baseline;font:italic 700 22px Georgia,serif}#v-theo .th-pp b{font-size:44px;color:#c0392b;animation:thpop 2.4s ease-in-out infinite}@keyframes thpop{0%,80%{transform:scale(.6);opacity:.3}90%{transform:scale(1.25);opacity:1}100%{transform:scale(1)}}#v-theo .th-bw{max-width:420px}#v-theo .th-bwf{min-width:230px;max-width:340px;flex:1}#v-theo .th-bwf svg{width:100%}#v-theo .th-bw g.th-on rect:first-child{stroke:#222;stroke-width:4}#v-theo .th-bw g.th-bad{opacity:.35}#v-theo .th-drxn{overflow-x:auto;margin:.4em 0}#v-theo .th-drxn svg{max-width:100%;height:auto}#v-theo .th-drxt{font-size:.9em;display:inline-flex;gap:.3em;align-items:center}#v-theo .th-grid4{display:grid;gap:6px;width:100%;min-width:260px;max-width:440px;margin:0 auto}#v-theo .th-grid4 div{display:grid;grid-template-columns:90px repeat(8,1fr);gap:4px;align-items:center}#v-theo .th-grid4 b{font-size:13px}#v-theo .th-grid4 i{display:block;height:26px;border-radius:6px;background:var(--line)}#v-theo .th-grid4 i.on{background:var(--th-c)}#v-theo .th-daw{display:grid;gap:6px;width:100%;min-width:260px}#v-theo .th-daw div{display:grid;grid-template-columns:100px 1fr;gap:8px;align-items:center}#v-theo .th-daw i{display:block;height:24px;margin-left:var(--x);width:var(--w);border-radius:6px;background:linear-gradient(90deg,#6a3fa0,#2f6fb5)}#v-theo .th-match{display:grid;gap:8px;margin:6px 0 12px}#v-theo .th-match label{display:grid;grid-template-columns:minmax(120px,1fr) minmax(150px,1.2fr);gap:8px;align-items:center;font-weight:700}#v-theo .th-match select{font:inherit;padding:8px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}#v-theo .th-match select.th-right{border-color:var(--ok);background:var(--oks)}#v-theo .th-match select.th-wrong{border-color:var(--acc)}#v-theo .th-mfix{grid-column:2;color:var(--ok);font-weight:700}
 #v-theo .th-lock{opacity:.6}#v-theo .th-excnt{text-align:center;font-weight:700;color:var(--th-c);margin:8px 0 0}
 #v-theo .th-mini{width:120px;max-width:100%;margin:0 auto}#v-theo .th-mini svg{width:100%;height:auto;display:block}#v-theo .th-exfig{max-width:240px;margin:4px 0 8px}
 #v-theo .th-exo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:8px;margin-top:8px}

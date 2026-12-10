@@ -976,7 +976,7 @@ const guard = e => {
 ['click', 'submit', 'change'].forEach(t => document.addEventListener(t, e => { if (t === 'change' && !(e.target && e.target.type === 'file')) return; guard(e); }, true));
 const demoStyle = () => {
   let st = $('#ktDemoStyle'); if (!st) { st = document.createElement('style'); st.id = 'ktDemoStyle'; document.head.appendChild(st); }
-  st.textContent = isDemo() || isTest() || VIEW ? '.kt-demo-bar{position:sticky;top:0;z-index:50;background:#fff4d6;border:1px solid #e9a514;border-radius:10px;padding:8px 12px;margin:0 0 12px;font-weight:600}' : '';
+  st.textContent = isDemo() || isTest() || VIEW ? '.kt-demo-bar{position:sticky;top:var(--hh,0px);z-index:50;background:#fff4d6;border:1px solid #e9a514;border-radius:10px;padding:8px 12px;margin:0 0 12px;font-weight:600}' : '';
   LK_VIEWS.forEach(v => { const s = document.getElementById('v-' + v); if (!s) return; let b = s.querySelector(':scope > .kt-demo-bar'); const txt = isDemo() ? '🎭 Demo-Zugang – nur ansehen, nichts ändern' : isTest() ? '🧪 Test-Zugang – ausprobieren und hochladen ja, löschen nein' : VIEW ? '📂 Bereich von ' + VIEW.name + ' – zurück über Benutzerverwaltung → „Zurück zu meinem Bereich“' : ''; if (txt) { if (!b) { b = document.createElement('div'); b.className = 'kt-demo-bar'; s.insertBefore(b, s.firstChild); } b.textContent = txt; } else if (b) b.remove(); });
 };
 
