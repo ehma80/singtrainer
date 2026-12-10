@@ -1351,16 +1351,26 @@ const lessonNo = id => { if (id[0] !== 'l') return null; const i = allIds().filt
 const TOT = () => allIds().filter(x => x[0] === 'l').length;
 const isDone = id => { const r = data().d[id]; return !!(r && (r.ok || (r.ok == null && r.s >= 70))); };
 /* Auswahl im Inhaltsverzeichnis (Martin 9.12.): alle der Reihe nach oder nur eine Jahrgangsstufe ('all' | '5' | '6' | '7' | 'x' = Extra) */
-const GF = () => data().gf || ST.gf || 'all';
-const gfOk = (b, gf) => gf === 'all' || String(b.g || 'x') === gf;
+/* Jahrgangsstufe (Martin 10.12.): Schüler sehen nur die Blöcke ihrer Jahrgangsstufe (aus der Klasse in der Benutzerverwaltung,
+   z. B. 7b → 7). Ohne Klasse, ohne Anmeldung oder auf dem Leihgerät wählt man die Klasse einmal selbst. Lehrkräfte sehen alles mit Filter. */
+const isTeacher = () => { try { return !!(window.KONTO && KONTO.lehrkraft && KONTO.lehrkraft()); } catch (e) { return false; } };
+const fixJg = () => { try { return window.KONTO && KONTO.jg ? +KONTO.jg() || 0 : 0; } catch (e) { return 0; } };
+const ownJg = () => { const P = MT.P(); return fixJg() || (P ? +P.jg || 0 : +ST.jg || 0); };
+const setJg = j => { const P = MT.P(); if (P) { if (j) P.jg = j; else delete P.jg; try { MT.save(); } catch (e) {} } else ST.jg = j; };
+const grades = () => [...new Set(BLOCKS.map(b => b.g).filter(Boolean))];
+const jgHas = j => grades().includes(j);
+const GF = () => { if (isTeacher()) return data().gf || ST.gf || 'all'; const j = ownJg(); return j && jgHas(j) ? j + '+' : 'all'; };
+// '7+' = Schüler der 7. Klasse: Blöcke der 7. Klasse und fertige Extra-Blöcke (Bereichs-Spezial ohne Jahrgangsstufe)
+const gfOk = (b, gf) => gf === 'all' || String(b.g || 'x') === gf || (gf.slice(-1) === '+' && (String(b.g) === gf.slice(0, -1) || (!b.g && b.ids.some(built))));
+const gfLab = gf => gf === 'all' ? '' : gf === 'x' ? 'Extra' : parseInt(gf, 10) + '. Klasse';
 const gfIds = () => BLOCKS.filter(b => gfOk(b, GF())).flatMap(bIds);
 /* Sperre (Martin 9.12.): Das nächste Thema geht erst auf, wenn das vorige geschafft ist. Je Jahrgangsstufe ist das erste Thema offen.
    Keine Sperre auf Leihgeräten (alles frei) und für Lehrkräfte. */
-const locking = () => { try { if (MT.school && MT.school()) return false; const me = window.KONTO && KONTO.me && KONTO.me(); if (me && me.rolle === 'l') return false; return !!MT.P(); } catch (e) { return false; } };
+const locking = () => { try { if (MT.school && MT.school()) return false; const me = window.KONTO && KONTO.me && KONTO.me(); if ((me && me.rolle === 'l') || isTeacher()) return false; return !!MT.P(); } catch (e) { return false; } };
 function locked(id) { if (!locking()) return false; const b = blockOf(id); if (!b) return false; const seq = BLOCKS.filter(x => x.g === b.g).flatMap(bIds).filter(built), i = seq.indexOf(id); return i > 0 && !isDone(seq[i - 1]); }
 function nextId() { const ids = gfIds().filter(built); return ids.find(id => !isDone(id)) || ids[0] || allIds().filter(built)[0]; }
 function homeText() { const cur = MODE; try { ['theo', 'mg'].forEach(m => { setMode(m); homeText1(m === 'mg' ? '#homeMg' : '#homeTh'); }); } finally { setMode(cur); } }
-function homeText1(sel) { const el = $(sel); if (!el) return; const n = allIds().filter(id => id[0] === 'l' && isDone(id) && built(id)).length; el.textContent = n ? `${n} von ${TOT()} Lektionen geschafft` : 'Neu – ' + TOT() + ' Lektionen'; }
+function homeText1(sel) { const el = $(sel); if (!el) return; const ids = (GF().slice(-1) === '+' ? gfIds() : allIds()).filter(id => id[0] === 'l' && built(id)), n = ids.filter(isDone).length, t = GF().slice(-1) === '+' ? ids.length : TOT(); el.textContent = n ? `${n} von ${t} Lektionen geschafft` : 'Neu – ' + t + ' Lektionen' + (GF().slice(-1) === '+' ? ' für die ' + gfLab(GF()) : ''); }
 
 /* ================= Mitmachen: auf jeder Seite 1–3 kleine praktische Übungen (Martin 9.12.) =================
    Arten: do (selbst ausprobieren, Haken setzen, evtl. Stoppuhr/Hörbeispiel), drill (kleine Hör-/Lese-Runden mit sofortiger Rückmeldung),
@@ -3528,15 +3538,26 @@ function render() {
   if (ST.mode === 'result') return renderResult(v);
 }
 function areaLine() { return V({ drum: 'mit Beispielen vom Schlagzeug', klav: 'mit Beispielen vom Klavier', sing: 'mit Beispielen zur Stimme – dazu Atmung, Haltung und Einsingen', blas: 'mit Beispielen von Blasinstrumenten', band: 'mit Beispielen aus der Band: Keyboard, Gitarre, Schlagzeug, Bass', allg: 'mit Klavier, Stimme, Orchesterinstrumenten und Orff-Instrumenten', def: '' }); }
+function renderJg(v) {
+  const opts = []; for (let j = 5; j <= 10; j++) opts.push(j);
+  v.innerHTML = `<button class="btn small ghost back" id="thBack">← Menü</button>
+  <h1>${MODE === 'mg' ? 'Musikgeschichte – Musik, Mensch, Zeit' : 'Theorie – Musik verstehen'}</h1>
+  <div class="panel th-jg"><h2>In welche Klasse gehst du?</h2><p class="lead">Dann zeigt dir die App genau die Themen deiner Jahrgangsstufe – so wie im Lehrplan.</p>
+  <div class="th-gf" role="group" aria-label="Jahrgangsstufe wählen">${opts.map(j => `<button type="button" data-jg="${j}">${j}. Klasse</button>`).join('')}</div>
+  <p class="lead" style="font-size:14px;margin:10px 0 0">Wenn du mit deinem Benutzernamen angemeldet bist und deine Lehrkraft dir eine Klasse eingetragen hat, weiß die App das schon von selbst.</p></div>`;
+  $('#thBack').onclick = () => MT.show('home');
+  v.querySelectorAll('[data-jg]').forEach(b => b.onclick = () => { setJg(+b.dataset.jg); ST.gf = null; renderList(v); });
+}
 function renderList(v) {
-  const T = TITLES(), nx = nextId(), D = data(), gf = GF(), show = b => gfOk(b, gf), fl = gfIds().filter(id => id[0] === 'l'), tot = fl.length, done = fl.filter(isDone).length, cont = D.last && !isDone(D.last) && built(D.last) && gfIds().includes(D.last), gfL = gf === 'all' ? '' : ' (' + (gf === 'x' ? 'Extra' : gf + '. Klasse') + ')';
+  if (!isTeacher() && !ownJg()) return renderJg(v);
+  const T = TITLES(), nx = nextId(), D = data(), gf = GF(), show = b => gfOk(b, gf), fl = gfIds().filter(id => id[0] === 'l'), tot = fl.length, done = fl.filter(isDone).length, cont = D.last && !isDone(D.last) && built(D.last) && gfIds().includes(D.last), gfL = gf === 'all' ? '' : ' (' + gfLab(gf) + ')', teach = isTeacher(), oj = ownJg();
   v.innerHTML = `<button class="btn small ghost back" id="thBack">← Menü</button>
   ${MODE === 'mg' ? `<h1>Musikgeschichte – Musik, Mensch, Zeit</h1>
   <p class="lead">Eine Zeitreise in ${TOT()} Lektionen: vom Mittelalter über Renaissance, Barock, Klassik und Romantik bis ins 20. Jahrhundert. Mit Lebensgeschichten der Komponisten, ihren berühmtesten Werken, Bildern, Hörbeispielen und Vorlesen 🔊. Sortiert wie im Lehrplan für die 5. bis 9. Klasse. Wer mindestens 2 Übungen macht und 4 von 5 Fragen richtig hat, schaltet das nächste Thema frei.</p>` : `<h1>Theorie – Musik verstehen</h1>
   <p class="lead">${TOT()} kurze Lektionen ${esc(areaLine())}. Sortiert wie im Lehrplan für die 5., 6. und 7. Klasse. Mit Bildern, Hörbeispielen und Vorlesen 🔊. Jede Lektion hat Übungen und 5 Fragen: Wer mindestens 2 Übungen macht und 4 von 5 Fragen richtig hat, schaltet das nächste Thema frei. Am Ende jedes Blocks gibt es eine Wiederholung.</p>`}
   <h2 class="th-tocH" id="thToc">Inhaltsverzeichnis</h2>
-  <div class="th-gf" role="group" aria-label="Welche Lektionen anzeigen?"><span>Anzeigen:</span>${(MODE === 'mg' ? [['all', 'Alle der Reihe nach'], ['5', '5. Klasse'], ['6', '6. Klasse'], ['7', '7. Klasse'], ['8', '8. Klasse'], ['9', '9. Klasse']] : [['all', 'Alle der Reihe nach'], ['5', '5. Klasse'], ['6', '6. Klasse'], ['7', '7. Klasse'], ['x', 'Extra']]).map(([k, l]) => `<button type="button" data-gf="${k}" aria-pressed="${gf === k}">${l}</button>`).join('')}</div>
-  <div class="panel th-start"><div><b>${done ? `${done} von ${tot} Lektionen geschafft${gfL}` : gf === 'all' ? 'Los geht’s – ganz ohne Vorkenntnisse!' : 'Los geht’s mit der Auswahl' + gfL + '!'}</b><div class="th-prog"><i style="width:${tot ? done / tot * 100 : 0}%"></i></div></div>
+  ${teach ? `<div class="th-gf" role="group" aria-label="Welche Lektionen anzeigen?"><span>Lehrkraft – anzeigen:</span>${(MODE === 'mg' ? [['all', 'Alle der Reihe nach'], ['5', '5. Klasse'], ['6', '6. Klasse'], ['7', '7. Klasse'], ['8', '8. Klasse'], ['9', '9. Klasse']] : [['all', 'Alle der Reihe nach'], ['5', '5. Klasse'], ['6', '6. Klasse'], ['7', '7. Klasse'], ['x', 'Extra']]).map(([k, l]) => `<button type="button" data-gf="${k}" aria-pressed="${gf === k}">${l}</button>`).join('')}</div>` : `<div class="th-gf th-jgline"><span>${jgHas(oj) ? `🎒 Deine Themen für die <b>${oj}. Klasse</b>` : `🎒 Für die ${oj}. Klasse gibt es hier keinen eigenen Block – du siehst alle Themen zum Wiederholen.`}</span>${fixJg() ? '' : '<button type="button" id="thJgCh">Klasse ändern</button>'}</div>`}
+  <div class="panel th-start"><div><b>${done ? `${done} von ${tot} Lektionen geschafft${gfL}` : gf === 'all' ? 'Los geht’s – ganz ohne Vorkenntnisse!' : (teach ? 'Los geht’s mit der Auswahl' : 'Los geht’s mit deinen Themen') + gfL + '!'}</b><div class="th-prog"><i style="width:${tot ? done / tot * 100 : 0}%"></i></div></div>
     <button class="btn primary" id="thGo">${cont ? 'Weiterlernen: ' : done ? 'Weiter mit: ' : 'Starten: '}${esc(T[cont ? D.last : nx])}</button></div>
   <div class="th-jump">${BLOCKS.map((b, bi) => { if (!show(b)) return ''; const ls = bIds(b).filter(id => id[0] === 'l'), dn = ls.filter(isDone).length; return `${!bi || BLOCKS[bi - 1].g !== b.g ? `<h3 class="th-grade">${esc(gName(b.g))}</h3>` : ''}<button type="button" data-jump="${bi}"><b>${bi + 1}</b><span>${esc(bName(b))}</span><small>${b.ids.some(built) ? dn + ' von ' + ls.length : 'kommt bald'}</small></button>`; }).join('')}</div>
   ${BLOCKS.map((b, bi) => !show(b) ? '' : `${!bi || BLOCKS[bi - 1].g !== b.g ? `<h2 class="th-gradeH">${esc(gName(b.g))}</h2>` : ''}<div class="panel th-block" id="thBlk${bi}"><h2>Block ${bi + 1}: ${esc(bName(b))}</h2><div class="th-list">${bIds(b).map(id => {
@@ -3548,6 +3569,7 @@ function renderList(v) {
   <p class="lead" style="font-size:14px;margin-top:14px">${MODE === 'mg' ? 'Die Inhalte orientieren sich am LehrplanPLUS Musik der bayerischen Realschule (Lernbereich „Musik – Mensch – Zeit“). Die Hörbeispiele in der App sind selbst erzeugt und zeigen die Themen vereinfacht. Die YouTube-Knöpfe öffnen eine Suche nach Aufnahmen bekannter Orchester und Ensembles in einem neuen Fenster.' : 'Die Inhalte orientieren sich am LehrplanPLUS Musik der bayerischen Realschule (Lernbereich „Musik und ihre Grundlagen“). Alle Klänge werden in der App erzeugt, das Vorlesen übernimmt dein Gerät.'}</p>`;
   $('#thBack').onclick = () => MT.show('home');
   $('#thGo').onclick = () => open(cont ? D.last : nx);
+  const jc = $('#thJgCh'); if (jc) jc.onclick = () => { setJg(0); renderList(v); };
   v.querySelectorAll('[data-gf]').forEach(b => b.onclick = () => { ST.gf = b.dataset.gf; const DD = data(); DD.gf = b.dataset.gf; try { MT.save(); } catch (e) {} renderList(v); const t = $('#thToc'); if (t) t.scrollIntoView({ block: 'start' }); });
   v.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { const el = $('#thBlk' + b.dataset.jump); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   voiceUI();

@@ -47,6 +47,9 @@ function dupsOf(names) {
   return out;
 }
 const classesOf = x => !x || x.r === 'l' ? [] : (x.kl || []).filter(isClass);
+/* Jahrgangsstufe aus den Klassen/Gruppen-Namen (Martin 10.12.: Theorie/Musikgeschichte zeigen Schülern nur ihre Jahrgangsstufe).
+   „7b“, „Bandklasse 5e“, „10“ → 7/5/10; „Chor alle 2026“ → keine. Steht verschlüsselt im Zugang als d.j. */
+const jgOf = kl => { for (const k of (kl || [])) { const m = /(?:^|[^\d])(\d{1,2})\s?[a-zäöü]?(?![\dA-Za-zäöüß])/i.exec(String(k || '')); if (m && +m[1] >= 5 && +m[1] <= 13) return +m[1]; } return 0; };
 const DEMO = (window.EINSTELLUNGEN || {}).demoZugang || null; // { user, code, voll } – voll:true = darf alles wie eine Lehrkraft; – nur in der eigenen einstellungen.js, nie im Nachbau-Paket
 const CODE = 'schul_konten', LEER = /\/leer\//.test(location.pathname) ? 'Leer' : '';
 const KK = 'mtKonto' + LEER, AK = 'mtKontenAktiv' + LEER, ADM = 'mtAdminKey' + LEER, ITER = 100000;
@@ -157,10 +160,10 @@ async function check() {
     // Gruppen geändert (z. B. Klavier dazu)? Schüler mit Passwort vom Zettel bekommen die neuen Module ohne neues Anmelden
     else if (ME && k && ME.rolle === 's' && LAST && LAST.typ === 'c' && LAST.code && normUser(LAST.user) === normUser(ME.user)) {
       const e = k[await idOf(ME.user)];
-      if (e && e.w && !e.o && !e.p) try { const d = await openEntry(e, LAST.code); if ((d.g || []).slice().sort().join() !== ME.g.slice().sort().join()) await apply(d, LAST.user, { typ: 'c', code: LAST.code }); } catch (er) { /* Passwort geändert – bleibt wie es ist */ }
+      if (e && e.w && !e.o && !e.p) try { const d = await openEntry(e, LAST.code); if ((d.g || []).slice().sort().join() !== ME.g.slice().sort().join() || (+d.j || 0) !== (ME.j || 0)) await apply(d, LAST.user, { typ: 'c', code: LAST.code }); } catch (er) { /* Passwort geändert – bleibt wie es ist */ }
     }
     if (k) ensureDemo2().catch(e => console.warn(e));
-    if (ADMIN && k && !isTest()) ensureSwitched().then(ensureDemo).then(sweepPw).then(syncListe).then(markVorab).then(migOldMods).catch(e => console.warn(e));
+    if (ADMIN && k && !isTest()) ensureSwitched().then(ensureDemo).then(sweepPw).then(syncListe).then(markVorab).then(migOldMods).then(migJ).catch(e => console.warn(e));
     refresh();
   } catch (e) { /* ohne Netz: wie zuletzt */ }
 }
@@ -518,7 +521,7 @@ async function setOwnPw(neu, pw) {
 async function apply(d, user, extra) {
   if (d.r !== 'd') { LAST = Object.assign({ d, user }, extra || {}); lsSet(KK + 'D', JSON.stringify(LAST)); }
   const first = d.vn || (/\./.test(user) ? user.split('.')[0] : '') || d.u || user;
-  ME = { user, anz: d.u || user, vorname: first.charAt(0).toUpperCase() + first.slice(1), rolle: d.r === 'l' ? 'l' : d.r === 'd' ? 'd' : 's', g: Array.isArray(d.g) ? d.g : [] }; if (d.m && d.r === 'l') ME.m = 1;
+  ME = { user, anz: d.u || user, vorname: first.charAt(0).toUpperCase() + first.slice(1), rolle: d.r === 'l' ? 'l' : d.r === 'd' ? 'd' : 's', g: Array.isArray(d.g) ? d.g : [] }; if (d.m && d.r === 'l') ME.m = 1; if (d.j && d.r !== 'l') ME.j = +d.j;
   lsSet(KK, JSON.stringify(ME));
   VIEW = null; try { sessionStorage.removeItem('mtSpaceView'); } catch (e) {}
   if (window.SCHUL && window.SCHUL.setSpace) window.SCHUL.setSpace(d.r === 'd' ? '' : d.t || '');
@@ -741,10 +744,10 @@ async function addPeople(names, g, rolle, onp, eigen, bereich, kl) {
   for (let i = 0; i < names.length; i++) {
     const name = names[i], user = await userFor(name, taken, kl[0] || ''), code = newCode();
     const n = rndHex(4), ps = rndHex(16), sp = rolle === 'l' && bereich ? newSpace() : null, t = curSpace();
-    const data = { r: rolle, g, k: keysFor(g, rolle), ps, u: user, vn: splitName(name).vor }; if (sp) { data.k = { admin: b64e(ADMIN), lieder: sp.lieder, band: sp.band }; data.t = sp.t; } else if (t) data.t = t;
+    const data = { r: rolle, g, k: keysFor(g, rolle), ps, u: user, vn: splitName(name).vor }; if (rolle !== 'l' && jgOf(kl)) data.j = jgOf(kl); if (sp) { data.k = { admin: b64e(ADMIN), lieder: sp.lieder, band: sp.band }; data.t = sp.t; } else if (t) data.t = t;
     const entry = await makeEntry(code, data);
     if (eigen) Object.assign(entry, { n, p: 1 }); if (rolle === 'l') entry.vb = 1; if (sp) entry.sp = await spWrap(sp);
-    out.push(Object.assign({ name, user, code, g: g.slice(), r: rolle, id: await idOf(user), zeit: Date.now(), by: meU(), entry }, kl.length ? { kl: kl.slice() } : {}, eigen ? { n, ps, p: 1 } : {}, t ? { t } : {}, sp ? { sp } : {}));
+    out.push(Object.assign({ name, user, code, g: g.slice(), r: rolle, id: await idOf(user), zeit: Date.now(), by: meU(), entry }, kl.length ? { kl: kl.slice() } : {}, data.j ? { jv: data.j } : {}, eigen ? { n, ps, p: 1 } : {}, t ? { t } : {}, sp ? { sp } : {}));
     if (onp) onp(i + 1, names.length);
     await new Promise(r => setTimeout(r, 0));
   }
@@ -756,6 +759,7 @@ async function addPeople(names, g, rolle, onp, eigen, bereich, kl) {
 function entryData(x, g) {
   if (x.t && !x.sp && x.t !== curSpace()) throw new Error('Dieser Zugang gehört zum Bereich einer anderen Lehrkraft. Bitte zuerst „📂 Bereich öffnen“.');
   const d = { r: x.r, g, k: keysFor(g, x.r), ps: rndHex(16), u: x.user, vn: splitName(x.name).vor };
+  if (x.r !== 'l' && jgOf(x.kl)) d.j = jgOf(x.kl);
   if (x.sp) { d.k = { admin: b64e(ADMIN), lieder: x.sp.lieder, band: x.sp.band }; d.t = x.sp.t; } else if (x.t) d.t = x.t;
   return d;
 }
@@ -763,6 +767,28 @@ function entryData(x, g) {
 function setKlassen(id, kl) {
   const x = db().liste.find(y => y.id === id); if (!x) return;
   const k = normKl(kl); if (k.length) x.kl = k; else delete x.kl; x.upd = Date.now(); MT.save(); syncListe();
+  if ((x.jv || 0) !== jgOf(x.kl)) setTimeout(() => migJ().catch(e => console.warn(e)), 1500);
+}
+/* Jahrgangsstufe in den Zugang schreiben (Martin 10.12.): nur wo die Lehrkraft das Passwort vom Zettel kennt – Benutzername und
+   Passwort bleiben gleich. Schüler mit eigenem Passwort: Die App liest die Klasse aus dem Benutzernamen (EhrMar7b) oder fragt einmal. */
+let JRUN = false;
+async function migJ() {
+  if (JRUN || !ADMIN || isTest() || isDemo()) return; JRUN = true;
+  try {
+    const todo = db().liste.filter(x => x.r !== 'l' && !x.m && !x.pwSet && x.code && (x.t || '') === curSpace() && (x.jv || 0) !== jgOf(x.kl)).slice(0, 40);
+    if (!todo.length) return;
+    const f = await fetchKonten(); KONTEN = (f.paket && f.paket.konten) || {};
+    const upd = {}, done = [];
+    for (const x of todo) {
+      const e = KONTEN[x.id], j = jgOf(x.kl); if (!e || e.o || e.x) continue;
+      let d = null; try { d = await openEntry(e, normCode(x.code)); } catch (er) { continue; }
+      if ((d.j || 0) !== j) { if (j) d.j = j; else delete d.j; const en = await makeEntry(x.code, d); if (e.n && e.p) Object.assign(en, { n: e.n, p: 1 }); upd[x.id] = en; }
+      done.push([x, j]); await new Promise(r => setTimeout(r, 0));
+    }
+    if (Object.keys(upd).length) await saveKonten(k => Object.assign(k, upd));
+    done.forEach(([x, j]) => { if (j) x.jv = j; else delete x.jv; });
+    if (done.length) { MT.save(); syncListe(); }
+  } finally { JRUN = false; }
 }
 const ADMOK = {};
 // Schlüssel für Bigband/Klavier/Schlagzeug holen (oder anlegen), bevor ein Zugang mit dieser Gruppe entsteht
@@ -783,7 +809,7 @@ async function setGroups(id, g, keep) {
   const nd = entryData(x, g); nd.ps = d.ps || nd.ps;
   const entry = await makeEntry(x.code, Object.assign({}, d, nd));
   if (e.n && e.p) Object.assign(entry, { n: e.n, p: 1 });
-  await saveKonten(k => { k[id] = entry; }); x.g = g.slice(); x.upd = Date.now(); MT.save(); syncListe();
+  await saveKonten(k => { k[id] = entry; }); x.g = g.slice(); x.upd = Date.now(); if (nd.j) x.jv = nd.j; else delete x.jv; MT.save(); syncListe();
   return { neu: false };
 }
 /* Umstellung (Martin 9.12.): Klavier/Schlagzeug waren bis jetzt nur Gruppen-Namen in der Liste. Jetzt schalten sie „Unsere Klaviersongs“/
@@ -1449,6 +1475,9 @@ function bindAdmin(root, rerender) {
 
 window.KONTO = {
   aktiv: () => !!(SYNC && AKTIV), me: () => ME,
+  // Jahrgangsstufe eines angemeldeten Schülers: aus dem Zugang, sonst aus dem Benutzernamen (EhrMar7b, EhrMar7b2); 0 = unbekannt
+  jg: () => { if (!ME || ME.rolle !== 's') return 0; if (ME.j) return ME.j; const m = /[a-zäöü](\d{1,2})[a-zäöü]\d{0,2}$/i.exec(ME.anz || ME.user || ''); return m && +m[1] >= 5 && +m[1] <= 13 ? +m[1] : 0; },
+  lehrkraft: () => !!(ME && (ME.rolle === 'l' || ME.rolle === 'd')) || teacherSession(),
   // Fortschritt (fortschritt.js): nur Schüler mit Passwort vom Zettel – Lehrkraft kennt es und kann so mitlesen
   fortKey: async () => ME && ME.rolle === 's' && LAST && LAST.typ === 'c' && LAST.code && normUser(LAST.user) === normUser(ME.user) ? { id: await idOf(LAST.user), code: LAST.code } : null, lehrer: () => !!(ME && ME.rolle === 'l' && ADMIN), demo: isDemo, adminKey: () => ADMIN, adminWrite,
   sichtbar, login, logout, check, loginHTML, bindLogin, refresh, regHTML, bindReg, regOn: () => !!REG, register, masterSetup,
