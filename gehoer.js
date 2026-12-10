@@ -3314,8 +3314,8 @@ REVIEW.w12 = { sum: () => [['Band', 'Schlagzeug, E-Bass, Gitarre, Keyboard, Gesa
 
 /* Höchstzahl Übungen: null = Standard (3–4 je Lektion), sonst Zahl je Seite */
 function exCap(id, L) {
-  if (typeof IK_IDS !== 'undefined' && IK_IDS.has(id)) return 4; /* Instrumentenkunde (Martin 9.12.): 3–4 je Seite */
   if (MODE === 'mg') return 4; /* Musikgeschichte (Martin 10.12.): 3–4 je Seite, Rest füllt mgFill */
+  if (typeof IK_IDS !== 'undefined' && IK_IDS.has(id)) return 4; /* Instrumentenkunde (Martin 9.12.): 3–4 je Seite */
   return null;
 }
 /* Musikgeschichte (Martin 10.12.): jede Seite bekommt 3–4 Übungen. Fehlende werden ergänzt:
