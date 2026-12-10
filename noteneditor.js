@@ -44,7 +44,7 @@ let cssDone = false;
 function css() {
   if (cssDone) return; cssDone = true;
   const st = document.createElement('style');
-  st.textContent = `.ne-pal{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 6px;display:grid;gap:6px;border-bottom:2px solid var(--line)}
+  st.textContent = `.ne-pal{position:sticky;top:var(--hh,0px);z-index:5;background:var(--bg);padding:8px 0 6px;display:grid;gap:6px;border-bottom:2px solid var(--line)}
 .ne-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .ne-b{min-width:46px;height:46px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:800 20px/1 Nunito,system-ui,sans-serif;display:inline-grid;place-items:center;padding:0 8px;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .ne-b small{font-size:12px;font-weight:700}

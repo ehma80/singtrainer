@@ -6,6 +6,7 @@
 <title>Musiktrainer</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Musiktrainer">
@@ -150,7 +151,7 @@ select,input[type=text],input[type=password]{font:600 16px Nunito,sans-serif;pad
 .sub .btn{justify-content:center}
 .back{margin:12px 0 -6px}
 .sp{display:inline-block;margin-left:8px;font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px;vertical-align:3px;white-space:nowrap}.sp.sight{background:#fff1c7;color:#8a5a00}.sp.heard{background:var(--line);color:var(--mut)}
-.testbar{position:sticky;top:0;z-index:5;margin:12px 0 0;background:#1b1c20;color:#fff;border-radius:16px;padding:12px 14px;display:grid;gap:8px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.testbar{position:sticky;top:var(--hh,0px);z-index:5;margin:12px 0 0;background:#1b1c20;color:#fff;border-radius:16px;padding:12px 14px;display:grid;gap:8px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
 .tb-t{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.tb-t span{opacity:.75;font-weight:700;font-size:14px}
 .tdots{display:flex;gap:6px}.tdots i{flex:1;height:8px;border-radius:8px;background:rgba(255,255,255,.22)}.tdots i.on{background:#3ccf7d}.tdots i.cur{background:#ffc53d}
 .testbar .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
@@ -342,7 +343,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline-color:var(
 .mixgo{background:linear-gradient(135deg,#f2b632,#e8952b)!important;color:var(--mtb)!important}.mixgo .pl svg path{fill:var(--mtb)}
 .areas .ar-allg,#adPriv,#devPriv{background:var(--mtb2)!important}
 header.top{max-width:none;background:var(--mtb);color:#fff;padding:10px max(calc((100% - 852px)/2),14px);margin-bottom:6px}
-header.top .brand svg path{fill:var(--mtgold)}
+header.top{position:sticky;top:0;z-index:40;box-shadow:0 2px 10px rgba(10,20,40,.18)}
+.mtlogo{flex:none;width:42px;height:42px;padding:0;border:0;border-radius:11px;background:none;cursor:pointer;box-shadow:0 0 0 2px rgba(255,255,255,.28),0 3px 8px rgba(0,0,0,.25);transition:transform .12s}.mtlogo svg{display:block;width:42px!important;height:42px!important;border-radius:11px}.mtlogo:hover{transform:scale(1.06)}.mtlogo:active{transform:scale(.94)}.mtlogo:focus-visible{outline:3px solid var(--mtgold);outline-offset:2px}
+@media(max-width:520px){.mtlogo,.mtlogo svg{width:36px!important;height:36px!important}}
 .hinfo{display:flex;gap:6px;align-items:center;margin-left:auto}.hchip{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fff;border-radius:999px;padding:4px 10px;font-size:14px;line-height:1.2;white-space:nowrap}.hchip[hidden]{display:none}.hchip svg{width:15px;height:15px;color:var(--mtgold)}.hchip b{font-weight:700;font-variant-numeric:tabular-nums;max-width:40vw;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:520px){.hchip{font-size:13px;padding:3px 8px}}
 .lnav{display:none;gap:2px;flex-wrap:wrap}.lnav a{color:#fff;text-decoration:none;font-weight:800;font-size:15px;padding:7px 11px;border-radius:10px;opacity:.92}.lnav a:hover{background:rgba(255,255,255,.12)}.lnav a.an{background:#fff;color:var(--mtb);opacity:1}
@@ -404,7 +407,7 @@ figure.foto{margin:10px auto;max-width:520px;text-align:center}figure.foto img{d
 </head>
 <body>
 <header class="top">
-  <div class="brand"><button class="pill" id="hHome" hidden aria-label="Zum Menü"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="var(--ink)"/></svg>Menü</button><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18.5a3 3 0 1 1-2-2.8V4l12-2v13.5a3 3 0 1 1-2-2.8V6.3l-8 1.4z" fill="var(--acc)"/></svg><span id="brandT">Musiktrainer</span></div>
+  <div class="brand"><button type="button" class="mtlogo" id="mtLogo" aria-label="Zur Startseite" title="Zur Startseite"><svg aria-hidden="true" viewBox="0 0 512 512"><defs><linearGradient id="mlB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b5ca3"/><stop offset=".55" stop-color="#1f4580"/><stop offset="1" stop-color="#16325c"/></linearGradient><linearGradient id="mlG" gradientUnits="userSpaceOnUse" x1="0" y1="100" x2="0" y2="430"><stop offset="0" stop-color="#ffd463"/><stop offset="1" stop-color="#f2b632"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#mlB)"/><path d="M60 200h392M60 256h392M60 312h392M60 368h392" stroke="#fff" stroke-opacity=".14" stroke-width="9" stroke-linecap="round"/><g fill="url(#mlG)"><path d="M208 150L396 108V160L208 202Z"/><rect x="208" y="170" width="26" height="212" rx="6"/><rect x="370" y="130" width="26" height="212" rx="6"/><ellipse cx="184" cy="382" rx="54" ry="40" transform="rotate(-22 184 382)"/><ellipse cx="346" cy="342" rx="54" ry="40" transform="rotate(-22 346 342)"/></g></svg></button><button class="pill" id="hHome" hidden aria-label="Zum Menü"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="var(--ink)"/></svg>Menü</button><span id="brandT">Musiktrainer</span></div>
   <div class="hinfo"><span class="hchip" id="hUser" hidden title="Angemeldet als"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="currentColor"/></svg><b id="hUserN"></b></span><span class="hchip" id="hClock" title="Aktive Übungszeit – läuft, sobald du ein Modul übst" aria-label="Aktive Übungszeit"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><b id="hClockT">0:00</b></span></div>
   <nav class="lnav" aria-label="Startseite"><details class="ldd"><summary>Module</summary><div class="ldm"><button type="button" data-lmod="band">Bandklasse</button><button type="button" data-lmod="sing">Chorklasse</button><button type="button" data-lmod="blas">Bläserklasse</button><button type="button" data-lmod="klav">Klavierklasse</button><button type="button" data-lmod="drum">Schlagzeugklasse</button><button type="button" data-lmod="allg">Musik Allgemein</button></div></details><details class="ldd"><summary>Ausstattung</summary><div class="ldm ldw"><div class="ldf"><b>🎙 Mit Mikrofon-Auswertung</b><span>Du siehst, welche Töne richtig, zu hoch oder zu spät waren.</span></div><div class="ldf"><b>🎼 Noten &amp; Gehör</b><span>Notentrainer, Rhythmus, Intervalle und Akkorde erkennen.</span></div><div class="ldf"><b>🔥 Flammen &amp; Pokale</b><span>Für 10 Punkte gibt es eine Flamme, dazu Wochen-Pokale und Kronen.</span></div><div class="ldf"><b>📶 Auch ohne WLAN</b><span>Als App auf dem Home-Bildschirm klappt es überall.</span></div></div></details><details class="ldd"><summary class="an">Anmeldung</summary><div class="ldm"><p>Melde dich direkt in deinem Modul an:</p><button type="button" data-lmod="band">Bandklasse</button><button type="button" data-lmod="sing">Chorklasse</button><button type="button" data-lmod="blas">Bläserklasse</button><button type="button" data-lmod="klav">Klavierklasse</button><button type="button" data-lmod="drum">Schlagzeugklasse</button><button type="button" data-lmod="allg">Musik Allgemein</button></div></details><a href="#lehrkraft">Für Lehrkräfte</a></nav>
   <div class="stats" id="stats" hidden>
@@ -1245,7 +1248,23 @@ function show(v){const prevV=VIEW;resumeClose();hush();setTimeout(()=>{try{mixBa
   if(v==='start')renderStart();if(v==='voice')renderVoice();if(v==='mel'){renderPicker('m');renderMel();resetTuner('m')}if(v==='har'){renderPicker('h');renderHar();resetTuner('h')}
   if(v==='mem'){if(!MEMSRC)renderPicker('a');renderMem();resetTuner('a')}if(v==='cust')renderCust();if(window.LK)LK.show(v);if(window.KLAV)KLAV.show(v);if(window.GEHOER)GEHOER.show(v);if(window.KTRAIN)KTRAIN.show(v);if(window.DRUM)DRUM.show(v);if(window.THEO)THEO.show(v);if(window.NOTENSPIELER)NOTENSPIELER.show(v);if(window.TEXTT)TEXTT.show(v);if(window.BAND)BAND.show(v);if(window.BIGBAND)BIGBAND.show(v);if(window.KLAVSONGS)KLAVSONGS.show(v);if(window.DRUMSONGS)DRUMSONGS.show(v);if(window.KONTO)KONTO.show(v);if(window.FORT)FORT.show(v);if(v==='rhy'){renderPicker('r');loadRhythm()}if(v==='win')renderWin();if(v==='not')ntOpen();if(v==='inst')BL.renderInst();if(v==='bl')BL.renderEx();if(v==='area'){pwaHint();areaRender();brand();$('#adPriv').setAttribute('aria-pressed',!SCHOOL);$('#adSchool').setAttribute('aria-pressed',SCHOOL);$('#adNote').textContent='';$('#adSchool').dataset.sure='';$('#areaHi').textContent=ownName()?`Hallo ${P.name}! Welche Klasse?`:'Welche Klasse?';header()}if(v==='area')$$('#setArea button').forEach(b=>b.setAttribute('aria-pressed',!!(P||fArea)&&b.dataset.area===area()));if(P)header();syncSettings();testBar();window.scrollTo(0,0);if(prevV!==v)setTimeout(()=>{if(VIEW===v)resumeAsk(v)},60)}
 $$('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='mem'&&!b.closest('#v-mem'))MEMSRC=null;if(b.closest('#v-mem')&&MEMSRC){show(custBack(MEMSRC));return}show(b.dataset.go)});
-$('#hHome').onclick=()=>show('home');$('#hProf').onclick=$('#homeProf').onclick=()=>{editing=true;show('start')};
+$('#hHome').onclick=()=>show('home');
+/* Logo oben links = immer sichtbarer Knopf zur Startseite (Martin 10.12.); angemeldet → Frage „Möchtest du dich abmelden?“ */
+{const hdr=document.querySelector('header.top'),hh=()=>document.documentElement.style.setProperty('--hh',(hdr?hdr.offsetHeight:0)+'px');hh();try{new ResizeObserver(hh).observe(hdr)}catch(e){addEventListener('resize',hh)}}
+function goStart(){if(MT.landing)MT.landing();window.scrollTo(0,0)}
+$('#mtLogo').onclick=()=>{const K=window.KONTO,me=K&&K.me&&K.me();if(!me){goStart();return}
+  if($('#mtLogoQ'))return;const d=document.createElement('div');d.id='mtLogoQ';
+  d.style.cssText='position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,20,40,.55)';
+  d.innerHTML=`<div class="panel" role="dialog" aria-modal="true" aria-labelledby="mtLogoQT" style="width:min(92vw,440px);margin:0;box-shadow:0 20px 60px rgba(0,0,0,.35)"><h2 id="mtLogoQT" style="margin:0 0 6px">Möchtest du dich abmelden?</h2>
+    <p class="lead" style="margin:0 0 12px">Angemeldet: <b>${esc(me.anz||me.user)}</b>${me.rolle==='s'?'<br>Auf einem Leihgerät bitte immer abmelden, wenn du fertig bist.':''}</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn primary" data-q="out">Ja, abmelden</button><button type="button" class="btn" data-q="home">Nein, nur zur Startseite</button><button type="button" class="btn ghost" data-q="x">Abbrechen</button></div></div>`;
+  document.body.appendChild(d);const close=()=>d.remove();
+  d.onclick=ev=>{if(ev.target===d)close()};
+  d.querySelector('[data-q="x"]').onclick=close;
+  d.querySelector('[data-q="home"]').onclick=()=>{close();goStart()};
+  d.querySelector('[data-q="out"]').onclick=()=>{close();K.logout();goStart();toast('Abgemeldet.')};
+  d.querySelector('[data-q="home"]').focus()};
+$('#hProf').onclick=$('#homeProf').onclick=()=>{editing=true;show('start')};
 const SONGS_URL=CFG.liederAdresse?String(CFG.liederAdresse).replace(/\/?$/,'/'):'';
 if(SONGS_URL)$('#songsMain').href=SONGS_URL;else{$('#homeSongs').dataset.areas='';$('#homeBSongs').dataset.areas='sing'}
 // Startseite „Unsere Lieder“: nur die Lieder (Chorstücke + reine Liedtexte); Antippen → Passwort → „Üben mit Noten“ oder „Texttrainer“
