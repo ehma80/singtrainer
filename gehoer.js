@@ -558,6 +558,7 @@ const TITLES = () => ({
   l59: 'Was ist eine Tonleiter?', l60: 'G-Dur', l61: 'D-Dur', l62: 'F-Dur', l63: 'B-Dur', l64: 'Dur-Tonleitern wiederholen', l65: 'Weitere Moll-Tonarten', l66: 'Noten im Bassschlüssel lesen und spielen', l67: 'Schlagzeug spielen 1: Trommeln und Becken', l68: 'Schlagzeug spielen 2: Dein erster Beat', l69: 'Wiederholung am Schlagzeug', l70: 'Schlagzeug spielen 3: Achtel und Rock-Beat',
   l71: 'Die Stimme – unser Instrument', l72: 'Die richtige Körperhaltung', l73: 'Atmen beim Singen', l74: 'Wie ein Ton entsteht', l75: 'Resonanz: Rachen, Mund und Nase', l76: 'Einsingen: die Stimme aufwärmen', l77: 'Gemeinsam singen: Chor und Kanon',
   l78: 'Der Kehlkopf genauer', l79: 'Die Atmung genauer: Atemwege und Stütze', l80: 'Artikulation: Vokale und Konsonanten', l81: 'Der Stimmbruch', l82: 'Gesund mit der Stimme umgehen', l83: 'Brust- und Kopfstimme', l84: 'Singen mit Ausdruck',
+  l85: 'Notensystem, Violinschlüssel und Notennamen', l86: 'Notenwerte und Pausen', l87: 'Takt, Taktarten und Auftakt', l88: 'Halbton und Ganzton', l89: 'Das Kreuz ♯', l90: 'Das Be ♭ und das Auflösungszeichen ♮', l91: 'Die C-Dur-Tonleiter', l92: 'Intervalle: Prime bis Oktave', l93: 'Lautstärke und Tempo',
   l40: V({ sing: 'Singen nach Noten: do – re – mi', drum: 'Stimmen, Pflege und Gehörschutz', klav: 'Improvisieren am Klavier', blas: 'Blasorchester und Bigband', band: 'Soundcheck und Auftritt', allg: 'Instrumente selbst bauen', def: '' }),
   ...Object.fromEntries(BLOCKS.map(b => [b.ids[b.ids.length - 1], b.test ? bName(b) : 'Große Abfrage: ' + bName(b)]))
 });
@@ -5545,6 +5546,275 @@ function gsHome() {
   const el = $('#homeGs'); if (!el) return; const cur = MODE;
   try { setMode('theo'); const ids = TH_BLOCKS.filter(b => b.gs).flatMap(bIds).filter(id => id[0] === 'l' && built(id)), n = ids.filter(isDone).length; el.textContent = n ? `${n} von ${ids.length} Lektionen geschafft` : 'Neu – ' + ids.length + ' Lektionen'; } finally { setMode(cur); }
 }
+
+
+/* ---------- WIEDERHOLUNG 5. KLASSE (Martin 15.12.: Block am Anfang der 6. Klasse, 10 Lektionen + Abschlusstest) ---------- */
+const WN = ['c4', 'd4', 'e4', 'f4', 'g4', 'a4', 'h4', 'c5', 'd5', 'e5', 'f5', 'g5'], WM = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79];
+const wnQ = (hi) => () => { const i = rnd(hi ? 12 : 8), nm = WN[i][0]; return { q: 'Wie heißt diese Note?', fig: staff({ w: 170, clef: 'g', notes: [{ n: WN[i], d: 'w', x: 115 }] }), snd: S.one('Anhören', 'piano', WM[i], 1.2), o: ['c', 'd', 'e', 'f', 'g', 'a', 'h'], a: 'cdefgah'.indexOf(nm), w: 'Das ist ' + nm + '.' }; };
+const wvQ = () => { const L = [['w', 'Ganze', 4], ['h', 'Halbe', 2], ['q', 'Viertel', 1], ['e', 'Achtel', 0.5]], i = rnd(4); return { q: 'Welcher Notenwert ist das?', fig: noteFig(L[i][0]), o: L.map(x => x[1]), a: i, w: L[i][1] + ' = ' + String(L[i][2]).replace('.', ',') + ' Schlag.' }; };
+const wpQ = () => { const L = [['r1', 'Ganze Pause'], ['r2', 'Halbe Pause'], ['r4', 'Viertelpause']], i = rnd(3); return { q: 'Welche Pause ist das?', fig: restFig(L[i][0]), o: L.map(x => x[1]), a: i, w: 'Das ist eine ' + L[i][1] + '.' }; };
+const wtQ = () => { const L = [['q q q q', '4/4'], ['q q q', '3/4'], ['q q', '2/4'], ['h q q', '4/4'], ['h q', '3/4'], ['h.', '3/4'], ['w', '4/4'], ['q e e', '2/4']], i = rnd(L.length); return { q: 'Zu welcher Taktart passt dieser eine Takt?', fig: rStaff(L[i][0], { w: 220 }), o: ['2/4', '3/4', '4/4'], a: ['2/4', '3/4', '4/4'].indexOf(L[i][1]), w: 'Zähl die Schläge: ' + L[i][1] + '.' }; };
+
+ikDef('l85', () => ({
+  pages: [
+    { h: 'Fünf Linien, vier Zwischenräume', x: ['Noten werden in ein <b>Notensystem</b> geschrieben: fünf Linien und vier Zwischenräume. Gezählt wird immer von <b>unten nach oben</b>.', 'Je höher eine Note steht, desto höher klingt sie. Noten können auf einer Linie liegen (die Linie geht mitten durch) oder in einem Zwischenraum hängen.', 'Für Töne über oder unter dem System gibt es kleine <b>Hilfslinien</b>.'],
+      fig: staff({ w: 320, clef: 'g', notes: [{ n: 'e4', d: 'w', lab: '1. Linie' }, { n: 'f4', d: 'w', lab: '1. Zw.' }, { n: 'h4', d: 'w', lab: '3. Linie' }, { n: 'c4', d: 'w', lab: 'Hilfslinie' }] }), snd: [S.seq('Von unten nach oben', 'piano', [[60, 0.6], [64, 0.6], [67, 0.6], [72, 0.6], [76, 1.2]], 96)],
+      ex: [X.drill('Liegt die Note auf einer Linie oder in einem Zwischenraum?', () => { const i = rnd(10), on = i % 2 === 0; return { q: 'Linie oder Zwischenraum?', fig: staff({ w: 170, clef: 'g', notes: [{ n: WN[i + 2] || 'e4', d: 'w', x: 115 }] }), o: ['auf einer Linie', 'im Zwischenraum'], a: on ? 0 : 1, w: on ? 'Die Linie geht mitten durch die Note.' : 'Die Note hängt zwischen zwei Linien.' }; }, 5), X.do('Zeig die fünf Linien mit den fünf Fingern deiner Hand (Daumen = 1. Linie unten). Die Lücken zwischen den Fingern sind die Zwischenräume.'), X.pick('Wie zählt man die Linien?', ['von unten nach oben', 'von oben nach unten'], 0, 'Immer von unten nach oben.')] },
+    { h: 'Der Violinschlüssel', x: ['Am Anfang jeder Zeile steht ein <b>Notenschlüssel</b>. Der <b>Violinschlüssel</b> heißt auch G-Schlüssel, weil sein Bauch die 2. Linie umkreist: Dort liegt das g’.', 'Mit dem Schlüssel sind alle anderen Notennamen festgelegt. Ohne Schlüssel wüsste niemand, wie die Noten heißen.'],
+      fig: staff({ w: 220, clef: 'g', notes: [{ n: 'g4', d: 'w', lab: 'g’' }] }), snd: [S.one('Das g’', 'piano', 67, 1.6)],
+      ex: [X.clef('Zeichne den Violinschlüssel nach. Fang auf der 2. Linie an!', 'g', 3), X.pick('Welchen Ton legt der Violinschlüssel fest?', ['g’ auf der 2. Linie', 'c’ auf der 1. Linie', 'f auf der 4. Linie'], 0, 'G-Schlüssel = g’.'), X.echo(S.seq('g’ – a’ – g’', 'piano', [[67, 1], [69, 1], [67, 2]], 90), 'Sing das g’ und den Nachbarton nach.', 'Nachsingen')] },
+    { h: 'Die Notennamen', x: ['Die Stammtöne heißen <b>c – d – e – f – g – a – h</b>, danach beginnt es wieder mit c. Das c’ liegt auf der ersten Hilfslinie unter dem System.', 'Merkhilfe für die Linien von unten: <b>e – g – h – d – f</b> („Eine Gute Hupe Darf Fehlen“). Die Zwischenräume ergeben <b>f – a – c – e</b>.'],
+      fig: staff({ w: 340, clef: 'g', notes: ['c4', 'd4', 'e4', 'f4', 'g4', 'a4', 'h4', 'c5'].map(n => ({ n, d: 'q', lab: n[0] })) }), snd: [S.seq('c’ bis c’’', 'piano', WM.slice(0, 8).map(m => [m, 0.5]), 100)],
+      ex: [X.drill('Wie heißt diese Note?', wnQ(), 6), X.key('Spiel die Stammtöne c – d – e – f – g – a – h – c auf der Klaviatur.', [60, 62, 64, 65, 67, 69, 71, 72], 60, 72), X.pick('Welche Töne liegen auf den Linien?', ['e – g – h – d – f', 'f – a – c – e', 'c – e – g – h – d'], 0, 'Eine Gute Hupe Darf Fehlen.')] },
+    { h: 'Hoch hinaus: Noten über dem System', x: ['Über der 5. Linie geht es weiter: g’’ hängt über dem System, a’’ braucht schon eine Hilfslinie. Die Töne von c’’ an heißen <b>zweigestrichen</b>.', 'Lies Noten am besten in kleinen Schritten von einer Note, die du sicher kennst. Gute „Anker“ sind g’ (2. Linie) und c’’ (3. Zwischenraum).'],
+      box: 'Merke: 5 Linien, 4 Zwischenräume, von unten gezählt. Violinschlüssel = G-Schlüssel (g’ auf der 2. Linie). Stammtöne c d e f g a h. Linien: e g h d f, Zwischenräume: f a c e. c’ auf der Hilfslinie unten.',
+      fig: staff({ w: 300, clef: 'g', notes: [{ n: 'c5', d: 'w', lab: 'c’’' }, { n: 'e5', d: 'w', lab: 'e’’' }, { n: 'g5', d: 'w', lab: 'g’’' }] }),
+      ex: [X.drill('Notennamen bis zum g’’', wnQ(true), 6), X.do('Schreib in dein Heft fünf Wörter nur aus Notennamen (z. B. „Hecht“ geht nicht, aber „Affe“, „Bach“, „Café“). Zeichne sie als Noten auf.'), X.key('Spiel c’’ – d’’ – e’’ – f’’ – g’’.', [72, 74, 76, 77, 79], 60, 79)] }
+  ],
+  quiz: [
+    { q: 'Wie viele Linien hat das Notensystem?', o: ['5', '4', '6'], a: 0, w: 'Fünf Linien, vier Zwischenräume.' },
+    { q: 'Wie zählt man die Linien?', o: ['von unten nach oben', 'von oben nach unten'], a: 0, w: 'Von unten.' },
+    { q: 'Wo liegt das g’ im Violinschlüssel?', o: ['auf der 2. Linie', 'auf der 4. Linie'], a: 0, w: 'Der Bauch umkreist die 2. Linie.' },
+    { q: 'Wie heißen die Stammtöne?', o: ['c d e f g a h', 'a b c d e f g'], a: 0, w: 'Mit h, nicht b.' },
+    { q: 'Wo liegt das c’?', o: ['auf der Hilfslinie unter dem System', 'auf der 1. Linie'], a: 0, w: 'Hilfslinie.' },
+    { q: 'Welche Töne liegen in den Zwischenräumen?', o: ['f a c e', 'e g h d f'], a: 0, w: 'F-A-C-E.' },
+    { q: 'Wie heißt diese Note?', fig: staff({ w: 170, clef: 'g', notes: [{ n: 'a4', d: 'w', x: 115 }] }), o: ['a', 'g', 'h'], a: 0, w: 'a’ im 2. Zwischenraum.' }
+  ],
+  qm: [['Violinschlüssel', 'G-Schlüssel'], ['Hilfslinie', 'für Töne außerhalb des Systems'], ['c’', 'Hilfslinie unten']]
+}));
+
+ikDef('l86', () => ({
+  pages: [
+    { h: 'Die Notenwerte', x: ['Noten zeigen nicht nur die Tonhöhe, sondern auch die <b>Dauer</b>. Eine <b>Ganze</b> dauert 4 Schläge, eine <b>Halbe</b> 2 Schläge, eine <b>Viertel</b> 1 Schlag und eine <b>Achtel</b> einen halben Schlag.', 'Jeder Notenwert ist halb so lang wie der vorige. Man erkennt sie am Notenkopf (hohl oder gefüllt), am Hals und an der Fahne.'],
+      fig: row(noteFig('w'), noteFig('h'), noteFig('q'), noteFig('e')), snd: [rSnd('Ganze – Halbe – Viertel', 'w | h h | q q q q', 80, null, { inst: 'piano', m: 67 })],
+      ex: [X.drill('Welcher Notenwert ist das?', wvQ, 5), rTap('Klatsch: Ganze (4 Schläge halten), zwei Halbe, vier Viertel.', 'w | h h | q q q q', 76), X.pick('Wie viele Achtel passen in eine Viertel?', ['2', '4', '1'], 0, 'Zwei Achtel = eine Viertel.')] },
+    { h: 'Achtel und Sechzehntel', x: ['Zwei oder mehr Achtel werden oft mit einem <b>Balken</b> verbunden. Man spricht sie gern als „ti-ti“, die Viertel als „ta“.', '<b>Sechzehntel</b> haben zwei Fahnen oder zwei Balken. Vier Sechzehntel passen in eine Viertel: „ti-ri-ti-ri“.'],
+      fig: rStaff('q e e q e e', { w: 280 }), snd: [rSnd('ta ti-ti ta ti-ti', 'q e e q e e', 84)],
+      ex: [rTap('Sprich und klatsch: ta – ti-ti – ta – ti-ti.', 'q e e q e e', 84), X.drill('Welchen Rhythmus hörst du?', rHear(['q q q q', 'q e e q q', 'e e e e q q'], 84), 4), X.pick('Wie viele Sechzehntel passen in eine Viertel?', ['4', '2', '8'], 0, 'ti-ri-ti-ri.')] },
+    { h: 'Die Pausen', x: ['Zu jedem Notenwert gibt es eine <b>Pause</b> gleicher Länge. Die <b>Ganze Pause</b> hängt unter der 4. Linie, die <b>Halbe Pause</b> sitzt auf der 3. Linie.', 'Die <b>Viertelpause</b> sieht aus wie ein Blitz oder ein kleines „Z“. Merkhilfe: Die Ganze ist so schwer, dass sie herunterhängt; die Halbe ist leicht und sitzt oben.'],
+      fig: row(restFig('r1'), restFig('r2'), restFig('r4')), snd: [rSnd('Mit Pausen', 'q rq q rq | h rh', 80)],
+      ex: [X.drill('Welche Pause ist das?', wpQ, 5), rTap('Klatsch und mach in den Pausen eine Geste mit offenen Händen.', 'q rq q rq | h rh', 80), X.do('Hänge-Pause oder Sitz-Pause? Zeig mit der Hand: nach unten hängen (Ganze), oben sitzen (Halbe).')] },
+    { h: 'Punktierte Noten und Haltebogen', x: ['Ein <b>Punkt</b> hinter einer Note verlängert sie um die Hälfte ihres Wertes. Eine punktierte Halbe dauert also 2 + 1 = 3 Schläge.', 'Ein <b>Haltebogen</b> verbindet zwei Noten gleicher Höhe: Die zweite wird nicht neu angeschlagen, sondern einfach weitergehalten.'],
+      box: 'Merke: Ganze 4, Halbe 2, Viertel 1, Achtel ½, Sechzehntel ¼ Schlag. Jede Note hat eine gleich lange Pause. Ganze Pause hängt, Halbe Pause sitzt. Punkt = plus die Hälfte (punktierte Halbe = 3 Schläge). Haltebogen = gleiche Töne verbinden.',
+      fig: rStaff('h. q | q. e h', { w: 280 }), snd: [rSnd('Punktierte Rhythmen', 'h. q | q. e h', 80, null, { inst: 'piano', m: 64 })],
+      ex: [rTap('Klatsch: punktierte Halbe (3 Schläge) – Viertel.', 'h. q | h. q', 80), X.drill('Wie viele Schläge dauert die Note?', () => { const L = [['punktierte Halbe', 3], ['Halbe', 2], ['punktierte Viertel', 1.5], ['Ganze', 4]], i = rnd(4); return { q: L[i][0] + ': wie viele Schläge?', o: ['1,5', '2', '3', '4'], a: ['1,5', '2', '3', '4'].indexOf(String(L[i][1]).replace('.', ',')), w: L[i][0] + ' = ' + String(L[i][1]).replace('.', ',') + ' Schläge.' }; }, 4), X.pick('Was macht ein Haltebogen?', ['verbindet gleiche Töne zu einem langen Ton', 'macht den Ton lauter'], 0, 'Nicht neu anschlagen.')] }
+  ],
+  quiz: [
+    { q: 'Wie viele Schläge dauert eine Ganze?', o: ['4', '2', '1'], a: 0, w: 'Vier Schläge.' },
+    { q: 'Wie viele Viertel passen in eine Halbe?', o: ['2', '4'], a: 0, w: 'Zwei.' },
+    { q: 'Wie viele Achtel passen in eine Viertel?', o: ['2', '3'], a: 0, w: 'ti-ti.' },
+    { q: 'Welche Pause hängt unter der 4. Linie?', o: ['Ganze Pause', 'Halbe Pause'], a: 0, w: 'Die schwere Ganze hängt.' },
+    { q: 'Wie lang ist eine punktierte Halbe?', o: ['3 Schläge', '2 Schläge', '4 Schläge'], a: 0, w: '2 + 1.' },
+    { q: 'Was macht der Punkt hinter einer Note?', o: ['verlängert um die Hälfte', 'verkürzt um die Hälfte'], a: 0, w: 'Plus die Hälfte.' },
+    { q: 'Welcher Notenwert ist das?', fig: noteFig('h'), o: ['Halbe', 'Viertel', 'Ganze'], a: 0, w: 'Hohler Kopf mit Hals.' }
+  ],
+  qm: [['Ganze', '4 Schläge'], ['Viertel', '1 Schlag'], ['Achtel', '½ Schlag']]
+}));
+
+ikDef('l87', () => ({
+  pages: [
+    { h: 'Takt und Taktstrich', x: ['Musik hat einen gleichmäßigen <b>Puls</b>. Fasst man mehrere Schläge zu Gruppen zusammen, entsteht ein <b>Takt</b>. Der erste Schlag jedes Takts ist meist betont.', 'Takte werden durch <b>Taktstriche</b> getrennt. Am Ende des Stücks steht ein <b>Schlussstrich</b> (dünn und dick).'],
+      fig: rStaff('q q q q | q q q q | h h', { w: 360, time: [4, 4], end: true }), snd: [rSnd('Vier Schläge pro Takt', 'q q q q | q q q q', 96, null, { beats: 4 })],
+      ex: [rTap('Klatsch und betone die 1: EINS – zwei – drei – vier.', 'q q q q | q q q q', 96), X.do('Geh im Raum im Takt und stampf auf jede „1“. Zählt laut mit.'), X.pick('Was steht am Ende eines Stücks?', ['ein Schlussstrich', 'ein Violinschlüssel'], 0, 'Dünner und dicker Strich.')] },
+    { h: 'Die Taktangabe', x: ['Am Anfang steht die <b>Taktangabe</b>, ein Bruch ohne Strich. Die <b>untere Zahl</b> sagt, welcher Notenwert gezählt wird (4 = Viertel), die <b>obere</b>, wie viele davon in einen Takt passen.', 'Beim <b>4/4-Takt</b> sind es vier Viertel, beim <b>3/4-Takt</b> drei und beim <b>2/4-Takt</b> zwei Viertel.'],
+      fig: row(staff({ w: 120, clef: 'g', time: [4, 4] }), staff({ w: 120, clef: 'g', time: [3, 4] }), staff({ w: 120, clef: 'g', time: [2, 4] })),
+      ex: [X.drill('Zu welcher Taktart passt der Takt?', wtQ, 6), X.pick('Was bedeutet die untere 4?', ['es werden Viertel gezählt', 'es gibt 4 Takte'], 0, 'Viertel.'), X.pick('Wie viele Viertel hat ein 3/4-Takt?', ['3', '4', '2'], 0, 'Drei.')] },
+    { h: 'Dreier und Zweier hören', x: ['Den <b>3/4-Takt</b> erkennst du am Schwingen: EINS – zwei – drei, wie beim Walzer. Der <b>2/4-Takt</b> klingt wie Marschieren: links – rechts.', 'Der <b>4/4-Takt</b> ist der häufigste Takt in Pop, Rock und vielen Liedern.'],
+      snd: [S.seq('Walzer im 3/4-Takt', 'piano', [[48, 1], [[64, 67], 1, 0.5], [[64, 67], 1, 0.5], [43, 1], [[62, 65], 1, 0.5], [[62, 65], 1, 0.5]], 160), S.seq('Marsch im 2/4-Takt', 'piano', [[48, 1], [[64, 67], 1, 0.5], [43, 1], [[62, 65], 1, 0.5]], 120)],
+      ex: [X.drill('3/4 oder 2/4?', () => { const d = Math.random() < 0.5, r = 48 + rnd(5); return { q: 'Hörst du einen Dreier (3/4) oder Zweier (2/4)?', snd: S.seq('Anhören', 'piano', d ? [[r, 1], [[r + 16, r + 19], 1, 0.5], [[r + 16, r + 19], 1, 0.5], [r - 5, 1], [[r + 14, r + 17], 1, 0.5], [[r + 14, r + 17], 1, 0.5]] : [[r, 1], [[r + 16, r + 19], 1, 0.5], [r - 5, 1], [[r + 14, r + 17], 1, 0.5], [r, 1], [[r + 16, r + 19], 1, 0.5]], 150), o: ['3/4', '2/4'], a: d ? 0 : 1, w: d ? 'Bum-tsch-tsch: 3/4.' : 'Bum-tsch: 2/4.' }; }, 5), X.tap('Patsch auf 1, klatsch auf 2 und 3 (Walzer).', 140, [0, 1, 2, 3, 4, 5]), X.tap('Marsch: patsch auf 1, klatsch auf 2.', 110, [0, 1, 2, 3])] },
+    { h: 'Der Auftakt', x: ['Manche Lieder beginnen nicht auf der „1“, sondern schon davor. Dieser unvollständige erste Takt heißt <b>Auftakt</b>.', 'Der letzte Takt ist dann ebenfalls unvollständig: Auftakt und Schlusstakt ergeben zusammen einen ganzen Takt. „Kommt ein Vogel geflogen“ beginnt zum Beispiel mit einem Auftakt.'],
+      box: 'Merke: Takt = Gruppe von Schlägen, erster Schlag betont. Taktstrich trennt die Takte, Schlussstrich beendet das Stück. Taktangabe: unten der Notenwert, oben die Anzahl. 4/4, 3/4 (Walzer), 2/4 (Marsch). Auftakt = unvollständiger erster Takt.',
+      fig: rStaff('q | h q | h.', { w: 260, time: [3, 4] }), snd: [S.seq('Ein Lied mit Auftakt', 'piano', [[62, 1], [67, 2], [67, 1], [71, 2], [69, 1], [67, 3]], 120)],
+      ex: [rTap('Klatsch den Auftakt: „und | EINS – – drei | EINS“.', 'q | h q | h.', 100), X.pick('Was ist ein Auftakt?', ['ein unvollständiger erster Takt', 'der lauteste Takt'], 0, 'Beginnt vor der 1.'), X.do('Sing „Kommt ein Vogel geflogen“ und klatsch auf jede „1“. Auf welcher Silbe kommt die erste „1“?')] }
+  ],
+  quiz: [
+    { q: 'Was trennt die Takte?', o: ['der Taktstrich', 'der Notenschlüssel'], a: 0, w: 'Taktstrich.' },
+    { q: 'Was bedeutet die obere Zahl der Taktangabe?', o: ['wie viele Schläge im Takt', 'welcher Notenwert'], a: 0, w: 'Anzahl.' },
+    { q: 'Wie viele Viertel hat ein 4/4-Takt?', o: ['4', '3'], a: 0, w: 'Vier.' },
+    { q: 'Welcher Takt passt zum Walzer?', o: ['3/4', '2/4'], a: 0, w: 'Bum-tsch-tsch.' },
+    { q: 'Welcher Takt passt zum Marsch?', o: ['2/4', '3/4'], a: 0, w: 'Links – rechts.' },
+    { q: 'Was ist ein Auftakt?', o: ['unvollständiger erster Takt', 'ein Schlussstrich'], a: 0, w: 'Vor der 1.' },
+    { q: 'Welcher Schlag ist meist betont?', o: ['der erste', 'der letzte'], a: 0, w: 'Die Eins.' }
+  ],
+  qm: [['4/4', 'vier Viertel'], ['3/4', 'Walzer'], ['Auftakt', 'beginnt vor der 1']]
+}));
+
+ikDef('l88', () => ({
+  pages: [
+    { h: 'Weiße und schwarze Tasten', x: ['Auf der Klaviatur wiederholen sich Gruppen aus <b>zwei</b> und <b>drei</b> schwarzen Tasten. Das c liegt immer links neben der Zweiergruppe.', 'Die weißen Tasten tragen die Stammtöne c d e f g a h. Die schwarzen Tasten liegen dazwischen und bekommen ihre Namen durch Vorzeichen.'],
+      fig: keyboard({ from: 60, to: 72, labels: true, mark: { 60: '#6a3fa0', 72: '#6a3fa0' } }), snd: [S.seq('Alle weißen Tasten von c bis c', 'piano', [60, 62, 64, 65, 67, 69, 71, 72].map(m => [m, 0.5]), 110)],
+      ex: [X.key('Finde alle c auf der Klaviatur (links neben zwei schwarzen Tasten).', [{ lab: 'c', ms: [48, 60, 72] }], 48, 72), X.key('Spiel f – g – a – h (links neben drei schwarzen Tasten beginnt f).', [65, 67, 69, 71], 60, 72), X.pick('Wo liegt das c?', ['links neben zwei schwarzen Tasten', 'links neben drei schwarzen Tasten'], 0, 'Zweiergruppe.')] },
+    { h: 'Der Halbton', x: ['Der Abstand von einer Taste zur <b>allernächsten</b> – egal ob weiß oder schwarz – heißt <b>Halbton</b>. Das ist der kleinste Schritt in unserer Musik.', 'Zwischen <b>e und f</b> und zwischen <b>h und c</b> liegt keine schwarze Taste. Diese beiden sind die natürlichen Halbtöne.'],
+      fig: keyboard({ from: 60, to: 72, labels: true, mark: { 64: '#e0457b', 65: '#e0457b', 71: '#e0457b', 72: '#e0457b' } }), snd: [ivSnd('Halbton e – f', 64, 65, ins()), ivSnd('Halbton h – c', 71, 72, ins())],
+      ex: [X.key('Spiel die beiden natürlichen Halbtöne: e – f und h – c.', [64, 65, 71, 72], 60, 72), X.drill('Ganzton oder Halbton?', GG.ganzHalb(ins()), 5), X.pick('Wo liegen die natürlichen Halbtöne?', ['e–f und h–c', 'c–d und g–a', 'd–e und a–h'], 0, 'Keine schwarze Taste dazwischen.')] },
+    { h: 'Der Ganzton', x: ['Zwei Halbtöne ergeben einen <b>Ganzton</b>. Von c nach d ist ein Ganzton, denn dazwischen liegt eine schwarze Taste.', 'Ganztöne klingen etwas weiter auseinander als Halbtöne. Ein Halbton klingt eng, fast „reibend“.'],
+      fig: keyboard({ from: 60, to: 67, labels: true, mark: { 60: '#6a3fa0', 62: '#6a3fa0' } }), snd: [ivSnd('Ganzton c – d', 60, 62, ins())],
+      ex: [X.drill('Ganzton oder Halbton? (Notennamen)', () => { const L = [['c – d', 1], ['e – f', 0], ['g – a', 1], ['h – c', 0], ['f – g', 1], ['a – h', 1], ['d – e', 1]], i = rnd(L.length); return { q: L[i][0] + ': Ganzton oder Halbton?', o: ['Halbton', 'Ganzton'], a: L[i][1], w: L[i][1] ? 'Dazwischen liegt eine schwarze Taste: Ganzton.' : 'Keine Taste dazwischen: Halbton.' }; }, 6), X.key('Spiel lauter Ganztöne aufwärts: c – d – e – fis – gis.', [60, 62, 64, 66, 68], 60, 72), X.echo(ivSnd('Ganzton', 60, 62, ins()), 'Sing den Ganzton c – d nach.', 'Nachsingen')] },
+    { h: 'Halbton und Ganzton im Lied', x: ['In Melodien wechseln sich Ganz- und Halbtöne ab. „Alle meine Entchen“ beginnt mit Ganztönen: c – d – e, dann kommt der Halbton e – f.', 'Wer Halb- und Ganztöne sicher hört, kann später Tonleitern bauen und Intervalle erkennen.'],
+      box: 'Merke: Halbton = Abstand zur allernächsten Taste. Ganzton = zwei Halbtöne. Natürliche Halbtöne: e–f und h–c. Das c liegt links neben zwei schwarzen Tasten.',
+      fig: staff({ w: 300, clef: 'g', notes: [['c4', 'G'], ['d4', 'G'], ['e4', 'H'], ['f4', 'G'], ['g4', '']].map(([n, l]) => ({ n, d: 'q', lab: l })) }), snd: [ente('Alle meine Entchen', 60, ins())],
+      ex: [X.drill('Hör zu: Ganzton oder Halbton?', GG.ganzHalb(ins()), 5), X.do('Sing „Alle meine Entchen“ und mach bei e – f eine kleine Kniebeuge: Hier ist der Halbton!'), X.key('Spiel den Anfang von „Alle meine Entchen“: c d e f g g.', [60, 62, 64, 65, 67, 67], 60, 72)] }
+  ],
+  quiz: [
+    { q: 'Was ist ein Halbton?', o: ['Abstand zur allernächsten Taste', 'Abstand über zwei Tasten'], a: 0, w: 'Kleinster Schritt.' },
+    { q: 'Wie viele Halbtöne hat ein Ganzton?', o: ['2', '1', '3'], a: 0, w: 'Zwei.' },
+    { q: 'Wo liegen die natürlichen Halbtöne?', o: ['e–f und h–c', 'c–d und f–g'], a: 0, w: 'Keine schwarze Taste dazwischen.' },
+    { q: 'Ist c – d ein Ganzton?', o: ['ja', 'nein'], a: 0, w: 'Schwarze Taste dazwischen.' },
+    { q: 'Wo liegt das c auf der Klaviatur?', o: ['links neben zwei schwarzen Tasten', 'rechts neben drei schwarzen Tasten'], a: 0, w: 'Zweiergruppe.' },
+    { q: 'Ist h – c ein Halbton?', o: ['ja', 'nein'], a: 0, w: 'Natürlicher Halbton.' },
+    { q: 'Hör zu: Halbton oder Ganzton?', snd: ivSnd('Anhören', 64, 65, 'piano'), o: ['Halbton', 'Ganzton'], a: 0, w: 'e – f: Halbton.' }
+  ],
+  qm: [['Halbton', 'allernächste Taste'], ['Ganzton', 'zwei Halbtöne'], ['e – f', 'natürlicher Halbton']]
+}));
+
+ikDef('l89', () => ({
+  pages: [
+    { h: 'Das Kreuz ♯', x: ['Das <b>Kreuz ♯</b> erhöht einen Ton um einen <b>Halbton</b>. Auf der Klaviatur gehst du eine Taste nach rechts.', 'Beim Namen wird „<b>is</b>“ angehängt: aus f wird <b>fis</b>, aus c wird <b>cis</b>, aus g wird <b>gis</b>.'],
+      fig: staff({ w: 300, clef: 'g', notes: [{ n: 'f4', d: 'w', lab: 'f' }, { n: 'f4', acc: '#', d: 'w', lab: 'fis' }, { n: 'c5', d: 'w', lab: 'c' }, { n: 'c5', acc: '#', d: 'w', lab: 'cis' }] }), snd: [S.seq('f – fis – c – cis', 'piano', [[65, 1], [66, 1], [72, 1], [73, 1.5]], 80)],
+      ex: [X.key('Spiel f und dann fis (eine Taste nach rechts).', [{ lab: 'f', ms: [65] }, { lab: 'fis', ms: [66] }], 60, 72), X.drill('Wie heißt der Ton mit Kreuz?', () => { const b = 'cdfga'[rnd(5)]; return { q: b + ' mit Kreuz heißt …', o: [b + 'is', b + 'es', b], a: 0, mix: true, w: 'Kreuz = + is: ' + b + 'is.' }; }, 5), X.do('Kreuz-Spiel: Steh auf, wenn ein Tonname mit „is“ endet (fis, gis, cis …). Bleib sitzen bei allen anderen.')] },
+    { h: 'Kreuz auf weißen Tasten', x: ['Meistens führt das Kreuz zu einer schwarzen Taste. Aber Achtung: <b>eis</b> ist die weiße Taste f, und <b>his</b> ist die weiße Taste c.', 'Das liegt an den natürlichen Halbtönen e–f und h–c. Dort gibt es keine schwarze Taste dazwischen.'],
+      fig: keyboard({ from: 60, to: 72, labels: true, mark: { 66: '#e0457b', 61: '#e0457b', 68: '#e0457b', 65: '#f0a000' } }), snd: [S.seq('e – eis (= f)', 'piano', [[64, 1], [65, 1.5]], 80)],
+      ex: [X.key('Finde cis, dis, fis und gis.', [{ lab: 'cis', ms: [61] }, { lab: 'dis', ms: [63] }, { lab: 'fis', ms: [66] }, { lab: 'gis', ms: [68] }], 60, 72), X.pick('Welche Taste ist eis?', ['die weiße Taste f', 'eine schwarze Taste'], 0, 'e–f ist ein Halbton.'), X.drill('Wie heißt dieser Ton?', GG.accName(), 5)] },
+    { h: 'Wie lange gilt ein Kreuz?', x: ['Steht ein Kreuz direkt vor einer Note, heißt es <b>Versetzungszeichen</b>. Es gilt bis zum Ende des Takts, auch für weitere gleiche Noten.', 'Steht das Kreuz am Anfang der Zeile gleich nach dem Schlüssel, ist es eine <b>Vorzeichnung</b>. Sie gilt für das ganze Stück und in jeder Oktave.'],
+      fig: staff({ w: 320, clef: 'g', ks: [[8, '#']], notes: [{ n: 'f5', d: 'q', lab: 'fis' }, { n: 'g4', d: 'q', lab: 'g' }, { n: 'f4', d: 'q', lab: 'fis' }, { n: 'e4', d: 'q', lab: 'e' }] }), snd: [S.seq('Mit Vorzeichnung fis', 'piano', [[78, 1], [67, 1], [66, 1], [64, 1.5]], 90)],
+      ex: [X.pick('Wie lange gilt ein Versetzungszeichen?', ['bis zum Ende des Takts', 'für das ganze Stück', 'nur für eine Note'], 0, 'Bis zum Taktstrich.'), X.pick('Wofür gilt die Vorzeichnung?', ['für das ganze Stück, jede Oktave', 'nur im ersten Takt'], 0, 'Ganzes Stück.'), X.do('Kreise in einem Lied aus deinem Heft alle Noten ein, die wegen der Vorzeichnung erhöht gespielt werden.')] },
+    { h: 'Kreuze in der richtigen Reihenfolge', x: ['Kreuz-Vorzeichnungen stehen immer in derselben Reihenfolge: <b>fis – cis – gis – dis – ais</b>.', 'Ein Merksatz hilft: „<b>F</b>ritz <b>C</b>arl <b>G</b>eht <b>D</b>urch <b>A</b>lle <b>E</b>cken“. Bei einem Kreuz ist es immer fis, bei zwei Kreuzen fis und cis.'],
+      box: 'Merke: Kreuz ♯ erhöht um einen Halbton, Name + „is“ (fis, cis, gis). eis = f, his = c. Versetzungszeichen gilt bis zum Taktende, Vorzeichnung für das ganze Stück. Reihenfolge der Kreuze: fis cis gis dis ais („Fritz Carl Geht Durch Alle Ecken“).',
+      fig: row(ksFig([[8, '#']], '1 Kreuz: fis'), ksFig([[8, '#'], [5, '#']], '2 Kreuze: fis, cis')),
+      ex: [X.drill('Welches Kreuz kommt als nächstes?', () => { const K = ['fis', 'cis', 'gis', 'dis', 'ais'], i = rnd(4); return { q: 'Nach ' + K.slice(0, i + 1).join(', ') + ' kommt …', o: [K[i + 1], 'es', 'b', 'his'], a: 0, mix: true, w: 'Reihenfolge: fis cis gis dis ais.' }; }, 4), X.pick('Wie heißt der Merksatz für die Kreuze?', ['Fritz Carl Geht Durch Alle Ecken', 'Eine Gute Hupe Darf Fehlen'], 0, 'f c g d a e.'), X.key('Spiel die ersten drei Kreuz-Töne: fis – cis – gis.', [{ lab: 'fis', ms: [66, 54] }, { lab: 'cis', ms: [61, 73] }, { lab: 'gis', ms: [68, 56] }], 53, 74)] }
+  ],
+  quiz: [
+    { q: 'Was macht ein Kreuz?', o: ['erhöht um einen Halbton', 'erniedrigt um einen Halbton'], a: 0, w: '+ is.' },
+    { q: 'Wie heißt f mit Kreuz?', o: ['fis', 'fes', 'f'], a: 0, w: 'fis.' },
+    { q: 'Welche Taste ist eis?', o: ['f', 'e'], a: 0, w: 'Natürlicher Halbton.' },
+    { q: 'Wie lange gilt ein Versetzungszeichen?', o: ['bis zum Taktende', 'für immer'], a: 0, w: 'Taktstrich.' },
+    { q: 'Wie heißen die ersten zwei Kreuze?', o: ['fis, cis', 'cis, fis', 'b, es'], a: 0, w: 'Fritz Carl …' },
+    { q: 'Wofür gilt die Vorzeichnung?', o: ['für das ganze Stück', 'nur für einen Takt'], a: 0, w: 'Ganzes Stück.' },
+    { q: 'Wie heißt dieser Ton?', fig: staff({ w: 170, clef: 'g', notes: [{ n: 'g4', acc: '#', d: 'w', x: 115 }] }), o: ['gis', 'ges', 'g'], a: 0, w: 'g + Kreuz = gis.' }
+  ],
+  qm: [['fis', 'f mit Kreuz'], ['cis', 'c mit Kreuz'], ['eis', 'weiße Taste f']]
+}));
+
+ikDef('l90', () => ({
+  pages: [
+    { h: 'Das Be ♭', x: ['Das <b>Be ♭</b> erniedrigt einen Ton um einen <b>Halbton</b>. Auf der Klaviatur gehst du eine Taste nach links.', 'Beim Namen wird „<b>es</b>“ angehängt: aus d wird <b>des</b>, aus g wird <b>ges</b>.'],
+      fig: staff({ w: 300, clef: 'g', notes: [{ n: 'd5', d: 'w', lab: 'd' }, { n: 'd5', acc: 'b', d: 'w', lab: 'des' }, { n: 'g4', d: 'w', lab: 'g' }, { n: 'g4', acc: 'b', d: 'w', lab: 'ges' }] }), snd: [S.seq('d – des – g – ges', 'piano', [[74, 1], [73, 1], [67, 1], [66, 1.5]], 80)],
+      ex: [X.key('Spiel g und dann ges (eine Taste nach links).', [{ lab: 'g', ms: [67] }, { lab: 'ges', ms: [66] }], 60, 72), X.drill('Wie heißt der Ton mit Be?', () => { const b = 'cdfg'[rnd(4)]; return { q: b + ' mit Be heißt …', o: [b + 'es', b + 'is', b], a: 0, mix: true, w: 'Be = + es: ' + b + 'es.' }; }, 4), X.do('Daumen hoch bei Kreuz, Daumen runter bei Be: Dein Partner ruft Tonnamen (fis, des, gis, ges, cis …), du zeigst so schnell du kannst.')] },
+    { h: 'Die Ausnahmen: es, as und b', x: ['Drei Namen sind kürzer: Aus e wird nicht „ees“, sondern <b>es</b>. Aus a wird <b>as</b>. Und aus h wird einfach <b>b</b>.', 'Das ist wichtig: In Deutschland heißt die weiße Taste h, die schwarze Taste links daneben b. Im Englischen heißt das h dagegen „B“ – das sorgt manchmal für Verwirrung.'],
+      fig: keyboard({ from: 60, to: 72, labels: true, mark: { 63: '#2a8f5a', 68: '#2a8f5a', 70: '#2a8f5a' } }), snd: [S.seq('es – as – b', 'piano', [[63, 1], [68, 1], [70, 1.5]], 80)],
+      ex: [X.key('Finde es, as und b.', [{ lab: 'es', ms: [63] }, { lab: 'as', ms: [68] }, { lab: 'b', ms: [70, 58] }], 57, 72), X.drill('Wie heißt der Ton?', GG.accName(), 5), X.pick('Wie heißt h mit Be?', ['b', 'hes', 'his'], 0, 'Ausnahme: b.')] },
+    { h: 'Das Auflösungszeichen ♮', x: ['Das <b>Auflösungszeichen ♮</b> hebt ein Kreuz oder Be wieder auf. Danach gilt wieder der Stammton.', 'Es gilt ebenfalls bis zum Ende des Takts. So kann ein Komponist in einem Stück mit fis-Vorzeichnung auch einmal ein normales f verlangen.'],
+      fig: staff({ w: 300, clef: 'g', notes: [{ n: 'f4', acc: '#', d: 'q', lab: 'fis' }, { n: 'f4', d: 'q', lab: 'fis' }, { n: 'f4', acc: 'n', d: 'q', lab: 'f' }, { n: 'g4', d: 'q', lab: 'g' }], bar: [] }), snd: [S.seq('fis – fis – f – g', 'piano', [[66, 1], [66, 1], [65, 1], [67, 1.5]], 90)],
+      ex: [X.pick('Was macht das Auflösungszeichen?', ['hebt Kreuz oder Be auf', 'erhöht um einen Ganzton'], 0, 'Stammton gilt wieder.'), X.drill('Welches Zeichen ist das?', () => { const L = [['#', 'Kreuz'], ['b', 'Be'], ['n', 'Auflösungszeichen']], i = rnd(3); return { q: 'Wie heißt das Zeichen vor der Note?', fig: staff({ w: 170, clef: 'g', notes: [{ n: 'a4', acc: L[i][0], d: 'w', x: 115 }] }), o: L.map(x => x[1]), a: i, w: 'Das ist ein ' + L[i][1] + '.' }; }, 5), X.key('Spiel fis – fis – f – g wie in den Noten.', [66, 66, 65, 67], 60, 72)] },
+    { h: 'Bes in der richtigen Reihenfolge', x: ['Be-Vorzeichnungen haben ebenfalls eine feste Reihenfolge: <b>b – es – as – des – ges</b>. Das ist genau die Kreuz-Reihenfolge rückwärts.', 'Die ersten vier ergeben fast ein Wort: „<b>B-E-A-D</b>“ (englisch für Perle). Bei einem Be ist es immer b, bei zwei Be b und es.'],
+      box: 'Merke: Be ♭ erniedrigt um einen Halbton, Name + „es“ (des, ges). Ausnahmen: es, as, b (h mit Be!). Auflösungszeichen ♮ hebt Kreuz und Be auf. Reihenfolge der Be: b es as des ges (BEAD).',
+      fig: row(ksFig([[4, 'b']], '1 Be: b'), ksFig([[4, 'b'], [7, 'b']], '2 Be: b, es')),
+      ex: [X.pick('Wie lautet die Reihenfolge der Be?', ['b es as des', 'fis cis gis dis', 'es b des as'], 0, 'BEAD.'), X.drill('Kreuz oder Be?', () => { const L = [['fis', 0], ['es', 1], ['cis', 0], ['b', 1], ['as', 1], ['gis', 0], ['des', 1]], i = rnd(L.length); return { q: L[i][0] + ': Kreuz oder Be?', o: ['Kreuz ♯', 'Be ♭'], a: L[i][1], w: L[i][1] ? 'Be: Endung -es/-s oder b.' : 'Kreuz: Endung -is.' }; }, 6), X.key('Spiel b – es – as.', [{ lab: 'b', ms: [70, 58] }, { lab: 'es', ms: [63, 75] }, { lab: 'as', ms: [68, 56] }], 55, 76)] }
+  ],
+  quiz: [
+    { q: 'Was macht ein Be?', o: ['erniedrigt um einen Halbton', 'erhöht um einen Halbton'], a: 0, w: '+ es.' },
+    { q: 'Wie heißt h mit Be?', o: ['b', 'hes'], a: 0, w: 'Ausnahme.' },
+    { q: 'Wie heißt e mit Be?', o: ['es', 'ees'], a: 0, w: 'Ausnahme.' },
+    { q: 'Wie heißt a mit Be?', o: ['as', 'aes'], a: 0, w: 'Ausnahme.' },
+    { q: 'Was macht das Auflösungszeichen?', o: ['hebt Kreuz oder Be auf', 'verdoppelt das Kreuz'], a: 0, w: 'Stammton.' },
+    { q: 'Wie heißen die ersten zwei Be?', o: ['b, es', 'es, b', 'fis, cis'], a: 0, w: 'BEAD.' },
+    { q: 'Wie heißt dieser Ton?', fig: staff({ w: 170, clef: 'g', notes: [{ n: 'd5', acc: 'b', d: 'w', x: 115 }] }), o: ['des', 'dis', 'd'], a: 0, w: 'd + Be = des.' }
+  ],
+  qm: [['b', 'h mit Be'], ['es', 'e mit Be'], ['♮', 'Auflösungszeichen']]
+}));
+
+ikDef('l91', () => ({
+  pages: [
+    { h: 'Was ist eine Tonleiter?', x: ['Eine <b>Tonleiter</b> ist eine Reihe von Tönen, die Schritt für Schritt aufwärts oder abwärts geht, wie die Sprossen einer Leiter. Sie beginnt und endet auf dem <b>Grundton</b>.', 'Die Töne heißen <b>Stufen</b> und werden mit 1 bis 8 nummeriert. Stufe 8 ist wieder der Grundton, nur eine Oktave höher.'],
+      fig: stairFig(MAJ, [2, 6]), snd: [majSnd('C-Dur aufwärts', 60, ins())],
+      ex: [X.do('Sing die C-Dur-Tonleiter auf Zahlen: 1 – 2 – 3 – 4 – 5 – 6 – 7 – 8. Zeig mit der Hand jede Stufe höher an.'), X.echo(majSnd('Tonleiter', 60, ins()), 'Sing die Tonleiter nach.', 'Nachsingen'), X.pick('Wie viele Stufen hat eine Dur-Tonleiter (mit Oktave)?', ['8', '7', '12'], 0, '8. Stufe = Oktave.')] },
+    { h: 'C-Dur: nur weiße Tasten', x: ['Die <b>C-Dur-Tonleiter</b> heißt c – d – e – f – g – a – h – c. Sie braucht keine Vorzeichen und liegt nur auf den weißen Tasten.', 'Dazwischen gibt es Ganztöne und genau zwei Halbtöne: e–f (Stufe 3–4) und h–c (Stufe 7–8).'],
+      fig: scFig(SCALES.C.ns, [2, 6]) + keyboard({ from: 60, to: 72, labels: true, mark: { 60: '#6a3fa0', 62: '#6a3fa0', 64: '#6a3fa0', 65: '#6a3fa0', 67: '#6a3fa0', 69: '#6a3fa0', 71: '#6a3fa0', 72: '#6a3fa0' } }), snd: [majSnd('C-Dur', 60, 'piano')],
+      ex: [X.key('Spiel die C-Dur-Tonleiter.', TLX.sc(60, MAJ), 60, 72), X.pick('Wo liegen in C-Dur die Halbtöne?', ['e–f und h–c', 'd–e und g–a'], 0, 'Stufen 3–4 und 7–8.'), X.drill('Welche Stufe ist das?', () => { const i = rnd(8), n = ['c', 'd', 'e', 'f', 'g', 'a', 'h', 'c’'][i]; return { q: 'Welche Stufe ist ' + n + ' in C-Dur?', o: ['1', '2', '3', '4', '5', '6', '7', '8'], a: i, w: n + ' ist Stufe ' + (i + 1) + '.' }; }, 5)] },
+    { h: 'Der Bauplan von Dur', x: ['Aus C-Dur leiten wir den <b>Bauplan</b> jeder Dur-Tonleiter ab: <b>Ganz – Ganz – Halb – Ganz – Ganz – Ganz – Halb</b>.', 'Diesen Bauplan kannst du auf jedem Ton beginnen. Damit er stimmt, braucht man auf anderen Grundtönen Kreuze oder Be.'],
+      fig: stairFig(MAJ, [2, 6]), snd: [majSnd('Dur-Bauplan auf c', 60, ins()), majSnd('… und auf g', 67, ins())],
+      ex: [X.drill('Hör zu: Ganzton oder Halbton?', GG.ganzHalb(ins()), 5), X.pick('Wie lautet der Dur-Bauplan?', ['G–G–H–G–G–G–H', 'G–H–G–G–H–G–G', 'H–G–G–G–H–G–G'], 0, 'Halbtöne bei 3–4 und 7–8.'), X.do('Sprich den Bauplan rhythmisch und klatsch dazu: Ganz (2 Klatscher), Halb (1 Klatscher).')] },
+    { h: 'Dur klingt hell', x: ['Dur-Tonleitern klingen hell und fröhlich. Viele Kinderlieder und Hymnen stehen in Dur, zum Beispiel „Alle meine Entchen“ oder die „Ode an die Freude“.', 'Weil alle Dur-Tonleitern denselben Bauplan haben, klingt eine Melodie in jeder Dur-Tonart gleich – nur höher oder tiefer.'],
+      box: 'Merke: Tonleiter = Stufen vom Grundton bis zur Oktave (1–8). C-Dur: c d e f g a h c, nur weiße Tasten, Halbtöne e–f und h–c. Dur-Bauplan: G – G – H – G – G – G – H. Dur klingt hell.',
+      fig: staff({ w: 300, clef: 'g', notes: ['e4', 'e4', 'f4', 'g4', 'g4', 'f4', 'e4', 'd4'].map(n => ({ n, d: 'q' })) }), snd: [S.seq('„Ode an die Freude“ (Anfang)', 'piano', [[64, 1], [64, 1], [65, 1], [67, 1], [67, 1], [65, 1], [64, 1], [62, 1], [60, 1], [60, 1], [62, 1], [64, 1], [64, 1.5], [62, 0.5], [62, 2]], 120)],
+      ex: [X.key('Spiel die „Ode an die Freude“: e e f g g f e d c c d e e d d.', [64, 64, 65, 67, 67, 65, 64, 62, 60, 60, 62, 64, 64, 62, 62], 60, 72), X.drill('Dur oder Moll?', GG.durMoll(ins()), 4), X.do('Erfinde auf den Tönen von C-Dur eine eigene kleine Melodie aus 8 Tönen, die auf c endet. Spiel oder sing sie vor.')] }
+  ],
+  quiz: [
+    { q: 'Wie heißt die C-Dur-Tonleiter?', o: ['c d e f g a h c', 'c d es f g as b c'], a: 0, w: 'Nur weiße Tasten.' },
+    { q: 'Wie viele Vorzeichen hat C-Dur?', o: ['keine', 'eins', 'zwei'], a: 0, w: 'Keine.' },
+    { q: 'Zwischen welchen Stufen liegen in Dur die Halbtöne?', o: ['3–4 und 7–8', '2–3 und 5–6'], a: 0, w: 'e–f, h–c.' },
+    { q: 'Was ist der Grundton?', o: ['erster und letzter Ton der Tonleiter', 'der lauteste Ton'], a: 0, w: 'Stufe 1 und 8.' },
+    { q: 'Wie klingt Dur meist?', o: ['hell, fröhlich', 'dunkel, traurig'], a: 0, w: 'Hell.' },
+    { q: 'Wie lautet der Dur-Bauplan?', o: ['G–G–H–G–G–G–H', 'G–H–G–G–H–G–G'], a: 0, w: 'Dur.' },
+    { q: 'Hör zu: Ist das eine Dur-Tonleiter?', snd: majSnd('Anhören', 60, 'piano'), o: ['ja', 'nein'], a: 0, w: 'C-Dur.' }
+  ],
+  qm: [['Grundton', 'Stufe 1'], ['Oktave', 'Stufe 8'], ['C-Dur', 'keine Vorzeichen']]
+}));
+
+ikDef('l92', () => ({
+  pages: [
+    { h: 'Was ist ein Intervall?', x: ['Ein <b>Intervall</b> ist der Abstand zwischen zwei Tönen. Man zählt beide Töne mit: von c nach e sind es c – d – e, also drei Töne, eine <b>Terz</b>.', 'Die Namen kommen aus dem Lateinischen: Prime (1), Sekunde (2), Terz (3), Quarte (4), Quinte (5), Sexte (6), Septime (7), Oktave (8).'],
+      fig: staff({ w: 360, clef: 'g', notes: ['c4', 'd4', 'e4', 'f4', 'g4', 'a4', 'h4', 'c5'].map((n, i) => ({ n, d: 'w', lab: String(i + 1) })) }), snd: [ivSnd('Terz c – e', 60, 64, ins()), ivSnd('Quinte c – g', 60, 67, ins())],
+      ex: [X.drill('Zähl die Töne: Welches Intervall?', () => { const k = 1 + rnd(7), a = rnd(3), n1 = 'cdefgah'[a], n2 = 'cdefgahcdef'[a + k]; return { q: 'Von ' + n1 + ' aufwärts nach ' + n2 + ' ist eine …', o: IVN.slice(1), a: k - 1, w: 'Beide Töne mitzählen: ' + (k + 1) + ' Töne = ' + IVN[k] + '.' }; }, 5), X.pick('Wie viele Töne zählt man bei einer Quinte?', ['5', '4', '6'], 0, 'Quinte = 5.'), X.do('Zähl auf deinen Fingern: Daumen = c, Zeigefinger = d … Welcher Finger ist die Quinte?')] },
+    { h: 'Intervalle in Noten', x: ['Im Notensystem erkennst du Intervalle am Abstand: Bei einer <b>Terz</b> liegen beide Noten auf benachbarten Linien (oder in benachbarten Zwischenräumen). Bei einer <b>Sekunde</b> liegt eine Note auf der Linie, die andere im Zwischenraum direkt daneben.', 'Bei der <b>Oktave</b> haben beide Töne den gleichen Namen.'],
+      fig: row(staff({ w: 120, clef: 'g', notes: [{ n: 'c4', d: 'w', x: 80 }, { n: 'e4', d: 'w', x: 80 }] }), staff({ w: 120, clef: 'g', notes: [{ n: 'c4', d: 'w', x: 80 }, { n: 'g4', d: 'w', x: 80 }] }), staff({ w: 120, clef: 'g', notes: [{ n: 'c4', d: 'w', x: 80 }, { n: 'c5', d: 'w', x: 80 }] })),
+      ex: [X.drill('Welches Intervall siehst du?', GG.ivRead(), 6), X.pick('Woran erkennt man die Oktave?', ['beide Töne heißen gleich', 'die Noten berühren sich'], 0, 'c – c’.'), X.key('Spiel eine Terz (c – e), eine Quinte (c – g) und eine Oktave (c – c’).', [60, 64, 60, 67, 60, 72], 60, 72)] },
+    { h: 'Intervalle hören', x: ['Jedes Intervall hat seinen eigenen Klang. Bekannte Liedanfänge helfen beim Erkennen: Die <b>Sekunde</b> klingt wie „Alle meine Entchen“, die <b>Quarte</b> wie „O Tannenbaum“.', 'Die <b>Quinte</b> klingt leer und offen, wie bei „Morgen kommt der Weihnachtsmann“ (Mor-gen). Die <b>Oktave</b> klingt fast wie ein Ton, wie bei „Somewhere over the Rainbow“.'],
+      snd: [ivSnd('Sekunde', 60, 62, ins()), ivSnd('Terz', 60, 64, ins()), ivSnd('Quarte', 60, 65, ins()), ivSnd('Quinte', 60, 67, ins()), ivSnd('Oktave', 60, 72, ins())],
+      ex: [X.drill('Welches Intervall hörst du?', GG.ivHear([1, 2, 4, 7], ins()), 6), X.echo(ivSnd('Quinte', 60, 67, ins()), 'Sing die Quinte nach – denk an „O Tan-nen-baum“ oder „Mor-gen kommt“.', 'Nachsingen'), X.do('Sing die Liedanfänge: „Al-le“ (Sekunde), „O Tan-nen“ (Quarte), „Mor-gen“ (Quinte). Kennst du weitere Lieder?')] },
+    { h: 'Intervalle im Lied finden', x: ['In jeder Melodie stecken Intervalle. Kleine Schritte (Sekunden) klingen ruhig, große Sprünge (Quinte, Oktave) klingen kraftvoll und auffällig.', 'In der 6. Klasse lernst du noch, dass es große und kleine Terzen gibt. Sie entscheiden, ob ein Akkord nach Dur oder Moll klingt.'],
+      box: 'Merke: Intervall = Abstand zweier Töne, beide Töne mitzählen. Prime 1, Sekunde 2, Terz 3, Quarte 4, Quinte 5, Sexte 6, Septime 7, Oktave 8. Terz: benachbarte Linien. Oktave: gleicher Tonname. Hörhilfen: Sekunde „Alle meine“, Quarte „O Tannenbaum“, Quinte „Morgen kommt“.',
+      fig: staff({ w: 300, clef: 'g', notes: [['g4', ''], ['c5', 'Quarte'], ['c5', ''], ['c5', ''], ['d5', 'Sekunde']].map(([n, l]) => ({ n, d: 'q', lab: l })) }), snd: [S.seq('„O Tannenbaum“ (Anfang)', 'piano', [[67, 0.75], [72, 0.25], [72, 1], [72, 1.5], [74, 0.5], [76, 0.75], [76, 0.25], [76, 1.5]], 100)],
+      ex: [X.drill('Großer Sprung oder kleiner Schritt?', () => { const k = [1, 2, 5, 7][rnd(4)], a = 60 + rnd(5); return { q: 'Schritt (Sekunde/Terz) oder Sprung (Quinte/Oktave)?', snd: ivSnd('Anhören', a, a + IVS[k], ins()), o: ['kleiner Schritt', 'großer Sprung'], a: k > 2 ? 1 : 0, w: 'Das war eine ' + IVN[k] + '.' }; }, 5), X.pick('Welches Intervall ist der Anfang von „O Tannenbaum“?', ['Quarte', 'Sekunde', 'Oktave'], 0, 'g – c.'), X.key('Spiel den Anfang von „O Tannenbaum“: g – c – c – c – d – e.', [67, 72, 72, 72, 74, 76], 60, 79)] }
+  ],
+  quiz: [
+    { q: 'Was ist ein Intervall?', o: ['Abstand zwischen zwei Tönen', 'eine Pause'], a: 0, w: 'Abstand.' },
+    { q: 'Wie heißt das Intervall c – e?', o: ['Terz', 'Quarte', 'Sekunde'], a: 0, w: 'c d e = 3.' },
+    { q: 'Wie heißt das Intervall c – g?', o: ['Quinte', 'Sexte'], a: 0, w: '5 Töne.' },
+    { q: 'Wie heißt das Intervall c – c’?', o: ['Oktave', 'Septime'], a: 0, w: '8.' },
+    { q: 'Welches Intervall hat 4 Töne?', o: ['Quarte', 'Quinte'], a: 0, w: 'Quarte.' },
+    { q: 'Welches Lied beginnt mit einer Quarte?', o: ['O Tannenbaum', 'Alle meine Entchen'], a: 0, w: 'g – c.' },
+    { q: 'Hör zu: Welches Intervall?', snd: ivSnd('Anhören', 60, 72, 'piano'), o: ['Oktave', 'Sekunde', 'Terz'], a: 0, w: 'Fast wie ein Ton.' }
+  ],
+  qm: [['Sekunde', '2 Töne'], ['Terz', '3 Töne'], ['Quinte', '5 Töne']]
+}));
+
+ikDef('l93', () => ({
+  pages: [
+    { h: 'Laut und leise: Dynamik', x: ['Wie laut oder leise gespielt wird, heißt <b>Dynamik</b>. Die Zeichen kommen aus dem Italienischen: <b>p</b> (piano) = leise, <b>f</b> (forte) = laut.', 'Dazwischen gibt es <b>mp</b> (mezzopiano, halbleise) und <b>mf</b> (mezzoforte, halblaut). Ganz leise ist <b>pp</b> (pianissimo), ganz laut <b>ff</b> (fortissimo).'],
+      snd: [S.seq('pp – p – mf – f – ff', 'piano', [[60, 1, 0.15], [60, 1, 0.3], [60, 1, 0.55], [60, 1, 0.8], [60, 1.5, 1.1]], 80)],
+      ex: [X.drill('Leise oder laut?', () => { const L = [['pp', 'ganz leise'], ['p', 'leise'], ['mf', 'halblaut'], ['f', 'laut'], ['ff', 'ganz laut']], i = rnd(5); return { q: 'Was bedeutet ' + L[i][0] + '?', o: L.map(x => x[1]), a: i, w: L[i][0] + ' = ' + L[i][1] + '.' }; }, 5), X.do('Sprich deinen Namen in fünf Lautstärken: pp, p, mf, f, ff. Wie verändert sich deine Stimme?'), X.tap('Klatsch leise (p) und dann laut (f) im Wechsel.', 90, [0, 1, 2, 3, 4, 5, 6, 7])] },
+    { h: 'Lauter und leiser werden', x: ['Wird die Musik allmählich lauter, heißt das <b>crescendo</b> (Zeichen: eine sich öffnende Gabel &lt;). Wird sie allmählich leiser, heißt es <b>decrescendo</b> oder diminuendo (sich schließende Gabel &gt;).', 'Ein plötzlicher starker Akzent heißt <b>sforzato</b> (sf). Komponisten nutzen Dynamik, um Spannung zu erzeugen.'],
+      snd: [S.seq('crescendo', 'piano', [60, 62, 64, 65, 67, 69, 71, 72].map((m, i) => [m, 0.5, 0.15 + i * 0.12]), 110), S.seq('decrescendo', 'piano', [72, 71, 69, 67, 65, 64, 62, 60].map((m, i) => [m, 0.5, 1.0 - i * 0.12]), 110)],
+      ex: [X.drill('crescendo oder decrescendo?', () => { const c = Math.random() < 0.5; return { q: 'Wird es lauter oder leiser?', snd: S.seq('Anhören', 'piano', [60, 64, 67, 72, 67, 64, 60, 64].map((m, i) => [m, 0.5, c ? 0.15 + i * 0.12 : 1 - i * 0.12]), 110), o: ['crescendo (lauter)', 'decrescendo (leiser)'], a: c ? 0 : 1, w: c ? 'Es wurde lauter.' : 'Es wurde leiser.' }; }, 5), X.do('Sing einen langen Ton auf „u“ und mach ein crescendo von pp bis f – dann ein decrescendo zurück.'), X.pick('Wie sieht das crescendo-Zeichen aus?', ['eine sich öffnende Gabel <', 'eine sich schließende Gabel >'], 0, 'Wird breiter = lauter.')] },
+    { h: 'Schnell und langsam: Tempo', x: ['Das <b>Tempo</b> gibt an, wie schnell Musik gespielt wird. Auch hier benutzt man italienische Wörter: <b>Largo</b> (sehr langsam), <b>Andante</b> (gehend), <b>Allegro</b> (schnell) und <b>Presto</b> (sehr schnell).', 'Genauer ist die Angabe in <b>Schlägen pro Minute</b>, die ein <b>Metronom</b> hörbar macht.'],
+      snd: [S.seq('Andante', 'piano', [[60, 1], [64, 1], [67, 1], [72, 1]], 80), S.seq('Allegro', 'piano', [[60, 1], [64, 1], [67, 1], [72, 1]], 140)],
+      ex: [X.drill('Welches Tempo hörst du?', GG.tempo(), 5), X.do('Geh im Raum: erst Largo (sehr langsam), dann Andante (gehend), Allegro (schnell, aber nicht rennen!) und zum Schluss stehen.'), X.pick('Was bedeutet Andante?', ['gehend', 'sehr schnell', 'sehr langsam'], 0, 'Wie Gehen.')] },
+    { h: 'Ausdruck in der Musik', x: ['Dynamik und Tempo machen aus Noten erst Musik. Dasselbe Lied wirkt leise und langsam ganz anders als laut und schnell.', 'Wenn du ein Stück übst, achte immer auf diese Zeichen. Sie zeigen dir, wie der Komponist sich die Musik vorgestellt hat.'],
+      box: 'Merke: Dynamik = Lautstärke. pp ganz leise, p leise, mp halbleise, mf halblaut, f laut, ff ganz laut. crescendo (<) lauter werden, decrescendo (>) leiser werden, sf plötzlicher Akzent. Tempo: Largo sehr langsam, Andante gehend, Allegro schnell, Presto sehr schnell. Metronom zeigt Schläge pro Minute.',
+      snd: [ente('Leise und langsam', 60, ins())],
+      ex: [X.do('Sing „Alle meine Entchen“ dreimal: pp und Largo, mf und Andante, f und Allegro. Welche Version gefällt dir am besten?'), X.drill('Was passt zusammen?', () => { const L = [['Wiegenlied', 'p und Andante'], ['Marsch', 'f und Allegro'], ['Trauermusik', 'pp und Largo']], i = rnd(3); return { q: 'Welche Zeichen passen zu: ' + L[i][0] + '?', o: L.map(x => x[1]), a: i, w: L[i][0] + ': ' + L[i][1] + '.' }; }, 3), X.tap('Klatsch mit dem Metronom erst bei 60, dann bei 120 Schlägen pro Minute.', 60, [0, 1, 2, 3])] }
+  ],
+  quiz: [
+    { q: 'Was bedeutet p?', o: ['leise', 'laut'], a: 0, w: 'piano.' },
+    { q: 'Was bedeutet f?', o: ['laut', 'leise'], a: 0, w: 'forte.' },
+    { q: 'Was bedeutet crescendo?', o: ['lauter werden', 'leiser werden'], a: 0, w: 'Gabel <.' },
+    { q: 'Was bedeutet mf?', o: ['halblaut', 'ganz leise'], a: 0, w: 'mezzoforte.' },
+    { q: 'Was bedeutet Allegro?', o: ['schnell', 'langsam'], a: 0, w: 'Fröhlich schnell.' },
+    { q: 'Was bedeutet Largo?', o: ['sehr langsam', 'sehr schnell'], a: 0, w: 'Breit.' },
+    { q: 'Was zeigt ein Metronom?', o: ['Schläge pro Minute', 'die Lautstärke'], a: 0, w: 'Tempo.' }
+  ],
+  qm: [['p', 'leise'], ['f', 'laut'], ['Allegro', 'schnell']]
+}));
+
+REVIEW.w16 = { sum: () => [['Noten lesen', 'Violinschlüssel (g’ auf der 2. Linie), Linien e g h d f, Zwischenräume f a c e, c’ auf der Hilfslinie.'], ['Rhythmus und Takt', 'Ganze 4, Halbe 2, Viertel 1, Achtel ½. Pausen gleich lang. Punkt = + Hälfte. Taktangabe: oben Anzahl, unten Notenwert; 4/4, 3/4, 2/4, Auftakt.'], ['Halbton, Kreuz und Be', 'Halbton = nächste Taste, Ganzton = 2 Halbtöne, e–f und h–c. ♯ + is, ♭ + es (es, as, b), ♮ hebt auf. Kreuze fis cis gis, Be b es as.'], ['Tonleitern und Intervalle', 'C-Dur c d e f g a h c, Bauplan G G H G G G H; G-Dur fis, D-Dur fis cis, F-Dur b, B-Dur b es. Intervalle Prime bis Oktave. Dynamik p/f, crescendo; Tempo Largo–Presto.']] };
+
+/* Block ganz vorn in die 6. Klasse; l64 wandert aus „Moll, Bassschlüssel und Quintenzirkel“ hierher */
+(() => {
+  const mb = TH_BLOCKS.find(b => b.n === 'Moll, Bassschlüssel und Quintenzirkel'); if (mb) mb.ids = mb.ids.filter(x => x !== 'l64');
+  const i6 = TH_BLOCKS.findIndex(b => b.g === 6);
+  TH_BLOCKS.splice(i6 < 0 ? TH_BLOCKS.length : i6, 0, { g: 6, n: 'Wiederholung 5. Klasse: Noten, Tonleitern, Intervalle', ids: ['l85', 'l86', 'l87', 'l88', 'l89', 'l90', 'l91', 'l64', 'l92', 'l93', 'w16'] });
+})();
 
 
 /* Höchstzahl Übungen: null = Standard (3–4 je Lektion), sonst Zahl je Seite */
