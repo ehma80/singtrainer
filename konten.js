@@ -153,7 +153,7 @@ async function check() {
   if (!SYNC) return;
   try {
     const f = await fetchKonten(), k = f.paket && f.paket.konten, was = AKTIV;
-    const wasReg = REG; KONTEN = k || null; setAktiv(!!k); REG = !!(f.paket && f.paket.reg); REGNUR = !!(f.paket && f.paket.regNur);
+    const wasReg = REG; KONTEN = k || null; setAktiv(!!k); REG = !!(f.paket && f.paket.reg); REGNUR = !!(f.paket && f.paket.regNur); if (f.paket) { const nf = f.paket.frei || {}; if (JSON.stringify(nf) !== JSON.stringify(FREI)) { FREI = nf; lsSet('mtFrei', JSON.stringify(FREI)); try { window.dispatchEvent(new Event('mt-frei')); } catch (er) {} } }
     if (wasReg !== REG && was === AKTIV) { const v = MT.view(); if (v === 'lkt' && window.LK && window.LK.rerender && !document.activeElement?.closest?.('form')) window.LK.rerender(); }
     if (was !== AKTIV) { const v = MT.view(); if (v === 'lkt' && window.LK && window.LK.rerender) window.LK.rerender(); else if (v === 'lieder' || v === 'band' || v === 'chords' || v === 'bigband' || v === 'klavsongs' || v === 'drumsongs') MT.show(v); }
     if (ME && k && !k[await idOf(ME.user)]) { logout(); MT.toast('Dein Zugang gilt nicht mehr. Frag deine Lehrkraft nach einem neuen.'); }
@@ -201,6 +201,11 @@ async function login(user, code) {
 /* Selbst als Lehrkraft registrieren (Martin 6.12.): mit dem Kollegiums-Code, den eine Lehrkraft einmal festlegt.
    Im Feld „reg“ von schul_konten liegen die Lehrkräfte-Schlüssel, verschlüsselt mit dem Kollegiums-Code. */
 const normReg = s => String(s || '').trim().toLowerCase().replace(/\s+/g, '');
+/* Freigaben (Martin 15.12.): Lehrkraft gibt für eine Klasse (Kürzel wie 7b) Blöcke in Theorie und Musik – Mensch – Zeit frei.
+   Liegt offen im Paket (p.frei = { '7b': { theo: [...], mg: [...] } }), enthält nur Kürzel und Lektions-IDs, keine Namen. */
+let FREI = {}; try { FREI = JSON.parse(lsGet('mtFrei') || '{}') || {}; } catch (e) { FREI = {}; }
+const freiKey = () => { if (!ME || ME.rolle !== 's') return ''; const u = normUser(ME.user), i = u.search(/\d/); if (i < 0) return ''; const r = u.slice(i);
+  return Object.keys(FREI).filter(k => r === k || (/[a-z]$/.test(k) && r.startsWith(k) && /^\d+$/.test(r.slice(k.length)))).sort((a, b) => b.length - a.length)[0] || ''; };
 let REG = null, REGNUR = false, NEWUSER = ''; // ist ein Kollegiums-Code festgelegt? REGNUR: nur vorab angelegte Lehrkräfte (Martin 6.12.)
 async function setReg(code, offen) {
   if (!ADMIN) throw new Error('Bitte als Lehrkraft anmelden.');
@@ -1478,6 +1483,12 @@ window.KONTO = {
   // Jahrgangsstufe eines angemeldeten Schülers: aus dem Zugang, sonst aus dem Benutzernamen (EhrMar7b, EhrMar7b2); 0 = unbekannt
   jg: () => { if (!ME || ME.rolle !== 's') return 0; if (ME.j) return ME.j; const m = /[a-zäöü](\d{1,2})[a-zäöü]\d{0,2}$/i.exec(ME.anz || ME.user || ''); return m && +m[1] >= 5 && +m[1] <= 13 ? +m[1] : 0; },
   lehrkraft: () => !!(ME && (ME.rolle === 'l' || ME.rolle === 'd')) || teacherSession(),
+  // Freigaben: Schüler bekommen die freigegebenen Blöcke ihrer Klasse (null = keine Freigabe, dann gilt die Jahrgangsstufe)
+  frei: mode => { const k = freiKey(), f = k && FREI[k] && FREI[k][mode]; return Array.isArray(f) && f.length ? f : null; },
+  freiOf: (key, mode) => { const f = FREI[key] && FREI[key][mode]; return Array.isArray(f) ? f : null; },
+  // Klassen der angemeldeten Lehrkraft (Master: alle) als Kürzel aus den Klassen-Namen
+  klassen: () => { if (!ME || ME.rolle === 's') return []; const me = normUser(ME.user), out = {}; db().liste.filter(x => x.r !== 'l' && (ME.m || !x.by || x.by === me)).forEach(x => (x.kl || []).forEach(l => { const k = klSuffix(l); if (k && !out[k]) out[k] = { key: k, label: l, j: jgOf([l]) }; })); return Object.values(out).sort((a, b) => a.key.localeCompare(b.key, 'de', { numeric: true })); },
+  setFrei: async (key, mode, ids) => { key = String(key || '').toLowerCase(); if (!key) throw new Error('Bitte eine Klasse wählen.'); await saveKonten(() => {}, p => { const f = p.frei || {}; f[key] = f[key] || {}; if (ids && ids.length) f[key][mode] = ids; else delete f[key][mode]; if (!Object.keys(f[key]).length) delete f[key]; if (Object.keys(f).length) p.frei = f; else delete p.frei; FREI = JSON.parse(JSON.stringify(f)); lsSet('mtFrei', JSON.stringify(FREI)); }); },
   // Fortschritt (fortschritt.js): nur Schüler mit Passwort vom Zettel – Lehrkraft kennt es und kann so mitlesen
   fortKey: async () => ME && ME.rolle === 's' && LAST && LAST.typ === 'c' && LAST.code && normUser(LAST.user) === normUser(ME.user) ? { id: await idOf(LAST.user), code: LAST.code } : null, lehrer: () => !!(ME && ME.rolle === 'l' && ADMIN), demo: isDemo, adminKey: () => ADMIN, adminWrite,
   sichtbar, login, logout, check, loginHTML, bindLogin, refresh, regHTML, bindReg, regOn: () => !!REG, register, masterSetup,

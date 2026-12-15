@@ -529,7 +529,10 @@ const TH_BLOCKS = [
 ];
 /* Musikgeschichte (Martin 9.12.) nutzt denselben Ablauf: MODE 'theo' | 'mg' tauscht nur die Blöcke, den Speicher und die Ansicht */
 let MODE = 'theo', BLOCKS = TH_BLOCKS;
-function setMode(m) { m = m === 'mg' ? 'mg' : 'theo'; MODE = m; BLOCKS = m === 'mg' ? MG_BLOCKS : TH_BLOCKS; }
+/* Martin 15.12.: In allen Klassen außer Musik allgemein nur die Blöcke der 5. und 6. Jahrgangsstufe (diese Klassen laufen meist zwei Jahre) –
+   Extra-Blöcke ohne Jahrgangsstufe (Bereichs-Spezial, Gesangstrainer) bleiben. */
+const TH_AREA = () => AR() === 'allg' ? TH_BLOCKS : TH_BLOCKS.filter(b => !b.g || b.g <= 6);
+function setMode(m) { m = m === 'mg' ? 'mg' : 'theo'; MODE = m; BLOCKS = m === 'mg' ? MG_BLOCKS : TH_AREA(); }
 const bName = b => typeof b.n === 'function' ? b.n() : b.n;
 const gName = g => g ? g + '. Klasse' : 'Extra: ' + V({ sing: 'für Sängerinnen und Sänger', drum: 'fürs Schlagzeug', klav: 'fürs Klavier', blas: 'für Bläser', band: 'für die Band', allg: 'Instrumente', def: 'mein Instrument' });
 const blockOf = id => BLOCKS.find(b => b.ids.includes(id));
@@ -1381,18 +1384,20 @@ const ownJg = () => { const P = MT.P(); return fixJg() || (P ? +P.jg || 0 : +ST.
 const setJg = j => { const P = MT.P(); if (P) { if (j) P.jg = j; else delete P.jg; try { MT.save(); } catch (e) {} } else ST.jg = j; };
 const grades = () => [...new Set(BLOCKS.flatMap(b => b.jg || [b.g]).filter(Boolean))]; /* jg: Block für mehrere Jahrgangsstufen (z. B. 9./10. Klasse) */
 const jgHas = j => grades().includes(j);
-const GF = () => { if (ST.gs) return 'gs'; if (isTeacher()) return data().gf || ST.gf || 'all'; const j = ownJg(); return j && jgHas(j) ? j + '+' : 'all'; };
+/* Freigabe der Lehrkraft für die Klasse (Martin 15.12.): dann sieht der Schüler genau diese Blöcke ('fr+') */
+const frList = () => { if (isTeacher()) return null; try { return window.KONTO && KONTO.frei ? KONTO.frei(MODE === 'mg' ? 'mg' : 'theo') : null; } catch (e) { return null; } };
+const GF = () => { if (ST.gs) return 'gs'; if (isTeacher()) return data().gf || ST.gf || 'all'; if (frList()) return 'fr+'; const j = ownJg(); return j && jgHas(j) ? j + '+' : 'all'; };
 // '7+' = Schüler der 7. Klasse: Blöcke der 7. Klasse und fertige Extra-Blöcke (Bereichs-Spezial ohne Jahrgangsstufe)
-const gfOk = (b, gf) => gf === 'gs' ? !!b.gs : gf === 'all' || String(b.g || 'x') === gf || (gf.slice(-1) === '+' && (String(b.g) === gf.slice(0, -1) || (!b.g && b.ids.some(built)))) || (!!b.jg && b.jg.map(String).includes(gf.replace('+', '')));
-const gfLab = gf => gf === 'all' ? '' : gf === 'gs' ? 'Gesangstrainer' : gf === 'x' ? 'Extra' : parseInt(gf, 10) + '. Klasse';
+const gfOk = (b, gf) => gf === 'fr+' ? (frList() || []).includes(b.ids[0]) : gf === 'gs' ? !!b.gs : gf === 'all' || String(b.g || 'x') === gf || (gf.slice(-1) === '+' && (String(b.g) === gf.slice(0, -1) || (!b.g && b.ids.some(built)))) || (!!b.jg && b.jg.map(String).includes(gf.replace('+', '')));
+const gfLab = gf => gf === 'all' ? '' : gf === 'fr+' ? 'Freigabe deiner Lehrkraft' : gf === 'gs' ? 'Gesangstrainer' : gf === 'x' ? 'Extra' : parseInt(gf, 10) + '. Klasse';
 const gfIds = () => BLOCKS.filter(b => gfOk(b, GF())).flatMap(bIds);
 /* Sperre (Martin 9.12.): Das nächste Thema geht erst auf, wenn das vorige geschafft ist. Je Jahrgangsstufe ist das erste Thema offen.
    Keine Sperre auf Leihgeräten (alles frei) und für Lehrkräfte. */
 const locking = () => { try { if (MT.school && MT.school()) return false; const me = window.KONTO && KONTO.me && KONTO.me(); if ((me && me.rolle === 'l') || isTeacher()) return false; return !!MT.P(); } catch (e) { return false; } };
-function locked(id) { if (!locking()) return false; const b = blockOf(id); if (!b) return false; const seq = (ST.gs && b.gs ? BLOCKS.filter(x => x.gs) : BLOCKS.filter(x => x.g === b.g)).flatMap(bIds).filter(built), i = seq.indexOf(id); return i > 0 && !isDone(seq[i - 1]); }
+function locked(id) { if (!locking()) return false; const b = blockOf(id); if (!b) return false; const seq = (ST.gs && b.gs ? BLOCKS.filter(x => x.gs) : GF() === 'fr+' ? BLOCKS.filter(x => gfOk(x, 'fr+')) : BLOCKS.filter(x => x.g === b.g)).flatMap(bIds).filter(built), i = seq.indexOf(id); return i > 0 && !isDone(seq[i - 1]); }
 function nextId() { const ids = gfIds().filter(built); return ids.find(id => !isDone(id)) || ids[0] || allIds().filter(built)[0]; }
 function homeText() { try { gsHome(); } catch (e) {} const cur = MODE; try { ['theo', 'mg'].forEach(m => { setMode(m); homeText1(m === 'mg' ? '#homeMg' : '#homeTh'); }); } finally { setMode(cur); } }
-function homeText1(sel) { const el = $(sel); if (!el) return; const ids = (GF().slice(-1) === '+' ? gfIds() : allIds()).filter(id => id[0] === 'l' && built(id)), n = ids.filter(isDone).length, t = GF().slice(-1) === '+' ? ids.length : TOT(); el.textContent = n ? `${n} von ${t} Lektionen geschafft` : 'Neu – ' + t + ' Lektionen' + (GF().slice(-1) === '+' ? ' für die ' + gfLab(GF()) : ''); }
+function homeText1(sel) { const el = $(sel); if (!el) return; const ids = (GF().slice(-1) === '+' ? gfIds() : allIds()).filter(id => id[0] === 'l' && built(id)), n = ids.filter(isDone).length, t = GF().slice(-1) === '+' ? ids.length : TOT(); el.textContent = n ? `${n} von ${t} Lektionen geschafft` : 'Neu – ' + t + ' Lektionen' + (GF() === 'fr+' ? ' von deiner Lehrkraft' : GF().slice(-1) === '+' ? ' für die ' + gfLab(GF()) : ''); }
 
 /* ================= Mitmachen: auf jeder Seite 1–3 kleine praktische Übungen (Martin 9.12.) =================
    Arten: do (selbst ausprobieren, Haken setzen, evtl. Stoppuhr/Hörbeispiel), drill (kleine Hör-/Lese-Runden mit sofortiger Rückmeldung),
@@ -6069,24 +6074,54 @@ function areaLine() { return V({ drum: 'mit Beispielen vom Schlagzeug', klav: 'm
 function renderJg(v) {
   const opts = []; for (let j = 5; j <= 10; j++) opts.push(j);
   v.innerHTML = `<button class="btn small ghost back" id="thBack">← Menü</button>
-  <h1>${MODE === 'mg' ? 'Musikgeschichte – Musik, Mensch, Zeit' : 'Theorie – Musik verstehen'}</h1>
+  <h1>${MODE === 'mg' ? 'Musik – Mensch – Zeit' : 'Theorie – Musik verstehen'}</h1>
   <div class="panel th-jg"><h2>In welche Klasse gehst du?</h2><p class="lead">Dann zeigt dir die App genau die Themen deiner Jahrgangsstufe – so wie im Lehrplan.</p>
   <div class="th-gf" role="group" aria-label="Jahrgangsstufe wählen">${opts.map(j => `<button type="button" data-jg="${j}">${j}. Klasse</button>`).join('')}</div>
   <p class="lead" style="font-size:14px;margin:10px 0 0">Wenn du mit deinem Benutzernamen angemeldet bist und deine Lehrkraft dir eine Klasse eingetragen hat, weiß die App das schon von selbst.</p></div>`;
   $('#thBack').onclick = () => MT.show('home');
   v.querySelectorAll('[data-jg]').forEach(b => b.onclick = () => { setJg(+b.dataset.jg); ST.gf = null; renderList(v); });
 }
-const bNo = bi => ST.gs && MODE === 'theo' ? BLOCKS.filter(x => x.gs).indexOf(BLOCKS[bi]) + 1 : bi + 1;
+/* Lehrkraft: vorab die Klasse wählen (Martin 15.12.: „grundsätzlich eine Abfrage der Klassenstufe vorgeschaltet“) */
+const gfOpts = () => MODE === 'mg' ? [['all', 'Alle der Reihe nach'], ['5', '5. Klasse'], ['6', '6. Klasse'], ['7', '7. Klasse'], ['8', '8. Klasse'], ['9', '9. Klasse'], ['10', '10. Klasse']] : [['all', 'Alle der Reihe nach'], ['5', '5. Klasse'], ['6', '6. Klasse'], ['7', '7. Klasse'], ['x', 'Extra']].filter(([k]) => k === 'all' || (k === 'x' ? BLOCKS.some(b => !b.g) : grades().includes(+k)));
+function renderTeachJg(v) {
+  v.innerHTML = `<button class="btn small ghost back" id="thBack">← Menü</button>
+  <h1>${MODE === 'mg' ? 'Musik – Mensch – Zeit' : 'Theorie – Musik verstehen'}</h1>
+  <div class="panel th-jg"><h2>Für welche Klasse?</h2><p class="lead">Wähle die Jahrgangsstufe. Dann zeigt dir die App die Themen dieser Klasse so wie im Lehrplan. Weiter unten kannst du für deine Klassen auch eigene Blöcke freigeben.</p>
+  <div class="th-gf" role="group" aria-label="Jahrgangsstufe wählen">${gfOpts().map(([k, l]) => `<button type="button" data-tj="${k}">${l}</button>`).join('')}</div></div>`;
+  $('#thBack').onclick = () => MT.show('home');
+  v.querySelectorAll('[data-tj]').forEach(b => b.onclick = () => { ST.ask = false; ST.gf = b.dataset.tj; const DD = data(); DD.gf = b.dataset.tj; try { MT.save(); } catch (e) {} renderList(v); });
+}
+/* Lehrkraft: Blöcke für eine Klasse freigeben. Ohne Freigabe sehen Schüler die Blöcke ihrer Jahrgangsstufe. */
+function frPanel() {
+  const ks = (() => { try { return window.KONTO && KONTO.klassen ? KONTO.klassen() : []; } catch (e) { return []; } })(), md = MODE === 'mg' ? 'mg' : 'theo';
+  if (!ks.length) return `<details class="panel th-fr"><summary><b>🔓 Blöcke für eine Klasse freigeben</b></summary><p class="lead">Melde dich als Lehrkraft an und lege in der Benutzerverwaltung Zugänge mit Klasse an (z. B. „7b“). Dann kannst du hier für jede Klasse festlegen, welche Blöcke deine Schüler sehen.</p></details>`;
+  const k = ST.frK && ks.find(x => x.key === ST.frK) ? ks.find(x => x.key === ST.frK) : ks[0], cur = KONTO.freiOf(k.key, md), sel = new Set(cur || BLOCKS.filter(b => k.j && gfOk(b, k.j + '+')).map(b => b.ids[0]));
+  return `<details class="panel th-fr"${ST.frOpen ? ' open' : ''}><summary><b>🔓 Blöcke für eine Klasse freigeben</b></summary>
+  <p class="lead">Ohne Freigabe sehen deine Schüler automatisch die Blöcke ihrer Jahrgangsstufe. Mit Freigabe sehen sie genau die Blöcke, die du hier ankreuzt.</p>
+  <div class="row"><label>Klasse: <select id="thFrK">${ks.map(x => `<option value="${esc(x.key)}"${x.key === k.key ? ' selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label> <small>${cur ? '✅ eigene Freigabe aktiv' : 'zurzeit: Lehrplan der ' + (k.j ? k.j + '. Klasse' : 'Klasse')}</small></div>
+  <div class="th-frl">${BLOCKS.map((b, bi) => `${!bi || BLOCKS[bi - 1].g !== b.g ? `<h3 class="th-grade">${esc(gName(b.jg ? b.jg.join('./') : b.g))}</h3>` : ''}<label><input type="checkbox" data-fr="${b.ids[0]}"${sel.has(b.ids[0]) ? ' checked' : ''}> ${esc(bName(b))}</label>`).join('')}</div>
+  <div class="row"><button type="button" class="btn primary small" id="thFrSave">Freigabe speichern</button><button type="button" class="btn ghost small" id="thFrDel"${cur ? '' : ' disabled'}>Freigabe aufheben (Lehrplan)</button></div></details>`;
+}
+function frBind(v) {
+  const s = $('#thFrK'), md = MODE === 'mg' ? 'mg' : 'theo', d = v.querySelector('.th-fr'); if (d) d.ontoggle = () => { ST.frOpen = d.open; };
+  if (!s) return; s.onchange = () => { ST.frK = s.value; ST.frOpen = true; renderList(v); };
+  const go = async ids => { try { await KONTO.setFrei(s.value, md, ids); MT.toast(ids ? '🔓 Freigabe gespeichert – deine Schüler sehen sie beim nächsten Öffnen.' : 'Freigabe aufgehoben – die Klasse sieht wieder den Lehrplan.'); ST.frK = s.value; ST.frOpen = true; renderList(v); } catch (e) { MT.toast(e.message || 'Speichern hat nicht geklappt.'); } };
+  $('#thFrSave').onclick = () => { const ids = [...v.querySelectorAll('[data-fr]:checked')].map(c => c.dataset.fr); if (!ids.length) { MT.toast('Bitte mindestens einen Block ankreuzen.'); return; } go(ids); };
+  $('#thFrDel').onclick = () => go(null);
+}
+const bNo = bi => GF() === 'fr+' ? BLOCKS.filter(x => gfOk(x, 'fr+')).indexOf(BLOCKS[bi]) + 1 : ST.gs && MODE === 'theo' ? BLOCKS.filter(x => x.gs).indexOf(BLOCKS[bi]) + 1 : bi + 1;
 function renderList(v) {
-  if (!ST.gs && !isTeacher() && !ownJg()) return renderJg(v);
+  if (!ST.gs && !isTeacher() && !ownJg() && !frList()) return renderJg(v);
+  if (!ST.gs && isTeacher() && ST.ask) return renderTeachJg(v);
   const T = TITLES(), nx = nextId(), D = data(), gf = GF(), show = b => gfOk(b, gf), fl = gfIds().filter(id => id[0] === 'l'), tot = fl.length, done = fl.filter(isDone).length, cont = D.last && !isDone(D.last) && built(D.last) && gfIds().includes(D.last), gfL = gf === 'all' ? '' : ' (' + gfLab(gf) + ')', teach = isTeacher(), oj = ownJg();
   v.innerHTML = `<button class="btn small ghost back" id="thBack">← Menü</button>
   ${ST.gs && MODE === 'theo' ? `<h1>Gesangstrainer – deine Stimme</h1>
-  <p class="lead">${tot} Lektionen rund um deine Stimme: Haltung, Atmung, wie ein Ton entsteht, Resonanz, Stimmlagen, Kehlkopf, Stimmbruch, Stimmpflege, Register, Gesangsstile, Lampenfieber und ein tägliches Einsingprogramm. Mit Atem-, Haltungs- und Stimmbildungsübungen, Nachsingen mit Aufnahme, Bildern, Animationen und Vorlesen 🔊. Die Lektionen gehören auch zur Theorie der 5. und 6. Klasse – dein Fortschritt zählt in beiden.</p>` : MODE === 'mg' ? `<h1>Musikgeschichte – Musik, Mensch, Zeit</h1>
-  <p class="lead">Eine Zeitreise in ${TOT()} Lektionen: vom Mittelalter über Renaissance, Barock, Klassik und Romantik bis ins 20. Jahrhundert. Mit Lebensgeschichten der Komponisten, ihren berühmtesten Werken, Bildern, Hörbeispielen und Vorlesen 🔊. Sortiert wie im Lehrplan für die 5. bis 9. Klasse. Wer mindestens 2 Übungen macht und 4 von 5 Fragen richtig hat, schaltet das nächste Thema frei.</p>` : `<h1>Theorie – Musik verstehen</h1>
+  <p class="lead">${tot} Lektionen rund um deine Stimme: Haltung, Atmung, wie ein Ton entsteht, Resonanz, Stimmlagen, Kehlkopf, Stimmbruch, Stimmpflege, Register, Gesangsstile, Lampenfieber und ein tägliches Einsingprogramm. Mit Atem-, Haltungs- und Stimmbildungsübungen, Nachsingen mit Aufnahme, Bildern, Animationen und Vorlesen 🔊. Die Lektionen gehören auch zur Theorie der 5. und 6. Klasse – dein Fortschritt zählt in beiden.</p>` : MODE === 'mg' ? `<h1>Musik – Mensch – Zeit</h1>
+  <p class="lead">${TOT()} Lektionen über Musik, Menschen und ihre Zeit: Epochen vom Mittelalter bis heute, Jazz, Rock, Pop und Hip-Hop, Oper und Berufe am Theater. Mit Lebensgeschichten, berühmten Werken, Bildern, Hörbeispielen und Vorlesen 🔊. Sortiert wie im Lehrplan für die 5. bis 10. Klasse. Wer mindestens 2 Übungen macht und 4 von 5 Fragen richtig hat, schaltet das nächste Thema frei.</p>` : `<h1>Theorie – Musik verstehen</h1>
   <p class="lead">${TOT()} kurze Lektionen ${esc(areaLine())}. Sortiert wie im Lehrplan für die 5., 6. und 7. Klasse. Mit Bildern, Hörbeispielen und Vorlesen 🔊. Jede Lektion hat Übungen und 5 Fragen: Wer mindestens 2 Übungen macht und 4 von 5 Fragen richtig hat, schaltet das nächste Thema frei. Am Ende jedes Blocks gibt es eine Wiederholung.</p>`}
   <h2 class="th-tocH" id="thToc">Inhaltsverzeichnis</h2>
-  ${ST.gs ? '' : teach ? `<div class="th-gf" role="group" aria-label="Welche Lektionen anzeigen?"><span>Lehrkraft – anzeigen:</span>${(MODE === 'mg' ? [['all', 'Alle der Reihe nach'], ['5', '5. Klasse'], ['6', '6. Klasse'], ['7', '7. Klasse'], ['8', '8. Klasse'], ['9', '9. Klasse'], ['10', '10. Klasse']] : [['all', 'Alle der Reihe nach'], ['5', '5. Klasse'], ['6', '6. Klasse'], ['7', '7. Klasse'], ['x', 'Extra']]).map(([k, l]) => `<button type="button" data-gf="${k}" aria-pressed="${gf === k}">${l}</button>`).join('')}</div>` : `<div class="th-gf th-jgline"><span>${jgHas(oj) ? `🎒 Deine Themen für die <b>${oj}. Klasse</b>` : `🎒 Für die ${oj}. Klasse gibt es hier keinen eigenen Block – du siehst alle Themen zum Wiederholen.`}</span>${fixJg() ? '' : '<button type="button" id="thJgCh">Klasse ändern</button>'}</div>`}
+  ${ST.gs ? '' : teach ? `<div class="th-gf" role="group" aria-label="Welche Lektionen anzeigen?"><span>Lehrkraft – anzeigen:</span>${gfOpts().map(([k, l]) => `<button type="button" data-gf="${k}" aria-pressed="${gf === k}">${l}</button>`).join('')}</div>` : `<div class="th-gf th-jgline"><span>${gf === 'fr+' ? `🎒 Deine Lehrkraft hat für deine Klasse <b>${BLOCKS.filter(b => show(b)).length} Blöcke</b> freigegeben.` : jgHas(oj) ? `🎒 Deine Themen für die <b>${oj}. Klasse</b>` : `🎒 Für die ${oj}. Klasse gibt es hier keinen eigenen Block – du siehst alle Themen zum Wiederholen.`}</span>${fixJg() || gf === 'fr+' ? '' : '<button type="button" id="thJgCh">Klasse ändern</button>'}</div>`}
+  ${teach && !ST.gs ? frPanel() : ''}
   <div class="panel th-start"><div><b>${done ? `${done} von ${tot} Lektionen geschafft${gfL}` : gf === 'all' ? 'Los geht’s – ganz ohne Vorkenntnisse!' : (teach ? 'Los geht’s mit der Auswahl' : 'Los geht’s mit deinen Themen') + gfL + '!'}</b><div class="th-prog"><i style="width:${tot ? done / tot * 100 : 0}%"></i></div></div>
     <button class="btn primary" id="thGo">${cont ? 'Weiterlernen: ' : done ? 'Weiter mit: ' : 'Starten: '}${esc(T[cont ? D.last : nx])}</button></div>
   <div class="th-jump">${BLOCKS.map((b, bi) => { if (!show(b)) return ''; const ls = bIds(b).filter(id => id[0] === 'l'), dn = ls.filter(isDone).length; return `${!bi || BLOCKS[bi - 1].g !== b.g ? `<h3 class="th-grade">${esc(gName(b.jg ? b.jg.join('./') : b.g))}</h3>` : ''}<button type="button" data-jump="${bi}"><b>${bNo(bi)}</b><span>${esc(bName(b))}</span><small>${b.ids.some(built) ? dn + ' von ' + ls.length : 'kommt bald'}</small></button>`; }).join('')}</div>
@@ -6101,6 +6136,7 @@ function renderList(v) {
   $('#thGo').onclick = () => open(cont ? D.last : nx);
   const jc = $('#thJgCh'); if (jc) jc.onclick = () => { setJg(0); renderList(v); };
   v.querySelectorAll('[data-gf]').forEach(b => b.onclick = () => { ST.gf = b.dataset.gf; const DD = data(); DD.gf = b.dataset.gf; try { MT.save(); } catch (e) {} renderList(v); const t = $('#thToc'); if (t) t.scrollIntoView({ block: 'start' }); });
+  if (teach && !ST.gs) frBind(v);
   v.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { const el = $('#thBlk' + b.dataset.jump); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   voiceUI();
   v.querySelectorAll('.th-item').forEach(b => b.onclick = () => { if (!built(b.dataset.id)) { MT.toast('Diese Lektion kommt bald – sie ist schon geplant.'); return; } if (locked(b.dataset.id)) { MT.toast('🔒 Schaff erst das Thema davor: mindestens 2 Übungen und 4 von 5 Fragen richtig.'); return; } open(b.dataset.id); });
@@ -7384,7 +7420,7 @@ const routeMap = (which) => {
     ${used.map(n => { const [x, y] = xy(n); const o = OFF[n] || [5, -4]; return `<circle cx="${x}" cy="${y}" r="${n === 'Salzburg' ? 5 : 3.5}" fill="${n === 'Salzburg' ? '#8a5a2b' : '#2a2d36'}"/><text x="${+x + o[0]}" y="${+y + o[1]}" class="mg-mapt"${n === 'Salzburg' ? ' style="fill:#8a5a2b"' : ''}>${n}</text>`; }).join('')}
     <text x="12" y="282" class="mg-mapt" style="opacity:.6">Karte vereinfacht</text></svg>`;
 };
-const MG_CSS_ADD = `#v-theo .th-ytv,#v-mg .th-ytv{margin:6px 0}#v-theo .th-ytv iframe,#v-mg .th-ytv iframe{width:100%;max-width:560px;aspect-ratio:16/9;border:0;border-radius:10px;display:block;background:#000}#v-theo .th-ytn{display:block;color:var(--mut);font-size:13px;margin-top:6px}#v-theo .th-yt a{text-decoration:none}
+const MG_CSS_ADD = `#v-theo .th-fr summary,#v-mg .th-fr summary{cursor:pointer;font-size:17px}#v-theo .th-frl,#v-mg .th-frl{max-height:360px;overflow:auto;margin:8px 0;padding:4px 8px;border:1px solid #ddd;border-radius:10px}#v-theo .th-frl label,#v-mg .th-frl label{display:flex;gap:8px;align-items:flex-start;padding:4px 0}#v-theo .th-frl input,#v-mg .th-frl input{width:20px;height:20px;flex:none}#v-theo .th-frl .th-grade,#v-mg .th-frl .th-grade{margin:8px 0 2px;font-size:14px}#v-theo .th-ytv,#v-mg .th-ytv{margin:6px 0}#v-theo .th-ytv iframe,#v-mg .th-ytv iframe{width:100%;max-width:560px;aspect-ratio:16/9;border:0;border-radius:10px;display:block;background:#000}#v-theo .th-ytn{display:block;color:var(--mut);font-size:13px;margin-top:6px}#v-theo .th-yt a{text-decoration:none}
 #v-mg .mg-route{animation:mgRoute 6s linear infinite}@keyframes mgRoute{to{stroke-dashoffset:-220}}#v-mg .mg-mapt{font:700 10px Nunito,sans-serif;fill:#2a2d36}
 #v-mg .mg-letter{background:#fbf3e2;border:1px solid #e2cfa8;border-radius:8px;padding:10px 14px;font-style:italic;max-width:420px;box-shadow:0 2px 6px rgba(0,0,0,.1)}#v-mg .mg-letter b{font-style:normal}
 #v-mg .mg-fact{display:grid;gap:6px;width:100%;max-width:440px}#v-mg .mg-fact div{border-left:5px solid var(--th-c);background:var(--card);border-radius:8px;padding:6px 10px;animation:mgSlide .5s backwards}`;
@@ -11508,7 +11544,7 @@ REVIEW.wg54 = { sum: () => [['Das Theater als Betrieb', 'Fast 1000 Beschäftigte
 })();
 
 window.THEO = {
-  show(v) { if (v === 'theo') { const gs = !!ST.gsNext; ST.gsNext = false; if (gs !== !!ST.gs) { ST.gf = null; ST.id = null; } ST.gs = gs; } else ST.gs = false; if (v !== 'theo' && v !== 'mg') { if (SP.on) speakStop(); echoClear(); if (v === 'home') homeText(); return; } if (v !== MODE) { ST.gf = null; ST.id = null; } setMode(v); ST.mode = 'list'; ST.L = null; render(); },
+  show(v) { if (v === 'theo' || v === 'mg') ST.ask = true; if (v === 'theo') { const gs = !!ST.gsNext; ST.gsNext = false; if (gs !== !!ST.gs) { ST.gf = null; ST.id = null; } ST.gs = gs; } else ST.gs = false; if (v !== 'theo' && v !== 'mg') { if (SP.on) speakStop(); echoClear(); if (v === 'home') homeText(); return; } if (v !== MODE) { ST.gf = null; ST.id = null; } setMode(v); ST.mode = 'list'; ST.L = null; render(); },
   open, _L: LESSONS, _R: REVIEW, _ST: ST, _T: TITLES, _B: BLOCKS, _clefPts: k => clefPts(k), _build: id => { const c = MODE; setMode(/^[lw]g\d/.test(id) ? 'mg' : 'theo'); try { return id[0] === 'w' ? buildReview(id) : LESSONS[id] && LESSONS[id](); } finally { setMode(c); } }, _EX: EXF
 };
 setTimeout(homeText, 0);
