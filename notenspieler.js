@@ -376,7 +376,7 @@ function takeHTML() {
 async function origBlobs(pages) {
   const out = [];
   for (const pg of pages) {
-    const src = new Blob([pg], { type: 'image/jpeg' });
+    const src = new Blob([pg], { type: 'image/jpeg' }); if (!src.size) continue;
     try {
       const url = URL.createObjectURL(src), img = new Image();
       await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
@@ -550,7 +550,9 @@ async function scanFile(f) {
       pages = r.pages; if (r.total > pages.length) MT.toast('Es werden nur die ersten ' + pages.length + ' Seiten erkannt.');
       if (!pages.length) throw new Error('Diese PDF ist leer.');
     } else pages = [await photoBytes(f)];
-    S.origPages = pages; // Originalseiten für „Unsere Lieder“ (beim Übernehmen in Singen)
+    // Originalseiten für „Unsere Lieder“ (beim Übernehmen in Singen) – als Blob-Kopie: die Foto-Erkennung bekommt die Bytes übertragen,
+    // danach sind die Arrays leer (so kamen die Seiten mit 0 KB auf dem Webspace an)
+    S.origPages = pages.map(b => new Blob([b], { type: 'image/jpeg' }));
     (S.origUrls || []).forEach(u => URL.revokeObjectURL(u)); S.origUrls = pages.map(b => URL.createObjectURL(new Blob([b], { type: 'image/jpeg' }))); S.showOrig = true;
     return scanFiles(pages, title);
   } catch (e) { console.warn(e); S.scanning = null; S.err = e.message || String(e); render(); }
