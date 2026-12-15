@@ -162,17 +162,58 @@ function profOut(P) {
 }
 let profSig = '';
 // Laden beim Anmelden bzw. beim Öffnen: Stand vom Webspace mit dem Gerät zusammenführen
-async function pull() {
+let lastPull = 0, lastOk = 0, pulling = null;
+async function pull(nurMitStand) {
   if (!SYNC) return null;
-  const k = await getKey(); if (!k) return null;
-  let rec = null; try { rec = await fetchRec(await chan(k.id, k.code)); } catch (e) { console.warn(e); }
-  if (MT.acctBind) MT.acctBind(k.id, rec && rec.p, vorname());
-  return rec;
+  if (pulling) return pulling;
+  pulling = (async () => {
+    const k = await getKey(); if (!k) return null;
+    lastPull = Date.now();
+    let rec = null, ok = false; try { rec = await fetchRec(await chan(k.id, k.code)); ok = true; } catch (e) { console.warn(e); }
+    if (ok) lastOk = Date.now();
+    if (MT.acctBind && !(nurMitStand && !(rec && rec.p))) MT.acctBind(k.id, rec && rec.p, vorname());
+    status();
+    return rec;
+  })();
+  try { return await pulling; } finally { pulling = null; }
 }
+/* ---------- Automatischer Abgleich zwischen Geräten (Martin 15.12.) ----------
+   Für alle Angemeldeten (Schüler, Lehrkräfte, Master): Beim Öffnen, beim Zurückkehren in die App und alle paar Minuten
+   wird der Stand vom Webspace geholt und mit dem Gerät zusammengeführt; Änderungen gehen nach spätestens etwa 1–2 Minuten
+   und beim Verlassen der App sofort hoch. QR-Code/Link/Datei braucht es nur noch ohne Anmeldung. */
+const auto = () => !!(SYNC && window.KONTO && window.KONTO.fortAuto && window.KONTO.fortAuto());
+const hhmm = t => { const d = new Date(t); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); };
+function status() {
+  const el = document.getElementById('moveAutoT'); if (!el) return;
+  el.textContent = lastOk ? 'Zuletzt abgeglichen: heute ' + hhmm(lastOk) + ' Uhr.' : (navigator.onLine === false ? 'Gerade kein Internet – der Abgleich läuft automatisch, sobald wieder Verbindung besteht.' : '');
+}
+async function syncNow(force) {
+  if (!auto()) return false;
+  const k = await getKey(); if (!k) return false;
+  const P = MT.P && MT.P();
+  // Bisher nur auf diesem Gerät (z. B. schon vor dieser Neuerung angemeldet): das gerade benutzte Profil wird das Konto-Profil
+  if (P && !P.acct && !(MT.db().profiles || []).some(x => x.acct === k.id)) { P.acct = k.id; save(); }
+  // Noch gar kein Profil auf diesem Gerät: nur übernehmen, wenn es auf dem Webspace schon einen Stand gibt
+  if (!P) { await pull(true); if (!(MT.P && MT.P())) return false; }
+  else if (!(MT.P() && MT.P().acct)) return false;
+  else await pull();
+  await push(!!force);
+  status();
+  return true;
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastPull > 20000) syncNow(false).catch(() => {}); });
+window.addEventListener('online', () => syncNow(false).catch(() => {}));
+setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - lastPull > 180000) syncNow(false).catch(() => {}); }, 30000);
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('#moveAutoGo'); if (!b) return;
+  b.disabled = true; const el = document.getElementById('moveAutoT'); if (el) el.textContent = 'Wird abgeglichen …';
+  syncNow(true).then(ok => { MT.toast(ok ? '☁️ Abgeglichen – dein Fortschritt ist auf dem neuesten Stand.' : 'Abgleich gerade nicht möglich. Bitte Internet prüfen.'); }).catch(() => MT.toast('Abgleich gerade nicht möglich. Bitte Internet prüfen.')).finally(() => { b.disabled = false; status(); });
+});
 let pushing = false, lastPush = 0, merged = '';
 async function push(force) {
   if (!SYNC || pushing) return;
   const k = await getKey(); if (!k) return;
+  if (!myProf(k) && !logging()) return;   // Lehrkraft ohne Profil auf diesem Gerät: nichts zu sichern
   const P0 = myProf(k), sig = P0 ? JSON.stringify(P0) : '';
   if (!force && !dirty && merged === k.id && sig === profSig) return;
   if (!force && Date.now() - lastPush < 90000 && merged === k.id) return;
@@ -201,6 +242,7 @@ async function pushWith(k, f, live, snap) {
   rec.pt = Date.now();
   const body = JSON.stringify({ code: ch.name, key: ch.key, paket: { stuecke: [], v: 1, f: await encRec(ch, rec) } });
   const r = await fetch(SYNC, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body, keepalive: body.length < 60000 });
+  if (r.ok) lastOk = Date.now();
   if (r.ok && live) { dirty = false; lastPush = Date.now(); merged = k.id; const P = myProf(k); profSig = P ? JSON.stringify(P) : ''; }
   return r.ok;
 }
@@ -208,7 +250,7 @@ setInterval(() => push(false), 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') push(true); });
 setTimeout(() => push(false), 5000);
 // Beim Öffnen: angemeldet und Profil schon da → Stand von anderen Geräten holen
-setTimeout(() => { const P = MT.P && MT.P(); if (P && P.acct) pull().catch(() => {}); else getKey(); }, 1500);
+setTimeout(() => { if (auto()) syncNow(false).catch(() => {}); else getKey(); }, 1500);
 document.addEventListener('mt-login', () => { setTimeout(() => getKey(), 0); });
 // Abmelden: letzten Stand hochladen (Kopie), dann Profil + Übungszeit vom Gerät löschen
 document.addEventListener('mt-logout', () => {
@@ -492,6 +534,6 @@ function bindTeacher(root, rerender, back) {
   const bk = root.querySelector('[data-fpback]'); if (bk) bk.onclick = () => { FV.open = ''; back(); };
 }
 
-window.FORT = { _add(sec, v) { const f = F(), d = ymd(); (f.days[d] = f.days[d] || {})[v || 'mel'] = (f.days[d][v || 'mel'] || 0) + sec; dirty = true; save(); clock(); }, log, todaySecs, teacherHTML, bindTeacher, push, pull, openKid(id) { FV.open = id; }, show(v) { clock(); if (v === 'home') push(false); } };
+window.FORT = { auto, syncNow, status, _add(sec, v) { const f = F(), d = ymd(); (f.days[d] = f.days[d] || {})[v || 'mel'] = (f.days[d][v || 'mel'] || 0) + sec; dirty = true; save(); clock(); }, log, todaySecs, teacherHTML, bindTeacher, push, pull, openKid(id) { FV.open = id; }, show(v) { clock(); if (v === 'home') push(false); } };
 setTimeout(clock, 500);
 })();

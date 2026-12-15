@@ -554,6 +554,16 @@ function logout() {
   if (wasL) try { sessionStorage.removeItem('mtLehrkraftOffen'); } catch (e) {}
   refresh();
 }
+/* Schlüssel für den verschlüsselten Fortschritt auf dem Webspace (fortschritt.js).
+   Schüler mit Passwort vom Zettel: Benutzer + Code (so kann die Lehrkraft mitlesen, wie bisher).
+   Alle anderen Angemeldeten (Lehrkräfte, Master, Schüler mit eigenem Passwort – Martin 15.12.): Benutzer + das geheime
+   Zufallswort ps aus dem eigenen Zugang. Das kennt nur, wer sich anmelden kann; so gleicht sich der Fortschritt auch bei
+   ihnen automatisch auf allen Geräten ab. Demo-Zugang: nie. */
+function fortSrc() {
+  if (!ME || ME.rolle === 'd' || isTest() || !LAST || normUser(LAST.user) !== normUser(ME.user)) return '';
+  if (ME.rolle === 's' && LAST.typ === 'c' && LAST.code) return LAST.code;
+  return LAST.d && LAST.d.ps ? 'PS' + String(LAST.d.ps) : '';
+}
 const teacherSession = () => { try { return sessionStorage.getItem('mtLehrkraftOffen') === '1'; } catch (e) { return false; } };
 // Darf dieses Gerät das Modul sehen? (vor der Einrichtung: wie bisher mit Passwort)
 function sichtbar(modul) {
@@ -1633,7 +1643,7 @@ window.KONTO = {
   klassen: () => { if (!ME || ME.rolle === 's') return []; const me = normUser(ME.user), out = {}; db().liste.filter(x => x.r !== 'l' && (ME.m || !x.by || x.by === me)).forEach(x => (x.kl || []).forEach(l => { const k = klSuffix(l); if (k && !out[k]) out[k] = { key: k, label: l, j: jgOf([l]) }; })); return Object.values(out).sort((a, b) => a.key.localeCompare(b.key, 'de', { numeric: true })); },
   setFrei: async (key, mode, ids) => { key = String(key || '').toLowerCase(); if (!key) throw new Error('Bitte eine Klasse wählen.'); await saveKonten(() => {}, p => { const f = p.frei || {}; f[key] = f[key] || {}; if (ids && ids.length) f[key][mode] = ids; else delete f[key][mode]; if (!Object.keys(f[key]).length) delete f[key]; if (Object.keys(f).length) p.frei = f; else delete p.frei; FREI = JSON.parse(JSON.stringify(f)); lsSet('mtFrei', JSON.stringify(FREI)); }); },
   // Fortschritt (fortschritt.js): nur Schüler mit Passwort vom Zettel – Lehrkraft kennt es und kann so mitlesen
-  fortKey: async () => ME && ME.rolle === 's' && LAST && LAST.typ === 'c' && LAST.code && normUser(LAST.user) === normUser(ME.user) ? { id: await idOf(LAST.user), code: LAST.code } : null, lehrer: () => !!(ME && ME.rolle === 'l' && ADMIN), demo: isDemo, adminKey: () => ADMIN, adminWrite,
+  fortKey: async () => { const c = fortSrc(); return c ? { id: await idOf(LAST.user), code: c } : null; }, fortAuto: () => !!(SYNC && fortSrc()), lehrer: () => !!(ME && ME.rolle === 'l' && ADMIN), demo: isDemo, adminKey: () => ADMIN, adminWrite,
   sichtbar, login, logout, check, loginHTML, bindLogin, refresh, regHTML, bindReg, regOn: () => !!REG, register, masterSetup,
   adminHTML, bindAdmin, namesFromRows, linesToNames, rowsFromFile,
   show(v) { if (v === 'area' || v === 'start' || v === 'home') refresh(); demoStyle(); }
