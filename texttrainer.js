@@ -169,23 +169,46 @@ const schulOrig = L => !!(L && L.schul && Array.isArray(L.schul.orig) && L.schul
 /* Original-Notenblatt (Foto/Scan aus der Lehrerverwaltung, Martin 9.12.): Seiten verschlüsselt auf dem Webspace, hier als Bilder */
 const ORIGC = {};
 function origHTML(L, head) {
-  return `<div class="panel" style="margin-top:10px">${head ? `<b>${head}</b>` : ''}<p class="meta" style="margin:4px 0 8px">Mit zwei Fingern vergrößern.</p>${L.schul.orig.map((o, i) => `<img data-tlorig="${esc(o.id)}" data-tltyp="${esc(o.typ || 'image/jpeg')}" alt="Notenblatt Seite ${i + 1}" style="display:block;width:100%;height:auto;min-height:${ORIGC[o.id] ? 0 : 120}px;background:#f3f4f6;border:1px solid var(--line);border-radius:8px;margin:0 0 8px">`).join('')}</div>`;
+  return `<div class="panel" style="margin-top:10px">${head ? `<b>${head}</b>` : ''}<p class="meta" style="margin:4px 0 8px">Mit zwei Fingern vergrößern.</p>${L.schul.orig.map((o, i) => `<div data-tlorig="${esc(o.id)}" data-tltyp="${esc(o.typ || 'image/jpeg')}" data-tlpg="${i + 1}" style="min-height:120px;background:#f3f4f6;border:1px solid var(--line);border-radius:8px;margin:0 0 8px;display:flex;align-items:center;justify-content:center"><span class="meta">Seite ${i + 1} wird geladen …</span></div>`).join('')}</div>`;
 }
 function origFill(v) {
-  v.querySelectorAll('img[data-tlorig]').forEach(async im => {
-    const id = im.dataset.tlorig;
-    try { if (!ORIGC[id]) ORIGC[id] = URL.createObjectURL(await SC().getAudio('lieder', id, im.dataset.tltyp)); im.src = ORIGC[id]; im.style.minHeight = '0'; }
-    catch (e) { im.replaceWith(Object.assign(document.createElement('p'), { className: 'ferr', textContent: e.message || 'Das Notenblatt konnte nicht geladen werden.' })); }
+  v.querySelectorAll('div[data-tlorig]').forEach(async box => {
+    const id = box.dataset.tlorig, fail = msg => { box.style.display = 'block'; box.style.minHeight = '0'; box.style.padding = '10px'; box.innerHTML = ''; box.appendChild(Object.assign(document.createElement('p'), { className: 'ferr', textContent: msg || 'Das Notenblatt konnte nicht geladen werden.' })); };
+    try {
+      if (!ORIGC[id]) ORIGC[id] = URL.createObjectURL(await SC().getAudio('lieder', id, box.dataset.tltyp));
+      const im = new Image(); im.alt = 'Notenblatt Seite ' + box.dataset.tlpg; im.style.cssText = 'display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;margin:0 0 8px;background:#fff';
+      im.onload = () => box.replaceWith(im); im.onerror = () => fail('Seite ' + box.dataset.tlpg + ' lässt sich auf diesem Gerät nicht anzeigen.'); im.src = ORIGC[id];
+    } catch (e) { fail(e.message); }
   });
+}
+/* Anhören & Mitsingen (Martin 11.12.): sobald es Noten gibt, immer beides anbieten.
+   Chor-Seite: #<lied> öffnet die Stimmwahl („🎤 Ich singe“), &modus=hoeren gleich „Nur zuhören“. Ohne Chor-Seite: in der App üben. */
+const notenId = L => L.noten ? encodeURIComponent(L.id) : schulNoten(L) ? 'schul_' + encodeURIComponent(L.schul.id) : '';
+const chorHref = (L, modus) => CU() && notenId(L) ? CU() + '#' + notenId(L) + (modus ? '&modus=' + modus : '') + '&k=' + keyU() : '';
+function singRow(L, hoeren) {
+  const hasN = !!(L.noten || schulNoten(L)); if (!hasN && !(hoeren && L.aufnahme)) return '';
+  const b = (id, href, txt, cls) => href ? `<a class="btn ${cls}" id="${id}" href="${esc(href)}" style="text-decoration:none">${txt}</a>` : `<button class="btn ${cls}" id="${id}" type="button">${txt}</button>`;
+  let h = '<div class="row" style="flex-wrap:wrap;gap:8px;margin:0 0 4px">';
+  if (hoeren) h += L.aufnahme ? b('tlSgHoer', '', '🎧 Anhören', 'primary') : b('tlSgHoer', chorHref(L, 'hoeren'), '🎧 Anhören', 'primary');
+  if (hasN) h += b('tlSgSing', chorHref(L), '🎤 Mitsingen', 'primary');
+  h += '</div><p class="meta" style="margin:2px 0 0">' + (hoeren ? (L.aufnahme ? '„Anhören“ spielt die Aufnahme. ' : '„Anhören“ spielt alle Stimmen aus den Noten. ') : '') + (hasN ? '„Mitsingen“: deine Stimme wählen – sie ist stumm, du singst sie selbst, auch langsamer.' : '') + '</p>';
+  if (hasN && !CU() && LV.sgPick && L.schul.melodien.length > 1) h += '<div class="panel" style="margin-top:8px"><b>Welche Stimme?</b><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">' + L.schul.melodien.map((m, i) => `<button class="btn small" data-tlsg="${i}" type="button">${esc(m.stimme || m.t || 'Stimme ' + (i + 1))}</button>`).join('') + '</div></div>';
+  return h;
+}
+function singBind(v, L, rerender) {
+  const inApp = () => { aufStop(); if (L.schul.melodien.length === 1) return MT.practice('schul_' + L.schul.id + '_0'); LV.sgPick = !LV.sgPick; rerender(); };
+  const hr = $('#tlSgHoer'); if (hr && hr.tagName === 'BUTTON') hr.onclick = () => { if (L.aufnahme) { aufStop(); LV.orig = ''; LV.play = L.id; renderLieder(); window.scrollTo(0, 0); } else inApp(); };
+  const sg = $('#tlSgSing'); if (sg && sg.tagName === 'BUTTON') sg.onclick = inApp;
+  v.querySelectorAll('[data-tlsg]').forEach(b => b.onclick = () => { LV.sgPick = false; MT.practice('schul_' + L.schul.id + '_' + b.dataset.tlsg); });
 }
 function renderOrig(v) {
   const L = lieder().find(x => x.id === LV.orig);
   if (!L || !schulOrig(L)) { LV.orig = ''; return renderLieder(); }
   let h = '<button class="btn small ghost back" id="tlOrigBack" type="button">← ' + esc(L.title) + '</button><h1>📄 ' + esc(L.title) + '</h1><p class="lead">Das Original-Notenblatt deiner Lehrkraft – zum Mitlesen und Mitsingen.</p>';
-  if (L.aufnahme) h += '<div class="row" style="margin:0 0 4px"><button class="btn primary" id="tlOrigAuf" type="button">🎧 Dazu die Aufnahme anhören</button></div>';
+  h += singRow(L, true);
   v.innerHTML = h + origHTML(L);
   $('#tlOrigBack').onclick = () => { LV.song = L.id; LV.orig = ''; renderLieder(); window.scrollTo(0, 0); };
-  const au = $('#tlOrigAuf'); if (au) au.onclick = () => { LV.orig = ''; LV.play = L.id; renderLieder(); window.scrollTo(0, 0); };
+  singBind(v, L, () => renderOrig(v));
   origFill(v);
 }
 function schulLoad(force) { const sc = SC(); if (!sc || !loadKey()) return Promise.resolve(); return sc.load('lieder', force).then(() => { if (MT.view() === 'lieder') renderLieder(); if (MT.view() === 'text' && TT.view === 'list') render(); homeChip(); }).catch(e => console.warn(e)); }
@@ -237,6 +260,7 @@ function renderAufnahme(v) {
     h += `<div class="tt-sec" style="border-color:#0e9f6e;margin-top:10px;display:block"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><b>📖 Zuhören und in den Noten mitlesen</b><div class="tt-dots">Die Aufnahme läuft, die Noten blättern automatisch mit.</div></div>${vs.length > 1 ? '' : go}</div>`
       + (vs.length > 1 ? `<div style="margin-top:10px"><span class="meta">🖍️ Soll eine Stimme in den Noten farbig mitlaufen? Wenn ja, welche?</span><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"><button class="btn small${AUF.hl ? '' : ' primary'}" data-tlhl="" type="button">Keine</button>${vs.map(x => `<button class="btn small${AUF.hl === x ? ' primary' : ''}" data-tlhl="${esc(x)}" type="button">${esc(x)}</button>`).join('')}</div><div class="row" style="justify-content:flex-end;margin-top:10px">${go}</div></div>` : '') + '</div>';
   }
+  if (L.noten || schulNoten(L)) h += '<div style="margin-top:10px">' + singRow(L, false) + '</div>';
   if (schulOrig(L)) h += origHTML(L, '📄 Original-Notenblatt zum Mitlesen');
   if (L.noten || L.text || schulNoten(L) || schulText(L)) h += '<p style="margin-top:14px"><a href="#" id="tlAufSong">Mehr zu „' + esc(L.title) + '“: Noten und Texttrainer</a></p>';
   v.innerHTML = h;
@@ -252,6 +276,7 @@ function renderAufnahme(v) {
     AUF.hl = b.dataset.tlhl; v.querySelectorAll('[data-tlhl]').forEach(x => x.classList.toggle('primary', x.dataset.tlhl === AUF.hl));
     const go = $('#tlMitGo'); if (go) go.href = CU() + '#' + mit + '&modus=orig' + (AUF.hl ? '&stimme=' + encodeURIComponent(AUF.hl) : '') + '&k=' + keyU();
   });
+  singBind(v, L, () => renderAufnahme(v));
   v.querySelectorAll('[data-tlrate]').forEach(b => b.onclick = () => { AUF.rate = +b.dataset.tlrate; if (a) a.playbackRate = AUF.rate; v.querySelectorAll('[data-tlrate]').forEach(x => x.classList.toggle('primary', +x.dataset.tlrate === AUF.rate)); });
   if (AUF.id !== L.aufnahme || (!AUF.url && !AUF.err && !AUF.busy)) aufLoad(L);
   origFill(v);
@@ -310,7 +335,7 @@ function renderLieder() {
   const og = $('#tlOrig'); if (og) og.onclick = () => { LV.orig = L.id; renderLieder(); window.scrollTo(0, 0); };
   const au = $('#tlAuf'); if (au) au.onclick = () => {
     const ls = lieder().filter(x => x.aufnahme);
-    if (L || ls.length === 1) { LV.play = (L || ls[0]).id; renderLieder(); window.scrollTo(0, 0); return; }
+    if (L || ls.length === 1) { LV.sgPick = false; LV.play = (L || ls[0]).id; renderLieder(); window.scrollTo(0, 0); return; }
     LV.pick = !LV.pick; renderLieder();
   };
   const pk = $('#tlAufPick'); if (pk) pk.querySelectorAll('[data-tlauf]').forEach(b => b.onclick = () => { LV.play = b.dataset.tlauf; LV.pick = false; renderLieder(); window.scrollTo(0, 0); });
