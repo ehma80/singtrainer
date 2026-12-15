@@ -4046,6 +4046,11 @@ function stiCss() {
 #v-theo .st-r1,#v-theo .st-r2,#v-theo .st-r3{animation:stR 2.4s ease-in-out infinite;opacity:.55}#v-theo .st-r2{animation-delay:.8s}#v-theo .st-r3{animation-delay:1.6s}@keyframes stR{50%{opacity:1}}
 #v-theo .st-grow{transform-origin:170px 40px;animation:stGrow 3s ease-in-out infinite alternate}@keyframes stGrow{from{transform:scaleX(.7)}}
 #v-theo .th-vok{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}#v-theo .th-vok figure{margin:0;text-align:center;width:70px}#v-theo .th-vok figcaption{font:700 20px Georgia,serif}
+#v-theo .th-vr.st-vrw div{grid-template-columns:118px 1fr}#v-theo .th-vr.st-vrw{max-width:460px}
+#v-theo .st-tab{border-collapse:collapse;margin:10px auto;font-size:15px}#v-theo .st-tab th,#v-theo .st-tab td{padding:4px 12px;border-bottom:1px solid var(--line);text-align:left}#v-theo .st-tab td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+#v-theo .st-vlbtn{display:flex;flex-wrap:wrap;gap:6px}#v-theo .st-vlnow{display:flex;gap:10px;align-items:baseline;font-size:15px;color:var(--mut)}#v-theo .st-vlnow b{font:700 28px Georgia,serif;color:var(--ink,inherit);min-width:64px}
+#v-theo .st-vlad{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}#v-theo .st-vlad span{padding:2px 8px;border-radius:99px;background:var(--line);font:600 14px Georgia,serif}#v-theo .st-vlad .ok{background:#178a4a;color:#fff}#v-theo .st-vlad .bad{background:#c0392b;color:#fff}#v-theo .st-vlad .now{background:#e0457b;color:#fff}
+#v-theo .st-vlres{text-align:center}#v-theo .st-vlres .th-vr{margin:8px auto}#v-theo .st-vlres p{text-align:left}
 #v-theo .st-steps{display:grid;gap:6px;max-width:520px;margin:6px auto}#v-theo .st-step{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,#e0457b 10%,var(--card))}#v-theo .st-step b{flex:0 0 30px;height:30px;border-radius:50%;background:#e0457b;color:#fff;display:grid;place-items:center}
 `;
 }
@@ -4262,34 +4267,213 @@ ikDef('l77', () => ({
 REVIEW.w14 = { sum: () => [['Die Stimme als Instrument', 'Motor (Atem) – Tongeber (Stimmlippen im Kehlkopf) – Verstärker (Rachen, Mund, Nase).'], ['Haltung und Atmung', 'Füße hüftbreit, Knie locker, Becken aufrecht, Schultern locker, Kopf wie am Faden. Tiefatmung: Zwerchfell senkt sich, Bauch wölbt sich, Schultern bleiben ruhig.'], ['Ton und Resonanz', 'Stimmlippen schwingen (a’ = 440-mal pro Sekunde). Gespannt = hoch, locker = tief, mehr Luft = lauter. Resonanzräume geben Klangfarbe.'], ['Einsingen und Chor', 'Lockern – atmen – summen – Lippenflattern – Sirenen – Vokale – Tonfolgen. Im Chor aufeinander hören, gemeinsam einatmen; Kanon = zeitversetzt.']] };
 
 /* ================= 6. Klasse: Die Stimme genauer ================= */
-/* l42 bleibt (Fortschritt!), wird aber neu gebaut: der Stimmbruch hat jetzt eine eigene Lektion (l81) */
+/* l42 bleibt (Fortschritt!), wird aber neu gebaut: der Stimmbruch hat jetzt eine eigene Lektion (l81).
+   13.12.2026 Martin: alle Stimmlagen mit Tonumfang, besondere Stimmen, Chorbesetzungen und ein Stimmlagen-Test mit Mikrofon. */
+/* Stimmlagen mit Tonumfang (MIDI): 60 = c’ */
+const VLAGE = {
+  s: ['Sopran', 60, 84, '#e0457b'], mz: ['Mezzosopran', 57, 81, '#d4677f'], a: ['Alt', 53, 77, '#c98a00'], ka0: ['Kontraalt', 52, 76, '#a8741a'],
+  ct: ['Countertenor', 52, 76, '#7d5bbf'], t: ['Tenor', 48, 72, '#2f6fb5'], br: ['Bariton', 45, 69, '#3f8f9f'], bs: ['Bass', 40, 64, '#178a4a'],
+  kn: ['Knabensopran', 60, 81, '#e57a3c'], ks: ['Sopran (hohe Kinderstimme)', 62, 79, '#e0457b'], ka: ['Alt (tiefe Kinderstimme)', 55, 74, '#c98a00']
+};
+/* deutscher Notenname (Helmholtz): 60 → c’, 48 → c, 36 → C, 84 → c’’’ */
+const vlName = m => { const pc = ((m % 12) + 12) % 12, o = Math.floor(m / 12) - 1, b = ['c', 'cis', 'd', 'es', 'e', 'f', 'fis', 'g', 'as', 'a', 'b', 'h'][pc];
+  return o >= 4 ? b + '’'.repeat(o - 3) : o === 3 ? b : b[0].toUpperCase() + b.slice(1) + '‚'.repeat(Math.max(0, 2 - o)); };
+const vlUmf = k => `${vlName(VLAGE[k][1])} bis ${vlName(VLAGE[k][2])}`;
+const vlFig = (ks, extra) => `<div class="th-vr st-vrw">${ks.map(k => { const [n, lo, hi, c] = VLAGE[k]; return `<div><b>${n}</b><i style="margin-left:${(lo - 36) * 1.6}%;width:${(hi - lo) * 1.6}%;background:${c}" title="${vlUmf(k)}"></i></div>`; }).join('')}${extra || ''}<small>tief ← → hoch</small></div>`;
+const vlTab = ks => `<table class="st-tab"><tr><th>Stimmlage</th><th>Tonumfang</th></tr>${ks.map(k => `<tr><td><i style="background:${VLAGE[k][3]}"></i>${VLAGE[k][0]}</td><td>${vlUmf(k)}</td></tr>`).join('')}</table>`;
+/* kurze Gesangsprobe einer Stimmlage: Dreiklang in der Mitte ihres Umfangs */
+const vlSnd = (k, l, vw) => { const [n, lo, hi] = VLAGE[k], m = Math.round((lo + hi) / 2) - 4; return S.seq(l || n, vw || 'voice', [[m, 1], [m + 4, 1], [m + 7, 1], [m + 4, 1], [m, 2]], 100); };
+/* Chorakkord: Liste [MIDI, Klang] */
+const vlChord = (l, list) => ({ l, f: t => { list.forEach(([m, i], k) => I(i || 'voice', m, t + k * 0.5, 3.2 - k * 0.5, 0.65)); return 3.6; } });
+const VLCH = {
+  satb: vlChord('Gemischter Chor (S – A – T – B)', [[48, 'voice'], [64, 'voice_o'], [67, 'voice_o'], [72, 'voice']]),
+  ssaa: vlChord('Frauenchor (S – S – A – A)', [[60, 'voice_o'], [64, 'voice_o'], [67, 'voice'], [72, 'voice']]),
+  ttbb: vlChord('Männerchor (T – T – B – B)', [[41, 'voice'], [48, 'voice_o'], [53, 'voice_o'], [57, 'voice']]),
+  sab: vlChord('Dreistimmig (S – A – B)', [[48, 'voice'], [64, 'voice_o'], [72, 'voice']])
+};
+const besetzV = (t, n) => X.drill(t, () => { const L = [['gemischter Chor (SATB)', 'satb'], ['Frauenchor (SSAA)', 'ssaa'], ['Männerchor (TTBB)', 'ttbb']], k = rnd(3); return { q: 'Welcher Chor singt hier?', snd: Object.assign({}, VLCH[L[k][1]], { l: 'Anhören' }), o: L.map(x => x[0]), a: k, w: ['Ganz tief ein Bass, ganz oben ein Sopran: alle vier Stimmen.', 'Nur hohe Stimmen: Sopran und Alt, je zweimal.', 'Nur tiefe Stimmen: Tenor und Bass, je zweimal.'][k] }; }, n || 4);
+
 ikDef('l42', () => ({
   pages: [
-    { h: 'Sopran, Alt, Tenor, Bass', x: ['Jeder Mensch hat eine eigene <b>Stimmlage</b>: einen Bereich von Tönen, die er bequem und schön singen kann. Im Chor teilt man die Stimmen in vier Hauptgruppen ein.', '<b>Sopran</b> ist die hohe Frauen- und Kinderstimme, <b>Alt</b> die tiefe Frauenstimme. <b>Tenor</b> ist die hohe Männerstimme, <b>Bass</b> die tiefe Männerstimme.', 'Kinder vor dem Stimmbruch singen meist Sopran oder Alt, auch die Jungen.'],
-      fig: umfFig([['Sopran', 60, 81, '#e0457b'], ['Alt', 53, 74, '#c98a00'], ['Tenor', 48, 69, '#2f6fb5'], ['Bass', 40, 62, '#178a4a']]),
-      snd: [S.seq('Sopran', 'voice', [[72, 1], [76, 1], [79, 1.5]], 90), S.seq('Alt', 'voice', [[60, 1], [64, 1], [67, 1.5]], 90), S.seq('Tenor', 'voice', [[52, 1], [55, 1], [59, 1.5]], 90), S.seq('Bass', 'voice', [[40, 1], [43, 1], [47, 1.5]], 90)],
-      ex: [lageV('Welche Stimmlage hörst du?', 5), IKX.grp('Frauen- oder Männerstimme?', ['Frauen- und Kinderstimme', 'Männerstimme'], [['Sopran', 'Frauen- und Kinderstimme'], ['Alt', 'Frauen- und Kinderstimme'], ['Tenor', 'Männerstimme'], ['Bass', 'Männerstimme']], 4), X.do('Sing einen Ton, der dir ganz bequem ist. Gleite dann so tief und so hoch, wie es angenehm bleibt. Ist deine Stimme eher hoch oder eher tief?')] },
-    { h: 'Die Zwischenlagen', x: ['Zwischen den vier Hauptstimmen gibt es noch Zwischenlagen. Zwischen Sopran und Alt liegt der <b>Mezzosopran</b>, zwischen Tenor und Bass der <b>Bariton</b>.', 'Im Chor singen Mezzosoprane je nach Stück Sopran oder Alt mit. Baritone singen mal Tenor, mal Bass.', 'Die Grenzen sind nicht fest: Ein hoher Alt kann manche Töne des Soprans singen, ein tiefer Tenor manche des Basses.'],
-      fig: umfFig([['Sopran', 60, 81, '#e0457b'], ['Mezzosopran', 57, 77, '#d4677f'], ['Alt', 53, 74, '#c98a00'], ['Tenor', 48, 69, '#2f6fb5'], ['Bariton', 43, 65, '#3f8f9f'], ['Bass', 40, 62, '#178a4a']]),
-      snd: [S.seq('Mezzosopran', 'voice', [[65, 1], [69, 1], [72, 1.5]], 90), S.seq('Bariton', 'voice', [[47, 1], [50, 1], [54, 1.5]], 90)],
-      ex: [IKX.quiz('Zwischenlagen', [['Was liegt zwischen Sopran und Alt?', ['Mezzosopran', 'Bariton', 'Tenor'], 0, 'Mezzo = mittel.'], ['Was liegt zwischen Tenor und Bass?', ['Bariton', 'Mezzosopran', 'Alt'], 0, 'Der Bariton.'], ['Ordne von hoch nach tief: Welche Reihe stimmt?', ['Sopran – Alt – Tenor – Bass', 'Bass – Alt – Sopran – Tenor', 'Tenor – Sopran – Bass – Alt'], 0, 'Sopran ist die höchste, Bass die tiefste Stimme.']], 3), lageV('Hoch, mittel oder tief?', 4, [['Sopran', 72], ['Mezzosopran', 66], ['Bariton', 48], ['Bass', 41]]), X.do('Sucht in einem Chorbuch oder in „Unsere Lieder“ ein Stück mit S, A, T, B über den Notenzeilen. Wie viele Stimmen hat es?')] },
-    { h: 'Stimmen im Chor und in der Oper', x: ['Im gemischten Chor singen alle vier Stimmen. In Chornoten steht oft über jeder Zeile ein Buchstabe: S, A, T oder B.', 'In der Oper bekommen die Stimmlagen oft bestimmte Rollen. Die jungen Heldinnen sind häufig Soprane, die Helden Tenöre. Bösewichte, Väter und Könige singen oft Bariton oder Bass.'],
-      box: 'Merke: Vier Hauptstimmlagen: Sopran (hoch) und Alt (tief) bei Frauen und Kindern, Tenor (hoch) und Bass (tief) bei Männern. Zwischenlagen: Mezzosopran und Bariton. Im Chor: S – A – T – B.',
-      fig: `<div class="th-cmp"><div><b>S</b><span>Sopran</span></div><div><b>A</b><span>Alt</span></div><div><b>T</b><span>Tenor</span></div><div><b>B</b><span>Bass</span></div></div>`,
-      snd: [{ l: 'Vierstimmiger Akkord: S – A – T – B', f: t => { [[72, 'voice'], [67, 'voice_o'], [64, 'voice_o'], [48, 'voice']].forEach(([m, i], k) => I(i, m, t + k * 0.7, 3.4 - k * 0.7, 0.7)); return 4; } }],
-      ex: [X.echo(S.seq('Deine Stimme im Akkord', 'voice', [[60, 1], [64, 1], [67, 2]], 90), 'Sing den Dreiklang nach. Probier aus, ob er dir in dieser Lage bequem ist oder zu hoch oder tief.', '🎤 Dreiklang nachsingen'), IKX.quiz('Chor und Oper', [['Was bedeutet das „T“ über einer Chorzeile?', ['Tenor', 'Takt', 'Tempo'], 0, 'S A T B.'], ['Welche Stimme singt in der Oper oft den Helden?', ['Tenor', 'Bass', 'Alt'], 0, 'Häufig der Tenor.'], ['Wie viele Stimmen hat ein gemischter Chor meistens?', ['vier', 'zwei', 'zehn'], 0, 'S, A, T, B.']], 3)] }
+    { h: 'Sopran, Alt, Tenor, Bass', x: ['Jeder Mensch hat eine eigene <b>Stimmlage</b>. Gemeint ist der Bereich von Tönen, die er gut und schön singen kann. Im Chor teilt man die Stimmen in vier Hauptgruppen ein.', '<b>Sopran</b> ist die höchste Frauenstimme. Er singt im Chor sehr oft die Melodie. <b>Alt</b> ist die tiefe Frauenstimme und singt meist die zweite Stimme darunter.', '<b>Tenor</b> ist die hohe Männerstimme, <b>Bass</b> die tiefste. Der Bass singt die tiefen Töne, auf denen der ganze Chorklang steht wie ein Haus auf seinem Fundament.', 'Kinder vor dem Stimmbruch singen meist Sopran oder Alt, auch die Jungen.'],
+      fig: vlFig(['s', 'a', 't', 'bs']) + vlTab(['s', 'a', 't', 'bs']),
+      snd: [vlSnd('s'), vlSnd('a'), vlSnd('t'), vlSnd('bs')],
+      ex: [lageV('Welche Stimmlage hörst du?', 5), IKX.grp('Frauen- oder Männerstimme?', ['Frauen- und Kinderstimme', 'Männerstimme'], [['Sopran', 'Frauen- und Kinderstimme'], ['Alt', 'Frauen- und Kinderstimme'], ['Tenor', 'Männerstimme'], ['Bass', 'Männerstimme']], 4), X.do('Sing einen Ton, der dir ganz bequem ist. Gleite dann so tief und so hoch, wie es angenehm bleibt. Ist deine Stimme eher hoch oder eher tief? Am Ende der Lektion kannst du es mit dem Stimmlagen-Test genau herausfinden.')] },
+    { h: 'Die Zwischenlagen', x: ['Zwischen den vier Hauptstimmen gibt es noch Zwischenlagen. Zwischen Sopran und Alt liegt der <b>Mezzosopran</b> („mezzo“ heißt auf Italienisch „halb“ oder „mittel“). Er klingt meist voll und warm.', 'Zwischen Tenor und Bass liegt der <b>Bariton</b>. Er ist die häufigste Männerstimme und kann sehr vielseitig eingesetzt werden.', 'Im Chor singen Mezzosoprane je nach Stück Sopran oder Alt mit. Baritone singen mal Tenor, mal Bass. Die Grenzen sind nicht fest: Die Bereiche überschneiden sich.'],
+      fig: vlFig(['s', 'mz', 'a', 't', 'br', 'bs']) + vlTab(['mz', 'br']),
+      snd: [vlSnd('mz'), vlSnd('br')],
+      ex: [IKX.quiz('Zwischenlagen', [['Was liegt zwischen Sopran und Alt?', ['Mezzosopran', 'Bariton', 'Tenor'], 0, 'Mezzo = mittel.'], ['Was liegt zwischen Tenor und Bass?', ['Bariton', 'Mezzosopran', 'Alt'], 0, 'Der Bariton.'], ['Ordne von hoch nach tief: Welche Reihe stimmt?', ['Sopran – Mezzosopran – Alt – Tenor – Bariton – Bass', 'Bass – Alt – Sopran – Tenor – Bariton – Mezzosopran', 'Tenor – Sopran – Bass – Alt – Mezzosopran – Bariton'], 0, 'Sopran ist die höchste, Bass die tiefste Stimme.'], ['Welche Männerstimme ist am häufigsten?', ['Bariton', 'Countertenor', 'Tenor'], 0, 'Die meisten Männer sind Baritone.']], 4), lageV('Hoch, mittel oder tief?', 4, [['Sopran', 72], ['Mezzosopran', 66], ['Bariton', 50], ['Bass', 43]])] },
+    { h: 'Besondere Stimmen', x: ['Der <b>Kontraalt</b> ist die tiefste Frauenstimme. Er ist sehr selten und klingt dunkel und kräftig. Manche Sängerinnen kommen damit fast so tief wie ein Tenor.', 'Ein <b>Countertenor</b> ist ein Mann, der mit seiner Kopfstimme so hoch singt wie eine Altstimme. Im Barock waren solche hohen Männerstimmen sehr beliebt. Heute singen Countertenöre oft Musik von Händel oder Bach.', 'Die <b>Knabenstimme</b> ist die helle, klare Stimme von Jungen vor dem Stimmbruch. In Knabenchören wie den Regensburger Domspatzen, dem Thomanerchor Leipzig oder den Wiener Sängerknaben singen Jungen Sopran und Alt. Ein Knabensopran reicht etwa von c’ bis a’’.'],
+      fig: vlFig(['a', 'ka0', 'ct', 'kn']) + vlTab(['ka0', 'ct', 'kn']) + FT('knabenchor'),
+      snd: [vlSnd('ka0', 'Kontraalt', 'voice_o'), vlSnd('ct', 'Countertenor', 'voice_o'), vlSnd('kn', 'Knabensopran', 'voice_u')],
+      ex: [IKX.quiz('Besondere Stimmen', [['Was ist ein Countertenor?', ['ein Mann, der mit Kopfstimme in der Altlage singt', 'die tiefste Frauenstimme', 'ein Junge vor dem Stimmbruch'], 0, 'Er singt so hoch wie ein Alt.'], ['Was ist ein Kontraalt?', ['die tiefste Frauenstimme', 'die höchste Männerstimme', 'ein Instrument'], 0, 'Sehr tief, dunkel und selten.'], ['Wer singt im Knabenchor Sopran?', ['Jungen vor dem Stimmbruch', 'erwachsene Männer', 'nur Mädchen'], 0, 'Die helle Knabenstimme.'], ['In welcher Zeit waren hohe Männerstimmen besonders beliebt?', ['im Barock', 'im Rock ’n’ Roll', 'in der Steinzeit'], 0, 'Zum Beispiel in Opern von Händel.']], 4), X.do('Sucht im Internet gemeinsam mit eurer Lehrkraft ein Video eines Knabenchors (zum Beispiel der Regensburger Domspatzen) und eines Countertenors. Wie unterscheiden sich die beiden hohen Stimmen?')] },
+    { h: 'Wie viele Stimmen hat ein Chor?', x: ['Je nachdem, wer mitsingt, gibt es verschiedene <b>Chorbesetzungen</b>. In den Noten steht über jeder Zeile ein Buchstabe, damit jeder seine Stimme findet.', '<b>SATB</b> ist der gemischte Chor mit Sopran, Alt, Tenor und Bass. Das ist die häufigste Besetzung. <b>SSAA</b> ist ein Frauen- oder Mädchenchor mit erstem und zweitem Sopran und erstem und zweitem Alt. <b>TTBB</b> ist ein Männerchor mit erstem und zweitem Tenor und erstem und zweitem Bass.', 'In Schulchören gibt es oft wenige Männerstimmen. Dann singt man <b>SAB</b>: Sopran, Alt und Bariton. Kinderchöre singen meist zweistimmig (<b>SA</b>) oder dreistimmig (<b>SSA</b>).'],
+      fig: `<div class="th-cmp"><div><b>SATB</b><span>gemischter Chor</span></div><div><b>SSAA</b><span>Frauenchor</span></div><div><b>TTBB</b><span>Männerchor</span></div><div><b>SAB</b><span>Schulchor</span></div></div>` + FT('chor'),
+      snd: [VLCH.satb, VLCH.ssaa, VLCH.ttbb, VLCH.sab],
+      ex: [besetzV('Hör genau: Welcher Chor singt?'), IKX.quiz('Chorbesetzungen', [['Was bedeutet SSAA?', ['zwei Soprane und zwei Alte', 'Sopran, Sopran, Alt und Akkord', 'ein Männerchor'], 0, 'Frauen- oder Mädchenchor.'], ['Wer singt in einem TTBB-Chor?', ['nur Männer', 'nur Kinder', 'Frauen und Männer'], 0, 'Tenor 1 und 2, Bass 1 und 2.'], ['Wofür steht das B in SAB?', ['Bariton', 'Bratsche', 'Begleitung'], 0, 'Sopran, Alt, Bariton.'], ['Welche Besetzung ist ein gemischter Chor?', ['SATB', 'SSAA', 'TTBB'], 0, 'Alle vier Stimmlagen.']], 4)] },
+    { h: 'Stimmen in der Oper', x: ['In der Oper bekommen die Stimmlagen oft bestimmte Rollen. Junge Heldinnen sind häufig Soprane, die Helden Tenöre.', 'Mütter, Freundinnen oder geheimnisvolle Frauen singen oft Mezzosopran oder Alt. Bösewichte, Väter und Könige singen oft Bariton oder Bass.'],
+      box: 'Merke: Frauenstimmen von hoch nach tief: Sopran – Mezzosopran – Alt (selten: Kontraalt). Männerstimmen: (Countertenor) – Tenor – Bariton – Bass. Kinder singen vor dem Stimmbruch Sopran oder Alt. Chorbesetzungen: SATB (gemischt), SSAA (Frauen), TTBB (Männer), SAB (Schulchor).',
+      fig: `<div class="th-cmp"><div><b>Sopran</b><span>Heldin</span></div><div><b>Tenor</b><span>Held</span></div><div><b>Mezzo / Alt</b><span>Mutter, Freundin</span></div><div><b>Bariton / Bass</b><span>König, Vater, Bösewicht</span></div></div>`,
+      snd: [VLCH.satb],
+      ex: [X.echo(S.seq('Deine Stimme im Akkord', 'voice', [[60, 1], [64, 1], [67, 2]], 90), 'Sing den Dreiklang nach. Probier aus, ob er dir in dieser Lage bequem ist oder zu hoch oder tief.', '🎤 Dreiklang nachsingen'), IKX.quiz('Oper', [['Welche Stimme singt in der Oper oft den Helden?', ['Tenor', 'Bass', 'Alt'], 0, 'Häufig der Tenor.'], ['Wer singt oft den König oder Bösewicht?', ['Bariton oder Bass', 'Sopran', 'Knabensopran'], 0, 'Tiefe Stimmen wirken mächtig.'], ['Was bedeutet das „T“ über einer Chorzeile?', ['Tenor', 'Takt', 'Tempo'], 0, 'S A T B.']], 3)] },
+    { h: 'Finde deine Stimmlage!', x: ['Dein <b>Stimmumfang</b> reicht vom tiefsten bis zum höchsten Ton, den du überhaupt singen kannst. Wichtiger ist aber dein <b>Wohlfühlbereich</b>: die Töne, die du lange, locker und ohne Drücken singen kannst. Nach ihm richtet sich deine Stimmlage.', 'Im Test spielt dir die App Töne vor, erst Schritt für Schritt nach oben, dann nach unten. Du singst jeden Ton auf „la“ nach. Das Mikrofon hört zu und prüft, ob du ihn getroffen hast. Am Ende bekommst du eine Empfehlung.', 'Wichtig: Sing nur, solange es bequem ist. Wenn ein Ton kratzt, drückt oder du schreien müsstest, tipp auf „Wird unbequem“. Im Stimmbruch ändert sich die Stimme oft von Woche zu Woche. Mach den Test dann ruhig öfter.'],
+      box: 'Merke: Der Stimmumfang reicht vom tiefsten bis zum höchsten Ton. Die Stimmlage richtet sich nach dem Wohlfühlbereich, also den Tönen, die du locker und lange singen kannst. Die Stimmlage kann sich mit dem Alter ändern, besonders im Stimmbruch.',
+      fig: vlFig(['ks', 'ka', 's', 'mz', 'a', 't', 'br', 'bs']),
+      ex: [{ k: 'vlt', t: 'Stimmlagen-Test: Sing die Töne nach und finde heraus, in welcher Stimmlage du dich vermutlich am wohlsten fühlst.' }, X.do('Mach vor dem Test kurz Lippenflattern („brrr“) und eine Sirene auf „u“ von tief nach hoch. Mit einer warmen Stimme klappt der Test besser.')] }
   ],
   quiz: [
-    { q: 'Welche Stimme ist die höchste?', o: ['Sopran', 'Alt', 'Bass'], a: 0, w: 'Sopran = hohe Frauen- und Kinderstimme.' },
-    { q: 'Welche Stimme ist die tiefste?', o: ['Bass', 'Tenor', 'Alt'], a: 0, w: 'Bass = tiefe Männerstimme.' },
+    { q: 'Welche Stimme ist die höchste Frauenstimme?', o: ['Sopran', 'Alt', 'Mezzosopran'], a: 0, w: 'Sopran, oft mit der Melodie.' },
+    { q: 'Welche Stimme ist die tiefste Männerstimme?', o: ['Bass', 'Tenor', 'Bariton'], a: 0, w: 'Bass = Fundament des Chorklangs.' },
     { q: 'Was ist der Tenor?', o: ['die hohe Männerstimme', 'die tiefe Frauenstimme', 'ein Instrument'], a: 0, w: 'Tenor = hohe Männerstimme.' },
-    { q: 'Was ist der Alt?', o: ['die tiefe Frauenstimme', 'die hohe Männerstimme', 'die höchste Stimme'], a: 0, w: 'Alt = tiefe Frauen- und Kinderstimme.' },
-    { q: 'Welche Lage liegt zwischen Tenor und Bass?', o: ['Bariton', 'Mezzosopran'], a: 0, w: 'Bariton.' },
+    { q: 'Welche Lage liegt zwischen Tenor und Bass?', o: ['Bariton', 'Mezzosopran', 'Kontraalt'], a: 0, w: 'Bariton.' },
+    { q: 'Was ist ein Countertenor?', o: ['ein Mann, der mit Kopfstimme so hoch singt wie ein Alt', 'eine tiefe Frauenstimme', 'ein Kinderchor'], a: 0, w: 'Countertenor.' },
+    { q: 'Welche Besetzung hat ein Männerchor?', o: ['TTBB', 'SSAA', 'SATB'], a: 0, w: 'Tenor 1 und 2, Bass 1 und 2.' },
+    { q: 'Wie weit reicht ungefähr ein Sopran?', o: ['von c’ bis c’’’', 'von E bis e’', 'von c bis c’’'], a: 0, w: 'Zwei Oktaven ab dem eingestrichenen c.' },
     { q: 'Hör zu: Welche Stimmlage?', snd: S.seq('Anhören', 'voice', [[41, 1], [45, 1], [48, 1.5]], 90), o: ['Bass', 'Sopran', 'Alt'], a: 0, w: 'Tief und männlich: Bass.' },
+    { q: 'Wonach richtet sich deine Stimmlage am meisten?', o: ['nach den Tönen, die du locker und lange singen kannst', 'nach dem allerhöchsten Ton, den du gerade noch schaffst', 'nach deiner Körpergröße'], a: 0, w: 'Nach dem Wohlfühlbereich.' },
     { q: 'Was singen Kinder vor dem Stimmbruch meist?', o: ['Sopran oder Alt', 'Tenor oder Bass'], a: 0, w: 'Auch Jungen singen Sopran oder Alt.' }
   ],
-  qm: [['Sopran', 'hohe Frauenstimme'], ['Alt', 'tiefe Frauenstimme'], ['Tenor', 'hohe Männerstimme']]
+  qm: [['Sopran', 'hohe Frauenstimme'], ['Bariton', 'mittlere Männerstimme'], ['Countertenor', 'Mann in Altlage'], ['SSAA', 'Frauenchor']]
 }));
+
+/* ---------- Stimmlagen-Test: vorgegebene Töne nachsingen, Mikrofon wertet aus, Empfehlung (Martin 13.12.2026) ----------
+   Ablauf: Wer bist du? → bequemen Ton singen (Startton) → Ton für Ton aufwärts (Ganztöne), dann abwärts.
+   Ein Ton gilt als getroffen, wenn die Stimme ihn mindestens 0,4 s lang auf einen Halbton genau hält. Zweimal daneben oder
+   „Wird unbequem“ beendet die Richtung. Wohlfühlbereich = bequeme Grenzen (bei automatischem Ende einen Schritt zurück).
+   Empfehlung: Stimmlage, deren Mitte der Mitte des Wohlfühlbereichs am nächsten liegt. Nichts wird aufgenommen oder gespeichert,
+   nur das Ergebnis (Lage und Töne) im Profil. */
+const VLT_GRP = [
+  ['m', 'Mädchen', ['ks', 'ka'], 62, [55, 74]], ['jh', 'Junge – Stimme noch hell', ['ks', 'ka'], 62, [55, 74]],
+  ['jb', 'Junge – im Stimmbruch (kippt, mal hoch, mal tief)', ['ka', 't', 'br'], 55, [45, 67]], ['jt', 'Junge – Stimme schon tief', ['t', 'br', 'bs'], 50, [43, 62]],
+  ['f', 'Erwachsene Frau', ['s', 'mz', 'a'], 60, [53, 72]], ['h', 'Erwachsener Mann', ['t', 'br', 'bs'], 50, [43, 62]]
+];
+const VLT = { a: null };
+window.addEventListener('mt-hush', () => { if (VLT.a && !VLT.a.own) vltStop(VLT.a, 'Test angehalten. Tipp auf „Nochmal von vorn“, um neu zu starten.'); });
+function vltStop(a, msg) {
+  if (!a) return; a.done = true; if (VLT.a === a) VLT.a = null; try { MT.mic.stop(); } catch (e) {}
+  if (msg && a.b.isConnected) { a.msg(msg); a.q('[data-run]').hidden = true; a.q('[data-again]').hidden = false; }
+}
+function exVlt(b, e) {
+  b.innerHTML = `<div class="st-vlt"><p data-read><b>🎤 ${e.t}</b></p>
+    <div data-grp><p class="th-exsub">Wer singt? (Das hilft bei der Empfehlung, besonders im Stimmbruch.)</p><div class="st-vlbtn">${VLT_GRP.map(g => `<button type="button" class="btn small ghost" data-g="${g[0]}">${g[1]}</button>`).join('')}</div></div>
+    <div data-run hidden><div class="st-vlnow"><span>Ziel</span><b data-tgt>–</b><span>du</span><b data-you>–</b></div><div class="th-meter"><i data-lv></i></div>
+      <div class="st-vlad" data-lad></div><div class="row"><button type="button" class="btn small" data-unb>😣 Wird unbequem</button><button type="button" class="btn small ghost" data-x>Abbrechen</button></div></div>
+    <p class="th-echoMsg" data-msg aria-live="polite"></p><div data-res></div>
+    <div class="row"><button type="button" class="btn small ghost" data-again hidden>↻ Nochmal von vorn</button></div>
+    <small class="th-echoNote">Das Mikrofon hört nur live zu. Es wird nichts aufgenommen oder gespeichert, nur dein Ergebnis.</small></div>`;
+  const q = s => b.querySelector(s), msg = h => { const m = q('[data-msg]'); if (m) m.innerHTML = h; };
+  const pv = MT.P && MT.P(), old = pv && pv.vlt;
+  if (old && VLAGE[old.l]) q('[data-res]').innerHTML = `<p class="th-exsub">Dein letztes Ergebnis: <b>${VLAGE[old.l][0]}</b> (Wohlfühlbereich ${vlName(old.cl)} bis ${vlName(old.ch)}).</p>`;
+  b.querySelectorAll('[data-g]').forEach(x => x.onclick = () => vltGo(b, q, msg, VLT_GRP.find(g => g[0] === x.dataset.g)));
+  q('[data-again]').onclick = () => { if (VLT.a) vltStop(VLT.a); exVlt(b, e); };
+}
+function vltGo(b, q, msg, grp) {
+  if (!MT.mic || !navigator.mediaDevices) { msg('In diesem Browser kann die App leider nicht zuhören. Probier es in Safari oder Chrome.'); return; }
+  if (VLT.a) vltStop(VLT.a);
+  q('[data-grp]').hidden = true; q('[data-res]').innerHTML = ''; msg('Mikrofon wird vorbereitet …');
+  MT.mic.ready(ok => {
+    if (!ok) { msg('Ohne Mikrofon geht der Test leider nicht. Erlaube das Mikrofon und tipp auf „Nochmal von vorn“.'); q('[data-again]').hidden = false; return; }
+    MT.mic.start().then(ok2 => {
+      if (!ok2) { msg('Kein Zugriff aufs Mikrofon – bitte erlauben.'); q('[data-again]').hidden = false; return; }
+      const a = { b, q, msg, grp, ph: 'start', t: 0, tick: 0, frames: [], hits: [], tries: 0, dir: 1, fail: 0, hiOk: null, loOk: null, hiC: null, loC: null, own: false, done: false };
+      VLT.a = a; q('[data-run]').hidden = false; q('[data-again]').hidden = true;
+      q('[data-unb]').onclick = () => vltUnb(a); q('[data-x]').onclick = () => vltStop(a, 'Test abgebrochen.');
+      q('[data-unb]').hidden = true;
+      msg('<b>Schritt 1:</b> Sing gleich 3 Sekunden lang einen ganz bequemen Ton auf „la“ – so, wie du sprichst. Los geht’s …');
+      a.ph = 'wait'; a.t = performance.now() + 1800; a.next = 'start';
+      MT.mic.loop(now => vltFrame(a, now));
+    });
+  });
+}
+/* Ton vorspielen (eigene Stimme der App), danach zuhören */
+function vltPlay(a, m) {
+  a.cur = m; a.frames = []; a.own = true;
+  try { MT.wake && MT.wake(); } catch (e) {}
+  const t = MT.now() + 0.05; I('voice', m, t, 1.1, 0.95); a.own = false;
+  a.q('[data-tgt]').textContent = vlName(m); a.q('[data-you]').textContent = '…';
+  vltLad(a, m, 'now');
+  a.msg(`👂 Hör zu: <b>${vlName(m)}</b>`); a.ph = 'play'; a.t = performance.now() + 1450;
+}
+function vltLad(a, m, cls) {
+  const lad = a.q('[data-lad]'); let c = lad.querySelector(`[data-m="${m}"]`);
+  if (!c) { c = document.createElement('span'); c.dataset.m = m; c.textContent = vlName(m); const after = [...lad.children].find(x => +x.dataset.m > m); lad.insertBefore(c, after || null); }
+  c.className = cls;
+}
+function vltFrame(a, now) {
+  if (a.done) return; if (!a.b.isConnected) { vltStop(a); return; }
+  if (now - a.tick < 35) return; a.tick = now;
+  const m = MT.mic.pitch(), lv = MT.mic.level(), bar = a.q('[data-lv]');
+  if (bar) bar.style.width = Math.min(100, Math.sqrt(lv) * 320) + '%';
+  if (a.ph === 'wait') { if (now >= a.t) { if (a.next === 'start') { a.ph = 'cal'; a.t = now + 3200; a.frames = []; a.msg('🔴 Jetzt: Sing einen bequemen Ton auf „la“ …'); a.q('[data-tgt]').textContent = 'bequem'; } else vltPlay(a, a.next); } return; }
+  if (a.ph === 'cal') { if (m != null) { a.frames.push(m); a.q('[data-you]').textContent = vlName(Math.round(m)); }
+    if (now < a.t) return;
+    const [, , , def, [lo, hi]] = a.grp; let st = def;
+    if (a.frames.length >= 12) { const s = a.frames.slice().sort((x, y) => x - y); st = Math.round(s[s.length >> 1]); }
+    else if (++a.tries < 2) { a.msg('Ich habe dich kaum gehört. Sing noch einmal etwas lauter und näher am Gerät …'); a.ph = 'wait'; a.t = now + 1500; a.next = 'start'; return; }
+    st = Math.max(lo, Math.min(hi, st)); a.start = st; a.tries = 0;
+    a.msg(`Dein bequemer Ton liegt ungefähr bei <b>${vlName(st)}</b>. <b>Schritt 2:</b> Jetzt geht es Ton für Ton nach oben. Sing jeden Ton auf „la“ nach!`);
+    a.q('[data-unb]').hidden = false; a.q('[data-unb]').textContent = '😣 Zu hoch – wird unbequem';
+    a.ph = 'wait'; a.t = now + 2600; a.next = st; return; }
+  if (a.ph === 'play') { if (now >= a.t) { a.ph = 'sing'; a.t = now + 2600; a.frames = []; a.msg(`🔴 Jetzt du: <b>${vlName(a.cur)}</b> auf „la“ …`); } return; }
+  if (a.ph === 'sing') {
+    if (m != null) { a.frames.push(m); a.q('[data-you]').textContent = vlName(Math.round(m)); }
+    const hit = a.frames.filter(x => Math.abs(x - a.cur) <= 1).length;
+    if (hit >= 12) { vltRes(a, true, now); return; } /* ca. 0,4 s sauber gehalten */
+    if (now >= a.t) vltRes(a, false, now, a.frames.length < 6);
+  }
+}
+function vltRes(a, ok, now, quiet) {
+  const m = a.cur;
+  if (ok) { a.fail = 0; a.tries = 0; vltLad(a, m, 'ok'); if (a.dir > 0) a.hiOk = Math.max(a.hiOk == null ? m : a.hiOk, m); else a.loOk = Math.min(a.loOk == null ? m : a.loOk, m);
+    a.msg(`✓ <b>${vlName(m)}</b> getroffen!`); const nx = m + 2 * a.dir, [, , , , [glo, ghi]] = a.grp;
+    if ((a.dir > 0 && nx > ghi + 22) || (a.dir < 0 && nx < glo - 22)) { vltTurn(a, now, true); return; }
+    a.ph = 'wait'; a.t = now + 900; a.next = nx; return; }
+  if (quiet && a.tries < 1) { a.tries++; a.msg('Ich habe dich nicht gehört. Gleich noch einmal – sing ruhig lauter.'); a.ph = 'wait'; a.t = now + 1300; a.next = m; return; }
+  a.fail++; a.tries = 0; vltLad(a, m, 'bad');
+  const near = a.frames.length ? a.frames.slice().sort((x, y) => x - y)[a.frames.length >> 1] : null;
+  if (a.fail < 2) { a.msg(`Nicht ganz${near != null ? ` – du hast ungefähr <b>${vlName(Math.round(near))}</b> gesungen` : ''}. Noch ein Versuch!`); a.ph = 'wait'; a.t = now + 1400; a.next = m; return; }
+  vltTurn(a, now, true);
+}
+/* Richtung beenden: auto = vom Test (zweimal daneben / Grenze), sonst vom Schüler (wird unbequem) */
+function vltTurn(a, now, auto) {
+  a.fail = 0; a.tries = 0;
+  if (a.dir > 0) {
+    if (a.hiOk == null) a.hiOk = a.start; a.hiC = auto ? Math.max(a.start, a.hiOk - 2) : a.hiOk;
+    a.dir = -1; a.q('[data-unb]').textContent = '😣 Zu tief – wird unbequem';
+    a.msg(`Nach oben geschafft bis <b>${vlName(a.hiOk)}</b>. <b>Schritt 3:</b> Jetzt geht es vom bequemen Ton aus nach unten.`);
+    a.ph = 'wait'; a.t = now + 2400; a.next = a.start - 2; return;
+  }
+  if (a.loOk == null) a.loOk = a.start; a.loC = auto ? Math.min(a.start, a.loOk + 2) : a.loOk;
+  vltEnd(a);
+}
+function vltUnb(a) {
+  if (a.done || !['play', 'sing', 'wait'].includes(a.ph) || a.dir === undefined || a.start == null) return;
+  vltTurn(a, performance.now(), false);
+}
+function vltEnd(a) {
+  vltStop(a); a.q('[data-run]').hidden = true; a.q('[data-again]').hidden = false;
+  const [gk, , set] = a.grp; let cl = Math.min(a.loC, a.hiC), ch = Math.max(a.loC, a.hiC);
+  if (ch - cl < 2) { cl = Math.min(cl, a.start - 1); ch = Math.max(ch, a.start + 1); }
+  const mid = (cl + ch) / 2, rank = set.map(k => [k, Math.abs((VLAGE[k][1] + VLAGE[k][2]) / 2 - mid)]).sort((x, y) => x[1] - y[1]), best = rank[0][0], second = rank[1] && rank[1][1] - rank[0][1] < 1.5 ? rank[1][0] : '';
+  const N = VLAGE[best][0], umf = a.hiOk - a.loOk;
+  let why = `Dein Wohlfühlbereich liegt etwa zwischen <b>${vlName(cl)}</b> und <b>${vlName(ch)}</b>. Das passt am besten zur Stimmlage <b>${N}</b> (${vlUmf(best)}).`;
+  if (second) why += ` Du liegst aber nah an <b>${VLAGE[second][0]}</b> – probier im Chor ruhig beide Stimmen aus.`;
+  const tip = { m: 'Mädchenstimmen verändern sich mit 11 bis 15 Jahren ein wenig: Sie werden etwas voller und oft zwei bis drei Töne tiefer.', jh: 'Bei Jungen beginnt der Stimmbruch meist mit 11 bis 15 Jahren. Bis dahin singst du ganz normal Sopran oder Alt – genau wie in einem Knabenchor.',
+    jb: 'Deine Stimme ist gerade im Umbau. Das ist ganz normal! Sing nur, was bequem geht, ohne zu drücken oder zu schreien. Oft passt im Stimmbruch eine tiefe Stimme mit kleinem Umfang am besten. Mach den Test in ein paar Wochen noch einmal.',
+    jt: 'Nach dem Stimmbruch braucht die Stimme etwas Zeit, bis sie stabil ist. Die meisten jungen Männer singen zuerst Bariton, später zeigt sich, ob sie eher Tenor oder Bass sind.', f: '', h: '' }[gk];
+  const ct = (gk === 'h' || gk === 'jt') && a.hiOk >= 72 ? ' Du kommst mit der Kopfstimme sehr hoch – vielleicht ist auch <b>Countertenor</b> etwas für dich.' : '';
+  const W = (lo, hi, c, n) => `<div><b>${n}</b><i style="margin-left:${(lo - 36) * 1.6}%;width:${Math.max(1, hi - lo) * 1.6}%;background:${c}"></i></div>`;
+  const fig = `<div class="th-vr st-vrw">${W(a.loOk, a.hiOk, '#9aa3b2', 'Dein Umfang')}${W(cl, ch, '#6a3fa0', 'Wohlfühlbereich')}${set.map(k => W(VLAGE[k][1], VLAGE[k][2], VLAGE[k][3], VLAGE[k][0].replace(/ \(.*/, '') + (k === best ? ' ✓' : ''))).join('')}<small>tief ← → hoch</small></div>`;
+  const pv = MT.P && MT.P(), vmap = { s: 'hoch', mz: 'hoch', ks: 'hoch', kn: 'hoch', a: 'mittel', ka: 'mittel', ka0: 'mittel', ct: 'mittel', t: 'tief', br: 'tief', bs: 'tief' }, vv = vmap[best];
+  const canTake = pv && (pv.area || 'sing') === 'sing' && vv && pv.voice !== vv;
+  a.q('[data-res]').innerHTML = `<div class="st-vlres"><div class="th-big">🎤</div><h3>Empfehlung: ${N}</h3>${fig}
+    <p data-read>${why}${ct}</p><p data-read>Dein Stimmumfang im Test: ${vlName(a.loOk)} bis ${vlName(a.hiOk)} (${umf} Halbtöne).</p>${tip ? `<p class="th-exsub" data-read>${tip}</p>` : ''}
+    <p class="th-exsub">Das Ergebnis ist eine Empfehlung, keine feste Einteilung. Mit Übung wächst dein Umfang – und deine Chorleiterin oder dein Chorleiter hört am besten, wo deine Stimme hingehört.</p>
+    ${canTake ? `<div class="row"><button type="button" class="btn small primary" data-take>Für meine Sing-Übungen übernehmen</button></div>` : ''}</div>`;
+  if (canTake) a.q('[data-take]').onclick = ev => { pv.voice = vv; try { MT.save(); } catch (e) {} ev.currentTarget.disabled = true; ev.currentTarget.textContent = '✓ Übernommen'; };
+  if (pv) { pv.vlt = { l: best, lo: a.loOk, hi: a.hiOk, cl, ch, g: gk, d: Date.now() }; try { MT.save(); } catch (e) {} }
+  a.msg('✓ Test fertig!'); exDone(a.q('[data-res]'), true);
+}
 
 ikDef('l78', () => ({
   pages: [
@@ -4704,7 +4888,7 @@ function exHTML(pg) {
 function exBind(v, pg) {
   if (!pg.ex) return;
   v.querySelectorAll('.th-exc').forEach(card => { const e = pg.ex[+card.dataset.ex], b = card.querySelector('.th-exb');
-    if (e.k === 'do') exDo(b, e); else if (e.k === 'drill') exDrill(b, e); else if (e.k === 'tap') exTap(b, e); else if (e.k === 'key') exKey(b, e); else if (e.k === 'kit') exKit(b, e); else if (e.k === 'echo') echoBind(e); else if (e.k === 'draw') exDraw(b, e); else if (e.k === 'clef') exClef(b, e); else if (e.k === 'drx') exDrx(b, e); });
+    if (e.k === 'do') exDo(b, e); else if (e.k === 'drill') exDrill(b, e); else if (e.k === 'tap') exTap(b, e); else if (e.k === 'key') exKey(b, e); else if (e.k === 'kit') exKit(b, e); else if (e.k === 'echo') echoBind(e); else if (e.k === 'vlt') exVlt(b, e); else if (e.k === 'draw') exDraw(b, e); else if (e.k === 'clef') exClef(b, e); else if (e.k === 'drx') exDrx(b, e); });
 }
 const exDone = (b, ok) => { const c = b.closest('.th-exc'); if (c && ok) { c.classList.add('ok'); if (c.dataset.k) { ST.exOk.add(c.dataset.k); exCount(); } } };
 function exCount() { const el = $('#thExCnt'); if (el) el.innerHTML = exCntHTML(); }
