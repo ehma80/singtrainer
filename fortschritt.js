@@ -443,7 +443,7 @@ function teacherHTML(list, titel) {
     const cells = !x.code || x.pwSet ? '<td colspan="7" class="meta">eigenes Passwort – Fortschritt nicht sichtbar (gib ein neues Passwort)</td>'
       : !d ? '<td colspan="7" class="meta">lädt …</td>' : d.err ? '<td colspan="7" class="meta">nicht erreichbar</td>' : d.leer ? '<td colspan="7" class="meta">noch nicht geübt (oder noch nicht angemeldet)</td>'
       : `<td>${minTxt(st.secs)}</td><td>${st.tage}</td><td>${st.ses.length}</td><td class="meta">${esc(topOf(st.mods, 3).map(([m]) => modName(m)).join(', ') || '–')}</td><td>${resTxt(st.ok, st.bad)}</td><td>${dDE(d.lastDay)}</td>`;
-    return `<tr data-fpopen="${esc(x.id)}" style="cursor:pointer;border-top:1px solid #e5e9f0${FV.open === x.id ? ';background:#eef4fc' : ''}"><td class="meta" style="padding:6px 4px">${st && FV.sort !== 'name' ? i + 1 + '.' : ''}</td><td style="padding:6px 4px"><b>${esc(x.name)}</b><div class="meta" style="font-family:ui-monospace,Menlo,monospace">${esc(x.user)}</div></td>${cells}</tr>${FV.open === x.id && st ? `<tr><td colspan="8">${detailHTML(d, st, R)}</td></tr>` : ''}`; };
+    return `<tr data-fpopen="${esc(x.id)}" style="cursor:pointer;border-top:1px solid #e5e9f0${FV.open === x.id ? ';background:#eef4fc' : ''}"><td class="meta" style="padding:6px 4px">${st && FV.sort !== 'name' ? i + 1 + '.' : ''}</td><td style="padding:6px 4px"><b>${esc(x.name)}</b><div class="meta" style="font-family:ui-monospace,Menlo,monospace">${esc(x.user)}</div></td>${cells}</tr>${FV.open === x.id && st ? `<tr><td colspan="8">${detailHTML(d, st, R, x)}</td></tr>` : ''}`; };
   const th = (k, t) => `<th style="padding:6px 4px;white-space:nowrap"><button type="button" class="btn small${FV.sort === k ? ' primary' : ' ghost'}" style="padding:2px 8px" data-fpsort="${k}">${t}${FV.sort === k && k !== 'name' ? ' ▼' : ''}</button></th>`;
   return `<div class="panel" style="border-color:#0f5e9c"><h2>📈 Statistik – ${esc(titel)}</h2>
     <p class="lead" style="margin:0 0 8px">Wer hat wann, wie oft, wie lange und was geübt? Gezählt wird nur aktive Zeit in den Modulen (nach 3 Minuten ohne Eingabe macht die Uhr Pause). Tippe auf einen Namen für Kalender und alle Übungssitzungen.</p>
@@ -452,6 +452,7 @@ function teacherHTML(list, titel) {
     <div class="row" style="margin:0 0 8px;gap:6px;flex-wrap:wrap"><button class="btn small" type="button" data-fpreload>🔄 Neu laden</button><button class="btn small" type="button" data-fpcsv>💾 Statistik als Datei (Excel)</button><button class="btn small" type="button" data-fpcsv2>💾 Alle Übungssitzungen als Datei</button><button class="btn small ghost" type="button" data-fpback>Zurück zur Liste</button></div>
     <p class="meta" style="margin:0 0 4px">Zeitraum: <b>${esc(R.label)}</b>${loading ? ' · lädt …' : ''}</p>
     ${groupHTML(rows, R, kids.length)}
+    ${lnGroupHTML(rows)}
     <b style="display:block;margin-top:12px">Rangliste – sortieren nach:</b>
     <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="text-align:left;border-bottom:1px solid #c7cfdb"><th></th>${th('name', 'Name')}${th('zeit', 'Zeit')}${th('tage', 'Übungstage')}${th('sitz', 'Sitzungen')}<th style="padding:6px 4px">Module</th>${th('erfolg', 'Erfolg')}${th('zuletzt', 'Zuletzt')}</tr></thead>
     <tbody>${rows.map(row).join('') || '<tr><td colspan="8" class="meta">Keine Schüler in dieser Auswahl.</td></tr>'}</tbody></table></div>
@@ -475,7 +476,38 @@ function heatHTML(d) {
   return `<b style="display:block">Kalender (letzte ${W} Wochen)</b><div style="overflow-x:auto"><div style="display:flex;gap:3px;margin:4px 0">${h}</div></div>
     <div class="meta" style="display:flex;gap:4px;align-items:center;font-size:11px">weniger ${[0, 300, 900, 1800, 3000].map(s => `<span style="display:inline-block;width:11px;height:11px;border-radius:2px;background:${col(s)}"></span>`).join('')} mehr · hell: unter 10 Min, dunkel: über 40 Min am Tag</div>`;
 }
-function detailHTML(d, st, R) {
+/* ---------- Leistungsnachweise (Martin 15.12.): Noten je Kind, Übersicht der Gruppe, Ausdruck ---------- */
+const TH = () => window.THEO && window.THEO.lnSummary ? window.THEO : null;
+const lnCol = n => n <= 2 ? '#0e7a4f' : n <= 4 ? '#a15c00' : '#b42318';
+const lnD = t => t ? new Date(t).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+function lnKidHTML(d, x) {
+  const T = TH(); if (!T || !d.p) return ''; const L = T.lnSummary(d.p); if (!L.length) return '';
+  return `<div style="margin-top:10px"><b>📝 Leistungsnachweise</b>${L.map(o => `<div style="border:1px solid #dbe3ee;border-radius:10px;padding:6px 10px;margin:6px 0;background:#fff">
+    <div><b>${esc(o.modus)}: ${esc(o.name)}</b>${o.best ? ` · zählt: <b style="color:${lnCol(o.best.n)}">Note ${o.best.n}</b> (${o.best.pt}/${T.LN_MAX} P.)` : ''}${o.cur ? ' · <i>schreibt gerade</i>' : ''}</div>
+    ${o.a.map(a => `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;font-size:14px"><span>${a.v === 'B' ? '2. Versuch' : '1. Versuch'} am ${lnD(a.e)}, ${new Date(a.e).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr: <b style="color:${lnCol(a.n)}">Note ${a.n}</b> (${a.pt}/${T.LN_MAX} P.)</span>
+      <button type="button" class="btn small ghost" data-lnp="${esc(x.id)}|${esc(o.key)}|${a.v}|0">🖨 Ausdruck</button><button type="button" class="btn small ghost" data-lnp="${esc(x.id)}|${esc(o.key)}|${a.v}|1">🖨 mit Lösungen</button></div>
+      <details style="font-size:13px"><summary>Antworten ansehen</summary>${(a.r || []).map((r, i) => `<div style="padding:2px 0;border-top:1px solid #eef1f5"><b>${i + 1}.</b> ${esc(r[0])}<br><span style="color:${r[3] >= r[4] ? '#0e7a4f' : r[3] ? '#a15c00' : '#b42318'}">Antwort: ${esc(r[1])} · ${r[3]}/${r[4]} P.</span>${r[3] < r[4] ? `<br><span class="meta">Lösung: ${esc(r[2])}</span>` : ''}</div>`).join('')}</details>`).join('')}</div>`).join('')}</div>`;
+}
+function lnGroupHTML(rows) {
+  const T = TH(); if (!T) return ''; const cols = {}, data = rows.map(r => { const L = r.d && r.d.p ? T.lnSummary(r.d.p) : []; L.forEach(o => { cols[o.key] = cols[o.key] || o.modus + ': ' + o.name; }); return { r, L }; });
+  const ks = Object.keys(cols); if (!ks.length) return '';
+  FV.lnLast = { data, ks, cols };
+  const avg = k => { const ns = data.map(x => (x.L.find(o => o.key === k) || {}).best).filter(Boolean).map(b => b.n); return ns.length ? (ns.reduce((a, b) => a + b, 0) / ns.length).toFixed(2).replace('.', ',') : '–'; };
+  return `<details style="margin-top:12px" open><summary><b>📝 Leistungsnachweise – Notenliste</b></summary><div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:14px;margin-top:6px"><thead><tr style="text-align:left;border-bottom:1px solid #c7cfdb"><th style="padding:4px 6px">Name</th>${ks.map(k => `<th style="padding:4px 6px;max-width:180px">${esc(cols[k])}</th>`).join('')}</tr></thead>
+    <tbody>${data.map(({ r, L }) => `<tr style="border-top:1px solid #e5e9f0"><td style="padding:4px 6px"><b>${esc(r.x.name)}</b></td>${ks.map(k => { const o = L.find(z => z.key === k); if (!o) return '<td class="meta" style="padding:4px 6px">–</td>'; const b = o.best;
+      return `<td style="padding:4px 6px">${b ? `<b style="color:${lnCol(b.n)}">${b.n}</b> <span class="meta">(${b.pt} P.${o.a.length > 1 ? ', 2 Versuche' : ''})</span>` : ''}${o.cur ? ' <i class="meta">schreibt</i>' : ''}</td>`; }).join('')}</tr>`).join('')}
+    <tr style="border-top:2px solid #c7cfdb"><td style="padding:4px 6px" class="meta">Durchschnitt</td>${ks.map(k => `<td style="padding:4px 6px">${avg(k)}</td>`).join('')}</tr></tbody></table></div>
+    <div class="row" style="margin-top:6px"><button class="btn small" type="button" data-lncsv>💾 Notenliste als Datei (Excel)</button></div>
+    <p class="meta" style="margin:4px 0 0">Es zählt jeweils die bessere Note. Tippe auf einen Namen in der Rangliste für Antworten und Ausdruck (mit Schulkopf, Name, Klasse, Datum – auch mit Lösungen). Wer nicht in der Liste steht, hat noch nicht geschrieben.</p></details>`;
+}
+function lnCsv() {
+  const L = FV.lnLast, T = TH(); if (!L || !T) return;
+  const head = ['Name', 'Kennung'].concat(L.ks.flatMap(k => [L.cols[k] + ' Note', 'Punkte', '1. Versuch', '2. Versuch']));
+  const lines = L.data.map(({ r, L: ls }) => [r.x.name, r.x.user].concat(L.ks.flatMap(k => { const o = ls.find(z => z.key === k); if (!o || !o.best) return ['', '', '', ''];
+    const v = w => { const a = o.a.find(z => z.v === w); return a ? 'Note ' + a.n + ' (' + a.pt + ' P., ' + lnD(a.e) + ')' : ''; }; return [o.best.n, o.best.pt, v('A'), v('B')]; })));
+  saveFile([head, ...lines].map(l => l.map(csvQ).join(';')).join('\n'), ('Notenliste ' + (FV.last ? FV.last.titel : '')).replace(/[^\wäöüÄÖÜß -]+/g, '').trim().replace(/\s+/g, '-') + '.csv');
+}
+function detailHTML(d, st, R, x) {
   const res = d.log.slice(-40).reverse();
   const fmtT = t => { const x = new Date(t); return x.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ' ' + x.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); };
   const n = st.ses.length, avg = n ? Math.round(st.ses.reduce((a, x) => a + x[2], 0) / n) : 0;
@@ -492,7 +524,7 @@ function detailHTML(d, st, R) {
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px">${tile('🕒', minTxt(st.secs), 'geübt (' + esc(R.label) + ')')}${tile('📅', st.tage, 'Übungstage')}${tile('🔁', n, 'Sitzungen' + (n ? ', ⌀ ' + minTxt(avg) : ''))}${tile('⏰', tzMax || '–', 'meistens geübt')}</div>
     ${heatHTML(d)}
     <b style="display:block;margin-top:10px">Wann und was geübt (${esc(R.label)})</b>${days || '<div class="meta">In diesem Zeitraum nicht geübt.</div>'}${dayKs.length > MAXD ? `<div class="meta">… und ${dayKs.length - MAXD} weitere Tage (alle in „Alle Übungssitzungen als Datei“).</div>` : ''}
-    ${modTableHTML(d)}${profHTML(d.p)}
+    ${x ? lnKidHTML(d, x) : ''}${modTableHTML(d)}${profHTML(d.p)}
     <details style="margin-top:8px"><summary><b>Letzte Ergebnisse</b></summary>${res.length ? `<div style="font-size:13px">${res.map(l => `<div>${l[3] ? '<span style="color:#0e7a4f">✓ geschafft</span>' : '<span style="color:#b42318">✗ nicht geschafft</span>'} · ${esc(modName(l[1]))}${l[2] ? ' – ' + esc(l[2]) : ''} <span class="meta">(${fmtT(l[0])})</span></div>`).join('')}</div>` : '<div class="meta">Noch keine Ergebnisse.</div>'}</details></div>`;
 }
 /* ---------- Als Datei (CSV für Excel/Numbers) ---------- */
@@ -531,9 +563,13 @@ function bindTeacher(root, rerender, back) {
   const c1 = root.querySelector('[data-fpcsv]'); if (c1) c1.onclick = () => csvStat();
   const c2 = root.querySelector('[data-fpcsv2]'); if (c2) c2.onclick = () => csvSes();
   const rl = root.querySelector('[data-fpreload]'); if (rl) rl.onclick = () => { FV.data = {}; FV.sig = ''; rerender(); };
+  const lc = root.querySelector('[data-lncsv]'); if (lc) lc.onclick = () => lnCsv();
+  root.querySelectorAll('[data-lnp]').forEach(b => b.onclick = e => { e.stopPropagation(); const [id, key, v, sol] = b.dataset.lnp.split('|'), d = FV.data[id], T = TH(); if (!d || !d.p || !T) return;
+    const a = ((d.p.ln || {})[key] || { a: [] }).a.find(z => z.v === v), r = (FV.last ? FV.last.rows : []).find(z => z.x.id === id); if (!a) return; const x = r ? r.x : {};
+    T.lnPrint({ key, ar: a.ar, s: a.s, v: a.v, ans: a.ans, pt: a.pt, n: a.n, e: a.e, name: x.name || '', klasse: (x.kl || []).join(', '), loes: sol === '1' }); });
   const bk = root.querySelector('[data-fpback]'); if (bk) bk.onclick = () => { FV.open = ''; back(); };
 }
 
-window.FORT = { auto, syncNow, status, _add(sec, v) { const f = F(), d = ymd(); (f.days[d] = f.days[d] || {})[v || 'mel'] = (f.days[d][v || 'mel'] || 0) + sec; dirty = true; save(); clock(); }, log, todaySecs, teacherHTML, bindTeacher, push, pull, openKid(id) { FV.open = id; }, show(v) { clock(); if (v === 'home') push(false); } };
+window.FORT = { _fv: FV, auto, syncNow, status, _add(sec, v) { const f = F(), d = ymd(); (f.days[d] = f.days[d] || {})[v || 'mel'] = (f.days[d][v || 'mel'] || 0) + sec; dirty = true; save(); clock(); }, log, todaySecs, teacherHTML, bindTeacher, push, pull, openKid(id) { FV.open = id; }, show(v) { clock(); if (v === 'home') push(false); } };
 setTimeout(clock, 500);
 })();

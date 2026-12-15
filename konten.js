@@ -153,7 +153,7 @@ async function check() {
   if (!SYNC) return;
   try {
     const f = await fetchKonten(), k = f.paket && f.paket.konten, was = AKTIV;
-    const wasReg = REG; KONTEN = k || null; setAktiv(!!k); REG = !!(f.paket && f.paket.reg); REGNUR = !!(f.paket && f.paket.regNur); if (f.paket) { const nf = f.paket.frei || {}; if (JSON.stringify(nf) !== JSON.stringify(FREI)) { FREI = nf; lsSet('mtFrei', JSON.stringify(FREI)); try { window.dispatchEvent(new Event('mt-frei')); } catch (er) {} } }
+    const wasReg = REG; KONTEN = k || null; setAktiv(!!k); REG = !!(f.paket && f.paket.reg); REGNUR = !!(f.paket && f.paket.regNur); if (f.paket) { const nf = f.paket.frei || {}, nl = f.paket.ln || {}; if (JSON.stringify(nf) !== JSON.stringify(FREI) || JSON.stringify(nl) !== JSON.stringify(LN)) { FREI = nf; LN = nl; lsSet('mtFrei', JSON.stringify(FREI)); lsSet('mtLn', JSON.stringify(LN)); try { window.dispatchEvent(new Event('mt-frei')); } catch (er) {} } }
     if (wasReg !== REG && was === AKTIV) { const v = MT.view(); if (v === 'lkt' && window.LK && window.LK.rerender && !document.activeElement?.closest?.('form')) window.LK.rerender(); }
     if (was !== AKTIV) { const v = MT.view(); if (v === 'lkt' && window.LK && window.LK.rerender) window.LK.rerender(); else if (v === 'lieder' || v === 'band' || v === 'chords' || v === 'bigband' || v === 'klavsongs' || v === 'drumsongs') MT.show(v); }
     if (ME && k && !k[await idOf(ME.user)]) { logout(); MT.toast('Dein Zugang gilt nicht mehr. Frag deine Lehrkraft nach einem neuen.'); }
@@ -204,6 +204,16 @@ const normReg = s => String(s || '').trim().toLowerCase().replace(/\s+/g, '');
 /* Freigaben (Martin 15.12.): Lehrkraft gibt für eine Klasse (Kürzel wie 7b) Blöcke in Theorie und Musik – Mensch – Zeit frei.
    Liegt offen im Paket (p.frei = { '7b': { theo: [...], mg: [...] } }), enthält nur Kürzel und Lektions-IDs, keine Namen. */
 let FREI = {}; try { FREI = JSON.parse(lsGet('mtFrei') || '{}') || {}; } catch (e) { FREI = {}; }
+/* Leistungsnachweise (Martin 15.12.): Freischaltung je Klasse ('7b') oder Gruppe ('@chor') mit Zeitraum, offen im Paket:
+   p.ln = { '7b': { 'theo:l1': { von: '2026-12-16', bis: '2026-12-22', by, t } } } – nur Kürzel, Block-IDs und Daten. */
+let LN = {}; try { LN = JSON.parse(lsGet('mtLn') || '{}') || {}; } catch (e) { LN = {}; }
+const lnKeyOf = () => { if (!ME || ME.rolle !== 's') return ''; const u = normUser(ME.user), i = u.search(/\d/); if (i < 0) return ''; const r = u.slice(i);
+  return Object.keys(LN).filter(k => k[0] !== '@' && (r === k || (/[a-z]$/.test(k) && r.startsWith(k) && /^\d+$/.test(r.slice(k.length))))).sort((a, b) => b.length - a.length)[0] || ''; };
+function lnMine() {
+  if (!ME || ME.rolle !== 's') return {}; const out = {}, tg = [lnKeyOf(), ...(ME.g || []).map(g => '@' + g)].filter(k => k && LN[k]);
+  tg.forEach(t => Object.entries(LN[t] || {}).forEach(([k, x]) => { if (x && x.von && x.bis && (!out[k] || x.bis > out[k].bis)) out[k] = Object.assign({ tg: t }, x); }));
+  return out;
+}
 // Chor (Martin 15.12.): Theorie und „Musik – Mensch – Zeit“ sehen Schüler im Chor erst, wenn eine Lehrkraft sie freigibt
 // (in der Benutzerverwaltung für den ganzen Chor oder in der Lektionsliste Blöcke für ihre Klasse)
 const lernFrei = mode => { if (!ME || ME.rolle !== 's' || !(ME.g || []).includes('chor')) return true; const c = FREI['@chor'];
@@ -660,6 +670,77 @@ function refresh() {
   hide('#homeBSongs', !sichtbar('lieder'));
   let st = $('#ktStyle'); if (!st) { st = document.createElement('style'); st.id = 'ktStyle'; st.textContent = '[data-kt-hidden]{display:none!important}'; document.head.appendChild(st); }
   if (window.TEXTT && window.TEXTT.refresh) try { window.TEXTT.refresh(); } catch (e) {}
+}
+
+
+/* ================= Schulkopf für Leistungsnachweise (Martin 15.12.) =================
+   Eine Lehrkraft lädt den Schulkopf als JPEG/PNG oder PDF hoch; die App macht daraus ein Bild (bei PDF: erste Seite,
+   oberer Teil bis zur ersten großen Lücke) und legt es offen unter dem Code „schul_kopf“ auf dem Webspace ab (sync.php wie bisher).
+   Der Kopf steht oben auf jedem Ausdruck eines Leistungsnachweises. */
+const KOPF = 'schul_kopf';
+let KOPFD = null; try { KOPFD = lsGet('mtKopf') || null; } catch (e) {}
+let kopfLoaded = 0;
+async function kopfGet(force) {
+  if (!SYNC) return KOPFD || '';
+  if (!force && kopfLoaded && Date.now() - kopfLoaded < 300000) return KOPFD || '';
+  try { const r = await fetch(SYNC + '?code=' + KOPF + '&t=' + Date.now(), { cache: 'no-store' }); kopfLoaded = Date.now();
+    if (r.status === 404) { KOPFD = null; lsDel('mtKopf'); return ''; }
+    if (r.ok) { const j = await r.json(); KOPFD = (j.paket && j.paket.kopf) || null; if (KOPFD) { try { localStorage.setItem('mtKopf', KOPFD); } catch (e) {} } else lsDel('mtKopf'); } } catch (e) {}
+  return KOPFD || '';
+}
+async function kopfSet(d) {
+  if (!ADMIN) throw new Error('Bitte als Lehrkraft anmelden.');
+  const body = d ? { code: KOPF, key: await adminWrite(KOPF), paket: { stuecke: [], v: 1, kopf: d } } : { code: KOPF, key: await adminWrite(KOPF), loeschen: true };
+  const r = await fetch(SYNC, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) }); let j = {}; try { j = await r.json(); } catch (e) {}
+  if (r.status === 409) throw new Error('Der Schulkopf wurde mit einem anderen Lehrkräfte-Zugang angelegt.');
+  if (!r.ok || !j.ok) throw new Error('Speichern auf dem Webspace hat nicht geklappt' + (j.fehler ? ' (' + j.fehler + ')' : '') + '.');
+  KOPFD = d || null; kopfLoaded = Date.now(); if (d) { try { localStorage.setItem('mtKopf', d); } catch (e) {} } else lsDel('mtKopf');
+}
+// Datei → Leinwand (PDF: erste Seite mit MuPDF, sonst Bild)
+async function kopfCanvas(file) {
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d');
+  if (/pdf/i.test(file.type) || /\.pdf$/i.test(file.name)) {
+    const mupdf = await import(new URL('lib/mupdf/mupdf.js', location.href).href), doc = mupdf.Document.openDocument(new Uint8Array(await file.arrayBuffer()), 'application/pdf');
+    const page = doc.loadPage(0), b = page.getBounds(), z = 1600 / Math.max(1, b[2] - b[0]), pix = page.toPixmap(mupdf.Matrix.scale(z, z), mupdf.ColorSpace.DeviceRGB, false);
+    const png = pix.asPNG().slice(); pix.destroy && pix.destroy(); doc.destroy && doc.destroy();
+    const img = await createImageBitmap(new Blob([png], { type: 'image/png' })); cv.width = img.width; cv.height = img.height; cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0); return { cv, pdf: true };
+  }
+  const img = await createImageBitmap(file), sc = Math.min(1, 1600 / img.width); cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height); return { cv, pdf: false };
+}
+// Oberer Rand weg, Ende des Kopfs = erste große weiße Lücke nach dem Inhalt (in % der Höhe)
+function kopfAuto(cv) {
+  const w = cv.width, h = cv.height, d = cv.getContext('2d').getImageData(0, 0, w, h).data, ink = new Array(h).fill(false);
+  for (let y = 0; y < h; y++) { let n = 0; for (let x = 0; x < w; x += 2) { const i = (y * w + x) * 4; if (d[i] + d[i + 1] + d[i + 2] < 690) n++; } ink[y] = n > 1; }
+  let top = ink.indexOf(true); if (top < 0) return { top: 0, end: 100 }; let gap = 0, last = top, end = h; const need = Math.max(16, Math.round(h * 0.05));
+  for (let y = top; y < h; y++) { if (ink[y]) { last = y; gap = 0; } else if (++gap >= need && last - top > h * 0.02) { end = last + 8; break; } }
+  return { top: Math.max(0, top - 6) / h * 100, end: Math.min(h, end) / h * 100 };
+}
+function kopfCut(cv, top, end) { const h = cv.height, y0 = Math.round(h * top / 100), y1 = Math.max(y0 + 10, Math.round(h * end / 100)), o = document.createElement('canvas'); o.width = cv.width; o.height = y1 - y0; o.getContext('2d').drawImage(cv, 0, y0, cv.width, y1 - y0, 0, 0, cv.width, y1 - y0); return o.toDataURL('image/jpeg', 0.85); }
+const KV = { src: null, top: 0, end: 100, busy: false };
+function kopfHTML() {
+  const cur = KOPFD;
+  return `<details class="cust" style="display:block;margin:0 0 10px;border-color:#1f4580"${KV.src ? ' open' : ''} id="ktKopfD"><summary style="cursor:pointer"><b>🏫 Schulkopf für Leistungsnachweise</b> <span class="meta">${cur ? '– hinterlegt' : '– noch keiner'}</span></summary>
+    <p class="meta" style="margin:4px 0 8px">Der Schulkopf steht oben auf jedem Ausdruck eines Leistungsnachweises (mit Name, Klasse, Datum). Lade ihn als PDF oder Bild (JPEG/PNG) hoch. Bei einer PDF nimmt die App den oberen Teil der ersten Seite – unten kannst du die Höhe anpassen.</p>
+    ${cur && !KV.src ? `<div style="border:1px solid #c7cfdb;border-radius:8px;padding:6px;background:#fff;margin:0 0 8px"><img src="${cur}" alt="Schulkopf" style="display:block;max-width:100%;max-height:160px"></div>` : ''}
+    ${KV.src ? `<div style="border:2px solid #1f4580;border-radius:8px;padding:6px;background:#fff;margin:0 0 8px"><img id="ktKopfPrev" src="${kopfCut(KV.src, KV.top, KV.end)}" alt="Vorschau" style="display:block;max-width:100%;max-height:220px"></div>
+      <label class="meta" style="display:block">Oben abschneiden <input type="range" id="ktKopfT" min="0" max="60" step="0.5" value="${KV.top}" style="width:100%"></label>
+      <label class="meta" style="display:block">Unten abschneiden (Höhe des Kopfs) <input type="range" id="ktKopfE" min="3" max="100" step="0.5" value="${KV.end}" style="width:100%"></label>
+      <div class="row" style="gap:6px;margin-top:6px"><button class="btn small primary" type="button" id="ktKopfOk"${KV.busy ? ' disabled' : ''}>💾 Schulkopf speichern</button><button class="btn small ghost" type="button" id="ktKopfX">Abbrechen</button></div>`
+    : `<div class="row" style="gap:6px"><label class="btn small${cur ? ' ghost' : ' primary'}" style="cursor:pointer">📄 ${cur ? 'Neuen Schulkopf hochladen' : 'Schulkopf hochladen (PDF oder Bild)'}<input type="file" id="ktKopfF" accept="application/pdf,.pdf,image/jpeg,image/png" hidden></label>${cur ? '<button class="btn small ghost" type="button" id="ktKopfDel">🗑️ Entfernen</button>' : ''}</div>`}
+    ${KV.busy ? '<p class="meta">Wird verarbeitet …</p>' : ''}</details>`;
+}
+function kopfBind(root, rerender) {
+  const f = root.querySelector('#ktKopfF'); if (f) f.onchange = async () => { const file = f.files && f.files[0]; if (!file) return; KV.busy = true; rerender();
+    try { const { cv, pdf } = await kopfCanvas(file); const a = pdf ? kopfAuto(cv) : { top: 0, end: 100 }; Object.assign(KV, { src: cv, top: Math.round(a.top * 2) / 2, end: Math.round(a.end * 2) / 2 }); }
+    catch (e) { console.warn(e); MT.toast('Die Datei ließ sich nicht öffnen. Bitte eine PDF oder ein JPEG/PNG nehmen.'); } KV.busy = false; rerender(); };
+  const t = root.querySelector('#ktKopfT'), e = root.querySelector('#ktKopfE'), pv = root.querySelector('#ktKopfPrev');
+  const upd = () => { KV.top = +t.value; KV.end = Math.max(+e.value, KV.top + 2); if (pv) pv.src = kopfCut(KV.src, KV.top, KV.end); };
+  if (t) t.oninput = upd; if (e) e.oninput = upd;
+  const ok = root.querySelector('#ktKopfOk'); if (ok) ok.onclick = async () => { ok.disabled = true; try { let d = kopfCut(KV.src, KV.top, KV.end); if (d.length > 900000) { const c = document.createElement('canvas'), im = await createImageBitmap(await (await fetch(d)).blob()); c.width = Math.round(im.width / 2); c.height = Math.round(im.height / 2); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); d = c.toDataURL('image/jpeg', 0.8); }
+    await kopfSet(d); KV.src = null; MT.toast('🏫 Schulkopf gespeichert – er steht jetzt auf jedem Ausdruck.'); } catch (er) { MT.toast(er.message || 'Speichern hat nicht geklappt.'); } rerender(); };
+  const x = root.querySelector('#ktKopfX'); if (x) x.onclick = () => { KV.src = null; rerender(); };
+  const del = root.querySelector('#ktKopfDel'); if (del) del.onclick = async () => { if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'Wirklich entfernen?'; return; } try { await kopfSet(null); MT.toast('Schulkopf entfernt.'); } catch (er) { MT.toast(er.message || 'Hat nicht geklappt.'); } rerender(); };
+  const dd = root.querySelector('#ktKopfD'); if (dd && !kopfLoaded) kopfGet().then(() => { if (KOPFD && dd.isConnected) rerender(); });
 }
 
 /* ================= Benutzerverwaltung (Lehrkräfte) ================= */
@@ -1477,6 +1558,7 @@ function adminHTML() {
     ${tKey() ? grpTeacherHTML(tKey()) : ''}
     ${!VIEW && L.some(x => x.r !== 'l' && (x.g || []).includes('chor')) ? (() => { const c = FREI['@chor'] || {}, b = (m, t) => `<button type="button" class="btn small${c[m] ? ' primary' : ' ghost'}" data-ktlf="${m}" aria-pressed="${!!c[m]}">${c[m] ? '🔓' : '🔒'} ${t}</button>`;
       return `<div class="cust" style="display:block;margin:0 0 10px;border-color:#1f4580"><b>🎵 Chor: Theorie-Module freigeben</b><p class="meta" style="margin:4px 0 8px">Schülerinnen und Schüler im Chor sehen zuerst nur die Praxis-Module. Theorie und „Musik – Mensch – Zeit“ erscheinen erst, wenn du sie hier freigibst (oder in der Lektionsliste Blöcke für ihre Klasse freigibst).</p><div class="row" style="gap:6px">${b('theo', 'Theorie')}${b('mg', 'Musik – Mensch – Zeit')}</div></div>`; })() : ''}
+    ${!VIEW && ADMIN ? kopfHTML() : ''}
     ${!fActive() ? `<div class="row" style="gap:8px;align-items:center;margin:0 0 6px"><p class="meta" style="margin:0">Wähle eine Gruppe oder Klasse oder suche einen Namen. Insgesamt ${L.length} ${L.length === 1 ? 'Zugang' : 'Zugänge'}.</p>${L.length ? `<button class="btn small ghost" type="button" id="ktAll">Alle anzeigen</button>` : ''}</div>` : `<p class="meta" style="margin:0 0 6px">${shown.length} ${shown.length === 1 ? 'Zugang' : 'Zugänge'} – ${esc(kfTitel)}${V.kf || V.kc || V.filter || V.all ? ' · <a href="#" id="ktFx">Filter zurücksetzen</a>' : ''}</p>`}
     ${seeAll && shown.length ? `<div class="row" style="margin:0 0 8px;gap:6px;align-items:center">${V.sel ? `<button class="btn small ghost" type="button" id="ktSelAll">Alle ${shown.filter(x => !x.m && normUser(x.user) !== me).length} auswählen</button><button class="btn small" type="button" id="ktSelDel" style="border-color:#c62828;color:#c62828"${V.sel.length ? '' : ' disabled'}>🗑️ ${V.sel.length} ausgewählte löschen</button><button class="btn small ghost" type="button" id="ktSelX">Abbrechen</button>` : `<button class="btn small ghost" type="button" id="ktSel">☑️ Mehrere auswählen und löschen</button>`}</div>` : ''}
     ${shown.length ? `<div class="row" style="margin:0 0 8px"><button class="btn small primary" id="ktPrintKf" type="button">🖨️ Passwortzettel drucken – ${esc(kfTitel)}</button><button class="btn small" id="ktChkKf" type="button">📝 Liste mit Kästchen</button><button class="btn small" id="ktCsvKf" type="button">💾 Als Datei sichern</button>${window.FORT ? `<button class="btn small" id="ktFort" type="button">📈 Statistik &amp; Fortschritt</button>` : ''}</div>` : ''}
@@ -1556,6 +1638,7 @@ function bindAdmin(root, rerender) {
   on('#ktDupAll', () => runAdd('all'));
   on('#ktDupX', () => { V.dup = null; rerender(); });
   // Klassen-Filter, Drucken
+  kopfBind(root, rerender);
   root.querySelectorAll('[data-ktlf]').forEach(b => b.onclick = async () => { const m = b.dataset.ktlf, on = !(FREI['@chor'] || {})[m]; b.disabled = true;
     try { await saveKonten(() => {}, p => { const f = p.frei || {}, c = f['@chor'] || {}; if (on) c[m] = 1; else delete c[m]; if (Object.keys(c).length) f['@chor'] = c; else delete f['@chor']; if (Object.keys(f).length) p.frei = f; else delete p.frei; FREI = JSON.parse(JSON.stringify(f)); lsSet('mtFrei', JSON.stringify(FREI)); });
       MT.toast(on ? '🔓 Freigegeben – der Chor sieht das Modul beim nächsten Öffnen der App.' : '🔒 Für den Chor wieder ausgeblendet.'); } catch (e) { MT.toast(e.message || 'Speichern hat nicht geklappt.'); } rerender(); });
@@ -1642,6 +1725,13 @@ window.KONTO = {
   // Klassen der angemeldeten Lehrkraft (Master: alle) als Kürzel aus den Klassen-Namen
   klassen: () => { if (!ME || ME.rolle === 's') return []; const me = normUser(ME.user), out = {}; db().liste.filter(x => x.r !== 'l' && (ME.m || !x.by || x.by === me)).forEach(x => (x.kl || []).forEach(l => { const k = klSuffix(l); if (k && !out[k]) out[k] = { key: k, label: l, j: jgOf([l]) }; })); return Object.values(out).sort((a, b) => a.key.localeCompare(b.key, 'de', { numeric: true })); },
   setFrei: async (key, mode, ids) => { key = String(key || '').toLowerCase(); if (!key) throw new Error('Bitte eine Klasse wählen.'); await saveKonten(() => {}, p => { const f = p.frei || {}; f[key] = f[key] || {}; if (ids && ids.length) f[key][mode] = ids; else delete f[key][mode]; if (!Object.keys(f[key]).length) delete f[key]; if (Object.keys(f).length) p.frei = f; else delete p.frei; FREI = JSON.parse(JSON.stringify(f)); lsSet('mtFrei', JSON.stringify(FREI)); }); },
+  // Leistungsnachweise: Schüler – meine Freischaltungen; Lehrkraft – alle, freischalten, Gruppen, Schulkopf
+  lnMine, lnAll: () => LN,
+  lnGruppen: () => { if (!ME || ME.rolle === 's') return []; const me = normUser(ME.user), gs = new Set(); db().liste.filter(x => x.r !== 'l' && (ME.m || !x.by || x.by === me)).forEach(x => (x.g || []).forEach(g => gs.add(g))); return [...gs].filter(g => modLabel(g)).map(g => ({ key: '@' + g, label: 'Gruppe: ' + modLabel(g) })); },
+  setLn: async (tg, key, x) => { tg = String(tg || '').toLowerCase(); if (!tg) throw new Error('Bitte eine Klasse oder Gruppe wählen.');
+    await saveKonten(() => {}, p => { const f = p.ln || {}; f[tg] = f[tg] || {}; if (x) f[tg][key] = { von: x.von, bis: x.bis, by: meU(), t: Date.now() }; else delete f[tg][key]; if (!Object.keys(f[tg]).length) delete f[tg];
+      if (Object.keys(f).length) p.ln = f; else delete p.ln; LN = JSON.parse(JSON.stringify(f)); lsSet('mtLn', JSON.stringify(LN)); }); },
+  kopf: () => kopfGet(), kopfSet: (d) => kopfSet(d), _kopfPrep: async f => { const { cv, pdf } = await kopfCanvas(f); const a = pdf ? kopfAuto(cv) : { top: 0, end: 100 }; return { a, w: cv.width, h: cv.height, img: kopfCut(cv, a.top, a.end) }; },
   // Fortschritt (fortschritt.js): nur Schüler mit Passwort vom Zettel – Lehrkraft kennt es und kann so mitlesen
   fortKey: async () => { const c = fortSrc(); return c ? { id: await idOf(LAST.user), code: c } : null; }, fortAuto: () => !!(SYNC && fortSrc()), lehrer: () => !!(ME && ME.rolle === 'l' && ADMIN), demo: isDemo, adminKey: () => ADMIN, adminWrite,
   sichtbar, login, logout, check, loginHTML, bindLogin, refresh, regHTML, bindReg, regOn: () => !!REG, register, masterSetup,

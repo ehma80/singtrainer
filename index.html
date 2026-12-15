@@ -1380,6 +1380,9 @@ function mergeProfiles(a,b){if(!b||!b.done)return a;if(!a||!a.done)return JSON.p
   const base=(b.solved||0)>(a.solved||0)?b:a,other=base===a?b:a,r=mergeProfile(a,b);
   MOD_KEYS.forEach(k=>{if(other[k]&&typeof other[k]==='object'){if(!r[k]||typeof r[k]!=='object')r[k]={};deepMax(r[k],other[k])}});
   const pos={};[a.pos,b.pos].forEach(o=>Object.entries(o||{}).forEach(([k,v])=>{if(v&&(!pos[k]||(v.t||0)>(pos[k].t||0)))pos[k]=v}));r.pos=pos;
+  // Leistungsnachweise (Martin 15.12.): je Versuch zählt die zuerst abgegebene Fassung; ein angefangener Versuch nur, solange er nicht abgegeben ist
+  const ln={};[a.ln,b.ln].forEach(o=>Object.entries(o||{}).forEach(([k,v])=>{if(!v)return;const x=ln[k]=ln[k]||{a:[]};(v.a||[]).forEach(t=>{const i=x.a.findIndex(y=>y.v===t.v);if(i<0)x.a.push(JSON.parse(JSON.stringify(t)));else if((t.e||0)<(x.a[i].e||0))x.a[i]=JSON.parse(JSON.stringify(t))});if(v.cur&&(!x.cur||(v.cur.z||0)>(x.cur.z||0)))x.cur=JSON.parse(JSON.stringify(v.cur))}));
+  Object.values(ln).forEach(x=>{if(x.cur&&x.a.some(t=>t.v===x.cur.v))delete x.cur});if(Object.keys(ln).length)r.ln=ln;
   if(other.testDone)r.testDone=true;return r}
 // Werte, die zum Gerät gehören (Mikrofon) bzw. gerade gewählt sind (Klasse, Instrument), bleiben lokal
 const LOCAL_KEYS=['area','inst','micSens','sensBy','unlockAll'];
