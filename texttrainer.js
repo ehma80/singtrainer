@@ -212,6 +212,7 @@ async function origUrls(id, typ) {
     const b = await redraw(blob).catch(() => null);
     if (b) { url = URL.createObjectURL(b); if (!(await imgOk(url))) { URL.revokeObjectURL(url); url = ''; } }
   }
+  if (!u8.length) { ORIGF[id] = 'leer'; throw new Error('leer'); }
   if (!url) { ORIGF[id] = (kind ? kind.split('/')[1].toUpperCase() : 'unbekannt') + ', ' + Math.round(u8.length / 1024) + ' KB'; throw new Error('show'); }
   return (ORIGC[id] = [url]);
 }
@@ -224,7 +225,7 @@ async function origFill(v) {
       if (!box.isConnected) return; // Seite inzwischen verlassen
       const ims = urls.map((u, k) => { const im = new Image(); im.alt = 'Notenblatt Seite ' + pg + (urls.length > 1 ? '.' + (k + 1) : ''); im.src = u; im.style.cssText = 'display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;margin:0 0 8px;background:#fff'; return im; });
       box.replaceWith(...ims);
-    } catch (e) { console.warn(e); if (box.isConnected) fail(e.message === 'show' ? 'Seite ' + pg + ' lässt sich auf diesem Gerät nicht anzeigen (' + ORIGF[id] + ').' : e.message); }
+    } catch (e) { console.warn(e); if (box.isConnected) fail(e.message === 'leer' ? 'Seite ' + pg + ' wurde leer gespeichert. Bitte die Lehrkraft, das Notenblatt im Lehrkräfte-Bereich noch einmal zu scannen und in „Singen“ zu übernehmen.' : e.message === 'show' ? 'Seite ' + pg + ' lässt sich auf diesem Gerät nicht anzeigen (' + ORIGF[id] + ').' : e.message); }
   }
 }
 /* Anhören & Mitsingen (Martin 11.12.): sobald es Noten gibt, immer beides anbieten.
