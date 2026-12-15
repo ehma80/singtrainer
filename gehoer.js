@@ -11559,6 +11559,7 @@ REVIEW.wg54 = { sum: () => [['Das Theater als Betrieb', 'Fast 1000 Beschäftigte
    - Ergebnis im Profil P.ln[schlüssel] = { a: [Versuch …], cur: laufender Versuch } → kommt verschlüsselt mit dem Fortschritt
      auf den Webspace; die Lehrkraft sieht es in „Statistik & Fortschritt“ und kann es ausdrucken (mit Schulkopf). */
 const LN_MAX = 30, LN_DAY = 864e5;
+const LN_AUTO2 = true; /* zweite Chance automatisch 14 Tage später für 3 Tage (sonst nur durch die Lehrkraft) */
 const lnNote = pt => pt >= 27 ? 1 : pt >= 23 ? 2 : pt >= 19 ? 3 : pt >= 15 ? 4 : pt >= 10 ? 5 : 6;
 const LN_SCALE = [[1, '30–27'], [2, '26–23'], [3, '22–19'], [4, '18–15'], [5, '14–10'], [6, '9–0']];
 const LN_WORD = ['', 'sehr gut', 'gut', 'befriedigend', 'ausreichend', 'mangelhaft', 'ungenügend'];
@@ -11808,7 +11809,10 @@ function lnState(key, as) {
     if (as && today > as.bis) return { st: 'verpasst', rec, di };
     return { st: di.d < di.n ? 'lernen' : 'offen', rec, di, v: 'A' };
   }
-  if (A.n >= 4 && !B) { const b0 = lnDay0(A.e) + 14 * LN_DAY, b1 = b0 + 3 * LN_DAY;
+  if (A.n >= 4 && !B) { let b0 = lnDay0(A.e) + 14 * LN_DAY, b1 = b0 + 3 * LN_DAY;
+    // Lehrkraft hat die zweite Chance selbst freigeschaltet (Zeitraum von–bis) – gilt statt der Automatik
+    if (as && as.z2) { b0 = lnDay0(new Date(as.z2.von + 'T00:00:00')); b1 = lnDay0(new Date(as.z2.bis + 'T00:00:00')) + LN_DAY; }
+    else if (!LN_AUTO2) return { st: 'warten2l', rec, best, di };
     if (now < b0) return { st: 'warten2', rec, best, di, b0, b1 };
     if (now < b1) return { st: 'offen2', rec, best, di, b0, b1, v: 'B' };
     return { st: 'vorbei2', rec, best, di, b0, b1 }; }
@@ -11831,7 +11835,7 @@ function lnStudentHTML() {
   if (!keys.length) return '';
   const rows = keys.map(k => { const as = all[k], s = lnState(k, as), nm = lnName(k), best = s.best;
     const st = { laeuft: '✏️ Angefangen – mach weiter!', bald: `📅 Ab ${lnDEs(as.von)} schreiben (bis ${lnDEs(as.bis)})`, verpasst: '⌛ Zeitraum vorbei – nicht geschrieben. Sprich mit deiner Lehrkraft.', lernen: `📚 Erst alle Lektionen schaffen: ${s.di.d} von ${s.di.n} geschafft. Schreiben bis <b>${lnDEs(as.bis)}</b>`, offen: `✅ Jetzt freigeschaltet – schreiben bis <b>${lnDE(as.bis)}</b>`,
-      warten2: `🔁 Zweite Chance vom ${s.b0 ? lnWin(s.b0, s.b1) : ''} – bis dahin die Lektionen wiederholen!`, offen2: `🔁 Deine zweite Chance ist offen – bis <b>${s.b1 ? lnDEs(lnYmd(s.b1 - 1)) : ''}</b>`, vorbei2: 'Zweite Chance vorbei.', fertig: '' }[s.st] || '';
+      warten2: `🔁 Zweite Chance vom ${s.b0 ? lnWin(s.b0, s.b1) : ''} – bis dahin die Lektionen wiederholen!`, offen2: `🔁 Deine zweite Chance ist offen – bis <b>${s.b1 ? lnDEs(lnYmd(s.b1 - 1)) : ''}</b>`, vorbei2: 'Zweite Chance vorbei.', warten2l: '🔁 Deine Lehrkraft schaltet dir eine zweite Chance frei – bis dahin die Lektionen wiederholen!', fertig: '' }[s.st] || '';
     const can = s.st === 'offen' || s.st === 'offen2' || s.st === 'laeuft';
     return `<div class="th-lnrow${can ? ' on' : ''}"><div><b>${esc(nm)}</b><small>${st}${best ? `${st ? ' · ' : ''}Note <b>${best.n}</b> (${best.pt} von ${LN_MAX} Punkten)` : ''}</small></div>${can ? `<button type="button" class="btn primary small" data-lngo="${esc(k)}">${s.st === 'laeuft' ? 'Weiterschreiben' : 'Jetzt schreiben'} ✏️</button>` : s.st === 'lernen' && s.di.open && s.di.open[0] ? `<button type="button" class="btn small ghost" data-lnles="${esc(s.di.open[0])}">Weiterlernen</button>` : best ? `<button type="button" class="btn small ghost" data-lnsee="${esc(k)}">Ansehen</button>` : ''}</div>`; }).join('');
   return `<div class="panel th-ln"><h2>📝 Deine Leistungsnachweise</h2>${rows}<p class="th-exsub" style="margin:8px 0 0">30 Punkte · Note 1 ab 27, 2 ab 23, 3 ab 19, 4 ab 15, 5 ab 10 Punkten. Bei Note 4, 5 oder 6 bekommst du eine zweite Chance.</p></div>`;
@@ -11896,7 +11900,7 @@ function lnFinish() {
 function lnResult(v) {
   const L = ST.ln, x = L.att, T = L.T || lnBuild(L.key, x.ar, x.s, x.v), qs = T.qs, rec = L.probe ? null : lnRec(L.key), best = rec ? lnBest(rec) : x;
   const col = x.n <= 2 ? '#0e7a4f' : x.n <= 4 ? '#a15c00' : '#b42318';
-  const again = x.v === 'A' && x.n >= 4 && !L.probe, b0 = lnDay0(x.e) + 14 * LN_DAY;
+  const again = x.v === 'A' && x.n >= 4 && !L.probe, z2 = (lnAssigns()[L.key] || {}).z2, b0 = z2 ? lnDay0(new Date(z2.von + 'T00:00:00')) : lnDay0(x.e) + 14 * LN_DAY, b2 = z2 ? lnDay0(new Date(z2.bis + 'T00:00:00')) : b0 + 2 * LN_DAY;
   const di = lnDoneInfo(L.key), Tt = TITLES(), nGw = qs.filter(q => q.gw).length;
   v.innerHTML = `<div class="row" style="justify-content:space-between"><button class="btn small ghost back" id="lnOut">← Inhaltsverzeichnis</button><span class="th-crumb">Leistungsnachweis · Ergebnis</span></div>
   <h1 class="th-h1">📝 ${esc(T.t)}</h1>
@@ -11904,7 +11908,7 @@ function lnResult(v) {
     <h2>Note ${x.n} – ${LN_WORD[x.n]}</h2><p><b>${x.pt} von ${LN_MAX} Punkten</b>${x.v === 'B' ? ' · zweiter Versuch' : ''} · geschrieben am ${lnDE(lnYmd(x.e))}</p>
     ${rec && best && best !== x ? `<p>Es zählt deine bessere Note: <b>${best.n}</b> (${best.pt} Punkte).</p>` : ''}
     <table class="th-lnscale"><tr>${LN_SCALE.map(([n, r]) => `<td${n === x.n ? ' class="on"' : ''}><b>${n}</b><small>${r}</small></td>`).join('')}</tr></table>
-    ${again ? `<div class="th-box" style="text-align:left"><b>Du bekommst eine zweite Chance!</b> Schau dir die Lektionen dieses Blocks noch einmal genau an – lies die Merksätze, mach die Übungen und die große Abfrage. Ab <b>${lnDE(lnYmd(b0))}</b> ist für 3 Tage (bis ${lnDE(lnYmd(b0 + 2 * LN_DAY))}) ein neuer Test mit anderen Aufgaben für dich freigeschaltet. Die bessere Note zählt.</div>
+    ${again ? `<div class="th-box" style="text-align:left"><b>Du bekommst eine zweite Chance!</b> Schau dir die Lektionen dieses Blocks noch einmal genau an – lies die Merksätze, mach die Übungen und die große Abfrage. ${LN_AUTO2 || z2 ? `Vom <b>${lnDE(lnYmd(b0))}</b> bis ${lnDE(lnYmd(b2))} ist ein neuer Test mit anderen Aufgaben für dich freigeschaltet.` : 'Deine Lehrkraft schaltet dir dafür einen neuen Test mit anderen Aufgaben frei.'} Die bessere Note zählt.</div>
       <div class="th-byl">${di.ids.map(l => `<div class="th-bylr bad"><span>↻</span><b>${esc(Tt[l] || l)}</b><button type="button" class="btn small ghost" data-rv="${l}">Wiederholen</button></div>`).join('')}</div>` : ''}
   </div>
   <h2>So hast du geantwortet</h2>
@@ -12019,7 +12023,7 @@ window.addEventListener('mt-frei', () => { try { homeText(); if (ST.mode === 'li
 window.THEO = {
   show(v) { if ((v === 'mg' || (v === 'theo' && !ST.gsNext)) && window.KONTO && KONTO.lernFrei && !KONTO.lernFrei(v)) { setTimeout(() => { MT.toast('🔒 Dieses Modul schaltet dir deine Lehrkraft frei.'); MT.show('home'); }, 0); return; }
     if (v === 'theo' || v === 'mg') ST.ask = true; if (v === 'theo') { const gs = !!ST.gsNext; ST.gsNext = false; if (gs !== !!ST.gs) { ST.gf = null; ST.id = null; } ST.gs = gs; } else ST.gs = false; if (v !== 'theo' && v !== 'mg') { if (SP.on) speakStop(); echoClear(); if (v === 'home') homeText(); return; } if (v !== MODE) { ST.gf = null; ST.id = null; } setMode(v); ST.mode = 'list'; ST.L = null; render(); },
-  open, lnPrint, lnSummary, lnName, lnModeName, lnNote, LN_MAX, _lnBuild: lnBuild, _lnKeys: m => lnCtx(m, null, null, () => BLOCKS.map(b => m + ':' + b.ids[0])), _lnScore: lnScore, _lnStart: lnStart, _L: LESSONS, _R: REVIEW, _ST: ST, _T: TITLES, _B: BLOCKS, _clefPts: k => clefPts(k), _build: id => { const c = MODE; setMode(/^[lw]g\d/.test(id) ? 'mg' : 'theo'); try { return id[0] === 'w' ? buildReview(id) : LESSONS[id] && LESSONS[id](); } finally { setMode(c); } }, _EX: EXF
+  open, lnPrint, lnSummary, LN_AUTO2, lnName, lnModeName, lnNote, LN_MAX, _lnBuild: lnBuild, _lnKeys: m => lnCtx(m, null, null, () => BLOCKS.map(b => m + ':' + b.ids[0])), _lnScore: lnScore, _lnStart: lnStart, _L: LESSONS, _R: REVIEW, _ST: ST, _T: TITLES, _B: BLOCKS, _clefPts: k => clefPts(k), _build: id => { const c = MODE; setMode(/^[lw]g\d/.test(id) ? 'mg' : 'theo'); try { return id[0] === 'w' ? buildReview(id) : LESSONS[id] && LESSONS[id](); } finally { setMode(c); } }, _EX: EXF
 };
 setTimeout(homeText, 0);
 })();

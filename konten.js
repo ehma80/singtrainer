@@ -153,7 +153,7 @@ async function check() {
   if (!SYNC) return;
   try {
     const f = await fetchKonten(), k = f.paket && f.paket.konten, was = AKTIV;
-    const wasReg = REG; KONTEN = k || null; setAktiv(!!k); REG = !!(f.paket && f.paket.reg); REGNUR = !!(f.paket && f.paket.regNur); if (f.paket) { const nf = f.paket.frei || {}, nl = f.paket.ln || {}; if (JSON.stringify(nf) !== JSON.stringify(FREI) || JSON.stringify(nl) !== JSON.stringify(LN)) { FREI = nf; LN = nl; lsSet('mtFrei', JSON.stringify(FREI)); lsSet('mtLn', JSON.stringify(LN)); try { window.dispatchEvent(new Event('mt-frei')); } catch (er) {} } }
+    const wasReg = REG; KONTEN = k || null; setAktiv(!!k); REG = !!(f.paket && f.paket.reg); REGNUR = !!(f.paket && f.paket.regNur); if (f.paket) { const nf = f.paket.frei || {}, nl = f.paket.ln || {}, n2 = f.paket.ln2 || {}; if (JSON.stringify(nf) !== JSON.stringify(FREI) || JSON.stringify(nl) !== JSON.stringify(LN) || JSON.stringify(n2) !== JSON.stringify(LN2)) { FREI = nf; LN = nl; LN2 = n2; lsSet('mtFrei', JSON.stringify(FREI)); lsSet('mtLn', JSON.stringify(LN)); lsSet('mtLn2', JSON.stringify(LN2)); try { window.dispatchEvent(new Event('mt-frei')); } catch (er) {} } }
     if (wasReg !== REG && was === AKTIV) { const v = MT.view(); if (v === 'lkt' && window.LK && window.LK.rerender && !document.activeElement?.closest?.('form')) window.LK.rerender(); }
     if (was !== AKTIV) { const v = MT.view(); if (v === 'lkt' && window.LK && window.LK.rerender) window.LK.rerender(); else if (v === 'lieder' || v === 'band' || v === 'chords' || v === 'bigband' || v === 'klavsongs' || v === 'drumsongs') MT.show(v); }
     if (ME && k && !k[await idOf(ME.user)]) { logout(); MT.toast('Dein Zugang gilt nicht mehr. Frag deine Lehrkraft nach einem neuen.'); }
@@ -207,11 +207,16 @@ let FREI = {}; try { FREI = JSON.parse(lsGet('mtFrei') || '{}') || {}; } catch (
 /* Leistungsnachweise (Martin 15.12.): Freischaltung je Klasse ('7b') oder Gruppe ('@chor') mit Zeitraum, offen im Paket:
    p.ln = { '7b': { 'theo:l1': { von: '2026-12-16', bis: '2026-12-22', by, t } } } – nur Kürzel, Block-IDs und Daten. */
 let LN = {}; try { LN = JSON.parse(lsGet('mtLn') || '{}') || {}; } catch (e) { LN = {}; }
+/* Zweite Chance von Hand (Martin 15.12.): p.ln2 = { Zugangs-ID: { 'theo:l1': { von, bis, by, t } } } – nur IDs und Daten, keine Namen */
+let LN2 = {}; try { LN2 = JSON.parse(lsGet('mtLn2') || '{}') || {}; } catch (e) { LN2 = {}; }
+let MYID = '', MYIDU = '';
+const myId = () => { if (!ME || ME.rolle !== 's') return ''; if (MYIDU !== ME.user) { MYIDU = ME.user; MYID = ''; idOf(ME.user).then(i => { MYID = i; try { window.dispatchEvent(new Event('mt-frei')); } catch (e) {} }); } return MYID; };
 const lnKeyOf = () => { if (!ME || ME.rolle !== 's') return ''; const u = normUser(ME.user), i = u.search(/\d/); if (i < 0) return ''; const r = u.slice(i);
   return Object.keys(LN).filter(k => k[0] !== '@' && (r === k || (/[a-z]$/.test(k) && r.startsWith(k) && /^\d+$/.test(r.slice(k.length))))).sort((a, b) => b.length - a.length)[0] || ''; };
 function lnMine() {
   if (!ME || ME.rolle !== 's') return {}; const out = {}, tg = [lnKeyOf(), ...(ME.g || []).map(g => '@' + g)].filter(k => k && LN[k]);
   tg.forEach(t => Object.entries(LN[t] || {}).forEach(([k, x]) => { if (x && x.von && x.bis && (!out[k] || x.bis > out[k].bis)) out[k] = Object.assign({ tg: t }, x); }));
+  const id = myId(); if (id && LN2[id]) Object.entries(LN2[id]).forEach(([k, x]) => { if (x && x.von && x.bis) out[k] = Object.assign({}, out[k] || {}, { z2: { von: x.von, bis: x.bis } }); });
   return out;
 }
 // Chor (Martin 15.12.): Theorie und „Musik – Mensch – Zeit“ sehen Schüler im Chor erst, wenn eine Lehrkraft sie freigibt
@@ -743,6 +748,21 @@ function kopfBind(root, rerender) {
   const dd = root.querySelector('#ktKopfD'); if (dd && !kopfLoaded) kopfGet().then(() => { if (KOPFD && dd.isConnected) rerender(); });
 }
 
+/* ================= Mein Bereich (Martin 15.12.) =================
+   Jede Lehrkraft sieht oben nur ihre eigenen Klassen und Gruppen (selbst angelegt oder als Lehrkraft der Gruppe eingetragen)
+   und kommt mit einem Tipp zu Schülern, Fortschritt und Noten der Leistungsnachweise. Der Master wählt eine Lehrkraft aus. */
+function meinBereichHTML(L) {
+  const master = !!(ME && ME.m), tl = master ? L.filter(x => x.r === 'l').sort((a, b) => a.name.localeCompare(b.name, 'de')) : [];
+  if (master && V.lk && !tl.some(x => normUser(x.user) === V.lk)) V.lk = '';
+  const kids = L.filter(x => x.r !== 'l' && lkHit(x)); if (!kids.length && !master) return '';
+  const tiles = [], add = (typ, k, lab) => { const n = kids.filter(x => (typ === 'c' ? classesOf(x) : memb(x)).some(z => lc(z) === lc(k))).length; if (n && !tiles.some(t => t.typ === typ && lc(t.k) === lc(k))) tiles.push({ typ, k, lab, n }); };
+  [...new Set(kids.flatMap(classesOf))].sort((a, b) => a.localeCompare(b, 'de', { numeric: true })).forEach(k => add('c', k, 'Klasse ' + k));
+  kids.forEach(x => memb(x).forEach(k => add('g', k, k)));
+  const who = master ? (V.lk ? (tl.find(x => normUser(x.user) === V.lk) || {}).name : '') : '';
+  return `<div class="panel" style="border-color:#0f5e9c"><h2>🏫 ${master ? (who ? 'Bereich von ' + esc(who) : 'Bereiche der Lehrkräfte') : 'Mein Bereich: meine Klassen und Gruppen'}</h2>
+    ${master ? `<label class="meta" style="display:block;font-weight:600;margin:0 0 8px">Lehrkraft<select id="ktLk" style="display:block;margin-top:4px;min-width:220px;font-size:16px;padding:6px 8px;border-radius:10px;border:1px solid #c7cfdb;background:#fff"><option value="">Alle Lehrkräfte</option>${tl.map(x => `<option value="${esc(normUser(x.user))}"${normUser(x.user) === V.lk ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : '<p class="meta" style="margin:0 0 8px">Hier siehst du nur deine eigenen Klassen und Gruppen. Tippe darauf: Dann siehst du die Schülerinnen und Schüler mit ihrem Fortschritt, ihren Übungszeiten und den Noten der Leistungsnachweise. Dort kannst du auch die zweite Chance freischalten.</p>'}
+    ${tiles.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px">${tiles.map(t => `<button type="button" class="btn" data-ktmb="${t.typ}|${esc(t.k)}" style="flex:0 1 auto;text-align:left;padding:8px 12px"><b>${t.typ === 'c' ? '🎒' : '👥'} ${esc(t.lab)}</b><span class="meta" style="display:block;font-weight:400">${t.n} ${t.n === 1 ? 'Kind' : 'Kinder'} · 📈 Fortschritt &amp; Noten</span></button>`).join('')}</div>` : '<p class="meta" style="margin:0">Noch keine Klassen oder Gruppen.</p>'}</div>`;
+}
 /* ================= Benutzerverwaltung (Lehrkräfte) ================= */
 const V = { gEdit: null, eigen: false, tab: 'list', gruppe: '', mods: [], rolle: 's', kl: '', kf: '', kc: '', all: false, print: null, text: '', busy: '', err: '', neu: null, filter: '' };
 const db = () => { const d = MT.db(); if (!d.konten || !Array.isArray(d.konten.liste)) d.konten = { liste: [] }; return d.konten; };
@@ -754,9 +774,10 @@ const grpGet = n => { const x = grpDb()[grpKey(n)]; return x && !x.del ? x : nul
 function grpSet(n, patch) { n = String(n || '').trim(); const k = grpKey(n), o = grpDb()[k] || { l: [], by: meU() }; const x = Object.assign({}, o, patch, { name: n, upd: Date.now() }); delete x.del; grpDb()[k] = x; MT.save(); syncListe(); }
 const myGroups = () => { const me = meU(); return Object.values(grpDb()).filter(x => x && !x.del && (x.l || []).includes(me)).map(x => grpKey(x.name)); };
 // Filter der Liste (Martin 8.12.): nach Gruppe und/oder Klasse – die Liste erscheint erst nach Filter, Suche oder „Alle anzeigen“
-const inF = x => (V.kf === '__l' ? x.r === 'l' : V.kf === '__0' ? x.r !== 'l' && !(x.kl || []).length : !V.kf || memb(x).some(k => lc(k) === lc(V.kf))) && (!V.kc || classesOf(x).some(k => lc(k) === lc(V.kc)));
+const lkHit = x => { if (!V.lk || x.r === 'l') return true; if (normUser(x.by || '') === V.lk) return true; const gs = Object.values(grpDb()).filter(g => g && !g.del && (g.l || []).includes(V.lk)).map(g => grpKey(g.name)); return [...memb(x), ...classesOf(x)].some(k => gs.includes(grpKey(k))); };
+const inF = x => lkHit(x) && (V.kf === '__l' ? x.r === 'l' : V.kf === '__0' ? x.r !== 'l' && !(x.kl || []).length : !V.kf || memb(x).some(k => lc(k) === lc(V.kf))) && (!V.kc || classesOf(x).some(k => lc(k) === lc(V.kc)));
 const inQ = x => { const q = lc(V.filter); return !q || x.name.toLowerCase().includes(q) || x.user.toLowerCase().includes(q); };
-const fActive = () => !!(V.kf || V.kc || lc(V.filter) || V.all);
+const fActive = () => !!(V.kf || V.kc || lc(V.filter) || V.all || V.lk);
 const fTitle = () => [V.kf === '__l' ? 'Lehrkräfte' : V.kf === '__0' ? 'Ohne Klasse' : V.kf, V.kc].filter(Boolean).join(' · ') || 'Alle Zugänge';
 const tKey = () => V.kf && V.kf[0] !== '_' ? V.kf : V.kc || '';
 const grpCanEdit = g => !!(ME && ME.m && !VIEW) || !g || !g.by || g.by === meU();
@@ -1528,6 +1549,7 @@ function adminHTML() {
   const pwCell = x => x.m || x.pwSet ? '🔒 eigenes Passwort' : !x.code ? 'Passwort unbekannt – „Neues Passwort“ geben' : `Passwort <span class="ktcode" data-ktshow="${esc(x.id)}" style="${mono};cursor:pointer;font-weight:700" title="Antippen zum Anzeigen">••••-••••</span>`;
   const tag = t => `<span style="display:inline-block;border:1px solid #c7cfdb;border-radius:999px;padding:0 8px;margin:2px 2px 0 0;font-size:12px">${esc(t)}</span>`;
   let h = `<div class="panel" style="border-color:#1f4580"><h2>👥 Benutzerverwaltung</h2>${intro}<p class="meta" style="margin:0">Angemeldet als <b>${esc(ME ? ME.anz || ME.user : '')}</b> (${ME && ME.m ? '👑 Master – du siehst alle Zugänge' : 'Lehrkraft – du siehst deinen Zugang und deine Schüler'}) · ${L.length} ${L.length === 1 ? 'Zugang' : 'Zugänge'} · ${KONTEN ? Object.keys(KONTEN).length : '…'} insgesamt auf dem Webspace</p></div>`;
+  if (!VIEW) h += meinBereichHTML(L);
   if (!own || (ME && ME.m)) h += fremdHTML();
   if (VIEW) h += `<div class="panel" style="border-color:#7c3aed"><p class="lead" style="margin:0 0 8px">📂 Du bist gerade im Bereich von <b>${esc(VIEW.name)}</b>. Was du jetzt hochlädst oder anlegst, landet dort.</p><button class="btn primary" type="button" id="ktSpBack">↩ Zurück zu meinem Bereich</button></div>`;
   // Neue Zugänge
@@ -1659,6 +1681,8 @@ function bindAdmin(root, rerender) {
     on('#ktcBack', () => { V.chk = null; rerender(); });
   }
   on('#ktFort', () => { keep(); V.fort = true; rerender(); window.scrollTo(0, 0); });
+  root.querySelectorAll('[data-ktmb]').forEach(b => b.onclick = () => { keep(); const [t, k] = b.dataset.ktmb.split('|'); V.kc = t === 'c' ? k : ''; V.kf = t === 'g' ? k : ''; V.filter = ''; V.all = false; V.fort = true; rerender(); window.scrollTo(0, 0); });
+  const lk = root.querySelector('#ktLk'); if (lk) lk.onchange = () => { keep(); V.lk = lk.value; rerender(); };
   root.querySelectorAll('[data-ktfp]').forEach(btn => btn.onclick = () => { keep(); V.fort = true; if (window.FORT && FORT.openKid) FORT.openKid(btn.dataset.ktfp); rerender(); window.scrollTo(0, 0); });   // Martin 9.12.: Schüler antippen → Fortschritt
   if (V.fort && window.FORT) FORT.bindTeacher(root, rerender, () => { V.fort = false; rerender(); });
   on('[data-ktpdo]', () => printSheet(V.print.list, V.print.titel));
@@ -1731,6 +1755,10 @@ window.KONTO = {
   setLn: async (tg, key, x) => { tg = String(tg || '').toLowerCase(); if (!tg) throw new Error('Bitte eine Klasse oder Gruppe wählen.');
     await saveKonten(() => {}, p => { const f = p.ln || {}; f[tg] = f[tg] || {}; if (x) f[tg][key] = { von: x.von, bis: x.bis, by: meU(), t: Date.now() }; else delete f[tg][key]; if (!Object.keys(f[tg]).length) delete f[tg];
       if (Object.keys(f).length) p.ln = f; else delete p.ln; LN = JSON.parse(JSON.stringify(f)); lsSet('mtLn', JSON.stringify(LN)); }); },
+  _mb: L => meinBereichHTML(L), ln2Of: (id, key) => (LN2[id] || {})[key] || null,
+  setLn2: async (id, key, x) => { if (!id) throw new Error('Kein Zugang gewählt.');
+    await saveKonten(() => {}, p => { const f = p.ln2 || {}; f[id] = f[id] || {}; if (x) f[id][key] = { von: x.von, bis: x.bis, by: meU(), t: Date.now() }; else delete f[id][key]; if (!Object.keys(f[id]).length) delete f[id];
+      if (Object.keys(f).length) p.ln2 = f; else delete p.ln2; LN2 = JSON.parse(JSON.stringify(f)); lsSet('mtLn2', JSON.stringify(LN2)); }); },
   kopf: () => kopfGet(), kopfSet: (d) => kopfSet(d), _kopfPrep: async f => { const { cv, pdf } = await kopfCanvas(f); const a = pdf ? kopfAuto(cv) : { top: 0, end: 100 }; return { a, w: cv.width, h: cv.height, img: kopfCut(cv, a.top, a.end) }; },
   // Fortschritt (fortschritt.js): nur Schüler mit Passwort vom Zettel – Lehrkraft kennt es und kann so mitlesen
   fortKey: async () => { const c = fortSrc(); return c ? { id: await idOf(LAST.user), code: c } : null; }, fortAuto: () => !!(SYNC && fortSrc()), lehrer: () => !!(ME && ME.rolle === 'l' && ADMIN), demo: isDemo, adminKey: () => ADMIN, adminWrite,

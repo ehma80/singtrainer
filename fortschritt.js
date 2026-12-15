@@ -485,8 +485,18 @@ function lnKidHTML(d, x) {
   return `<div style="margin-top:10px"><b>📝 Leistungsnachweise</b>${L.map(o => `<div style="border:1px solid #dbe3ee;border-radius:10px;padding:6px 10px;margin:6px 0;background:#fff">
     <div><b>${esc(o.modus)}: ${esc(o.name)}</b>${o.best ? ` · zählt: <b style="color:${lnCol(o.best.n)}">Note ${o.best.n}</b> (${o.best.pt}/${T.LN_MAX} P.)` : ''}${o.cur ? ' · <i>schreibt gerade</i>' : ''}</div>
     ${o.a.map(a => `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;font-size:14px"><span>${a.v === 'B' ? '2. Versuch' : '1. Versuch'} am ${lnD(a.e)}, ${new Date(a.e).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr: <b style="color:${lnCol(a.n)}">Note ${a.n}</b> (${a.pt}/${T.LN_MAX} P.)</span>
-      <button type="button" class="btn small ghost" data-lnp="${esc(x.id)}|${esc(o.key)}|${a.v}|0">🖨 Ausdruck</button><button type="button" class="btn small ghost" data-lnp="${esc(x.id)}|${esc(o.key)}|${a.v}|1">🖨 mit Lösungen</button></div>
+      <button type="button" class="btn small ghost" data-lnp="${esc(x.id)}|${esc(o.key)}|${a.v}|0">🖨 Ausdruck</button><button type="button" class="btn small ghost" data-lnp="${esc(x.id)}|${esc(o.key)}|${a.v}|1">🖨 mit Lösungen</button></div>${a.v === 'A' && a.n >= 4 && !o.a.some(z => z.v === 'B') ? ln2Box(x, o, a) : ''}
       <details style="font-size:13px"><summary>Antworten ansehen</summary>${(a.r || []).map((r, i) => `<div style="padding:2px 0;border-top:1px solid #eef1f5"><b>${i + 1}.</b> ${esc(r[0])}<br><span style="color:${r[3] >= r[4] ? '#0e7a4f' : r[3] ? '#a15c00' : '#b42318'}">Antwort: ${esc(r[1])} · ${r[3]}/${r[4]} P.</span>${r[3] < r[4] ? `<br><span class="meta">Lösung: ${esc(r[2])}</span>` : ''}</div>`).join('')}</details>`).join('')}</div>`).join('')}</div>`;
+}
+// Zweite Chance (Martin 15.12.): Die Lehrkraft schaltet sie je Kind mit Zeitraum frei
+function ln2Box(x, o, a) {
+  const K = window.KONTO, z = K && K.ln2Of ? K.ln2Of(x.id, o.key) : null, T = TH(), day = 864e5, d0 = new Date(a.e); d0.setHours(0, 0, 0, 0);
+  const iso = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const de = k => k.split('-').reverse().join('.');
+  if (z) return `<div style="margin:6px 0;padding:6px 8px;border-radius:8px;background:#eef6ff;font-size:14px">🔁 Zweite Chance freigeschaltet: <b>${de(z.von)} bis ${de(z.bis)}</b> <button type="button" class="btn small ghost" data-ln2del="${esc(x.id)}|${esc(o.key)}">Zurücknehmen</button></div>`;
+  const auto = T && T.LN_AUTO2, a0 = d0.getTime() + 14 * day;
+  return `<div style="margin:6px 0;padding:6px 8px;border-radius:8px;background:#fff7e6;font-size:14px">🔁 <b>Zweite Chance</b> ${auto ? `kommt automatisch vom ${de(iso(a0))} bis ${de(iso(a0 + 2 * day))}. Du kannst sie auch selbst freischalten:` : 'freischalten:'}
+    <span style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px"><label class="meta">von <input type="date" data-ln2von value="${iso(Math.max(Date.now(), a0 - 14 * day + day))}"></label><label class="meta">bis <input type="date" data-ln2bis value="${iso(Math.max(Date.now(), a0 - 14 * day + day) + 2 * day)}"></label><button type="button" class="btn small primary" data-ln2="${esc(x.id)}|${esc(o.key)}">Freischalten</button></span></div>`;
 }
 function lnGroupHTML(rows) {
   const T = TH(); if (!T) return ''; const cols = {}, data = rows.map(r => { const L = r.d && r.d.p ? T.lnSummary(r.d.p) : []; L.forEach(o => { cols[o.key] = cols[o.key] || o.modus + ': ' + o.name; }); return { r, L }; });
@@ -564,6 +574,12 @@ function bindTeacher(root, rerender, back) {
   const c2 = root.querySelector('[data-fpcsv2]'); if (c2) c2.onclick = () => csvSes();
   const rl = root.querySelector('[data-fpreload]'); if (rl) rl.onclick = () => { FV.data = {}; FV.sig = ''; rerender(); };
   const lc = root.querySelector('[data-lncsv]'); if (lc) lc.onclick = () => lnCsv();
+  root.querySelectorAll('[data-ln2]').forEach(b => b.onclick = async e => { e.stopPropagation(); const [id, key] = b.dataset.ln2.split('|'), box = b.closest('div'), von = box.querySelector('[data-ln2von]').value, bis = box.querySelector('[data-ln2bis]').value;
+    if (!von || !bis || bis < von) { MT.toast('Bitte einen gültigen Zeitraum wählen.'); return; } b.disabled = true;
+    try { await window.KONTO.setLn2(id, key, { von, bis }); MT.toast('🔁 Zweite Chance freigeschaltet – das Kind sieht sie beim nächsten Öffnen der App.'); } catch (er) { MT.toast(er.message || 'Speichern hat nicht geklappt.'); } rerender(); });
+  root.querySelectorAll('[data-ln2del]').forEach(b => b.onclick = async e => { e.stopPropagation(); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich?'; return; } const [id, key] = b.dataset.ln2del.split('|'); b.disabled = true;
+    try { await window.KONTO.setLn2(id, key, null); MT.toast('Zweite Chance zurückgenommen.'); } catch (er) { MT.toast(er.message || 'Hat nicht geklappt.'); } rerender(); });
+  root.querySelectorAll('[data-ln2von],[data-ln2bis]').forEach(i => i.onclick = e => e.stopPropagation());
   root.querySelectorAll('[data-lnp]').forEach(b => b.onclick = e => { e.stopPropagation(); const [id, key, v, sol] = b.dataset.lnp.split('|'), d = FV.data[id], T = TH(); if (!d || !d.p || !T) return;
     const a = ((d.p.ln || {})[key] || { a: [] }).a.find(z => z.v === v), r = (FV.last ? FV.last.rows : []).find(z => z.x.id === id); if (!a) return; const x = r ? r.x : {};
     T.lnPrint({ key, ar: a.ar, s: a.s, v: a.v, ans: a.ans, pt: a.pt, n: a.n, e: a.e, name: x.name || '', klasse: (x.kl || []).join(', '), loes: sol === '1' }); });
