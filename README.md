@@ -26,3 +26,9 @@ Nur über `…/#lehrkraft` (nicht im Schüler-Menü, eigenes Passwort pro Gerät
 ## Klangquellen
 
 Flügelklang in „Mein Klavier“: Salamander Grand Piano von Alexander Holm, Lizenz CC BY 3.0 (Dateien in `lib/fluegel/`, über das Tone.js-Audio-Archiv).
+
+## Eigener Webspace statt GitHub Pages
+
+`.github/workflows/webspace.yml` lädt jede neue Version auf `main` automatisch per FTP mit Verschlüsselung (oder SFTP) auf den eigenen Webspace – nur geänderte Dateien, `index.html` und `sw.js` zuletzt, mit Größenprüfung. Die Zugangsdaten stehen nur als Secrets im Repo (`WEBSPACE_SERVER`, `WEBSPACE_BENUTZER`, `WEBSPACE_PASSWORT`, `WEBSPACE_ORDNER`, optional `WEBSPACE_PROTOKOLL` = `ftps`/`sftp`); ohne sie macht der Workflow nichts. `webspace/htaccess` wird dort zur `.htaccess` (Dateitypen, www → ohne www, kein Zwischenspeichern von Startseite/Service-Worker). Nicht hochgeladen werden `.github/`, `sync/`, `webspace/`, `CNAME`, `README.md`. Ordner wie `daten/` auf dem Webspace bleiben unberührt.
+
+Die Nachbau-Automatik (`nachbau.yml`) ist seit 15.12.2026 angehalten und läuft nur noch von Hand.
