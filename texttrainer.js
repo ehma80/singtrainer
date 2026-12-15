@@ -303,9 +303,11 @@ function renderAufnahme(v) {
   const vs = mit ? [...new Set((L.noten && Array.isArray(L.voices) ? L.voices : schulNoten(L) ? L.schul.melodien.map(m => m.stimme || String(m.t || '').split(' – ').slice(1).join(' – ')) : []).map(x => String(x || '').trim()).filter(x => x && !PIANO.test(x)))] : [];
   if (AUF.hl && !vs.includes(AUF.hl)) AUF.hl = '';
   const mlink = hl => esc(CU() + '#' + mit + '&modus=orig' + (hl ? '&stimme=' + encodeURIComponent(hl) : '') + '&k=' + keyU());
-  if (mit) h += `<div class="panel" style="margin-top:10px;border:2px solid #0e9f6e"><b>🖍️ Mitlesen mit farbiger Stimme</b><p class="meta" style="margin:4px 0 8px">Tippe auf deine Stimme: Die Aufnahme läuft, die Noten blättern automatisch mit und deine Stimme ist farbig.</p>`
+  // Martin 15.12.: Mitlesen im ORIGINAL-Notenblatt (Chor-Seite markiert die Stimmzeile und blättert mit); die App-Noten nur noch beim Üben
+  const og = schulOrig(L);
+  if (mit) h += `<div class="panel" style="margin-top:10px;border:2px solid #0e9f6e"><b>🖍️ Mitlesen${og ? ' im Original-Notenblatt' : ''}</b><p class="meta" style="margin:4px 0 8px">Tippe auf deine Stimme: Die Aufnahme läuft, ${og ? 'das Original-Notenblatt blättert automatisch mit und deine Stimme ist farbig markiert' : 'die Noten blättern automatisch mit und deine Stimme ist farbig'}.</p>`
     + `<div class="row" style="flex-wrap:wrap;gap:8px">${vs.map(x => `<a class="btn primary" style="text-decoration:none" href="${mlink(x)}">${esc(x)}</a>`).join('')}<a class="btn" style="text-decoration:none" href="${mlink('')}">${vs.length ? 'Ohne Farbe' : '📖 Mitlesen'}</a></div></div>`;
-  if (schulOrig(L)) h += origHTML(L, '📄 Original-Noten zum Mitlesen');
+  if (schulOrig(L) && !mit) h += origHTML(L, '📄 Original-Noten zum Mitlesen');
   v.innerHTML = h;
   $('#tlAufBack').onclick = () => { aufStop(); LV.song = L.id; LV.play = ''; renderLieder(); window.scrollTo(0, 0); };
   let a = null; const box = $('#tlAudioBox');
