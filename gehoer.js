@@ -244,7 +244,8 @@ window.GEHOER = { score, show(v) { if (v === 'gehoer') { newRound(); render(); i
 if (!window.MT) return;
 const MT = window.MT, $ = s => document.querySelector(s), esc = MT.esc;
 const AREAS = ['sing', 'blas', 'allg', 'band', 'klav', 'drum'];
-const AR = () => { const a = MT.area && MT.area(); return AREAS.includes(a) ? a : 'allg'; };
+let AR_OV = null; /* Leistungsnachweis: Test im Bereich des Schülers nachbauen */
+const AR = () => { if (AR_OV) return AR_OV; const a = MT.area && MT.area(); return AREAS.includes(a) ? a : 'allg'; };
 /* Variante je Bereich: V({drum:…, klav:…, def:…}) */
 const V = o => { const a = AR(); return o[a] != null ? o[a] : o.def; };
 const PASS = 0.8, EX_MIN = 2, QN = 5; /* Martin 9.12.: 4 von 5 Fragen + mindestens 2 Übungen */
@@ -1397,7 +1398,7 @@ const locking = () => { try { if (MT.school && MT.school()) return false; const 
 function locked(id) { if (!locking()) return false; const b = blockOf(id); if (!b) return false; const seq = (ST.gs && b.gs ? BLOCKS.filter(x => x.gs) : GF() === 'fr+' ? BLOCKS.filter(x => gfOk(x, 'fr+')) : BLOCKS.filter(x => x.g === b.g)).flatMap(bIds).filter(built), i = seq.indexOf(id); return i > 0 && !isDone(seq[i - 1]); }
 function nextId() { const ids = gfIds().filter(built); return ids.find(id => !isDone(id)) || ids[0] || allIds().filter(built)[0]; }
 function homeText() { try { gsHome(); } catch (e) {} const cur = MODE; try { ['theo', 'mg'].forEach(m => { setMode(m); homeText1(m === 'mg' ? '#homeMg' : '#homeTh'); }); } finally { setMode(cur); } }
-function homeText1(sel) { const el = $(sel); if (!el) return; const ids = (GF().slice(-1) === '+' ? gfIds() : allIds()).filter(id => id[0] === 'l' && built(id)), n = ids.filter(isDone).length, t = GF().slice(-1) === '+' ? ids.length : TOT(); el.textContent = n ? `${n} von ${t} Lektionen geschafft` : 'Neu – ' + t + ' Lektionen' + (GF() === 'fr+' ? ' von deiner Lehrkraft' : GF().slice(-1) === '+' ? ' für die ' + gfLab(GF()) : ''); }
+function homeText1(sel) { const el = $(sel); if (!el) return; const lnT = lnHome(); if (lnT) { el.textContent = lnT; return; } const ids = (GF().slice(-1) === '+' ? gfIds() : allIds()).filter(id => id[0] === 'l' && built(id)), n = ids.filter(isDone).length, t = GF().slice(-1) === '+' ? ids.length : TOT(); el.textContent = n ? `${n} von ${t} Lektionen geschafft` : 'Neu – ' + t + ' Lektionen' + (GF() === 'fr+' ? ' von deiner Lehrkraft' : GF().slice(-1) === '+' ? ' für die ' + gfLab(GF()) : ''); }
 
 /* ================= Mitmachen: auf jeder Seite 1–3 kleine praktische Übungen (Martin 9.12.) =================
    Arten: do (selbst ausprobieren, Haken setzen, evtl. Stoppuhr/Hörbeispiel), drill (kleine Hör-/Lese-Runden mit sofortiger Rückmeldung),
@@ -6065,6 +6066,8 @@ function finishQuiz() {
 
 function render() {
   const v = $('#v-' + MODE); if (!v) return; css(); echoClear(); const ov = $('#v-' + (MODE === 'mg' ? 'theo' : 'mg')); if (ov) ov.innerHTML = '';
+  if (ST.mode === 'ln' && ST.ln) return lnRender(v);
+  if (ST.mode === 'lnres' && ST.ln) return lnResult(v);
   if (ST.mode === 'list' || !ST.L) return renderList(v);
   if (ST.mode === 'page') return renderPage(v);
   if (ST.mode === 'quiz') return renderQuiz(v);
@@ -6121,7 +6124,7 @@ function renderList(v) {
   <p class="lead">${TOT()} kurze Lektionen ${esc(areaLine())}. Sortiert wie im Lehrplan für die 5., 6. und 7. Klasse. Mit Bildern, Hörbeispielen und Vorlesen 🔊. Jede Lektion hat Übungen und 5 Fragen: Wer mindestens 2 Übungen macht und 4 von 5 Fragen richtig hat, schaltet das nächste Thema frei. Am Ende jedes Blocks gibt es eine Wiederholung.</p>`}
   <h2 class="th-tocH" id="thToc">Inhaltsverzeichnis</h2>
   ${ST.gs ? '' : teach ? `<div class="th-gf" role="group" aria-label="Welche Lektionen anzeigen?"><span>Lehrkraft – anzeigen:</span>${gfOpts().map(([k, l]) => `<button type="button" data-gf="${k}" aria-pressed="${gf === k}">${l}</button>`).join('')}</div>` : `<div class="th-gf th-jgline"><span>${gf === 'fr+' ? `🎒 Deine Lehrkraft hat für deine Klasse <b>${BLOCKS.filter(b => show(b)).length} Blöcke</b> freigegeben.` : jgHas(oj) ? `🎒 Deine Themen für die <b>${oj}. Klasse</b>` : `🎒 Für die ${oj}. Klasse gibt es hier keinen eigenen Block – du siehst alle Themen zum Wiederholen.`}</span>${fixJg() || gf === 'fr+' ? '' : '<button type="button" id="thJgCh">Klasse ändern</button>'}</div>`}
-  ${teach && !ST.gs ? frPanel() : ''}
+  ${teach && !ST.gs ? frPanel() + lnTeachHTML() : lnStudentHTML()}
   <div class="panel th-start"><div><b>${done ? `${done} von ${tot} Lektionen geschafft${gfL}` : gf === 'all' ? 'Los geht’s – ganz ohne Vorkenntnisse!' : (teach ? 'Los geht’s mit der Auswahl' : 'Los geht’s mit deinen Themen') + gfL + '!'}</b><div class="th-prog"><i style="width:${tot ? done / tot * 100 : 0}%"></i></div></div>
     <button class="btn primary" id="thGo">${cont ? 'Weiterlernen: ' : done ? 'Weiter mit: ' : 'Starten: '}${esc(T[cont ? D.last : nx])}</button></div>
   <div class="th-jump">${BLOCKS.map((b, bi) => { if (!show(b)) return ''; const ls = bIds(b).filter(id => id[0] === 'l'), dn = ls.filter(isDone).length; return `${!bi || BLOCKS[bi - 1].g !== b.g ? `<h3 class="th-grade">${esc(gName(b.jg ? b.jg.join('./') : b.g))}</h3>` : ''}<button type="button" data-jump="${bi}"><b>${bNo(bi)}</b><span>${esc(bName(b))}</span><small>${b.ids.some(built) ? dn + ' von ' + ls.length : 'kommt bald'}</small></button>`; }).join('')}</div>
@@ -6136,7 +6139,7 @@ function renderList(v) {
   $('#thGo').onclick = () => open(cont ? D.last : nx);
   const jc = $('#thJgCh'); if (jc) jc.onclick = () => { setJg(0); renderList(v); };
   v.querySelectorAll('[data-gf]').forEach(b => b.onclick = () => { ST.gf = b.dataset.gf; const DD = data(); DD.gf = b.dataset.gf; try { MT.save(); } catch (e) {} renderList(v); const t = $('#thToc'); if (t) t.scrollIntoView({ block: 'start' }); });
-  if (teach && !ST.gs) frBind(v);
+  if (teach && !ST.gs) { frBind(v); lnTeachBind(v); } else lnStudentBind(v);
   v.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { const el = $('#thBlk' + b.dataset.jump); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   voiceUI();
   v.querySelectorAll('.th-item').forEach(b => b.onclick = () => { if (!built(b.dataset.id)) { MT.toast('Diese Lektion kommt bald – sie ist schon geplant.'); return; } if (locked(b.dataset.id)) { MT.toast('🔒 Schaff erst das Thema davor: mindestens 2 Übungen und 4 von 5 Fragen richtig.'); return; } open(b.dataset.id); });
@@ -6290,7 +6293,7 @@ function renderResult(v) {
   homeText(); window.scrollTo(0, 0);
 }
 
-let CSS = false;
+let CSS = false, THCSS = '';
 function css() {
   if (CSS) return; CSS = true; const s = document.createElement('style'); s.textContent = `
 #v-theo{--th-c:#6a3fa0}
@@ -6431,7 +6434,7 @@ ${stiCss()}
 #v-theo .th-stick{transform-origin:60px 150px;animation:thStick .84s ease-in-out infinite}@keyframes thStick{50%{transform:rotate(-14deg)}}
 #v-theo .th-sum{display:grid;gap:2px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:8px}#v-theo .th-sum span{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){#v-theo *{animation:none!important}}
-`; s.textContent += s.textContent.replace(/#v-theo/g, '#v-mg') + MG_CSS + MG_CSS_ADD; document.head.appendChild(s);
+` + LN_CSS; THCSS = s.textContent; s.textContent += s.textContent.replace(/#v-theo/g, '#v-mg') + MG_CSS + MG_CSS_ADD; document.head.appendChild(s);
 }
 
 /* ================= MUSIKGESCHICHTE – „Musik, Mensch, Zeit“ (Martin 9.12.2026) =================
@@ -11543,10 +11546,480 @@ REVIEW.wg54 = { sum: () => [['Das Theater als Betrieb', 'Fast 1000 Beschäftigte
   MG_BLOCKS.splice(0, MG_BLOCKS.length, ...out);
 })();
 
+/* ================= Leistungsnachweise am Ende jedes Blocks (Martin 15.12.) =================
+   - Die Lehrkraft schaltet einen Block für eine Klasse oder Gruppe frei und legt den Zeitraum fest (von – bis).
+     Gespeichert offen in der Benutzerverwaltung (Paket schul_konten, Feld ln): nur Kürzel, Block-IDs und Daten, keine Namen.
+   - Schreiben kann man erst, wenn alle Lektionen des Blocks geschafft sind.
+   - 30 Punkte: 30–27 = 1, 26–23 = 2, 22–19 = 3, 18–15 = 4, 14–10 = 5, darunter 6. Die Note sieht man sofort.
+   - Bei Note 4, 5 oder 6: Hinweis, die Lektionen zu wiederholen; 14 Tage später für 3 Tage ein zweiter Test mit
+     anderen Fragen. Die bessere Note zählt.
+   - Die Fragen entstehen aus den Quizfragen der Lektionen (ohne Hörbeispiele, weil schriftlich) mit einem Zufalls-Startwert
+     (seed). Gespeichert werden nur seed, Bereich und Antworten – daraus baut die App denselben Test für Ausdruck und Lehrkraft
+     wieder auf. Dazu eine kurze Text-Fassung jeder Frage (falls sich eine Lektion später ändert).
+   - Ergebnis im Profil P.ln[schlüssel] = { a: [Versuch …], cur: laufender Versuch } → kommt verschlüsselt mit dem Fortschritt
+     auf den Webspace; die Lehrkraft sieht es in „Statistik & Fortschritt“ und kann es ausdrucken (mit Schulkopf). */
+const LN_MAX = 30, LN_DAY = 864e5;
+const lnNote = pt => pt >= 27 ? 1 : pt >= 23 ? 2 : pt >= 19 ? 3 : pt >= 15 ? 4 : pt >= 10 ? 5 : 6;
+const LN_SCALE = [[1, '30–27'], [2, '26–23'], [3, '22–19'], [4, '18–15'], [5, '14–10'], [6, '9–0']];
+const LN_WORD = ['', 'sehr gut', 'gut', 'befriedigend', 'ausreichend', 'mangelhaft', 'ungenügend'];
+const lnYmd = d => { d = d ? new Date(d) : new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const lnDE = k => { if (!k) return ''; const [y, m, d] = String(k).slice(0, 10).split('-'); return d + '.' + m + '.' + y; };
+const lnDEs = k => lnDE(k).slice(0, 6);
+const lnDay0 = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const lnPlain = s => String(s == null ? '' : s).replace(/<svg[\s\S]*?<\/svg>/gi, ' (Bild) ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
+function lnRand(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+/* Bereich, Modus und (optional) Zufall festlegen, solange fn läuft */
+function lnCtx(mode, ar, seed, fn) {
+  const cm = MODE, ao = AR_OV, rr = Math.random;
+  if (ar) AR_OV = ar; setMode(mode); if (seed != null) Math.random = lnRand(seed);
+  try { return fn(); } finally { Math.random = rr; AR_OV = ao; setMode(cm); }
+}
+const lnSplit = key => { const i = String(key).indexOf(':'); return { mode: key.slice(0, i) === 'mg' ? 'mg' : 'theo', bid: key.slice(i + 1) }; };
+const lnBlk = bid => BLOCKS.find(b => b.ids[0] === bid);
+function lnName(key) { const { mode, bid } = lnSplit(key); return lnCtx(mode, null, null, () => { const b = lnBlk(bid); return b ? bName(b) : bid; }); }
+const lnModeName = key => lnSplit(key).mode === 'mg' ? 'Musik – Mensch – Zeit' : 'Theorie';
+/* Lektionen eines Blocks (ohne Wiederholung) und ob alle geschafft sind */
+const lnLess = b => bIds(b).filter(x => x[0] === 'l' && built(x));
+function lnDoneInfo(key) { const { mode, bid } = lnSplit(key); return lnCtx(mode, null, null, () => { const b = lnBlk(bid); if (!b) return { n: 0, d: 0, ids: [] }; const ls = lnLess(b); return { n: ls.length, d: ls.filter(isDone).length, ids: ls, open: ls.filter(x => !isDone(x)) }; }); }
+/* ---------- Grundwissen (Martin 15.12.): in jedem Leistungsnachweis oben ein eigener Teil „Grundwissen“ ----------
+   g = ab welcher Jahrgangsstufe, acc = Gruppen gleichwertiger Antworten (je Gruppe zählt einmal), need = so viele Gruppen
+   werden verlangt („Nenne zwei …“). Die Prüfung ist tolerant (Groß/klein, Umlaute, Bindestrich, kleine Tippfehler). */
+const GW_TH = [
+  { g: 5, q: 'Nenne zwei Namen für diesen Notenschlüssel.', fig: () => staff({ w: 120, clef: 'g', aria: 'Violinschlüssel' }), acc: [['violinschlüssel', 'violin'], ['G-Schlüssel']], need: 2 },
+  { g: 5, q: 'Wie viele Linien hat ein Notensystem?', acc: [['5', 'fünf']] },
+  { g: 5, q: 'Wie viele Viertelnoten dauern so lange wie eine ganze Note?', acc: [['4', 'vier']] },
+  { g: 5, q: 'Wie viele Schläge dauert eine halbe Note?', acc: [['2', 'zwei']] },
+  { g: 5, q: 'Was bedeutet das Zeichen <i>p</i> (piano)?', acc: [['leise']] },
+  { g: 5, q: 'Was bedeutet das Zeichen <i>f</i> (forte)?', acc: [['laut']] },
+  { g: 5, q: 'Was bedeutet <i>crescendo</i>?', acc: [['lauter']] },
+  { g: 5, q: 'Wie viele Viertelschläge hat ein 3/4-Takt?', acc: [['3', 'drei']] },
+  { g: 5, q: 'Nenne die sieben Stammtöne.', acc: [['c'], ['d'], ['e'], ['f'], ['g'], ['a'], ['h']], need: 7 },
+  { g: 5, q: 'Um wie viel verlängert ein Punkt hinter einer Note ihren Wert?', acc: [['hälfte', 'halben', 'halbe']] },
+  { g: 5, q: 'Nenne zwei Pausenzeichen (Notenwerte der Pausen).', acc: [['ganze'], ['halbe'], ['viertel'], ['achtel'], ['sechzehntel']], need: 2 },
+  { g: 6, q: 'Nenne zwei Namen für den Bassschlüssel.', acc: [['bassschlüssel', 'bass'], ['F-Schlüssel']], need: 2 },
+  { g: 6, q: 'Was bewirkt ein Kreuz ♯ vor einer Note?', acc: [['erhöht', 'höher', 'erhöhen']] },
+  { g: 6, q: 'Was bewirkt ein Be ♭ vor einer Note?', acc: [['erniedrigt', 'tiefer', 'erniedrigen']] },
+  { g: 6, q: 'Wie heißt der Abstand zwischen den Tönen e und f?', acc: [['halbton', 'halbtonschritt']] },
+  { g: 6, q: 'Wie heißt der Abstand von c bis zum nächsten c darüber?', acc: [['oktave']] },
+  { g: 6, q: 'Aus welchen drei Tönen besteht der C-Dur-Dreiklang?', acc: [['c'], ['e'], ['g']], need: 3 },
+  { g: 7, q: 'Nenne die drei Hauptstufen einer Dur-Tonart.', acc: [['subdominante', 'iv'], ['dominante', 'v'], ['tonika', 'i']], need: 3 },
+  { g: 7, q: 'Wie heißt ein unvollständiger Takt ganz am Anfang eines Stücks?', acc: [['auftakt']] }
+];
+const GW_MG = [
+  { g: 5, q: 'In welcher Stadt wurde Wolfgang Amadeus Mozart geboren?', acc: [['salzburg']] },
+  { g: 5, q: 'Wie nannte man Mozarts Schwester, mit der er als Kind auftrat?', acc: [['nannerl', 'maria anna']] },
+  { g: 5, q: 'Wie heißt der einstimmige Gesang der Mönche im Mittelalter?', acc: [['gregorianik', 'gregorianischer choral', 'choral']] },
+  { g: 5, q: 'Wie heißt die Epoche nach dem Mittelalter?', acc: [['renaissance']] },
+  { g: 6, q: 'Nenne zwei Komponisten des Barock.', acc: [['bach'], ['händel'], ['vivaldi'], ['telemann'], ['purcell'], ['monteverdi']], need: 2 },
+  { g: 6, q: 'Von wann bis wann dauerte der Barock ungefähr? (Jahreszahlen)', acc: [['1600'], ['1750']], need: 2 },
+  { g: 7, q: 'Nenne die drei Komponisten der Wiener Klassik.', acc: [['haydn'], ['mozart'], ['beethoven']], need: 3 },
+  { g: 7, q: 'Welcher Komponist wurde taub und komponierte trotzdem weiter?', acc: [['beethoven']] },
+  { g: 8, q: 'Nenne zwei Komponisten der Romantik.', acc: [['schubert'], ['schumann'], ['wagner'], ['brahms'], ['chopin'], ['mendelssohn'], ['liszt'], ['verdi'], ['tschaikowsky', 'tschaikowski']], need: 2 },
+  { g: 8, q: 'Wie heißt ein Lied für eine Singstimme mit Klavierbegleitung, wie es Schubert komponiert hat?', acc: [['kunstlied']] },
+  { g: 9, q: 'Wie heißt die Kompositionsweise von Arnold Schönberg, die alle 12 Töne gleichberechtigt verwendet?', acc: [['zwölfton', 'dodekaphonie']] },
+  { g: 9, q: 'Nenne einen Komponisten des Impressionismus.', acc: [['debussy'], ['ravel']] }
+];
+/* Reihenfolge-Aufgaben (1 Punkt je richtigem Platz) */
+const ORD_TH = [
+  { g: 5, q: 'Ordne die Notenwerte von lang nach kurz.', it: ['ganze Note', 'halbe Note', 'Viertelnote', 'Achtelnote'] },
+  { g: 5, q: 'Ordne die Lautstärkezeichen von leise nach laut.', it: ['pp', 'p', 'mf', 'ff'] },
+  { g: 6, q: 'Ordne die Tempobezeichnungen von langsam nach schnell.', it: ['Largo', 'Andante', 'Allegro', 'Presto'] }
+];
+const ORD_MG = [
+  { g: 6, q: 'Ordne die Epochen zeitlich – die älteste zuerst.', it: ['Mittelalter', 'Renaissance', 'Barock', 'Wiener Klassik'] },
+  { g: 8, q: 'Ordne die Epochen zeitlich – die älteste zuerst.', it: ['Barock', 'Wiener Klassik', 'Romantik', '20. Jahrhundert'] },
+  { g: 7, q: 'Ordne die Komponisten nach ihrem Geburtsjahr – den ältesten zuerst.', it: ['Bach', 'Haydn', 'Mozart', 'Beethoven'] }
+];
+const lnCap = w => w.length > 2 && /^[a-zäöü]/.test(w) ? w[0].toUpperCase() + w.slice(1) : w;
+/* tolerante Prüfung freier Antworten */
+const lnNorm = s => lnPlain(s).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[„“"'’.!?:()]/g, ' ').replace(/\s+/g, ' ').trim();
+const lnTight = s => lnNorm(s).replace(/[\s\-–]/g, '');
+function lnLev(a, b) { if (Math.abs(a.length - b.length) > 2) return 9; let p = Array.from({ length: b.length + 1 }, (x, i) => i); for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[b.length]; }
+const lnTol = n => n >= 9 ? 2 : n >= 5 ? 1 : 0;
+/* Antwort mit Gruppen vergleichen: wie viele verschiedene Gruppen kommen vor? */
+function lnMatchGroups(text, acc) {
+  let t = ' ' + lnNorm(text).replace(/\b(der|die|das|ein|eine|einen|den|dem|es|wird|man|sie|er)\b/g, ' ').replace(/\s+/g, ' ') + ' ';
+  const toks = () => t.split(/[\s,;\/+&]+|\bund\b/).filter(Boolean);
+  const order = acc.map((g, i) => [i, Math.max(...g.map(x => x.length))]).sort((a, b) => b[1] - a[1]).map(x => x[0]); let n = 0;
+  for (const gi of order) { let hit = false;
+    for (const alt of acc[gi]) { const al = lnNorm(alt), at = lnTight(alt);
+      if (at.length <= 2) { const k = toks().indexOf(al); if (k >= 0) { hit = true; t = t.replace(new RegExp('(^|[^a-z0-9])' + al.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![a-z0-9])'), '$1 '); break; } continue; }
+      const tt = t.replace(/[\s\-–]/g, ''); if (tt.includes(at)) { hit = true; const re = new RegExp(at.split('').map(c => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\s\\-–]*')); t = t.replace(re, ' '); break; }
+      const tk = toks().find(w => w.length >= 4 && lnLev(w.replace(/-/g, ''), at) <= lnTol(at.length)); if (tk) { hit = true; t = t.replace(tk, ' '); break; } }
+    if (hit) n++; }
+  return n;
+}
+const lnFrPts = (q, a) => { const got = Math.min(q.need || 1, lnMatchGroups(a || '', q.acc)); return (q.need || 1) === 1 ? (got ? q.pt : 0) : Math.floor(q.pt * got / q.need); };
+/* ---------- Aufgaben aus den Lektionen eines Blocks ---------- */
+const lnBad = /hör(e|st)? (genau )?(hin|zu)|anhören|hörbeispiel|hörst du/i;
+function lnLessonsOf(b) { return lnLess(b).map(l => { let L = null; try { L = LESSONS[l] && LESSONS[l](); if (L && MODE === 'mg') mgFill(l, L); if (L) fixSym(L); } catch (e) { console.error(e); } return L ? { id: l, L } : null; }).filter(Boolean); }
+function lnPool(ls) {
+  const out = [];
+  ls.forEach(({ id: l, L }) => (L.quiz || []).forEach(q => { if (!q || q.snd || lnBad.test(lnPlain(q.q))) return;
+    if (q.m) { if (q.m.length >= 3) out.push({ ...q, src: l }); return; }
+    if (q.o && q.o.length >= 2 && (q.ok != null ? q.o.includes(q.ok) : q.a >= 0 && q.a < q.o.length)) out.push({ ...q, src: l }); }));
+  return out;
+}
+/* Sätze mit fett gedruckten Fachbegriffen aus den Lektionsseiten → Lückentexte */
+function lnSentences(ls) {
+  const out = [], seen = new Set();
+  ls.forEach(({ id: l, L }) => (L.pages || []).forEach(pg => { const parts = String(pg.x || '').split(/<\/p>|<\/div>|<br\s*\/?>/i);
+    parts.forEach(par => String(par).replace(/<(?!\/?b>)[^>]+>/g, ' ').split(/(?<=[.!?])\s+(?=[A-ZÄÖÜ„])/).forEach(s => {
+      const bs = [...s.matchAll(/<b>([^<]{2,24})<\/b>/g)]; if (!bs.length || bs.length > 3) return;
+      const term = lnPlain(bs[0][1]).replace(/[.,:;!?]+$/, ''); if (term.length < 3 || term.length > 22 || /\d|[<>()–—\/]/.test(term) || term.split(' ').length > 3) return;
+      let html = s.replace(/^\s*Merke:\s*/i, ''); const i = html.indexOf(bs[0][0]); if (i < 0) return;
+      const pre = lnPlain(html.slice(0, i).replace(/<\/?b>/g, '')), post = lnPlain(html.slice(i + bs[0][0].length).replace(/<\/?b>/g, ''));
+      const len = (pre + term + post).length; if (len < 30 || len > 190 || !/[.!?]$/.test(post || pre)) return;
+      const k = lnTight(pre + post); if (seen.has(k)) return; seen.add(k); out.push({ pre, post, ans: term, src: l, one: !/\s/.test(term) && term.length >= 4 }); })); }));
+  return out;
+}
+/* Eine freie Frage aus einer Auswahlfrage (kurze Text-Antwort, ohne Bild) */
+const lnFreeable = q => !q.m && !q.fig && typeof qAns(q) === 'string' && !/[<]/.test(qAns(q)) && lnPlain(qAns(q)).length <= 24 && lnPlain(qAns(q)).split(' ').length <= 3 && !/[<]/.test(q.q) && /^(wie (heißt|heißen|nennt|nannte|viele)|wer |wann |wo |in welche[mr]? (stadt|land|jahr))/i.test(lnPlain(q.q)) && !/stimmt|aussage|folgend|richtig|falsch|davon|dieser|oben|unten|bild|linie|zeigt|passt|kein|nicht|welche/i.test(q.q);
+/* Einen Test bauen: v = 'A' (erster Versuch) oder 'B' (zweite Chance, möglichst andere Aufgaben) */
+const lnSig = q => lnPlain(q.q) + '|' + (q.m ? q.m.map(x => x[0]).join() : q.items ? q.items.map(x => x.ans).join() : q.ans || '');
+function lnBuild(key, ar, seed, v) {
+  const { mode, bid } = lnSplit(key);
+  const avoid = v === 'B' ? new Set(lnBuild(key, ar, seed ^ 0x5bd1e995, 'A').qs.flatMap(q => [lnSig(q)].concat(q.from || []))) : null;
+  return lnCtx(mode, ar, seed, () => {
+    const b = lnBlk(bid); if (!b) return { qs: [], t: bid };
+    const g = b.g || (b.jg && b.jg[0]) || 5, ls = lnLessonsOf(b), gwAll = new Set(GW_TH.concat(GW_MG).map(x => lnTight(x.q))), pool = lnPool(ls).filter(q => !gwAll.has(lnTight(q.q))), sents = shuffle(lnSentences(ls));
+    const fresh = a => avoid ? shuffle(a).sort((x, y) => avoid.has(lnSig(x)) - avoid.has(lnSig(y))) : shuffle(a);
+    const qs = [];
+    /* Teil 1: Grundwissen (8 Punkte) */
+    const gwT = GW_TH.filter(x => x.g <= Math.min(g, 7)), gwM = GW_MG.filter(x => x.g <= g);
+    const gwPick = (bank, n) => fresh(bank.map(x => ({ ...x, fig: typeof x.fig === 'function' ? x.fig() : x.fig }))).slice(0, n);
+    const frs = mode === 'mg' ? gwPick(gwT, 1).concat(gwPick(gwM, 1)) : gwPick(gwT, 2);
+    frs.forEach(x => qs.push({ k: 'fr', gw: 1, q: x.q, fig: x.fig, acc: x.acc, need: x.need || 1, pt: 2, sol: x.acc.slice(0, Math.max(x.need || 1, 1)).map(a => lnCap(a[0])).join(', ') + ((x.need || 1) < x.acc.length && (x.need || 1) > 1 ? ' (oder: ' + x.acc.slice(x.need).map(a => lnCap(a[0])).join(', ') + ')' : '') }));
+    const ordB = (mode === 'mg' ? ORD_MG : ORD_TH).filter(x => x.g <= g);
+    if (mode === 'theo' && Math.random() < 0.6 || !ordB.length) {
+      const pos = ['c4', 'd4', 'e4', 'f4', 'g4', 'a4', 'h4', 'c5', 'd5', 'e5', 'f5', 'g5'], ns = shuffle(pos).slice(0, 4);
+      qs.push({ k: 'nn', gw: 1, q: 'Schreibe die Notennamen unter die Noten (z. B. c, d, e).', fig: staff({ w: 300, clef: 'g', notes: ns.map((n, i) => ({ n, d: 'q', lab: String(i + 1) })), aria: 'vier Noten im Violinschlüssel' }), ans: ns.map(n => n[0]), pt: 4 });
+    } else { const o = fresh(ordB)[0]; qs.push({ k: 'ord', gw: 1, q: o.q, it: o.it, mix: shuffle(o.it), pt: 4 }); }
+    /* Teil 2: Aufgaben zum Thema des Blocks (22 Punkte) */
+    let mc = fresh(pool.filter(q => !q.m)); const used = new Set(), take = (f, n) => { const r = []; for (const q of mc) { if (r.length >= n) break; if (!used.has(q) && f(q)) { used.add(q); r.push(q); } } return r; };
+    // Wörter in die Lücken ziehen (4) und Lückentext schreiben (3)
+    const sAv = avoid ? sents.slice().sort((x, y) => avoid.has('|' + x.ans) - avoid.has('|' + y.ans)) : sents, sUsed = [], sTake = (n, f) => { const r = []; for (const s of sAv) { if (r.length >= n) break; if ((!f || f(s)) && !sUsed.includes(s) && !r.some(y => lnTight(y.ans) === lnTight(s.ans)) && !sUsed.some(y => lnTight(y.ans) === lnTight(s.ans))) r.push(s); } sUsed.push(...r); return r; };
+    const dr = sTake(4); if (dr.length >= 3) { const dis = shuffle(sents.filter(s => !dr.some(y => lnTight(y.ans) === lnTight(s.ans))).map(s => s.ans)).filter((w, i, a) => a.findIndex(z => lnTight(z) === lnTight(w)) === i).slice(0, 2);
+      qs.push({ k: 'drag', q: 'Ziehe die Wörter in die richtige Lücke. Zwei Wörter bleiben übrig.', items: dr, bank: shuffle(dr.map(s => s.ans).concat(dis)), pt: dr.length, from: dr.map(x => '|' + x.ans) }); }
+    const gp = sTake(3, s => s.one); if (gp.length >= 2) qs.push({ k: 'gap', q: 'Lückentext: Schreibe das fehlende Fachwort in die Lücke.', items: gp, pt: gp.length, from: gp.map(x => '|' + x.ans) });
+    // Verbinden (3)
+    let mt = fresh(pool.filter(q => q.m)).map(q => ({ ...q, m: shuffle(q.m).slice(0, 3) }))[0];
+    if (!mt) { const am = autoMatch(mc.filter(q => !used.has(q))); if (am) { mt = am; am.from.forEach(q => used.add(q)); } }
+    if (mt) { const p2 = prepQ(mt); qs.push({ k: 'm', q: p2.q || 'Verbinde, was zusammengehört.', m: p2.m, rights: p2.rights, pt: 3, from: mt.from ? mt.from.map(lnSig) : undefined }); }
+    // Frei antworten (2 × 2)
+    take(lnFreeable, 2).forEach(q => { const a = lnPlain(qAns(q)), alt = a.replace(/^(der|die|das|ein|eine|den|dem|durch|mit|im|in|am|zum|zur)\s+/i, ''); qs.push({ k: 'fr', q: q.q, acc: [[alt, a]], need: 1, pt: 2, sol: a, src: q.src }); });
+    // Richtig oder falsch? (4 × 1)
+    const tf = take(q => !q.fig && !/[<]/.test(q.q) && !/nicht|kein|falsch|stimmt nicht/i.test(q.q) && q.o.every(o => !/[<]/.test(o) && lnPlain(o).length <= 60), 4);
+    if (tf.length >= 3) qs.push({ k: 'tf', q: 'Richtig oder falsch? Kreuze an.', items: tf.map((q, i) => { const right = qAns(q), wrong = q.o.filter(o => o !== right), r = i % 2 === 0 || !wrong.length; return { s: lnPlain(q.q) + ' – ' + lnPlain(r ? right : pick(wrong)), r }; }), pt: tf.length, from: tf.map(lnSig) });
+    // Auswahl: der Rest bis 30 Punkte (je 2, notfalls 1)
+    let rest = LN_MAX - qs.reduce((s, q) => s + q.pt, 0);
+    take(() => true, Math.ceil(rest / 2)).forEach((q, i, arr) => { const p2 = prepQ(q); const pt = i === arr.length - 1 && rest % 2 ? 1 : 2; qs.push({ k: 'mc', q: q.q, fig: q.fig, opts: p2.opts, pt, w: q.w }); });
+    rest = LN_MAX - qs.reduce((s, q) => s + q.pt, 0);
+    // Zu wenig Aufgaben im Block: restliche Punkte auf die Themen-Aufgaben verteilen
+    for (let i = 0; rest > 0 && qs.length; i++) { const q = qs[qs.length - 1 - (i % qs.length)]; if (!q.gw && q.k === 'mc') { q.pt++; rest--; } if (i > 200) break; }
+    if (rest > 0 || !qs.some(q => !q.gw)) return { qs: [], t: bName(b), g };
+    const gwQ = qs.filter(q => q.gw), thQ = qs.filter(q => !q.gw), mcs = thQ.filter(q => q.k === 'mc'), others = thQ.filter(q => q.k !== 'mc');
+    return { qs: gwQ.concat(others, mcs), t: bName(b), g };
+  });
+}
+/* Punkte einer Aufgabe */
+function lnGot(q, a) {
+  if (a == null) return 0;
+  switch (q.k) {
+    case 'mc': return q.opts[a] && q.opts[a].ok ? q.pt : 0;
+    case 'm': return q.m.reduce((s, x, k) => s + (a[k] === x[1] ? 1 : 0), 0);
+    case 'fr': return lnFrPts(q, a);
+    case 'nn': return q.ans.reduce((s, x, k) => s + (lnNorm(a[k] || '').replace(/[^a-z]/g, '').replace(/^([a-h]).*$/, '$1') === x ? 1 : 0), 0);
+    case 'ord': return q.it.reduce((s, x, k) => s + (a[k] === x ? 1 : 0), 0);
+    case 'gap': return q.items.reduce((s, x, k) => s + (lnMatchGroups(a[k] || '', [[x.ans]]) ? 1 : 0), 0);
+    case 'drag': return q.items.reduce((s, x, k) => s + (a[k] && lnTight(a[k]) === lnTight(x.ans) ? 1 : 0), 0);
+    case 'tf': return q.items.reduce((s, x, k) => s + (a[k] === (x.r ? 'r' : 'f') ? 1 : 0), 0);
+  } return 0;
+}
+const lnAnswered = (q, a) => { if (a == null || a === '') return false; if (q.k === 'mc') return true; if (q.k === 'fr') return !!String(a).trim(); const n = q.k === 'm' ? q.m.length : q.k === 'nn' ? q.ans.length : q.k === 'ord' ? q.it.length : q.items.length; return Array.isArray(a) && a.filter(x => x != null && String(x).trim()).length >= n; };
+/* Lösung als Text (für Protokoll und Lösungsblatt) */
+function lnSolTxt(q) {
+  switch (q.k) {
+    case 'mc': return lnPlain((q.opts.find(o => o.ok) || {}).t);
+    case 'm': return q.m.map(x => lnPlain(x[0]) + ' → ' + lnPlain(x[1])).join('; ');
+    case 'fr': return q.sol;
+    case 'nn': return q.ans.map((x, i) => (i + 1) + ' = ' + x).join(', ');
+    case 'ord': return q.it.map((x, i) => (i + 1) + '. ' + x).join(', ');
+    case 'gap': case 'drag': return q.items.map(x => x.ans).join(', ');
+    case 'tf': return q.items.map((x, i) => (i + 1) + ' ' + (x.r ? 'richtig' : 'falsch')).join(', ');
+  } return '';
+}
+function lnAnsTxt(q, a) {
+  if (a == null) return '–';
+  switch (q.k) {
+    case 'mc': return q.opts[a] ? lnPlain(q.opts[a].t) : '–';
+    case 'fr': return String(a);
+    case 'tf': return a.map((x, i) => (i + 1) + ' ' + (x === 'r' ? 'richtig' : x === 'f' ? 'falsch' : '–')).join(', ');
+    case 'm': return q.m.map((x, k) => lnPlain(x[0]) + ' → ' + lnPlain(a[k] || '–')).join('; ');
+    default: return (a || []).map(x => x || '–').join(', ');
+  }
+}
+function lnScore(qs, ans) {
+  let pt = 0; const r = qs.map((q, i) => { const got = lnGot(q, ans[i]); pt += got; return [lnPlain(q.q).slice(0, 140), lnAnsTxt(q, ans[i]).slice(0, 160), lnSolTxt(q).slice(0, 160), got, q.pt]; });
+  return { pt, n: lnNote(pt), r };
+}
+const LN_KIND = { mc: 'Auswahl', m: 'Verbinden', fr: 'Frei antworten', nn: 'Notennamen', ord: 'Reihenfolge', gap: 'Lückentext', drag: 'Wörter in die Lücken ziehen', tf: 'Richtig oder falsch' };
+/* ---------- Anzeige einer Aufgabe in der App: edit = beim Schreiben, sonst Auswertung ---------- */
+function lnQApp(q, i, a, edit) {
+  const got = edit ? null : lnGot(q, a), mark = ok => edit ? '' : ok ? ' th-right' : ' th-wrong';
+  const head = `<h${edit ? 2 : 3}><span class="th-lnno">${i + 1}</span> ${q.q} <small class="th-lnpt">(${edit ? '' : got + ' von '}${q.pt} ${q.pt === 1 ? 'Punkt' : 'Punkte'})</small></h${edit ? 2 : 3}>${q.fig ? `<div class="th-fig">${q.fig}</div>` : ''}`;
+  let body = '';
+  if (q.k === 'mc') body = `<div class="th-opts${q.opts.some(o => /<svg/.test(o.t)) ? ' th-optsvg' : ''}">${q.opts.map((o, k) => edit ? `<button type="button" class="th-opt${a === k ? ' th-sel' : ''}" aria-pressed="${a === k}" data-lnq="${i}" data-k="${k}">${o.t}</button>` : `<div class="th-opt${o.ok ? ' th-right' : k === a ? ' th-wrong' : ''}">${o.t}${k === a ? ' <small>← deine Antwort</small>' : ''}</div>`).join('')}</div>${!edit && !(q.opts[a] || {}).ok && q.w ? `<p class="th-exsub">${q.w}</p>` : ''}`;
+  else if (q.k === 'm') body = `<div class="th-match">${q.m.map((x, k) => `<label><span>${x[0]}</span>${edit ? `<select data-lnv="${i}" data-k="${k}"><option value="">– wählen –</option>${q.rights.map(r => `<option${a && a[k] === r ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>` : `<b class="${a && a[k] === x[1] ? 'ok' : 'bad'}">${esc(a && a[k] || '–')}${a && a[k] === x[1] ? ' ✓' : ` ✗ <small>richtig: ${esc(x[1])}</small>`}</b>`}</label>`).join('')}</div>`;
+  else if (q.k === 'fr') body = edit ? `<input type="text" class="th-lnin" data-lnf="${i}" value="${esc(a || '')}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Deine Antwort${(q.need || 1) > 1 ? ' (mit Komma trennen)' : ''}">` : `<p class="th-lnans${mark(got === q.pt)}">Deine Antwort: <b>${esc(a || '–')}</b></p>${got < q.pt ? `<p class="th-exsub">Richtig wäre: ${esc(q.sol)}</p>` : ''}`;
+  else if (q.k === 'nn') body = `<div class="th-lnnn">${q.ans.map((x, k) => `<label>${k + 1}${edit ? `<input type="text" maxlength="3" data-lnv="${i}" data-k="${k}" value="${esc(a && a[k] || '')}" autocomplete="off" autocapitalize="off" spellcheck="false">` : `<b class="${lnGot({ ...q, ans: [x] }, [a && a[k]]) ? 'ok' : 'bad'}">${esc(a && a[k] || '–')}${lnGot({ ...q, ans: [x] }, [a && a[k]]) ? ' ✓' : ' ✗ ' + x}</b>`}</label>`).join('')}</div>`;
+  else if (q.k === 'ord') body = `<div class="th-lnord">${q.it.map((x, k) => `<label><span>${k + 1}.</span>${edit ? `<select data-lnv="${i}" data-k="${k}"><option value="">– wählen –</option>${q.mix.map(r => `<option${a && a[k] === r ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>` : `<b class="${a && a[k] === x ? 'ok' : 'bad'}">${esc(a && a[k] || '–')}${a && a[k] === x ? ' ✓' : ` ✗ <small>richtig: ${esc(x)}</small>`}</b>`}</label>`).join('')}</div>`;
+  else if (q.k === 'gap') body = `<div class="th-lngap">${q.items.map((x, k) => { const ok = !edit && lnMatchGroups(a && a[k] || '', [[x.ans]]); return `<p>${esc(x.pre)} ${edit ? `<input type="text" data-lnv="${i}" data-k="${k}" value="${esc(a && a[k] || '')}" autocomplete="off" spellcheck="false" size="14">` : `<b class="${ok ? 'ok' : 'bad'}">${esc(a && a[k] || '___')}</b>${ok ? ' ✓' : ` ✗ <small>(${esc(x.ans)})</small>`}`}${/^[.,;:!?]/.test(x.post) ? '' : ' '}${esc(x.post)}</p>`; }).join('')}</div>`;
+  else if (q.k === 'drag') { const usedW = (a || []).filter(Boolean);
+    body = `${edit ? `<div class="th-lnbank" data-bank="${i}">${q.bank.map(w => `<button type="button" class="th-chip${usedW.includes(w) ? ' used' : ''}" data-chip="${i}" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div><p class="th-exsub">Ziehe ein Wort in eine Lücke – oder tippe erst das Wort und dann die Lücke an. Lücke antippen macht sie wieder frei.</p>` : ''}
+    <div class="th-lngap">${q.items.map((x, k) => { const w = a && a[k], ok = !edit && w && lnTight(w) === lnTight(x.ans); return `<p>${esc(x.pre)} ${edit ? `<button type="button" class="th-gapb${w ? ' full' : ''}" data-gap="${i}" data-k="${k}">${esc(w || '       ')}</button>` : `<b class="${ok ? 'ok' : 'bad'}">${esc(w || '___')}</b>${ok ? ' ✓' : ` ✗ <small>(${esc(x.ans)})</small>`}`} ${/^[.,;:!?]/.test(x.post) ? '' : ' '}${esc(x.post)}</p>`; }).join('')}</div>`; }
+  else if (q.k === 'tf') body = `<div class="th-lntf">${q.items.map((x, k) => { const v = a && a[k], ok = v === (x.r ? 'r' : 'f'); return `<div class="th-lntfr"><span>${k + 1}. ${esc(x.s)}</span>${edit ? `<span><button type="button" class="btn small${v === 'r' ? ' primary' : ' ghost'}" data-lntf="${i}" data-k="${k}" data-v="r">richtig</button><button type="button" class="btn small${v === 'f' ? ' primary' : ' ghost'}" data-lntf="${i}" data-k="${k}" data-v="f">falsch</button></span>` : `<b class="${ok ? 'ok' : 'bad'}">${v === 'r' ? 'richtig' : v === 'f' ? 'falsch' : '–'} ${ok ? '✓' : '✗'}</b>`}</div>`; }).join('')}</div>`;
+  return `<div class="panel th-q th-lnq" id="lnQ${i}"><small class="th-lnkind">${LN_KIND[q.k]}</small>${head}${body}</div>`;
+}
+/* ---------- dieselbe Aufgabe auf Papier: sol = Lösung zeigen, a = Antworten des Kindes (oder undefined = leer) ---------- */
+function lnQPrint(q, i, a, sol) {
+  const filled = a !== undefined, got = filled ? lnGot(q, a) : null, line = (w, v, cls) => v ? `<span class="lnp-fill ${cls || ''}">${esc(v)}</span>` : `<span class="lnp-line" style="min-width:${w}mm"></span>`;
+  let body = '';
+  if (q.k === 'mc') body = `<div class="lnp-o${q.opts.some(y => /<svg/.test(y.t)) ? ' svg' : ''}">${q.opts.map((y, k) => `<div class="${sol && y.ok ? 'sol' : ''}${filled && k === a && !y.ok ? ' bad' : ''}"><span class="lnp-box">${filled && k === a ? '☒' : '☐'}</span> ${y.t}${sol && y.ok ? ' ✓' : ''}${filled && k === a && !y.ok ? ' ✗' : ''}</div>`).join('')}</div>`;
+  else if (q.k === 'm') body = `<table class="lnp-m">${q.m.map((y, k) => { const ok = filled && a && a[k] === y[1]; return `<tr><td>${y[0]}</td><td>→</td><td>${filled ? `<span class="${ok ? 'ok' : 'bad'}">${esc(a && a[k] || '–')} ${ok ? '✓' : '✗'}</span>` : '<span class="lnp-line" style="min-width:50mm"></span>'}${sol && !ok ? ` <span class="sol">${esc(y[1])}</span>` : ''}</td></tr>`; }).join('')}</table>${!filled ? `<div class="lnp-pool">Zur Auswahl: ${q.rights.map(esc).join(' · ')}</div>` : ''}`;
+  else if (q.k === 'fr') body = `<div class="lnp-ans">${line(150, filled ? a || '–' : '', filled ? (got === q.pt ? 'ok' : 'bad') : '')}${sol && (!filled || got < q.pt) ? `<div class="sol">Lösung: ${esc(q.sol)}</div>` : ''}</div>`;
+  else if (q.k === 'nn') body = `<div class="lnp-nn">${q.ans.map((x, k) => { const ok = filled && lnGot({ ...q, ans: [x] }, [a && a[k]]); return `<span>${k + 1}: ${line(14, filled ? a && a[k] || '–' : '', filled ? ok ? 'ok' : 'bad' : '')}${sol && !ok ? ` <span class="sol">${x}</span>` : ''}</span>`; }).join('')}</div>`;
+  else if (q.k === 'ord') body = `${!filled ? `<div class="lnp-pool">${q.mix.map(esc).join(' · ')}</div>` : ''}<div class="lnp-nn">${q.it.map((x, k) => { const ok = filled && a && a[k] === x; return `<span>${k + 1}. ${line(30, filled ? a && a[k] || '–' : '', filled ? ok ? 'ok' : 'bad' : '')}${sol && !ok ? ` <span class="sol">${esc(x)}</span>` : ''}</span>`; }).join('')}</div>`;
+  else if (q.k === 'gap' || q.k === 'drag') body = `${q.k === 'drag' && !filled ? `<div class="lnp-pool">Wörter: ${q.bank.map(esc).join(' · ')}</div>` : ''}${q.items.map((x, k) => { const w = a && a[k], ok = filled && (q.k === 'gap' ? lnMatchGroups(w || '', [[x.ans]]) : w && lnTight(w) === lnTight(x.ans)); return `<p class="lnp-gp">${esc(x.pre)} ${line(32, filled ? w || '–' : '', filled ? ok ? 'ok' : 'bad' : '')}${sol && !ok ? ` <span class="sol">(${esc(x.ans)})</span>` : ''}${/^[.,;:!?]/.test(x.post) ? '' : ' '}${esc(x.post)}</p>`; }).join('')}`;
+  else if (q.k === 'tf') body = `<table class="lnp-tf"><tr><th></th><th>richtig</th><th>falsch</th></tr>${q.items.map((x, k) => { const v = filled && a ? a[k] : null, ok = v === (x.r ? 'r' : 'f'); return `<tr><td>${k + 1}. ${esc(x.s)}</td><td class="${sol && x.r ? 'sol' : ''}">${v === 'r' ? '☒' : '☐'}${sol && x.r ? ' ✓' : ''}</td><td class="${sol && !x.r ? 'sol' : ''}">${v === 'f' ? '☒' : '☐'}${sol && !x.r ? ' ✓' : ''}</td></tr>`; }).join('')}</table>`;
+  return `<div class="lnp-q"><div class="lnp-qh"><b>${i + 1}.</b> ${q.q} <span class="lnp-pt">${filled ? got + ' / ' : ''}${q.pt} P.</span></div>${q.fig ? `<div class="lnp-fig">${q.fig}</div>` : ''}${body}</div>`;
+}
+/* Freigaben für den angemeldeten Schüler (aus der Benutzerverwaltung) */
+const lnAssigns = () => { try { return window.KONTO && KONTO.lnMine ? KONTO.lnMine() : {}; } catch (e) { return {}; } };
+const lnRec = (key, mk) => { const P = MT.P(); if (!P) return mk ? (ST.lnMem = ST.lnMem || {}, ST.lnMem[key] = ST.lnMem[key] || { a: [] }) : (ST.lnMem || {})[key] || null; P.ln = P.ln || {}; if (mk && !P.ln[key]) P.ln[key] = { a: [] }; return P.ln[key] || null; };
+const lnBest = rec => { const a = (rec && rec.a || []).filter(x => x.n); return a.length ? a.reduce((m, x) => x.n < m.n || (x.n === m.n && x.pt > m.pt) ? x : m) : null; };
+/* Stand eines Leistungsnachweises: was darf der Schüler gerade? */
+function lnState(key, as) {
+  const rec = lnRec(key) || { a: [] }, A = rec.a.find(x => x.v === 'A'), B = rec.a.find(x => x.v === 'B'), now = Date.now(), today = lnYmd();
+  const best = lnBest(rec), di = lnDoneInfo(key);
+  if (rec.cur) return { st: 'laeuft', rec, best, di, v: rec.cur.v };
+  if (!A) {
+    if (as && today < as.von) return { st: 'bald', rec, di };
+    if (as && today > as.bis) return { st: 'verpasst', rec, di };
+    return { st: di.d < di.n ? 'lernen' : 'offen', rec, di, v: 'A' };
+  }
+  if (A.n >= 4 && !B) { const b0 = lnDay0(A.e) + 14 * LN_DAY, b1 = b0 + 3 * LN_DAY;
+    if (now < b0) return { st: 'warten2', rec, best, di, b0, b1 };
+    if (now < b1) return { st: 'offen2', rec, best, di, b0, b1, v: 'B' };
+    return { st: 'vorbei2', rec, best, di, b0, b1 }; }
+  return { st: 'fertig', rec, best, di };
+}
+function lnHome() {
+  if (isTeacher() || ST.gs) return ''; const md = MODE === 'mg' ? 'mg' : 'theo', all = lnAssigns();
+  for (const k of Object.keys(all)) { if (lnSplit(k).mode !== md) continue; const s = lnState(k, all[k]);
+    if (s.st === 'offen' || s.st === 'laeuft') return '📝 Leistungsnachweis offen – bis ' + lnDEs(all[k].bis);
+    if (s.st === 'offen2') return '📝 Zweite Chance offen – bis ' + lnDEs(lnYmd(s.b1 - 1));
+    if (s.st === 'lernen') return '📝 Leistungsnachweis bis ' + lnDEs(all[k].bis) + ' – erst die Lektionen schaffen'; }
+  return '';
+}
+const lnWin = (t0, t1) => lnDEs(lnYmd(t0)) + ' bis ' + lnDEs(lnYmd(t1 - 1));
+/* Panel oben in der Lektionsliste (Schüler): Freigaben dieses Moduls mit Frist und Stand */
+function lnStudentHTML() {
+  if (isTeacher() || ST.gs) return '';
+  const md = MODE === 'mg' ? 'mg' : 'theo', all = lnAssigns(), keys = Object.keys(all).filter(k => lnSplit(k).mode === md);
+  const P = MT.P(); Object.keys((P && P.ln) || {}).forEach(k => { if (lnSplit(k).mode === md && !keys.includes(k)) keys.push(k); });
+  if (!keys.length) return '';
+  const rows = keys.map(k => { const as = all[k], s = lnState(k, as), nm = lnName(k), best = s.best;
+    const st = { laeuft: '✏️ Angefangen – mach weiter!', bald: `📅 Ab ${lnDEs(as.von)} schreiben (bis ${lnDEs(as.bis)})`, verpasst: '⌛ Zeitraum vorbei – nicht geschrieben. Sprich mit deiner Lehrkraft.', lernen: `📚 Erst alle Lektionen schaffen: ${s.di.d} von ${s.di.n} geschafft. Schreiben bis <b>${lnDEs(as.bis)}</b>`, offen: `✅ Jetzt freigeschaltet – schreiben bis <b>${lnDE(as.bis)}</b>`,
+      warten2: `🔁 Zweite Chance vom ${s.b0 ? lnWin(s.b0, s.b1) : ''} – bis dahin die Lektionen wiederholen!`, offen2: `🔁 Deine zweite Chance ist offen – bis <b>${s.b1 ? lnDEs(lnYmd(s.b1 - 1)) : ''}</b>`, vorbei2: 'Zweite Chance vorbei.', fertig: '' }[s.st] || '';
+    const can = s.st === 'offen' || s.st === 'offen2' || s.st === 'laeuft';
+    return `<div class="th-lnrow${can ? ' on' : ''}"><div><b>${esc(nm)}</b><small>${st}${best ? `${st ? ' · ' : ''}Note <b>${best.n}</b> (${best.pt} von ${LN_MAX} Punkten)` : ''}</small></div>${can ? `<button type="button" class="btn primary small" data-lngo="${esc(k)}">${s.st === 'laeuft' ? 'Weiterschreiben' : 'Jetzt schreiben'} ✏️</button>` : s.st === 'lernen' && s.di.open && s.di.open[0] ? `<button type="button" class="btn small ghost" data-lnles="${esc(s.di.open[0])}">Weiterlernen</button>` : best ? `<button type="button" class="btn small ghost" data-lnsee="${esc(k)}">Ansehen</button>` : ''}</div>`; }).join('');
+  return `<div class="panel th-ln"><h2>📝 Deine Leistungsnachweise</h2>${rows}<p class="th-exsub" style="margin:8px 0 0">30 Punkte · Note 1 ab 27, 2 ab 23, 3 ab 19, 4 ab 15, 5 ab 10 Punkten. Bei Note 4, 5 oder 6 bekommst du eine zweite Chance.</p></div>`;
+}
+function lnStudentBind(v) {
+  v.querySelectorAll('[data-lngo]').forEach(b => b.onclick = () => lnStart(b.dataset.lngo));
+  v.querySelectorAll('[data-lnles]').forEach(b => b.onclick = () => open(b.dataset.lnles));
+  v.querySelectorAll('[data-lnsee]').forEach(b => b.onclick = () => { const rec = lnRec(b.dataset.lnsee), x = lnBest(rec); if (x) { ST.ln = { key: b.dataset.lnsee, att: x, probe: false }; ST.mode = 'lnres'; render(); } });
+}
+/* Starten (oder einen angefangenen Versuch fortsetzen – mit denselben Fragen) */
+function lnStart(key, probe) {
+  speakStop(); try { MT.hush(); } catch (e) {}
+  let cur;
+  if (probe) cur = { v: 'A', s: Math.floor(Math.random() * 2 ** 31), ar: AR(), z: Date.now(), ans: [] };
+  else { const s = lnState(key, lnAssigns()[key]); if (!['offen', 'offen2', 'laeuft'].includes(s.st)) { MT.toast('Dieser Leistungsnachweis ist gerade nicht offen.'); render(); return; }
+    const rec = lnRec(key, true); if (!rec.cur) { rec.cur = { v: s.v, s: Math.floor(Math.random() * 2 ** 31), ar: AR(), z: Date.now(), ans: [] }; try { MT.save(); } catch (e) {} } cur = rec.cur; }
+  const T = lnBuild(key, cur.ar, cur.s, cur.v);
+  if (!T.qs.length) { MT.toast('Für diesen Block gibt es noch keine Fragen.'); return; }
+  ST.ln = { key, cur, T, probe: !!probe }; ST.mode = 'ln'; render(); window.scrollTo(0, 0);
+}
+function lnRender(v) {
+  const L = ST.ln, qs = L.T.qs, a = L.cur.ans, nGw = qs.filter(q => q.gw).length;
+  v.innerHTML = `<div class="row" style="justify-content:space-between"><button class="btn small ghost back" id="lnOut">← Inhaltsverzeichnis</button><span class="th-crumb">Leistungsnachweis${L.cur.v === 'B' ? ' – zweiter Versuch' : ''}${L.probe ? ' (Probe)' : ''}</span></div>
+  <h1 class="th-h1">📝 ${esc(L.T.t)}</h1>
+  <div class="panel th-lnhead"><p>${qs.length} Aufgaben, zusammen <b>${LN_MAX} Punkte</b>. Beantworte alle Aufgaben in Ruhe. Du kannst Antworten ändern, bis du auf „Abgeben“ tippst. Danach siehst du sofort deine Note.</p>${L.probe ? '<p class="th-exsub">Probe für Lehrkräfte – wird nicht gespeichert.</p>' : ''}<div class="th-qbar"><i></i></div><small></small></div>
+  ${nGw ? `<h2 class="th-lnsec">Grundwissen</h2>` : ''}
+  ${qs.map((q, i) => (i === nGw && nGw ? `<h2 class="th-lnsec">Aufgaben zum Thema: ${esc(L.T.t)}</h2>` : '') + lnQApp(q, i, a[i], true)).join('')}
+  <div class="panel"><div class="row" style="justify-content:center"><button class="btn primary" id="lnDone">Abgeben ✔</button></div><p class="msg" id="lnMsg" aria-live="polite"></p></div>`;
+  const keep = () => { if (!L.probe) try { MT.save(); } catch (e) {} };
+  const arr = i => (a[i] = Array.isArray(a[i]) ? a[i] : []);
+  function upd(keepSure) { const n = qs.filter((q, i) => lnAnswered(q, a[i])).length; const bar = v.querySelector('.th-lnhead .th-qbar i'), sm = v.querySelector('.th-lnhead small'); if (bar) bar.style.width = n / qs.length * 100 + '%'; if (sm) sm.textContent = n + ' von ' + qs.length + ' Aufgaben beantwortet'; const d = $('#lnDone'); if (d && !keepSure) { delete d.dataset.sure; delete d.dataset.sure2; d.textContent = 'Abgeben ✔'; } return n; }
+  const redraw = i => { const el = $('#lnQ' + i); if (el) { el.outerHTML = lnQApp(qs[i], i, a[i], true); bindQ(); } };
+  function bindQ() {
+    v.querySelectorAll('[data-lnq]').forEach(b => b.onclick = () => { const i = +b.dataset.lnq, k = +b.dataset.k; a[i] = k; keep(); v.querySelectorAll(`[data-lnq="${i}"]`).forEach(x => { const on = +x.dataset.k === k; x.classList.toggle('th-sel', on); x.setAttribute('aria-pressed', on); }); upd(); });
+    v.querySelectorAll('[data-lnv]').forEach(s => { const f = () => { const i = +s.dataset.lnv; arr(i)[+s.dataset.k] = s.value.trim() ? s.value : null; keep(); upd(); }; s.onchange = f; if (s.tagName === 'INPUT') s.oninput = f; });
+    v.querySelectorAll('[data-lnf]').forEach(s => s.oninput = () => { a[+s.dataset.lnf] = s.value; keep(); upd(); });
+    v.querySelectorAll('[data-lntf]').forEach(b => b.onclick = () => { const i = +b.dataset.lntf; arr(i)[+b.dataset.k] = b.dataset.v; keep(); redraw(i); upd(); });
+    // Wörter in Lücken: antippen (Wort, dann Lücke) oder mit dem Finger/der Maus ziehen
+    v.querySelectorAll('[data-chip]').forEach(c => { c.onclick = () => { if (c.classList.contains('used')) return; const on = !c.classList.contains('sel'); v.querySelectorAll('.th-chip.sel').forEach(x => x.classList.remove('sel')); c.classList.toggle('sel', on); ST.lnSel = on ? { i: +c.dataset.chip, w: c.dataset.w } : null; };
+      c.onpointerdown = e => { if (c.classList.contains('used')) return; const x0 = e.clientX, y0 = e.clientY; let gh = null;
+        const mv = ev => { if (!gh && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) { gh = c.cloneNode(true); gh.className = 'th-chip th-ghost'; document.body.appendChild(gh); } if (gh) { ev.preventDefault(); gh.style.left = ev.clientX - 30 + 'px'; gh.style.top = ev.clientY - 20 + 'px'; } };
+        const up = ev => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); if (!gh) return; gh.remove(); const el = document.elementFromPoint(ev.clientX, ev.clientY), gp = el && el.closest && el.closest('[data-gap]');
+          if (gp && +gp.dataset.gap === +c.dataset.chip) put(+gp.dataset.gap, +gp.dataset.k, c.dataset.w); };
+        window.addEventListener('pointermove', mv, { passive: false }); window.addEventListener('pointerup', up); }; c.style.touchAction = 'none'; });
+    v.querySelectorAll('[data-gap]').forEach(g => g.onclick = () => { const i = +g.dataset.gap, k = +g.dataset.k; if (ST.lnSel && ST.lnSel.i === i) { put(i, k, ST.lnSel.w); ST.lnSel = null; } else if (arr(i)[k]) { a[i][k] = null; keep(); redraw(i); upd(); } else MT.toast('Tippe zuerst ein Wort an – oder ziehe es in die Lücke.'); });
+  }
+  function put(i, k, w) { const x = arr(i); for (let j = 0; j < x.length; j++) if (x[j] === w) x[j] = null; x[k] = w; keep(); redraw(i); upd(); }
+  bindQ(); upd();
+  $('#lnOut').onclick = () => { ST.mode = 'list'; ST.ln = null; render(); };
+  $('#lnDone').onclick = e => { const n = upd(true), b = e.currentTarget;
+    if (n < qs.length && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Trotzdem abgeben?'; $('#lnMsg').textContent = `Du hast erst ${n} von ${qs.length} Aufgaben ganz beantwortet. Was fehlt, gibt 0 Punkte.`; const j = qs.findIndex((q, i) => !lnAnswered(q, a[i])); const el = $('#lnQ' + j); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    if (n === qs.length && !b.dataset.sure2) { b.dataset.sure2 = 1; b.textContent = 'Wirklich abgeben?'; $('#lnMsg').textContent = 'Danach kannst du nichts mehr ändern.'; return; }
+    lnFinish(); };
+}
+function lnFinish() {
+  const L = ST.ln, sc = lnScore(L.T.qs, L.cur.ans), att = { v: L.cur.v, s: L.cur.s, ar: L.cur.ar, z: L.cur.z, e: Date.now(), ans: L.cur.ans, pt: sc.pt, n: sc.n, r: sc.r, t: L.T.t, m: lnSplit(L.key).mode };
+  if (!L.probe) { const rec = lnRec(L.key, true); rec.a = (rec.a || []).filter(x => x.v !== att.v).concat([att]); delete rec.cur; try { MT.save(); } catch (e) {}
+    try { if (MT.fortLog) MT.fortLog(lnSplit(L.key).mode, 'Leistungsnachweis' + (att.v === 'B' ? ' (2. Versuch)' : '') + ': ' + L.T.t + ' – Note ' + att.n + ' (' + att.pt + '/' + LN_MAX + ' P.)', att.n <= 4); } catch (e) {}
+    try { if (window.FORT && FORT.push) FORT.push(true); } catch (e) {} }
+  ST.ln = { key: L.key, att, probe: L.probe, T: L.T }; ST.mode = 'lnres'; render(); window.scrollTo(0, 0);
+}
+function lnResult(v) {
+  const L = ST.ln, x = L.att, T = L.T || lnBuild(L.key, x.ar, x.s, x.v), qs = T.qs, rec = L.probe ? null : lnRec(L.key), best = rec ? lnBest(rec) : x;
+  const col = x.n <= 2 ? '#0e7a4f' : x.n <= 4 ? '#a15c00' : '#b42318';
+  const again = x.v === 'A' && x.n >= 4 && !L.probe, b0 = lnDay0(x.e) + 14 * LN_DAY;
+  const di = lnDoneInfo(L.key), Tt = TITLES(), nGw = qs.filter(q => q.gw).length;
+  v.innerHTML = `<div class="row" style="justify-content:space-between"><button class="btn small ghost back" id="lnOut">← Inhaltsverzeichnis</button><span class="th-crumb">Leistungsnachweis · Ergebnis</span></div>
+  <h1 class="th-h1">📝 ${esc(T.t)}</h1>
+  <div class="panel th-res th-lnres"><div class="th-lnnote" style="color:${col};border-color:${col}">${x.n}</div>
+    <h2>Note ${x.n} – ${LN_WORD[x.n]}</h2><p><b>${x.pt} von ${LN_MAX} Punkten</b>${x.v === 'B' ? ' · zweiter Versuch' : ''} · geschrieben am ${lnDE(lnYmd(x.e))}</p>
+    ${rec && best && best !== x ? `<p>Es zählt deine bessere Note: <b>${best.n}</b> (${best.pt} Punkte).</p>` : ''}
+    <table class="th-lnscale"><tr>${LN_SCALE.map(([n, r]) => `<td${n === x.n ? ' class="on"' : ''}><b>${n}</b><small>${r}</small></td>`).join('')}</tr></table>
+    ${again ? `<div class="th-box" style="text-align:left"><b>Du bekommst eine zweite Chance!</b> Schau dir die Lektionen dieses Blocks noch einmal genau an – lies die Merksätze, mach die Übungen und die große Abfrage. Ab <b>${lnDE(lnYmd(b0))}</b> ist für 3 Tage (bis ${lnDE(lnYmd(b0 + 2 * LN_DAY))}) ein neuer Test mit anderen Aufgaben für dich freigeschaltet. Die bessere Note zählt.</div>
+      <div class="th-byl">${di.ids.map(l => `<div class="th-bylr bad"><span>↻</span><b>${esc(Tt[l] || l)}</b><button type="button" class="btn small ghost" data-rv="${l}">Wiederholen</button></div>`).join('')}</div>` : ''}
+  </div>
+  <h2>So hast du geantwortet</h2>
+  ${qs.map((q, i) => (i === 0 && nGw ? '<h2 class="th-lnsec">Grundwissen</h2>' : i === nGw && nGw ? `<h2 class="th-lnsec">Aufgaben zum Thema</h2>` : '') + lnQApp(q, i, x.ans[i], false)).join('')}
+  <div class="row" style="justify-content:center"><button class="btn primary" id="lnOv">Zum Inhaltsverzeichnis</button></div>`;
+  $('#lnOut').onclick = $('#lnOv').onclick = () => { ST.mode = 'list'; ST.ln = null; render(); };
+  v.querySelectorAll('[data-rv]').forEach(b => b.onclick = () => open(b.dataset.rv));
+  homeText();
+}
+/* ---------- Lehrkraft: freischalten mit Zeitraum, Probe, Druckvorlage ---------- */
+function lnTargets() {
+  const K = window.KONTO; let ks = []; try { ks = K && K.klassen ? K.klassen() : []; } catch (e) {}
+  let gs = []; try { gs = K && K.lnGruppen ? K.lnGruppen() : []; } catch (e) {}
+  return ks.map(x => ({ key: x.key, label: x.label })).concat(gs);
+}
+function lnTeachHTML() {
+  const md = MODE === 'mg' ? 'mg' : 'theo', tg = lnTargets(), all = (window.KONTO && KONTO.lnAll ? KONTO.lnAll() : {}) || {};
+  const act = []; Object.entries(all).forEach(([t, o]) => Object.entries(o || {}).forEach(([k, x]) => { if (lnSplit(k).mode === md) act.push([t, k, x]); }));
+  act.sort((a, b) => String(a[2].bis).localeCompare(String(b[2].bis)));
+  const tl = t => (tg.find(x => x.key === t) || { label: t[0] === '@' ? t.slice(1) : t }).label;
+  const vis = BLOCKS.filter(b => gfOk(b, GF()) && lnLess(b).length);
+  const today = lnYmd(), in7 = lnYmd(Date.now() + 7 * LN_DAY), sel = ST.lnB && vis.some(b => b.ids[0] === ST.lnB) ? ST.lnB : (vis[0] || {}).ids?.[0];
+  return `<details class="panel th-fr th-lnt"${ST.lnOpen ? ' open' : ''}><summary><b>📝 Leistungsnachweise</b></summary>
+  <p class="lead">Am Ende jedes Blocks gibt es einen schriftlichen Leistungsnachweis mit 30 Punkten. Du schaltest ihn für eine Klasse oder Gruppe frei und legst fest, in welchem Zeitraum er geschrieben wird. Schreiben kann ein Kind erst, wenn es alle Lektionen des Blocks geschafft hat. Die Note sieht es sofort. Bei Note 4, 5 oder 6 gibt es 14 Tage später für 3 Tage einen zweiten Test mit anderen Fragen – die bessere Note zählt. Ergebnisse und Ausdrucke findest du in der Benutzerverwaltung unter „📈 Statistik &amp; Fortschritt“.</p>
+  ${act.length ? `<h3>Freigeschaltet</h3><div class="th-lnact">${act.map(([t, k, x]) => `<div class="th-lnrow"><div><b>${esc(tl(t))}</b> · ${esc(lnName(k))}<small>${lnDE(x.von)} bis ${lnDE(x.bis)}${x.bis < today ? ' · abgelaufen' : x.von > today ? ' · startet bald' : ' · läuft'}</small></div><button type="button" class="btn small ghost" data-lndel="${esc(t)}|${esc(k)}">Zurücknehmen</button></div>`).join('')}</div>` : ''}
+  ${!vis.length ? '<p class="th-exsub">In der gewählten Jahrgangsstufe gibt es noch keine Blöcke.</p>' : `
+  <h3>Neu freischalten</h3>
+  <div class="th-lnform">
+    <label>Block<select id="lnB">${vis.map(b => `<option value="${esc(b.ids[0])}"${b.ids[0] === sel ? ' selected' : ''}>${esc(gName(b.jg ? b.jg.join('./') : b.g))}: ${esc(bName(b))}</option>`).join('')}</select></label>
+    ${tg.length ? `<label>Klasse oder Gruppe<select id="lnK">${tg.map(x => `<option value="${esc(x.key)}">${esc(x.label)}</option>`).join('')}</select></label>
+    <label>von<input type="date" id="lnVon" value="${today}"></label><label>bis<input type="date" id="lnBis" value="${in7}"></label>` : ''}
+  </div>
+  ${tg.length ? '<div class="row"><button type="button" class="btn primary small" id="lnSave">📝 Freischalten</button></div>' : '<p class="th-exsub">Melde dich als Lehrkraft an und lege in der Benutzerverwaltung Zugänge mit Klasse oder Gruppe an – dann kannst du hier freischalten.</p>'}
+  <div class="row"><button type="button" class="btn small ghost" id="lnProbe">👀 Probe ansehen</button><button type="button" class="btn small ghost" id="lnPrint">🖨 Druckvorlage mit Lösungen</button></div>`}</details>`;
+}
+function lnTeachBind(v) {
+  const d = v.querySelector('.th-lnt'); if (!d) return; d.ontoggle = () => { ST.lnOpen = d.open; };
+  const md = MODE === 'mg' ? 'mg' : 'theo', bs = $('#lnB'); if (bs) bs.onchange = () => { ST.lnB = bs.value; };
+  const key = () => md + ':' + (bs ? bs.value : '');
+  const sv = $('#lnSave'); if (sv) sv.onclick = async () => { const von = $('#lnVon').value, bis = $('#lnBis').value;
+    if (!von || !bis || bis < von) { MT.toast('Bitte einen gültigen Zeitraum wählen (bis nach von).'); return; }
+    sv.disabled = true; try { await KONTO.setLn($('#lnK').value, key(), { von, bis }); MT.toast('📝 Freigeschaltet – deine Schüler sehen den Leistungsnachweis und die Frist.'); ST.lnOpen = true; render(); } catch (e) { MT.toast(e.message || 'Speichern hat nicht geklappt.'); sv.disabled = false; } };
+  v.querySelectorAll('[data-lndel]').forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich zurücknehmen?'; return; } const [t, k] = b.dataset.lndel.split('|'); b.disabled = true;
+    try { await KONTO.setLn(t, k, null); MT.toast('Freigabe zurückgenommen.'); ST.lnOpen = true; render(); } catch (e) { MT.toast(e.message || 'Speichern hat nicht geklappt.'); b.disabled = false; } });
+  const pr = $('#lnProbe'); if (pr) pr.onclick = () => lnStart(key(), true);
+  const pp = $('#lnPrint'); if (pp) pp.onclick = () => lnPrint({ key: key(), ar: AR(), s: Math.floor(Math.random() * 2 ** 31), v: 'A', blank: true });
+}
+/* ---------- Ausdruck (Martin 15.12.): mit Schulkopf, Name, Klasse, Datum – auch mit Lösungen ----------
+   o = { key, ar, s, v, ans?, pt?, n?, e?, name?, klasse?, loes?: true, blank?: true (Vorlage + Lösungsblatt) }
+   Druckt im App-Fenster (body.ln-printing) – „Als PDF sichern“ geht über den Druckdialog bzw. am iPad über Teilen. */
+async function lnPrint(o) {
+  const T = lnBuild(o.key, o.ar || 'allg', o.s, o.v || 'A'); if (!T.qs.length) { MT.toast('Keine Fragen gefunden.'); return; }
+  let kopf = ''; try { kopf = window.KONTO && KONTO.kopf ? await KONTO.kopf() : ''; } catch (e) {}
+  const nGw = T.qs.filter(q => q.gw).length;
+  const sheet = (sol, filled) => {
+    const qh = T.qs.map((q, i) => (i === 0 && nGw ? '<h3 class="lnp-sec">Grundwissen</h3>' : i === nGw && nGw ? `<h3 class="lnp-sec">Aufgaben zum Thema: ${esc(T.t)}</h3>` : '') + lnQPrint(q, i, filled ? ((o.ans || [])[i] ?? null) : undefined, sol)).join('');
+    const line = (l, val) => `<div><span>${l}:</span> ${val ? `<b>${esc(val)}</b>` : '<span class="lnp-line"></span>'}</div>`;
+    return `<section class="lnp-page">${kopf ? `<img class="lnp-kopf" src="${kopf}" alt="">` : ''}
+      <h1>${sol && !filled ? 'Lösung: ' : ''}Leistungsnachweis ${lnSplit(o.key).mode === 'mg' ? 'Musik – Mensch – Zeit' : 'Musik – Theorie'}</h1><h2>${esc(T.t)}${o.v === 'B' ? ' (zweiter Versuch)' : ''}</h2>
+      <div class="lnp-who">${line('Name', o.name)}${line('Klasse', o.klasse)}${line('Datum', filled && o.e ? lnDE(lnYmd(o.e)) : '')}</div>
+      <div class="lnp-sum"><div>Punkte: ${filled ? `<b>${o.pt}</b>` : '<span class="lnp-line s"></span>'} von ${LN_MAX}</div><div>Note: ${filled ? `<b>${o.n}</b> (${LN_WORD[o.n]})` : '<span class="lnp-line s"></span>'}</div>
+      <table class="lnp-scale"><tr><th>Note</th>${LN_SCALE.map(([n]) => `<td>${n}</td>`).join('')}</tr><tr><th>Punkte</th>${LN_SCALE.map(([, r]) => `<td>${r}</td>`).join('')}</tr></table></div>
+      ${qh}
+      <div class="lnp-sign"><div><span class="lnp-line"></span><small>Unterschrift Lehrkraft</small></div><div><span class="lnp-line"></span><small>Unterschrift Erziehungsberechtigte</small></div></div></section>`; };
+  const html = o.blank ? sheet(false, false) + sheet(true, false) : sheet(!!o.loes, true);
+  let root = document.getElementById('lnPrintRoot'); if (!root) { root = document.createElement('div'); root.id = 'lnPrintRoot'; document.body.appendChild(root); }
+  css(); let st = document.getElementById('lnPrintCss'); if (!st) { st = document.createElement('style'); st.id = 'lnPrintCss'; st.textContent = THCSS.replace(/#v-theo/g, '#lnPrintRoot') + '#lnPrintRoot{--ink:#000;--mut:#333;--line:#999;--card:#fff;--th-c:#333;color:#000}' + LN_PRINT_CSS; document.head.appendChild(st); }
+  root.innerHTML = `<div class="lnp-bar"><button type="button" class="btn primary" id="lnpGo">🖨 Drucken / als PDF sichern</button><button type="button" class="btn ghost" id="lnpX">Schließen</button><small>Tipp: Im Druckfenster „Als PDF sichern“ wählen – am iPad/iPhone im Druckfenster auf „Teilen“ tippen und „In Dateien sichern“.</small></div>${html}`;
+  document.body.classList.add('ln-printing'); window.scrollTo(0, 0);
+  const close = () => { document.body.classList.remove('ln-printing'); root.innerHTML = ''; };
+  root.querySelector('#lnpX').onclick = close;
+  root.querySelector('#lnpGo').onclick = () => { try { window.print(); } catch (e) {} };
+}
+const LN_PRINT_CSS = `body.ln-printing>*:not(#lnPrintRoot){display:none!important}#lnPrintRoot{display:none}body.ln-printing #lnPrintRoot{display:block;background:#fff;color:#000;font:13px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;padding:10px}
+#lnPrintRoot .lnp-bar{position:sticky;top:0;z-index:5;background:#fff;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #ccc;margin-bottom:10px}#lnPrintRoot .lnp-bar small{color:#555;flex:1 1 260px}
+#lnPrintRoot .lnp-page{max-width:190mm;margin:0 auto 24px}#lnPrintRoot .lnp-page+.lnp-page{break-before:page;page-break-before:always}
+#lnPrintRoot .lnp-kopf{display:block;width:100%;max-height:45mm;object-fit:contain;object-position:left top;margin:0 0 6px}
+#lnPrintRoot h1{font-size:18px;margin:4px 0 0}#lnPrintRoot h2{font-size:15px;margin:0 0 8px;font-weight:600}
+#lnPrintRoot .lnp-who{display:flex;gap:14px;margin:6px 0}#lnPrintRoot .lnp-who>div{flex:1 1 0;display:flex;gap:4px;align-items:flex-end}#lnPrintRoot .lnp-who>div:first-child{flex:2 1 0}
+#lnPrintRoot .lnp-line{display:inline-block;flex:1;min-width:40mm;border-bottom:1px solid #000;height:1.1em}#lnPrintRoot .lnp-line.s{min-width:14mm}
+#lnPrintRoot .lnp-sum{display:flex;flex-wrap:wrap;gap:16px;align-items:center;border:1px solid #000;padding:6px 8px;margin:0 0 10px}#lnPrintRoot .lnp-sum>div{display:flex;gap:4px;align-items:flex-end}
+#lnPrintRoot .lnp-scale{border-collapse:collapse;margin-left:auto;font-size:11px}#lnPrintRoot .lnp-scale td,#lnPrintRoot .lnp-scale th{border:1px solid #888;padding:1px 5px;text-align:center}
+#lnPrintRoot .lnp-q{break-inside:avoid;page-break-inside:avoid;margin:0 0 10px}#lnPrintRoot .lnp-qh{margin:0 0 3px}#lnPrintRoot .lnp-pt{float:right;font-size:12px;border:1px solid #888;border-radius:4px;padding:0 5px;margin-left:8px}
+#lnPrintRoot .lnp-o{display:flex;flex-wrap:wrap;gap:2px 18px;padding-left:16px}#lnPrintRoot .lnp-o>div{display:flex;gap:5px;align-items:center}#lnPrintRoot .lnp-o.svg>div{border:1px solid #ccc;border-radius:6px;padding:2px 6px}
+#lnPrintRoot svg{max-width:100%;height:auto;max-height:42mm}#lnPrintRoot .lnp-o svg{max-width:52mm;max-height:22mm}#lnPrintRoot .lnp-fig{padding-left:16px;max-width:120mm}
+#lnPrintRoot .lnp-box{font-size:15px}#lnPrintRoot .sol{color:#0a6b3d;font-weight:700}#lnPrintRoot .bad{color:#b42318}#lnPrintRoot .ok{color:#0a6b3d}
+#lnPrintRoot .lnp-m{border-collapse:collapse;margin-left:16px}#lnPrintRoot .lnp-m td{padding:2px 6px;vertical-align:bottom}#lnPrintRoot .lnp-m .lnp-line{min-width:50mm}#lnPrintRoot .lnp-pool{padding-left:16px;font-size:12px;color:#333}
+#lnPrintRoot .lnp-sign{display:flex;gap:20mm;margin-top:14mm}#lnPrintRoot .lnp-sign>div{flex:1;display:flex;flex-direction:column}#lnPrintRoot .lnp-sign small{font-size:11px}
+#lnPrintRoot .lnp-sec{font-size:15px;margin:12px 0 6px;padding:2px 6px;background:#eee;border-left:4px solid #555}#lnPrintRoot .lnp-fill{display:inline-block;min-width:30mm;border-bottom:1px solid #000;padding:0 4px;font-weight:700}#lnPrintRoot .lnp-ans{padding-left:16px;display:flex;flex-direction:column;gap:2px}#lnPrintRoot .lnp-nn{display:flex;flex-wrap:wrap;gap:4px 18px;padding-left:16px}#lnPrintRoot .lnp-nn>span{display:flex;gap:4px;align-items:flex-end}#lnPrintRoot .lnp-gp{margin:4px 0 4px 16px;line-height:1.9}#lnPrintRoot .lnp-tf{border-collapse:collapse;margin-left:16px}#lnPrintRoot .lnp-tf td,#lnPrintRoot .lnp-tf th{border:1px solid #999;padding:2px 6px;font-size:12px}#lnPrintRoot .lnp-tf td+td{text-align:center;white-space:nowrap}
+#lnPrintRoot button,#lnPrintRoot input,#lnPrintRoot select{display:none}#lnPrintRoot .lnp-bar button{display:inline-block}
+@media print{@page{size:A4;margin:12mm}body.ln-printing #lnPrintRoot{padding:0}#lnPrintRoot .lnp-bar{display:none}#lnPrintRoot .lnp-page{max-width:none;margin:0}}`;
+/* Zusammenfassung für die Lehrkraft (fortschritt.js): je Leistungsnachweis beste Note, Versuche, Stand */
+function lnSummary(p) {
+  const out = []; Object.entries((p && p.ln) || {}).forEach(([k, rec]) => { const a = (rec && rec.a || []).slice().sort((x, y) => (x.e || 0) - (y.e || 0)); if (!a.length && !(rec && rec.cur)) return;
+    out.push({ key: k, name: (a[0] && a[0].t) || lnName(k), modus: lnModeName(k), a, best: lnBest(rec), cur: !!(rec && rec.cur) }); });
+  return out.sort((x, y) => ((x.a[0] || {}).e || 0) - ((y.a[0] || {}).e || 0));
+}
+const LN_CSS = `#v-theo .th-ln{border-color:var(--th-c)}#v-theo .th-lnrow{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}#v-theo .th-lnrow:first-of-type{border-top:0}#v-theo .th-lnrow>div{flex:1 1 220px}#v-theo .th-lnrow small{display:block;color:var(--mut);font-size:14px;margin-top:2px}#v-theo .th-lnrow.on b{color:var(--th-c)}
+#v-theo .th-lnform{display:flex;flex-wrap:wrap;gap:8px 12px;margin:6px 0 10px}#v-theo .th-lnform label{display:flex;flex-direction:column;font-weight:700;font-size:14px;gap:3px}#v-theo .th-lnform select,#v-theo .th-lnform input{font-size:16px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);max-width:min(100%,520px)}
+#v-theo .th-lnq h2,#v-theo .th-lnq h3{font-size:18px;line-height:1.35}#v-theo .th-lnno{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:99px;background:var(--th-c);color:#fff;font-size:15px;margin-right:4px}#v-theo .th-lnpt{font-size:14px;color:var(--mut);font-weight:700;white-space:nowrap}
+#v-theo .th-opt.th-sel{border-color:var(--th-c);background:color-mix(in srgb,var(--th-c) 14%,var(--card));box-shadow:0 0 0 2px var(--th-c) inset}
+#v-theo .th-lnres{text-align:center}#v-theo .th-lnnote{display:inline-flex;width:96px;height:96px;border-radius:99px;border:6px solid;align-items:center;justify-content:center;font:900 56px Nunito,sans-serif;margin:4px auto}
+#v-theo .th-lnscale{margin:10px auto;border-collapse:separate;border-spacing:4px}#v-theo .th-lnscale td{border:1px solid var(--line);border-radius:10px;padding:4px 10px;text-align:center}#v-theo .th-lnscale td.on{background:var(--th-c);color:#fff;border-color:var(--th-c)}#v-theo .th-lnscale small{display:block;font-size:12px}
+#v-theo .th-lnsec{margin:18px 0 6px;padding:4px 10px;border-left:6px solid var(--th-c);background:color-mix(in srgb,var(--th-c) 10%,transparent);border-radius:6px}#v-theo .th-lnkind{display:inline-block;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--th-c);margin-bottom:2px}
+#v-theo .th-lnin{width:100%;max-width:520px;font-size:18px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);box-sizing:border-box}#v-theo .th-lnnn,#v-theo .th-lnord{display:flex;flex-wrap:wrap;gap:8px 16px}#v-theo .th-lnnn label,#v-theo .th-lnord label{display:flex;gap:6px;align-items:center;font-weight:800}#v-theo .th-lnnn input{width:56px;font-size:20px;text-align:center;padding:6px;border-radius:10px;border:2px solid var(--line)}#v-theo .th-lnord select,#v-theo .th-match select{font-size:16px;padding:6px;border-radius:10px}
+#v-theo .th-lngap p{font-size:17px;line-height:2.1;margin:6px 0}#v-theo .th-lngap input{font-size:17px;padding:4px 8px;border-radius:8px;border:2px solid var(--line);max-width:200px}#v-theo .th-gapb{min-width:110px;min-height:36px;border:2px dashed var(--th-c);border-radius:10px;background:var(--card);color:var(--ink);font:700 16px Nunito,sans-serif;padding:2px 10px;cursor:pointer;white-space:pre}#v-theo .th-gapb.full{border-style:solid;background:color-mix(in srgb,var(--th-c) 12%,var(--card))}
+#v-theo .th-lnbank{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0;padding:10px;border-radius:12px;background:color-mix(in srgb,var(--th-c) 6%,transparent)}.th-chip{border:2px solid var(--th-c,#6a3fa0);background:var(--card,#fff);color:var(--ink,#222);border-radius:99px;padding:6px 14px;font:800 16px Nunito,sans-serif;cursor:grab;user-select:none;-webkit-user-select:none}.th-chip.sel{background:var(--th-c,#6a3fa0);color:#fff}.th-chip.used{opacity:.35;cursor:default}.th-ghost{position:fixed;z-index:9999;pointer-events:none;opacity:.9;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+#v-theo .th-lntfr{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--line)}#v-theo .th-lntfr>span:first-child{flex:1 1 260px;font-size:16px}#v-theo .th-lntfr .btn{margin-left:4px}#v-theo .th-lnq .ok{color:#0e7a4f}#v-theo .th-lnq .bad{color:#b42318}#v-theo .th-lnq .bad small{color:var(--mut)}#v-theo .th-lnans.th-right{color:#0e7a4f}#v-theo .th-lnans.th-wrong{color:#b42318}
+#v-theo .th-lnm{padding:4px 0}#v-theo .th-lnm.ok{color:#0e7a4f}#v-theo .th-lnm.bad{color:#b42318}#v-theo .th-lnm small{color:var(--mut)}`;
+
+window.addEventListener('mt-frei', () => { try { homeText(); if (ST.mode === 'list' && (MT.view() === 'theo' || MT.view() === 'mg')) render(); } catch (e) {} });
 window.THEO = {
   show(v) { if ((v === 'mg' || (v === 'theo' && !ST.gsNext)) && window.KONTO && KONTO.lernFrei && !KONTO.lernFrei(v)) { setTimeout(() => { MT.toast('🔒 Dieses Modul schaltet dir deine Lehrkraft frei.'); MT.show('home'); }, 0); return; }
     if (v === 'theo' || v === 'mg') ST.ask = true; if (v === 'theo') { const gs = !!ST.gsNext; ST.gsNext = false; if (gs !== !!ST.gs) { ST.gf = null; ST.id = null; } ST.gs = gs; } else ST.gs = false; if (v !== 'theo' && v !== 'mg') { if (SP.on) speakStop(); echoClear(); if (v === 'home') homeText(); return; } if (v !== MODE) { ST.gf = null; ST.id = null; } setMode(v); ST.mode = 'list'; ST.L = null; render(); },
-  open, _L: LESSONS, _R: REVIEW, _ST: ST, _T: TITLES, _B: BLOCKS, _clefPts: k => clefPts(k), _build: id => { const c = MODE; setMode(/^[lw]g\d/.test(id) ? 'mg' : 'theo'); try { return id[0] === 'w' ? buildReview(id) : LESSONS[id] && LESSONS[id](); } finally { setMode(c); } }, _EX: EXF
+  open, lnPrint, lnSummary, lnName, lnModeName, lnNote, LN_MAX, _lnBuild: lnBuild, _lnKeys: m => lnCtx(m, null, null, () => BLOCKS.map(b => m + ':' + b.ids[0])), _lnScore: lnScore, _lnStart: lnStart, _L: LESSONS, _R: REVIEW, _ST: ST, _T: TITLES, _B: BLOCKS, _clefPts: k => clefPts(k), _build: id => { const c = MODE; setMode(/^[lw]g\d/.test(id) ? 'mg' : 'theo'); try { return id[0] === 'w' ? buildReview(id) : LESSONS[id] && LESSONS[id](); } finally { setMode(c); } }, _EX: EXF
 };
 setTimeout(homeText, 0);
 })();
