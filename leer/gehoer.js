@@ -547,16 +547,18 @@ const TITLES = () => ({
   l26: 'Intervalle: Abstände zwischen Tönen', l27: 'Dur- und Molldreiklang', l28: 'Akkordsymbole lesen', l29: 'Hauptstufen und Kadenz',
   l30: V({ drum: 'Schlagzeug und Harmonie: Song-Teile hören', klav: 'Begleiten mit Akkorden', sing: 'Mehrstimmig singen', blas: 'Harmonie im Bläsersatz', band: 'Akkordfolgen in Songs', allg: 'Melodie und Begleitung', def: 'Melodie und Begleitung' }),
   l31: 'Dynamik genauer: mp, sf und plötzliche Wechsel', l32: 'Tempobezeichnungen', l33: 'Artikulation: staccato, legato, Akzent', l34: 'Wiederholungszeichen und Wegweiser', l35: 'Formen: Strophe, Refrain, A-B-A und Rondo',
-  l36: V({ sing: 'Atmung: Zwerchfell und Stütze', drum: 'Die Geschichte des Schlagzeugs', klav: 'Wie ein Klavier funktioniert', blas: 'Wie der Ton entsteht', band: 'Die Gitarre', allg: 'Die Streichinstrumente', def: '' }),
-  l37: V({ sing: 'Atemübungen', drum: 'Stockhaltung und Sticking', klav: 'Sitzhaltung und Fingersatz', blas: 'Atmung und Stütze', band: 'Der E-Bass', allg: 'Holz- und Blechbläser', def: '' }),
-  l38: V({ sing: 'Körperhaltung beim Singen', drum: 'Grundbeats: Rock und Pop', klav: 'Die Pedale', blas: 'Der Ansatz', band: 'Keyboard und Synthesizer', allg: 'Schlagwerk und Orff-Instrumente', def: '' }),
-  l39: V({ sing: 'Einsingen: warum und wie', drum: 'Fills und Becken', klav: 'Berühmte Klaviermusik', blas: 'Transponierende Instrumente', band: 'Das Schlagzeug in der Band', allg: 'Die menschliche Stimme', def: '' }),
-  l41: 'Das Sinfonieorchester und das Konzert', l42: 'Stimmlagen und Stimmwechsel', l43: 'Instrumente der Popmusik', l44: 'Streich- und Zupfinstrumente',
+  l36: V({ sing: 'Gesangsstile: von der Oper bis zum Rap', drum: 'Die Geschichte des Schlagzeugs', klav: 'Wie ein Klavier funktioniert', blas: 'Wie der Ton entsteht', band: 'Die Gitarre', allg: 'Die Streichinstrumente', def: '' }),
+  l37: V({ sing: 'Sauber singen', drum: 'Stockhaltung und Sticking', klav: 'Sitzhaltung und Fingersatz', blas: 'Atmung und Stütze', band: 'Der E-Bass', allg: 'Holz- und Blechbläser', def: '' }),
+  l38: V({ sing: 'Lampenfieber und Auftreten', drum: 'Grundbeats: Rock und Pop', klav: 'Die Pedale', blas: 'Der Ansatz', band: 'Keyboard und Synthesizer', allg: 'Schlagwerk und Orff-Instrumente', def: '' }),
+  l39: V({ sing: 'Dein tägliches Einsingprogramm', drum: 'Fills und Becken', klav: 'Berühmte Klaviermusik', blas: 'Transponierende Instrumente', band: 'Das Schlagzeug in der Band', allg: 'Die menschliche Stimme', def: '' }),
+  l41: 'Das Sinfonieorchester und das Konzert', l42: 'Stimmlagen', l43: 'Instrumente der Popmusik', l44: 'Streich- und Zupfinstrumente',
   l45: 'Wie Instrumente klingen', l46: 'Saiteninstrumente: zupfen, streichen, schlagen', l47: 'Blasinstrumente: Holz und Blech', l48: 'Schlaginstrumente und Orff-Instrumente', l49: 'Tasteninstrumente: Klavier, Orgel, Keyboard',
   l50: 'Die Holzbläser im Orchester', l51: 'Die Blechbläser im Orchester', l52: 'Pauken und Schlagwerk', l53: 'Dirigent, Partitur und Sitzordnung',
   l54: 'Das Schlagzeug in der Band', l55: 'Der E-Bass', l56: 'Gitarre und E-Gitarre', l57: 'Keyboard und Synthesizer', l58: 'Gesang, Mikrofon und Bühnentechnik',
   l59: 'Was ist eine Tonleiter?', l60: 'G-Dur', l61: 'D-Dur', l62: 'F-Dur', l63: 'B-Dur', l64: 'Dur-Tonleitern wiederholen', l65: 'Weitere Moll-Tonarten', l66: 'Noten im Bassschlüssel lesen und spielen', l67: 'Schlagzeug spielen 1: Trommeln und Becken', l68: 'Schlagzeug spielen 2: Dein erster Beat', l69: 'Wiederholung am Schlagzeug', l70: 'Schlagzeug spielen 3: Achtel und Rock-Beat',
-  l40: V({ sing: 'Stimmpflege und Stimmbruch', drum: 'Schlagzeug in vielen Stilen', klav: 'Vom Klavier zum Keyboard', blas: 'Blasorchester und Bigband', band: 'Songform und Zusammenspiel', allg: 'Das Orchester und die Partitur', def: '' }),
+  l71: 'Die Stimme – unser Instrument', l72: 'Die richtige Körperhaltung', l73: 'Atmen beim Singen', l74: 'Wie ein Ton entsteht', l75: 'Resonanz: Rachen, Mund und Nase', l76: 'Einsingen: die Stimme aufwärmen', l77: 'Gemeinsam singen: Chor und Kanon',
+  l78: 'Der Kehlkopf genauer', l79: 'Die Atmung genauer: Atemwege und Stütze', l80: 'Artikulation: Vokale und Konsonanten', l81: 'Der Stimmbruch', l82: 'Gesund mit der Stimme umgehen', l83: 'Brust- und Kopfstimme', l84: 'Singen mit Ausdruck',
+  l40: V({ sing: 'Singen nach Noten: do – re – mi', drum: 'Schlagzeug in vielen Stilen', klav: 'Vom Klavier zum Keyboard', blas: 'Blasorchester und Bigband', band: 'Songform und Zusammenspiel', allg: 'Das Orchester und die Partitur', def: '' }),
   ...Object.fromEntries(BLOCKS.map(b => [b.ids[b.ids.length - 1], b.test ? bName(b) : 'Große Abfrage: ' + bName(b)]))
 });
 
@@ -1365,8 +1367,9 @@ const inArea = id => !AREA_ONLY[id] || AREA_ONLY[id].includes(AR());
 const built = id => inArea(id) && !!(LESSONS[id] || REVIEW[id]);
 const bIds = b => b.ids.filter(inArea);
 const allIds = () => BLOCKS.flatMap(bIds);
-const lessonNo = id => { if (id[0] !== 'l') return null; const i = allIds().filter(x => x[0] === 'l').indexOf(id); return i < 0 ? null : i + 1; };
-const TOT = () => allIds().filter(x => x[0] === 'l').length;
+const shownIds = () => ST.gs && MODE === 'theo' ? BLOCKS.filter(b => b.gs).flatMap(bIds) : allIds();
+const lessonNo = id => { if (id[0] !== 'l') return null; const i = shownIds().filter(x => x[0] === 'l').indexOf(id); return i < 0 ? null : i + 1; };
+const TOT = () => shownIds().filter(x => x[0] === 'l').length;
 const isDone = id => { const r = data().d[id]; return !!(r && (r.ok || (r.ok == null && r.s >= 70))); };
 /* Auswahl im Inhaltsverzeichnis (Martin 9.12.): alle der Reihe nach oder nur eine Jahrgangsstufe ('all' | '5' | '6' | '7' | 'x' = Extra) */
 /* Jahrgangsstufe (Martin 10.12.): Schüler sehen nur die Blöcke ihrer Jahrgangsstufe (aus der Klasse in der Benutzerverwaltung,
@@ -1377,17 +1380,17 @@ const ownJg = () => { const P = MT.P(); return fixJg() || (P ? +P.jg || 0 : +ST.
 const setJg = j => { const P = MT.P(); if (P) { if (j) P.jg = j; else delete P.jg; try { MT.save(); } catch (e) {} } else ST.jg = j; };
 const grades = () => [...new Set(BLOCKS.map(b => b.g).filter(Boolean))];
 const jgHas = j => grades().includes(j);
-const GF = () => { if (isTeacher()) return data().gf || ST.gf || 'all'; const j = ownJg(); return j && jgHas(j) ? j + '+' : 'all'; };
+const GF = () => { if (ST.gs) return 'gs'; if (isTeacher()) return data().gf || ST.gf || 'all'; const j = ownJg(); return j && jgHas(j) ? j + '+' : 'all'; };
 // '7+' = Schüler der 7. Klasse: Blöcke der 7. Klasse und fertige Extra-Blöcke (Bereichs-Spezial ohne Jahrgangsstufe)
-const gfOk = (b, gf) => gf === 'all' || String(b.g || 'x') === gf || (gf.slice(-1) === '+' && (String(b.g) === gf.slice(0, -1) || (!b.g && b.ids.some(built))));
-const gfLab = gf => gf === 'all' ? '' : gf === 'x' ? 'Extra' : parseInt(gf, 10) + '. Klasse';
+const gfOk = (b, gf) => gf === 'gs' ? !!b.gs : gf === 'all' || String(b.g || 'x') === gf || (gf.slice(-1) === '+' && (String(b.g) === gf.slice(0, -1) || (!b.g && b.ids.some(built))));
+const gfLab = gf => gf === 'all' ? '' : gf === 'gs' ? 'Gesangstrainer' : gf === 'x' ? 'Extra' : parseInt(gf, 10) + '. Klasse';
 const gfIds = () => BLOCKS.filter(b => gfOk(b, GF())).flatMap(bIds);
 /* Sperre (Martin 9.12.): Das nächste Thema geht erst auf, wenn das vorige geschafft ist. Je Jahrgangsstufe ist das erste Thema offen.
    Keine Sperre auf Leihgeräten (alles frei) und für Lehrkräfte. */
 const locking = () => { try { if (MT.school && MT.school()) return false; const me = window.KONTO && KONTO.me && KONTO.me(); if ((me && me.rolle === 'l') || isTeacher()) return false; return !!MT.P(); } catch (e) { return false; } };
-function locked(id) { if (!locking()) return false; const b = blockOf(id); if (!b) return false; const seq = BLOCKS.filter(x => x.g === b.g).flatMap(bIds).filter(built), i = seq.indexOf(id); return i > 0 && !isDone(seq[i - 1]); }
+function locked(id) { if (!locking()) return false; const b = blockOf(id); if (!b) return false; const seq = (ST.gs && b.gs ? BLOCKS.filter(x => x.gs) : BLOCKS.filter(x => x.g === b.g)).flatMap(bIds).filter(built), i = seq.indexOf(id); return i > 0 && !isDone(seq[i - 1]); }
 function nextId() { const ids = gfIds().filter(built); return ids.find(id => !isDone(id)) || ids[0] || allIds().filter(built)[0]; }
-function homeText() { const cur = MODE; try { ['theo', 'mg'].forEach(m => { setMode(m); homeText1(m === 'mg' ? '#homeMg' : '#homeTh'); }); } finally { setMode(cur); } }
+function homeText() { try { gsHome(); } catch (e) {} const cur = MODE; try { ['theo', 'mg'].forEach(m => { setMode(m); homeText1(m === 'mg' ? '#homeMg' : '#homeTh'); }); } finally { setMode(cur); } }
 function homeText1(sel) { const el = $(sel); if (!el) return; const ids = (GF().slice(-1) === '+' ? gfIds() : allIds()).filter(id => id[0] === 'l' && built(id)), n = ids.filter(isDone).length, t = GF().slice(-1) === '+' ? ids.length : TOT(); el.textContent = n ? `${n} von ${t} Lektionen geschafft` : 'Neu – ' + t + ' Lektionen' + (GF().slice(-1) === '+' ? ' für die ' + gfLab(GF()) : ''); }
 
 /* ================= Mitmachen: auf jeder Seite 1–3 kleine praktische Übungen (Martin 9.12.) =================
@@ -3954,6 +3957,705 @@ ikDef('l70', () => ({
   qm: [['Achtel', '1 und 2 und'], ['Rock-Beat', 'Snare 2 und 4'], ['Akzent', 'fester']]
 }));
 
+/* ================= DIE MENSCHLICHE STIMME (Martin 10.12.2026) =================
+   5. Klasse: Die menschliche Stimme (l71–l77, w14) · 6. Klasse: Die Stimme genauer (l42, l78–l84, w15)
+   Extra „Meine Stimme“ im Bereich Sänger (l36–l40, w8). Modul „Gesangstrainer“ (Kachel im Bereich Sänger) zeigt alle 20 Lektionen.
+   Haltungs-, Atem- und Stimmbildungsübungen, Nachsingen mit Aufnahme, selbst gezeichnete Bilder und Animationen. */
+const ST_IDS = ['l71', 'l72', 'l73', 'l74', 'l75', 'l76', 'l77', 'l42', 'l78', 'l79', 'l80', 'l81', 'l82', 'l83', 'l84'];
+ST_IDS.forEach(x => IK_IDS.add(x));
+(() => {
+  const i5 = TH_BLOCKS.findIndex(b => b.n === 'Instrumente kennenlernen');
+  TH_BLOCKS.splice(i5 + 1, 0, { g: 5, gs: true, n: 'Die menschliche Stimme', ids: ['l71', 'l72', 'l73', 'l74', 'l75', 'l76', 'l77', 'w14'] });
+  const old = TH_BLOCKS.find(b => b.n === 'Tempo, Stimme, Intervalle und Akkorde');
+  if (old) { old.n = 'Tempo, Intervalle und Akkorde'; old.ids = old.ids.filter(x => x !== 'l42'); }
+  const i6 = TH_BLOCKS.findIndex(b => b.n === 'Moll, Bassschlüssel und Quintenzirkel');
+  TH_BLOCKS.splice(i6 + 1, 0, { g: 6, gs: true, n: 'Die Stimme genauer', ids: ['l42', 'l78', 'l79', 'l80', 'l81', 'l82', 'l83', 'l84', 'w15'] });
+  const ex = TH_BLOCKS.find(b => b.g === 0); if (ex) ex.gs = true; /* im Gesangstrainer nur im Bereich Sänger sichtbar */
+})();
+
+/* ---------- Hörbeispiele ---------- */
+const VO = { a: 'voice', e: 'voice_e', i: 'voice_i', o: 'voice_o', u: 'voice_u', m: 'hum' };
+/* Sirene: gleitet von lo nach hi und zurück (viele kleine Schritte) */
+const sirene = (l, lo, hi, vw) => ({ l, f: t => { const st = 0.06; let x = 0; for (let m = lo; m <= hi; m += 0.5) { I(VO[vw || 'u'], m, t + x, st * 1.6, 0.8); x += st; } for (let m = hi; m >= lo; m -= 0.5) { I(VO[vw || 'u'], m, t + x, st * 1.6, 0.8); x += st; } return x + 0.6; } });
+/* Fünftonfolge auf- und abwärts auf einem Vokal */
+const fuenf = (l, s, vw, bpm) => S.seq(l, VO[vw || 'a'], [[s, 1], [s + 2, 1], [s + 4, 1], [s + 5, 1], [s + 7, 2], [s + 5, 1], [s + 4, 1], [s + 2, 1], [s, 2]], bpm || 110);
+const dreiklang = (l, s, vw) => S.seq(l, VO[vw || 'a'], [[s, 1], [s + 4, 1], [s + 7, 1], [s + 12, 2], [s + 7, 1], [s + 4, 1], [s, 2]], 100);
+/* Atem-Takt: 4 Klicks einatmen, 4 halten, 8 ausatmen (hohe Klicks = einatmen) */
+const atemTakt = (l, ein, halt, aus) => ({ l: l || 'Atem-Takt', f: t => { let x = 0; const b = 0.75; for (let i = 0; i < ein; i++) { P('clickA', t + x); x += b; } for (let i = 0; i < halt; i++) { P('holzblock', t + x, 0.4); x += b; } for (let i = 0; i < aus; i++) { P('click', t + x, 0.6); x += b; } return x + 0.4; } });
+/* Kanon „Bruder Jakob“ (Volkslied) zwei- oder dreistimmig */
+const SJAKOB = [[60, 1], [62, 1], [64, 1], [60, 1], [60, 1], [62, 1], [64, 1], [60, 1], [64, 1], [65, 1], [67, 2], [64, 1], [65, 1], [67, 2], [67, .5], [69, .5], [67, .5], [65, .5], [64, 1], [60, 1], [67, .5], [69, .5], [67, .5], [65, .5], [64, 1], [60, 1], [60, 1], [55, 1], [60, 2], [60, 1], [55, 1], [60, 2]];
+const kanon = (l, n, bpm) => ({ l, f: t => { const b = 60 / (bpm || 112); for (let v = 0; v < n; v++) { let x = v * 8; const ins = ['voice', 'voice_o', 'voice_u'][v]; SJAKOB.forEach(([m, len]) => { I(ins, m - (v === 1 ? 0 : 0), t + x * b, len * b * 0.9, 0.8); x += len; }); } return (32 + (n - 1) * 8) * b + 0.6; } });
+const jakob1 = l => S.seq(l || 'Bruder Jakob (einstimmig)', 'voice', SJAKOB.slice(0, 14), 112);
+/* sauber oder schief: Melodie mit einem verstimmten Ton (um einen Viertelton zu tief) */
+const schief = (l, sour) => ({ l, f: t => { const ml = [[60, 1], [64, 1], [67, 1], [64, 1], [60, 2]], b = 0.5; let x = 0; ml.forEach(([m, len], i) => { I('voice', m - (sour && i === 2 ? 0.5 : 0), t + x * b, len * b * 0.9, 0.9); x += len; }); return x * b + 0.5; } });
+
+/* ---------- Bilder und Animationen ---------- */
+/* Atmung: Lunge dehnt sich, Zwerchfell senkt sich (6-Sekunden-Takt, wie die Übung) */
+const atemFig = () => `<div class="th-anim st-atem"><svg viewBox="0 0 300 230" role="img" aria-label="Atmung: Lunge und Zwerchfell bewegen sich">
+  <path d="M90 20 Q150 0 210 20 L235 175 Q150 200 65 175z" fill="#fbe8dc" stroke="#e0a37a" stroke-width="3"/>
+  <rect x="143" y="8" width="14" height="50" rx="6" fill="#e0a37a"/>
+  <g class="st-lunge"><path d="M140 55 C105 50 85 90 88 140 C90 160 120 165 140 150z" fill="#f2a2a2"/><path d="M160 55 C195 50 215 90 212 140 C210 160 180 165 160 150z" fill="#f2a2a2"/></g>
+  <path class="st-dia" d="M70 165 Q150 120 230 165" stroke="#c0392b" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <g class="st-bauch"><path d="M80 182 Q150 212 220 182" stroke="#2f6fb5" stroke-width="4" fill="none" stroke-dasharray="6 5"/></g>
+  <text class="th-lab2" x="236" y="160">Zwerchfell</text><text class="th-lab2" x="238" y="90">Lunge</text><text class="th-lab2" x="162" y="12">Luftröhre</text>
+  <text class="st-in" x="150" y="225" text-anchor="middle">einatmen …</text><text class="st-out" x="150" y="225" text-anchor="middle">… ausatmen</text></svg>
+  <p class="th-cap">Beim Einatmen zieht sich das Zwerchfell zusammen und senkt sich. Die Lunge bekommt Platz, der Bauch wölbt sich nach vorn.</p></div>`;
+/* Körperhaltung: krumm gegen aufrecht */
+const haltungFig = () => `<div class="th-anim"><svg viewBox="0 0 380 240" role="img" aria-label="schlechte und gute Haltung">
+  <g stroke="#9aa3b2" stroke-width="6" stroke-linecap="round" fill="none"><circle cx="70" cy="58" r="17" fill="#fbe8dc"/><path d="M62 76 Q48 110 58 150"/><path d="M58 150 L48 222 M58 150 L74 222"/><path d="M60 92 L40 140 M62 92 L84 132"/></g>
+  <text x="62" y="236" text-anchor="middle" class="th-lab2" fill="#c0392b">krumm ✗</text>
+  <g stroke="#178a4a" stroke-width="6" stroke-linecap="round" fill="none"><circle cx="230" cy="40" r="17" fill="#fbe8dc"/><path d="M230 58 L230 145"/><path d="M230 145 L214 222 M230 145 L246 222"/><path d="M230 76 L206 135 M230 76 L254 135"/></g>
+  <g class="st-faden"><line x1="230" y1="0" x2="230" y2="22" stroke="#6a3fa0" stroke-width="2" stroke-dasharray="3 3"/></g>
+  <text x="230" y="236" text-anchor="middle" class="th-lab2" fill="#178a4a">aufrecht ✓</text>
+  <g class="th-lab2" font-size="11"><text x="256" y="18">Kopf wie am Faden</text><text x="258" y="80">Schultern locker</text><text x="250" y="150">Becken aufrecht</text><text x="254" y="190">Knie locker</text><text x="252" y="222">Füße hüftbreit</text></g></svg></div>`;
+/* Kehlkopf von vorn mit Beschriftung */
+const kehlFig = () => `<div class="th-anim"><svg viewBox="0 0 350 230" role="img" aria-label="Kehlkopf von vorn">
+  <path d="M138 10 L182 10 L178 40 L142 40z" fill="#f6c9a8" stroke="#c98a5a"/><path d="M120 40 L200 40 L192 98 L160 112 L128 98z" fill="#f3d2b5" stroke="#c98a5a" stroke-width="2"/>
+  <path d="M152 42 L160 60 L168 42" fill="none" stroke="#c98a5a" stroke-width="2"/>
+  <rect x="134" y="112" width="52" height="20" rx="6" fill="#efc3a0" stroke="#c98a5a"/>
+  ${[0, 1, 2, 3, 4].map(i => `<rect x="140" y="${138 + i * 18}" width="40" height="12" rx="5" fill="#f6dccb" stroke="#c98a5a"/>`).join('')}
+  <g class="th-lab2" font-size="12"><text x="190" y="22">Kehldeckel (dahinter)</text><text x="205" y="70">Schildknorpel</text><text x="205" y="84">(„Adamsapfel“)</text><text x="194" y="126">Ringknorpel</text><text x="190" y="180">Luftröhre</text><text x="8" y="80">Innen: die</text><text x="8" y="94">Stimmlippen</text></g>
+  <line x1="70" y1="86" x2="150" y2="80" stroke="#e0457b" stroke-width="1.5"/><line x1="150" y1="80" x2="170" y2="80" stroke="#e0457b" stroke-width="4" stroke-linecap="round"/></svg></div>`;
+/* Stimmlippen von oben: offen (atmen) und geschlossen (tönen, schwingen) */
+const lippenFig = () => `<div class="th-anim"><svg viewBox="0 0 320 150" role="img" aria-label="Stimmlippen offen und geschlossen">
+  <g transform="translate(20,10)"><ellipse cx="60" cy="60" rx="55" ry="58" fill="#f6dccb" stroke="#e0a37a" stroke-width="3"/><path d="M60 12 L36 108" stroke="#e0457b" stroke-width="7" stroke-linecap="round"/><path d="M60 12 L84 108" stroke="#e0457b" stroke-width="7" stroke-linecap="round"/><path d="M60 18 L60 104" stroke="#2f6fb5" stroke-width="2" stroke-dasharray="4 4"/><text class="th-lab2" x="60" y="136" text-anchor="middle">offen: atmen</text></g>
+  <g transform="translate(180,10)"><ellipse cx="60" cy="60" rx="55" ry="58" fill="#f6dccb" stroke="#e0a37a" stroke-width="3"/><path class="th-vf" d="M60 12 Q46 60 60 108" stroke="#e0457b" stroke-width="7" fill="none" stroke-linecap="round" style="transform-origin:60px 60px"/><path class="th-vf th-vf2" d="M60 12 Q74 60 60 108" stroke="#e0457b" stroke-width="7" fill="none" stroke-linecap="round" style="transform-origin:60px 60px"/><text class="th-lab2" x="60" y="136" text-anchor="middle">geschlossen: tönen</text></g></svg></div>`;
+/* Resonanzräume im Kopf */
+const resoFig = () => `<div class="th-anim"><svg viewBox="0 0 340 220" role="img" aria-label="Rachen, Mundraum und Nasenraum">
+  <path d="M90 200 L90 150 Q60 140 62 100 Q60 40 120 22 Q190 8 220 60 Q232 80 230 96 L246 120 L232 126 Q236 146 226 156 Q214 164 200 162 L196 200z" fill="#fbe8dc" stroke="#e0a37a" stroke-width="3"/>
+  <path class="st-r1" d="M150 84 Q190 76 226 94 L222 106 Q188 98 150 102z" fill="#8fd3ff"/>
+  <path class="st-r2" d="M150 112 Q188 108 224 128 Q214 146 190 148 Q160 146 150 132z" fill="#ffd36b"/>
+  <path class="st-r3" d="M128 96 L150 96 L150 196 L126 196z" fill="#f2a2a2"/>
+  <g class="th-lab2" font-size="12"><text x="232" y="86">Nasenraum</text><text x="236" y="150">Mundraum</text><text x="20" y="190">Rachen</text></g><line x1="62" y1="186" x2="126" y2="176" stroke="currentColor"/>
+  <rect x="128" y="180" width="22" height="8" fill="#e0457b"/><text class="th-lab2" x="100" y="214" font-size="11">Kehlkopf: hier entsteht der Ton</text></svg></div>`;
+/* Mundformen der Vokale */
+const vokalFig = () => `<div class="th-vok">${[['a', 34, 30], ['e', 40, 16], ['i', 46, 9], ['o', 26, 28], ['u', 16, 16]].map(([v, w, h]) => `<figure><svg viewBox="0 0 70 70"><circle cx="35" cy="35" r="32" fill="#fbe8dc"/><ellipse cx="35" cy="42" rx="${w / 2}" ry="${h / 2}" fill="#7a1f2b" stroke="#e0457b" stroke-width="4"/></svg><figcaption>${v}</figcaption></figure>`).join('')}</div>`;
+/* Stimmumfang: Balken je Stimmlage (MIDI von–bis) */
+const umfFig = list => `<div class="th-vr">${list.map(([n, lo, hi, c]) => `<div><b>${n}</b><i style="margin-left:${(lo - 36) * 1.6}%;width:${(hi - lo) * 1.6}%;background:${c}"></i></div>`).join('')}<small>tief ← → hoch</small></div>`;
+const regFig = () => `<div class="th-vr">${[['Bruststimme', 48, 66, '#c0392b'], ['Übergang', 62, 69, '#c98a00'], ['Kopfstimme', 64, 84, '#2f6fb5']].map(([n, lo, hi, c]) => `<div><b>${n}</b><i style="margin-left:${(lo - 44) * 2.2}%;width:${(hi - lo) * 2.2}%;background:${c}"></i></div>`).join('')}<small>Beispiel Kinderstimme: tief ← → hoch</small></div>`;
+const wachsFig = () => `<div class="th-anim"><svg viewBox="0 0 320 120" role="img" aria-label="Stimmlippen vor und nach dem Stimmbruch"><g stroke-linecap="round"><line x1="30" y1="40" x2="120" y2="40" stroke="#e0457b" stroke-width="5"/><line class="st-grow" x1="170" y1="40" x2="300" y2="40" stroke="#e0457b" stroke-width="9"/></g>
+  <text class="th-lab2" x="30" y="70">Kind: kurz, dünn</text><text class="th-lab2" x="170" y="70">nach dem Stimmbruch:</text><text class="th-lab2" x="170" y="86">länger, dicker → tiefer</text></svg></div>`;
+const step = (n, t) => `<div class="st-step"><b>${n}</b><span>${t}</span></div>`;
+const steps = list => `<div class="st-steps">${list.map((t, i) => step(i + 1, t)).join('')}</div>`;
+function stiCss() {
+  return `#v-theo .st-lunge{transform-origin:150px 150px;animation:stLunge 6s ease-in-out infinite}@keyframes stLunge{0%,100%{transform:scale(.9)}40%{transform:scale(1.08)}}
+#v-theo .st-dia{animation:stDia 6s ease-in-out infinite}@keyframes stDia{0%,100%{transform:translateY(-6px)}40%{transform:translateY(14px)}}
+#v-theo .st-bauch{animation:stBauch 6s ease-in-out infinite}@keyframes stBauch{0%,100%{transform:translateY(-6px)}40%{transform:translateY(8px)}}
+#v-theo .st-in,#v-theo .st-out{font-weight:700;font-size:15px;fill:#2f6fb5}#v-theo .st-in{animation:stIn 6s infinite}#v-theo .st-out{animation:stOut 6s infinite}@keyframes stIn{0%,40%{opacity:1}41%,100%{opacity:0}}@keyframes stOut{0%,40%{opacity:0}41%,100%{opacity:1}}
+#v-theo .st-faden{animation:stFaden 2.4s ease-in-out infinite alternate}@keyframes stFaden{to{transform:translateY(-4px)}}
+#v-theo .st-r1,#v-theo .st-r2,#v-theo .st-r3{animation:stR 2.4s ease-in-out infinite;opacity:.55}#v-theo .st-r2{animation-delay:.8s}#v-theo .st-r3{animation-delay:1.6s}@keyframes stR{50%{opacity:1}}
+#v-theo .st-grow{transform-origin:170px 40px;animation:stGrow 3s ease-in-out infinite alternate}@keyframes stGrow{from{transform:scaleX(.7)}}
+#v-theo .th-vok{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}#v-theo .th-vok figure{margin:0;text-align:center;width:70px}#v-theo .th-vok figcaption{font:700 20px Georgia,serif}
+#v-theo .st-steps{display:grid;gap:6px;max-width:520px;margin:6px auto}#v-theo .st-step{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,#e0457b 10%,var(--card))}#v-theo .st-step b{flex:0 0 30px;height:30px;border-radius:50%;background:#e0457b;color:#fff;display:grid;place-items:center}
+`;
+}
+
+/* ---------- Übungs-Bausteine ---------- */
+const hiloV = (t, n) => X.drill(t, () => { const a = 55 + rnd(9), d = (rnd(2) ? 1 : -1) * (2 + rnd(5)); return { q: 'Ist der zweite Ton höher oder tiefer?', snd: { l: 'Anhören', f: tt => { I('voice', a, tt, 0.8); I('voice', a + d, tt + 1.1, 0.8); return 2.3; } }, o: ['höher', 'tiefer'], a: d > 0 ? 0 : 1, w: d > 0 ? 'Der zweite Ton war höher.' : 'Der zweite Ton war tiefer.' }; }, n || 4);
+const LAGEN = [['Sopran', 72], ['Alt', 62], ['Tenor', 53], ['Bass', 43]];
+const lageV = (t, n, list) => X.drill(t, () => { const L = list || LAGEN, k = rnd(L.length), [nm, m] = L[k]; return { q: 'Welche Stimmlage singt hier?', snd: S.seq('Anhören', 'voice', [[m, 1], [m + 4, 1], [m + 7, 1], [m + 4, 1], [m, 2]], 110), o: L.map(x => x[0]), a: k, w: 'Das war ' + nm + '.' }; }, n || 4);
+const schiefV = (t, n) => X.drill(t, () => { const s = rnd(2) === 1; return { q: 'Klingt die Melodie sauber oder schief?', snd: schief('Anhören', s), o: ['sauber', 'schief'], a: s ? 1 : 0, w: s ? 'Der dritte Ton war etwas zu tief – schief.' : 'Alle Töne waren genau getroffen.' }; }, n || 4);
+const gleichV = (t, n) => X.drill(t, () => { const a = 57 + rnd(7), g = rnd(2) === 1, d = g ? 0 : (rnd(2) ? 1 : -1); return { q: 'Sind beide Töne gleich hoch?', snd: { l: 'Anhören', f: tt => { I('voice', a, tt, 0.9); I('voice_o', a + d, tt + 1.2, 0.9); return 2.4; } }, o: ['gleich', 'verschieden'], a: g ? 0 : 1, w: g ? 'Beide Töne waren gleich hoch.' : 'Der zweite Ton war einen Halbton ' + (d > 0 ? 'höher.' : 'tiefer.') }; }, n || 4);
+const lauteV = (t, list, n) => IKX.quiz(t, list, n);
+
+/* ================= 5. Klasse: Die menschliche Stimme ================= */
+ikDef('l71', () => ({
+  pages: [
+    { h: 'Ein Instrument, das du immer dabeihast', x: ['Deine Stimme ist ein Musikinstrument, das du immer bei dir trägst. Du brauchst sie zum Sprechen, Rufen, Lachen und natürlich zum Singen.', 'Keine Stimme klingt genau wie eine andere. Darum erkennst du Freunde am Telefon schon nach einem Wort.', 'Wie bei jedem Instrument kann man auch die Stimme üben und pflegen.'],
+      fig: FT('chor'), snd: [S.seq('Eine Singstimme', 'voice', [[60, 1], [64, 1], [67, 1], [72, 2]], 96)],
+      ex: [X.do('Sag deinen Namen einmal ganz normal, einmal fröhlich, einmal müde und einmal geheimnisvoll. Hörst du, wie viel deine Stimme ausdrücken kann?'), X.do('Augen zu: Jemand aus der Klasse sagt „Hallo“. Erkennst du, wer es war?'), IKX.quiz('Deine Stimme', [['Wofür brauchst du deine Stimme?', ['zum Sprechen und Singen', 'nur zum Singen', 'nur zum Atmen'], 0, 'Sprechen, Rufen, Lachen und Singen.'], ['Klingen zwei Stimmen genau gleich?', ['nein, jede ist einzigartig', 'ja, alle gleich'], 0, 'Jede Stimme hat ihre eigene Klangfarbe.']], 2)] },
+    { h: 'Motor, Tongeber, Verstärker', x: ['Jedes Instrument braucht drei Teile: einen Antrieb, etwas, das schwingt, und einen Raum, der den Klang verstärkt. Bei der Stimme ist das genauso.', 'Der <b>Motor</b> ist der Atem aus der Lunge. Der <b>Tongeber</b> sind die Stimmlippen im Kehlkopf. Der <b>Verstärker</b> sind Rachen, Mund und Nase.'],
+      fig: voiceFig(), snd: [S.one('Gesummter Ton', 'hum', 60, 2)],
+      ex: [X.do('Leg eine Hand auf den Bauch und eine an den Hals. Summe ein „mmm“. Spürst du den Atem unten und die Schwingung oben?'), IKX.grp('Was gehört wohin?', ['Motor', 'Tongeber', 'Verstärker'], [['Lunge und Atem', 'Motor'], ['Stimmlippen', 'Tongeber'], ['Mundraum', 'Verstärker'], ['Nasenraum', 'Verstärker'], ['Zwerchfell', 'Motor'], ['Kehlkopf', 'Tongeber']], 5), X.do('Summe einen Ton und öffne dabei langsam den Mund zu einem „a“. Was passiert mit dem Klang?')] },
+    { h: 'Sprechen und Singen', x: ['Beim Sprechen springt die Stimme schnell hin und her und bleibt kaum auf einem Ton. Beim Singen halten wir die Töne länger und genau auf einer bestimmten Höhe.', 'Singen braucht darum mehr Atem und eine gute Spannung im Körper. Viele Profis sagen: Gut singen beginnt mit gutem Stehen und gutem Atmen.'],
+      snd: [{ l: 'Gesprochen (Tonhöhe springt)', f: t => { [62, 58, 64, 57, 60].forEach((m, i) => I('voice', m + Math.random(), t + i * 0.18, 0.16, 0.8)); return 1.4; } }, S.seq('Gesungen (Töne bleiben stehen)', 'voice', [[60, 1], [62, 1], [64, 2]], 80)],
+      ex: [X.do('Sprich den Satz „Heute scheint die Sonne“. Sing ihn danach auf einem einzigen Ton. Sing ihn zuletzt als kleine Melodie.'), X.echo(S.seq('Kuckucksruf', 'voice', [[67, 1], [64, 2], [67, 1], [64, 2]], 100), 'Hör den Kuckucksruf an und sing ihn nach – auf „ku-ckuck“.'), hiloV('Hör genau: höher oder tiefer?')] },
+    { h: 'Stimmen sind verschieden', x: ['Kinder haben hohe Stimmen, weil ihr Kehlkopf noch klein ist. Bei Erwachsenen sind Frauenstimmen meist höher als Männerstimmen.', 'Im Chor unterscheidet man hohe und tiefe Stimmen. Darüber lernst du in der 6. Klasse noch mehr.'],
+      box: 'Merke: Die Stimme ist ein Instrument mit drei Teilen: Motor (Atem), Tongeber (Stimmlippen im Kehlkopf) und Verstärker (Rachen, Mund, Nase). Beim Singen halten wir Töne länger und genauer als beim Sprechen.',
+      fig: umfFig([['Kind', 60, 77, '#e0457b'], ['Frau', 57, 79, '#c98a00'], ['Mann', 45, 67, '#2f6fb5']]), snd: [S.seq('Kinderstimme', 'voice', [[67, 1], [72, 1.5]], 90), S.seq('Männerstimme', 'voice', [[48, 1], [52, 1.5]], 90)],
+      ex: [lageV('Hoch oder tief? Welche Stimme singt?', 4, [['hohe Stimme', 72], ['tiefe Stimme', 45]]), X.do('Sprich wie ein Riese (tief) und wie eine Maus (hoch). Wo im Körper spürst du die tiefe Stimme, wo die hohe?'), IKX.quiz('Hoch und tief', [['Warum haben Kinder hohe Stimmen?', ['der Kehlkopf ist noch klein', 'sie atmen schneller', 'sie sind lauter'], 0, 'Kleine, kurze Stimmlippen schwingen schnell.'], ['Wer singt meistens tiefer?', ['Männer', 'Kinder', 'Frauen'], 0, 'Männerstimmen sind meist tiefer.']], 2)] }
+  ],
+  quiz: [
+    { q: 'Was ist der „Motor“ der Stimme?', o: ['der Atem', 'die Zunge', 'die Ohren'], a: 0, w: 'Ohne Luft aus der Lunge kein Ton.' },
+    { q: 'Was ist der „Tongeber“?', o: ['die Stimmlippen im Kehlkopf', 'die Lippen', 'die Nase'], a: 0, w: 'Die Stimmlippen schwingen.' },
+    { q: 'Was verstärkt den Klang der Stimme?', o: ['Rachen, Mund und Nase', 'die Lunge', 'die Füße'], a: 0, w: 'Diese Räume schwingen mit.' },
+    { q: 'Was ist beim Singen anders als beim Sprechen?', o: ['Töne werden länger und genau gehalten', 'man braucht keinen Atem', 'es gibt keinen Unterschied'], a: 0, w: 'Singen = Töne halten.' },
+    { q: 'Warum erkennst du Freunde am Telefon?', o: ['jede Stimme hat eine eigene Klangfarbe', 'alle Stimmen sind gleich', 'wegen der Lautstärke'], a: 0, w: 'Jede Stimme ist einzigartig.' },
+    { q: 'Hör zu: Hohe oder tiefe Stimme?', snd: S.seq('Anhören', 'voice', [[45, 1], [48, 1.5]], 90), o: ['tiefe Stimme', 'hohe Stimme'], a: 0, w: 'Das war eine tiefe Männerstimme.' },
+    { q: 'Wer hat meistens die höchste Stimme?', o: ['Kinder', 'Männer'], a: 0, w: 'Kinder haben einen kleinen Kehlkopf.' }
+  ],
+  qm: [['Motor', 'Atem'], ['Tongeber', 'Stimmlippen'], ['Verstärker', 'Mund und Nase']]
+}));
+
+ikDef('l72', () => ({
+  pages: [
+    { h: 'Warum die Haltung wichtig ist', x: ['Wenn du krumm sitzt, drückt der Bauch gegen das Zwerchfell und die Lunge hat wenig Platz. Der Atem wird kurz und die Stimme klingt eng.', 'Mit einer aufrechten, lockeren Haltung kann der Atem frei fließen. Die Stimme klingt dann voller und trägt weiter.'],
+      fig: haltungFig(), snd: [S.seq('So klingt eine freie Stimme', 'voice', [[60, 1], [64, 1], [67, 1], [72, 2]], 90)],
+      ex: [X.do('Setz dich ganz krumm hin und sing „la la la“. Richte dich dann auf und sing noch einmal. Was ist leichter?'), X.do('Steh auf und mach dich ganz groß wie ein Baum. Dann lass die Schultern fallen, ohne kleiner zu werden.'), IKX.quiz('Warum gerade stehen?', [['Was passiert, wenn du krumm sitzt?', ['die Lunge hat wenig Platz', 'du singst lauter', 'nichts'], 0, 'Der Bauch drückt nach oben.'], ['Wie klingt die Stimme bei guter Haltung?', ['voller und freier', 'dünner', 'heiser'], 0, 'Der Atem fließt frei.']], 2)] },
+    { h: 'Von den Füßen bis zum Kopf', x: ['Stell die Füße etwa hüftbreit auf den Boden, das Gewicht auf beiden Füßen. Die Knie sind locker und nicht durchgedrückt.', 'Das Becken steht aufrecht, der Rücken ist lang. Die Schultern hängen locker nach unten und hinten.', 'Der Kopf schwebt frei, als würde ihn ein Faden am Scheitel nach oben ziehen. Der Blick geht geradeaus.'],
+      fig: steps(['Füße hüftbreit, fest am Boden', 'Knie locker, nicht durchgedrückt', 'Becken aufrecht, Rücken lang', 'Schultern locker nach unten', 'Kopf frei wie am Faden, Kiefer locker']),
+      ex: [X.do('Mach den Haltungs-Check von unten nach oben: Füße – Knie – Becken – Schultern – Kopf. Sag dir jeden Punkt leise vor.'), X.do('Stell dir einen Faden an deinem Scheitel vor. Lass dich daran sanft nach oben ziehen und halte die Haltung 20 Sekunden.', { timer: true }), X.do('Drück die Knie einmal fest durch und sing einen Ton. Mach sie danach locker. Spürst du den Unterschied?')] },
+    { h: 'Lockern und aufwärmen', x: ['Vor dem Singen lockern Sängerinnen und Sänger ihren Körper. Verspannte Schultern oder ein fester Kiefer machen die Stimme eng.', 'Gute Lockerungsübungen sind: Schultern kreisen, den Körper ausschütteln, sich strecken und gähnen. Gähnen öffnet den Rachen ganz von allein.'],
+      fig: `<div class="th-anim"><svg viewBox="0 0 200 120" role="img" aria-label="Schultern kreisen"><circle cx="100" cy="30" r="16" fill="#fbe8dc" stroke="#e0a37a"/><path d="M60 60 Q100 46 140 60" stroke="#9aa3b2" stroke-width="8" fill="none" stroke-linecap="round"/><circle class="th-pend" cx="60" cy="60" r="6" fill="#e0457b" style="transform-origin:60px 70px"/><circle class="th-pend" cx="140" cy="60" r="6" fill="#e0457b" style="transform-origin:140px 70px"/><path d="M100 46 L100 110" stroke="#9aa3b2" stroke-width="8" stroke-linecap="round"/></svg></div>`,
+      snd: [S.seq('Musik zum Ausschütteln', 'marimba', [[60, .5], [64, .5], [67, .5], [64, .5], [62, .5], [65, .5], [69, .5], [65, .5], [60, .5], [64, .5], [67, .5], [72, 1.5]], 130)],
+      ex: [X.do('Kreise die Schultern fünfmal nach hinten und fünfmal nach vorn. Lass sie danach locker hängen.'), X.do('Schüttle zur Musik oben erst die rechte Hand, dann die linke, dann die Beine aus. Zum Schluss den ganzen Körper!'), X.do('Gähne einmal herzhaft mit offenem Mund. Spürst du, wie weit es hinten im Hals wird? Genau dieses Gefühl hilft beim Singen.')] },
+    { h: 'Singen im Sitzen', x: ['Im Musikunterricht singst du oft im Sitzen. Dann rutschst du nach vorn an die Stuhlkante und stellst beide Füße fest auf den Boden.', 'Der Rücken lehnt nicht an, sondern ist frei und aufrecht. Die Notenblätter hältst du so hoch, dass der Kopf nicht nach unten sinkt.'],
+      box: 'Merke: Gute Haltung beim Singen: Füße hüftbreit, Knie locker, Becken aufrecht, Schultern locker, Kopf frei wie am Faden. Im Sitzen vorn auf der Stuhlkante, beide Füße am Boden. Vor dem Singen lockern: Schultern kreisen, ausschütteln, gähnen.',
+      fig: `<div class="th-anim"><svg viewBox="0 0 220 160" role="img" aria-label="aufrecht auf der Stuhlkante"><rect x="70" y="90" width="90" height="10" fill="#c98a5a"/><line x1="80" y1="100" x2="80" y2="150" stroke="#c98a5a" stroke-width="6"/><line x1="150" y1="100" x2="150" y2="150" stroke="#c98a5a" stroke-width="6"/><line x1="155" y1="40" x2="155" y2="95" stroke="#c98a5a" stroke-width="6"/><g stroke="#178a4a" stroke-width="6" stroke-linecap="round" fill="none"><circle cx="90" cy="22" r="13" fill="#fbe8dc"/><path d="M90 36 L90 88 L60 90 L60 148"/><path d="M90 50 L70 74"/></g><text class="th-lab2" x="104" y="80" font-size="11">frei, ohne Lehne</text></svg></div>`,
+      ex: [X.do('Setz dich auf die vordere Hälfte deines Stuhls, beide Füße am Boden, Rücken frei. Sing in dieser Haltung „Bruder Jakob“.'), X.echo(jakob1('Bruder Jakob (Anfang)'), 'Sing den Anfang von „Bruder Jakob“ im Sitzen nach – aufrecht auf der Stuhlkante!'), IKX.quiz('Haltungs-Profi', [['Wo sitzt du beim Singen?', ['vorn auf der Stuhlkante', 'ganz hinten angelehnt', 'im Schneidersitz'], 0, 'Vorn sitzen, beide Füße am Boden.'], ['Wie sind die Knie im Stehen?', ['locker', 'fest durchgedrückt', 'stark gebeugt'], 0, 'Locker, nicht durchgedrückt.'], ['Was öffnet den Rachen?', ['Gähnen', 'Räuspern', 'Flüstern'], 0, 'Gähnen macht hinten weit.']], 3)] }
+  ],
+  quiz: [
+    { q: 'Wie stehen die Füße beim Singen?', o: ['hüftbreit, fest am Boden', 'eng zusammen', 'auf den Zehenspitzen'], a: 0, w: 'Hüftbreit, Gewicht auf beiden Füßen.' },
+    { q: 'Wie sind die Knie?', o: ['locker', 'fest durchgedrückt'], a: 0, w: 'Durchgedrückte Knie machen steif.' },
+    { q: 'Wo sind die Schultern?', o: ['locker unten', 'hochgezogen', 'nach vorn gerollt'], a: 0, w: 'Hochgezogene Schultern machen den Hals eng.' },
+    { q: 'Welches Bild hilft für den Kopf?', o: ['ein Faden zieht am Scheitel nach oben', 'der Kopf hängt nach unten', 'Kinn ganz hoch'], a: 0, w: 'Der Kopf schwebt frei.' },
+    { q: 'Warum ist krummes Sitzen schlecht fürs Singen?', o: ['Zwerchfell und Lunge haben wenig Platz', 'man sieht die Noten nicht', 'es ist unhöflich'], a: 0, w: 'Der Atem wird kurz.' },
+    { q: 'Welche Übung lockert vor dem Singen?', o: ['Schultern kreisen', 'Luft anhalten', 'laut schreien'], a: 0, w: 'Lockern, ausschütteln, gähnen.' },
+    { q: 'Wie sitzt du beim Singen?', o: ['vorn auf der Stuhlkante, Rücken frei', 'angelehnt und zurückgelehnt'], a: 0, w: 'So bleibt der Atem frei.' }
+  ],
+  qm: [['Füße', 'hüftbreit'], ['Knie', 'locker'], ['Kopf', 'wie am Faden']]
+}));
+
+ikDef('l73', () => ({
+  pages: [
+    { h: 'Hochatmung oder Bauchatmung?', x: ['Wenn wir aufgeregt sind oder schnell rennen, atmen wir oft hoch in die Brust: Die Schultern gehen nach oben. Das nennt man <b>Hochatmung</b>.', 'Für das Singen ist die <b>Tiefatmung</b> besser, oft auch Bauchatmung genannt. Dabei bleibt die Brust ruhig und der Bauch wölbt sich beim Einatmen nach vorn. Natürlich kommt die Luft trotzdem in die Lunge und nicht in den Bauch!'],
+      fig: atemFig(), snd: [atemTakt('Atem-Takt: 4 ein – 4 aus', 4, 0, 4)],
+      ex: [X.do('Leg dich auf den Rücken und leg ein Kuscheltier oder Buch auf deinen Bauch. Atme ruhig: Das Kuscheltier hebt und senkt sich.'), X.do('Stell dich vor einen Spiegel und atme ein. Gehen deine Schultern hoch? Versuch es noch einmal, sodass sie ruhig bleiben.'), IKX.quiz('Hoch oder tief?', [['Woran erkennst du Hochatmung?', ['die Schultern gehen hoch', 'der Bauch wölbt sich', 'man atmet gar nicht'], 0, 'Hochatmung = Schultern heben sich.'], ['Welche Atmung ist zum Singen besser?', ['Tiefatmung (Bauchatmung)', 'Hochatmung'], 0, 'Sie gibt mehr Luft und Ruhe.'], ['Wohin kommt die Luft bei der Bauchatmung?', ['in die Lunge', 'in den Bauch', 'in den Magen'], 0, 'Der Bauch wölbt sich nur, weil das Zwerchfell nach unten drückt.']], 3)] },
+    { h: 'Das Zwerchfell', x: ['Unter der Lunge liegt ein großer, kuppelförmiger Muskel: das <b>Zwerchfell</b>. Es trennt den Brustraum vom Bauchraum.', 'Beim Einatmen zieht sich das Zwerchfell zusammen und wird flacher. Die Lunge bekommt mehr Platz und saugt Luft an. Beim Ausatmen entspannt es sich und wölbt sich wieder nach oben.'],
+      fig: atemFig(), snd: [atemTakt('Mitatmen: 4 ein – 6 aus', 4, 0, 6)],
+      ex: [X.do('Leg beide Hände seitlich an die unteren Rippen. Atme tief ein: Die Hände werden nach außen geschoben. Atme auf „ffff“ aus.'), X.do('Hechel kurz wie ein Hund: „h-h-h-h“. Mit der Hand am Bauch spürst du das Zwerchfell hüpfen.'), IKX.quiz('Das Zwerchfell', [['Wo liegt das Zwerchfell?', ['unter der Lunge', 'im Kopf', 'im Hals'], 0, 'Es trennt Brust- und Bauchraum.'], ['Was macht das Zwerchfell beim Einatmen?', ['es senkt sich und wird flacher', 'es hebt sich', 'nichts'], 0, 'So bekommt die Lunge Platz.'], ['Was ist das Zwerchfell?', ['ein Muskel', 'ein Knochen', 'ein Teil der Lunge'], 0, 'Ein kuppelförmiger Muskel.']], 3)] },
+    { h: 'Atemübungen', x: ['Mit Atemübungen lernst du, die Luft ruhig einzuatmen und langsam wieder herauszulassen. So reicht der Atem für lange Melodiebögen.', 'Bei vielen Übungen atmest du auf einen Zischlaut aus, zum Beispiel „sss“, „fff“ oder „sch“. So kannst du genau hören, ob der Luftstrom gleichmäßig bleibt.'],
+      fig: steps(['Durch die Nase einatmen wie an einer Blume schnuppern', 'Kurz halten', 'Auf „sss“ langsam und gleichmäßig ausatmen', 'Locker lassen – die Luft strömt von allein wieder ein']), snd: [atemTakt('Atem-Takt: 4 ein – 4 halten – 8 aus', 4, 4, 8)],
+      ex: [X.do('Atme ein und lass die Luft auf „sss“ so lange wie möglich ganz gleichmäßig heraus. Miss die Zeit! Schaffst du 15 Sekunden?', { timer: true }), X.do('Blumen-Übung: Rieche an einer gedachten Blume (einatmen) und puste dann eine gedachte Kerze ganz langsam aus, ohne dass sie ausgeht.'), X.tap('Atem-Rhythmus: Zisch im Takt „ts“ mit, wenn die Klicks kommen.', 90, [0, 1, 2, 2.5, 3]), X.do('Mach den Atem-Takt oben mit: 4 Klicks einatmen, 4 halten, 8 Klicks auf „fff“ ausatmen.')] },
+    { h: 'Atmen im Lied', x: ['Beim Singen atmest du nicht irgendwann, sondern an passenden Stellen: am Ende einer Zeile oder bei einer Pause. In Noten ist eine Atemstelle manchmal mit einem kleinen Komma über dem System gezeichnet.', 'Atme vor einer langen Zeile rechtzeitig und ruhig ein. Wer erst im letzten Moment nach Luft schnappt, kommt aus dem Takt.'],
+      box: 'Merke: Zum Singen atmen wir tief (Bauch- oder Tiefatmung), die Schultern bleiben ruhig. Das Zwerchfell ist ein kuppelförmiger Muskel unter der Lunge: Beim Einatmen senkt es sich, beim Ausatmen hebt es sich. Atmen an passenden Stellen, z. B. am Zeilenende.',
+      fig: staff({ w: 320, clef: 'g', h: 110, notes: [{ n: 'c4', d: 'q', x: 70 }, { n: 'd4', d: 'q', x: 110 }, { n: 'e4', d: 'q', x: 150 }, { n: 'c4', d: 'q', x: 190 }, { n: 'c4', d: 'q', x: 250, lab: '’ atmen' }, { n: 'd4', d: 'q', x: 290 }] }), snd: [jakob1('Bruder Jakob: Wo atmest du?')],
+      ex: [X.echo(S.seq('Langer Bogen', 'voice_o', [[60, 1], [62, 1], [64, 1], [65, 1], [67, 1], [65, 1], [64, 1], [62, 1], [60, 4]], 90), 'Atme vorher ruhig ein und sing den langen Bogen auf „o“ ohne Unterbrechung nach.', '🎤 Ein Atem – ein Bogen'), X.do('Sing „Bruder Jakob“ und atme nur alle zwei Zeilen. Schaffst du es?'), IKX.quiz('Atemstellen', [['Wo atmest du im Lied?', ['am Ende einer Zeile oder bei Pausen', 'mitten im Wort', 'gar nicht'], 0, 'An passenden Stellen.'], ['Wie sieht ein Atemzeichen in Noten aus?', ['wie ein kleines Komma', 'wie ein Stern', 'wie ein Kreuz'], 0, 'Ein Komma über dem System.']], 2)] }
+  ],
+  quiz: [
+    { q: 'Welche Atmung ist beim Singen günstig?', o: ['Tiefatmung (Bauchatmung)', 'Hochatmung mit hochgezogenen Schultern'], a: 0, w: 'Tief und ruhig atmen.' },
+    { q: 'Was ist das Zwerchfell?', o: ['ein kuppelförmiger Muskel unter der Lunge', 'ein Teil des Kehlkopfs', 'ein Knochen'], a: 0, w: 'Es trennt Brust- und Bauchraum.' },
+    { q: 'Was macht das Zwerchfell beim Einatmen?', o: ['es senkt sich', 'es hebt sich', 'es verschwindet'], a: 0, w: 'Die Lunge bekommt Platz.' },
+    { q: 'Warum wölbt sich der Bauch beim Einatmen?', o: ['das Zwerchfell drückt die Bauchorgane nach unten und vorn', 'Luft kommt in den Bauch', 'man isst zu viel'], a: 0, w: 'Die Luft ist in der Lunge!' },
+    { q: 'Wozu atmet man bei Übungen auf „sss“ aus?', o: ['um zu hören, ob der Luftstrom gleichmäßig ist', 'weil es lustig klingt', 'um schneller zu atmen'], a: 0, w: 'Man hört jede Schwankung.' },
+    { q: 'Wo atmest du in einem Lied?', o: ['an Zeilenenden und Pausen', 'mitten im Wort'], a: 0, w: 'Rechtzeitig und ruhig.' },
+    { q: 'Was zeigt ein kleines Komma über den Noten?', o: ['eine Atemstelle', 'eine Pause von 4 Schlägen', 'lauter singen'], a: 0, w: 'Hier darf man atmen.' }
+  ],
+  qm: [['Zwerchfell', 'Atemmuskel'], ['Hochatmung', 'Schultern gehen hoch'], ['Atemzeichen', 'Komma']]
+}));
+
+ikDef('l74', () => ({
+  pages: [
+    { h: 'Die Stimmlippen', x: ['Vorn am Hals sitzt der <b>Kehlkopf</b>. Du kannst ihn ertasten: Wenn du schluckst, hüpft er nach oben.', 'Im Kehlkopf liegen zwei kleine, elastische Muskelbänder mit Schleimhaut darüber: die <b>Stimmlippen</b>. Früher sagte man auch Stimmbänder.', 'Beim Atmen sind sie weit geöffnet wie ein V. Beim Singen und Sprechen legen sie sich aneinander.'],
+      fig: lippenFig() + FT('stimmlippen'), snd: [S.one('Ein gesungener Ton', 'voice', 62, 2)],
+      ex: [X.do('Leg zwei Finger vorn an den Hals und schlucke. Spürst du, wie der Kehlkopf nach oben hüpft?'), X.do('Halte die Finger am Hals und sag ein langes „sss“ (keine Schwingung). Wechsle dann zu „sss–sss–sumsum“. Wann vibriert es?'), IKX.quiz('Die Stimmlippen', [['Wo liegen die Stimmlippen?', ['im Kehlkopf', 'in der Lunge', 'im Mund'], 0, 'Der Kehlkopf sitzt vorn am Hals.'], ['Wie stehen die Stimmlippen beim Atmen?', ['weit offen wie ein V', 'fest geschlossen'], 0, 'So strömt die Luft frei.'], ['Wie hieß die Stimmlippen früher?', ['Stimmbänder', 'Mandeln', 'Zäpfchen'], 0, 'Heute sagt man Stimmlippen.']], 3)] },
+    { h: 'Wie der Ton entsteht', x: ['Die Luft aus der Lunge drückt von unten gegen die geschlossenen Stimmlippen. Sie öffnen sich kurz, Luft entweicht, und sie schnappen wieder zu.', 'Das passiert sehr schnell, beim Ton a’ zum Beispiel 440-mal in einer Sekunde. Dadurch entstehen Luftstöße, die wir als Ton hören.'],
+      fig: throatFig(), snd: [S.one('a’ – 440 Schwingungen pro Sekunde', 'voice', 69, 2), S.one('Zum Vergleich: ein Brummen', 'voice', 45, 2)],
+      ex: [X.do('Mach mit den Lippen ein „Brrr“ wie ein Pferd. So ähnlich flattern die Stimmlippen – nur viel schneller und kleiner!'), X.do('Puste einen Luftballon auf und lass die Luft durch den gespannten Hals entweichen. Der Ballon „singt“, weil das Gummi flattert.'), IKX.quiz('Schwingungen', [['Was bringt die Stimmlippen zum Schwingen?', ['die Luft aus der Lunge', 'die Zunge', 'die Zähne'], 0, 'Der Atem ist der Motor.'], ['Wie oft schwingen die Stimmlippen beim a’?', ['440-mal pro Sekunde', 'einmal pro Sekunde', '10-mal pro Sekunde'], 0, '440 Schwingungen pro Sekunde (Hertz).']], 2)] },
+    { h: 'Hoch und tief', x: ['Wie hoch ein Ton klingt, hängt von der Spannung der Stimmlippen ab. Sind sie gedehnt und dünn, schwingen sie schneller und der Ton wird höher.', 'Sind sie locker und dick, schwingen sie langsamer und der Ton wird tiefer. Das ist wie bei einem Gummiband, das du mehr oder weniger spannst.'],
+      fig: `<svg class="th-svg" viewBox="0 0 320 110" role="img" aria-label="gespannte und lockere Stimmlippe"><path class="th-vib" d="M20 30 L300 30" stroke="#e0457b" stroke-width="3"/><path class="th-vib th-slow" d="M20 80 L300 80" stroke="#e0457b" stroke-width="8"/><text class="th-lab2" x="20" y="22">gespannt, dünn = hoch</text><text class="th-lab2" x="20" y="104">locker, dick = tief</text></svg>`,
+      snd: [sirene('Sirene von tief nach hoch', 52, 72, 'u')],
+      ex: [X.echo(sirene('Sirene auf „u“', 55, 69, 'u'), 'Mach die Sirene nach: Gleite auf „u“ von tief nach hoch und wieder zurück, ganz ohne Stufen.', '🎤 Sirene nachmachen'), hiloV('Höher oder tiefer?'), X.do('Male mit dem Finger eine Welle in die Luft und folge ihr mit der Stimme: oben hoch, unten tief.')] },
+    { h: 'Leise und laut', x: ['Für einen lauten Ton drückt mehr Luft gegen die Stimmlippen. Sie schwingen dann weiter aus. Für einen leisen Ton braucht man weniger Luft, aber trotzdem eine gute Spannung.', 'Schreien ist für die Stimmlippen sehr anstrengend: Sie schlagen dann hart aufeinander. Darum klingt die Stimme nach einem Fußballspiel oft heiser.'],
+      box: 'Merke: Im Kehlkopf liegen die Stimmlippen. Beim Atmen sind sie offen, beim Tönen geschlossen. Die Luft bringt sie zum Schwingen (beim a’ 440-mal pro Sekunde). Gespannt und dünn = hoch, locker und dick = tief. Mehr Luft = lauter. Schreien schadet.',
+      snd: [S.seq('leise – lauter – laut', 'voice', [[62, 1, 0.3], [62, 1, 0.6], [62, 2, 1]], 80)],
+      ex: [X.echo(S.seq('Leise und laut', 'voice_o', [[60, 1, 0.3], [64, 1, 0.5], [67, 2, 0.9], [64, 1, 0.5], [60, 2, 0.3]], 90), 'Sing die Melodie nach: leise beginnen, in der Mitte lauter werden, am Ende wieder leise.', '🎤 Crescendo und Decrescendo'), X.do('Sag „Hallo“ ganz leise, normal und laut, ohne zu schreien. Wo spürst du mehr Atem?'), IKX.quiz('Laut und leise', [['Was braucht ein lauter Ton?', ['mehr Luft', 'weniger Luft', 'keine Luft'], 0, 'Mehr Luftdruck.'], ['Warum ist Schreien schlecht?', ['die Stimmlippen schlagen hart aufeinander', 'man wird zu müde', 'es ist zu leise'], 0, 'Davon wird man heiser.']], 2)] }
+  ],
+  quiz: [
+    { q: 'Wo entsteht der Ton?', o: ['an den Stimmlippen im Kehlkopf', 'in der Lunge', 'auf der Zunge'], a: 0, w: 'Die Stimmlippen schwingen.' },
+    { q: 'Was passiert beim Atmen mit den Stimmlippen?', o: ['sie sind weit offen', 'sie sind geschlossen', 'sie schwingen'], a: 0, w: 'Offen wie ein V.' },
+    { q: 'Wie wird der Ton höher?', o: ['die Stimmlippen werden gespannt und dünner', 'man atmet weniger', 'man öffnet den Mund weiter'], a: 0, w: 'Schneller schwingen = höher.' },
+    { q: 'Wie oft schwingen die Stimmlippen beim Ton a’?', o: ['440-mal pro Sekunde', '44-mal', '4-mal'], a: 0, w: '440 Hertz.' },
+    { q: 'Was macht einen Ton lauter?', o: ['mehr Luft', 'weniger Luft', 'den Kopf senken'], a: 0, w: 'Mehr Luftdruck, weiter schwingen.' },
+    { q: 'Hör zu: Welcher Ton ist höher?', snd: { l: 'Anhören', f: t => { I('voice', 57, t, 0.8); I('voice', 64, t + 1.1, 0.8); return 2.3; } }, o: ['der zweite', 'der erste'], a: 0, w: 'Der zweite Ton war höher.' },
+    { q: 'Wo spürst du den Kehlkopf?', o: ['vorn am Hals', 'hinten am Kopf', 'am Bauch'], a: 0, w: 'Beim Schlucken hüpft er.' }
+  ],
+  qm: [['gespannt', 'hoch'], ['locker', 'tief'], ['mehr Luft', 'laut']]
+}));
+
+ikDef('l75', () => ({
+  pages: [
+    { h: 'Was ist Resonanz?', x: ['Der Ton, der an den Stimmlippen entsteht, ist eigentlich leise und klingt wie ein Summen. Erst in den Räumen darüber wird er laut und schön.', 'Diese Räume schwingen mit und verstärken bestimmte Töne. Das nennt man <b>Resonanz</b>. Bei der Gitarre macht das der Holzkörper, bei der Stimme machen es Rachen, Mund und Nase.'],
+      fig: resoFig(), snd: [S.one('Ton ohne viel Resonanz (Summen)', 'hum', 60, 1.6), S.one('Ton mit offenem Mund (a)', 'voice', 60, 1.6)],
+      ex: [X.do('Summe einen Ton mit geschlossenem Mund und öffne ihn langsam zu „mmm–aaa“. Wann wird es lauter?'), X.do('Halte beim Summen die Nase zu. Was passiert mit dem Ton? Erklär, warum!'), IKX.quiz('Resonanz', [['Was bedeutet Resonanz?', ['Mitschwingen und Verstärken', 'Leiserwerden', 'Atmen'], 0, 'Räume schwingen mit.'], ['Was ist bei der Gitarre der Resonanzraum?', ['der Holzkörper', 'die Saiten', 'der Hals'], 0, 'Bei der Stimme: Rachen, Mund, Nase.']], 2)] },
+    { h: 'Rachen, Mund und Nase', x: ['Der <b>Rachen</b> liegt direkt über dem Kehlkopf. Wenn er weit ist wie beim Gähnen, klingt die Stimme voll und rund.', 'Im <b>Mundraum</b> formen Zunge, Lippen und Kiefer den Klang. Im <b>Nasenraum</b> schwingt der Ton besonders bei „m“, „n“ und „ng“.'],
+      fig: resoFig(), snd: [S.one('„nnn“ in der Nase', 'hum', 64, 1.6), S.one('„ooo“ im Mund', 'voice_o', 64, 1.6)],
+      ex: [X.do('Sag „ng“ wie am Ende von „Gong“ und halte es lang. Wo kribbelt es? Genau dort ist der Nasenraum.'), X.do('Stell dir vor, du hast eine heiße Kartoffel im Mund. Sprich „Hallo“. Spürst du, wie weit der Raum hinten wird?'), IKX.grp('Wo schwingt es am meisten?', ['Nase', 'Mund', 'Rachen'], [['„mmm“ und „nnn“', 'Nase'], ['„ng“ wie in Gong', 'Nase'], ['ein offenes „a“', 'Mund'], ['Gähnen', 'Rachen']], 4)] },
+    { h: 'Brust und Kopf spüren', x: ['Bei tiefen Tönen spürst du eine Vibration in der Brust. Bei hohen Tönen kribbelt es eher im Gesicht und im Kopf.', 'Darum sprechen Sängerinnen und Sänger von Brustklang und Kopfklang. Eine gute Stimme verbindet beides.'],
+      snd: [S.one('Tiefer Ton: Brust spüren', 'voice_o', 50, 2), S.one('Hoher Ton: Kopf spüren', 'voice_u', 74, 2)],
+      ex: [X.do('Leg die Hand flach auf das Brustbein und sing einen tiefen Ton auf „o“. Leg die Hand dann auf den Kopf und sing hoch auf „u“. Wo vibriert es?'), X.echo(S.seq('Von der Brust in den Kopf', 'voice_o', [[55, 1], [59, 1], [62, 1], [67, 1], [71, 2]], 90), 'Sing die Töne nach und lass die Hand dabei vom Brustbein bis zum Kopf wandern.', '🎤 Hand und Stimme wandern'), X.do('Summe einen Ton und lass ihn wie einen Fahrstuhl vom Keller (Brust) bis ins Dachgeschoss (Kopf) fahren.')] },
+    { h: 'Klangfarbe', x: ['Die Form deiner Resonanzräume bestimmt die <b>Klangfarbe</b> deiner Stimme. Darum klingt jede Stimme anders, auch wenn alle denselben Ton singen.', 'Du kannst die Klangfarbe sogar selbst verändern: hell und strahlend mit einem Lächeln, dunkel und rund wie beim Gähnen.'],
+      box: 'Merke: Resonanz bedeutet Mitschwingen. Rachen, Mund und Nase verstärken den Ton der Stimmlippen und geben ihm seine Klangfarbe. Tiefe Töne spürt man in der Brust, hohe im Kopf. Ein weiter Rachen (wie beim Gähnen) macht die Stimme voll.',
+      snd: [S.one('hell: „i“', 'voice_i', 64, 1.6), S.one('dunkel: „u“', 'voice_u', 64, 1.6)],
+      ex: [X.do('Sing „la la la“ einmal mit breitem Lächeln (hell) und einmal mit Gähn-Gefühl (dunkel). Welche Farbe passt zu einem fröhlichen Lied?'), gleichV('Gleich hoch – aber anders gefärbt? Hör genau!'), IKX.quiz('Klangfarbe', [['Was bestimmt die Klangfarbe der Stimme?', ['die Form der Resonanzräume', 'die Schuhgröße', 'nur die Lautstärke'], 0, 'Jeder Mensch hat andere Räume.'], ['Wie klingt die Stimme mit Lächeln?', ['heller', 'dunkler'], 0, 'Lächeln macht hell.']], 2)] }
+  ],
+  quiz: [
+    { q: 'Was bedeutet Resonanz?', o: ['Mitschwingen und Verstärken', 'Atmen', 'Leiserwerden'], a: 0, w: 'Räume schwingen mit.' },
+    { q: 'Welche Räume sind die Resonanzräume der Stimme?', o: ['Rachen, Mund und Nase', 'Lunge und Magen', 'Ohren'], a: 0, w: 'Sie liegen über dem Kehlkopf.' },
+    { q: 'Wo schwingt „mmm“ besonders?', o: ['im Nasenraum', 'im Bauch', 'in den Füßen'], a: 0, w: 'Bei m, n, ng.' },
+    { q: 'Was macht den Rachen weit?', o: ['Gähnen', 'Schlucken', 'Räuspern'], a: 0, w: 'Das Gähn-Gefühl hilft.' },
+    { q: 'Wo spürst du tiefe Töne?', o: ['in der Brust', 'im Kopf', 'nirgends'], a: 0, w: 'Brustklang.' },
+    { q: 'Warum klingt jede Stimme anders?', o: ['jeder hat andere Resonanzräume', 'alle singen andere Töne', 'wegen der Haare'], a: 0, w: 'Form und Größe sind verschieden.' },
+    { q: 'Hör zu: Hell oder dunkel?', snd: S.one('Anhören', 'voice_u', 62, 1.6), o: ['dunkel', 'hell'], a: 0, w: 'Ein „u“ klingt dunkel.' }
+  ],
+  qm: [['Nasenraum', 'mmm, nnn'], ['Rachen', 'Gähnen'], ['Brust', 'tiefe Töne']]
+}));
+
+ikDef('l76', () => ({
+  pages: [
+    { h: 'Warum einsingen?', x: ['Sportler wärmen sich vor dem Training auf, damit sie sich nicht verletzen. Für die Stimme ist das genauso: Die Muskeln im Kehlkopf werden warm und beweglich.', 'Nach dem Einsingen klingt die Stimme freier, und hohe Töne fallen leichter. Ein gutes Einsingen dauert fünf bis zehn Minuten.'],
+      fig: steps(['Körper lockern', 'Atmen', 'Summen und Lippenflattern', 'Sirenen und Vokale', 'Tonleitern und Dreiklänge']),
+      snd: [S.one('Summen zum Aufwärmen', 'hum', 57, 2)],
+      ex: [X.do('Mach die ersten zwei Schritte: 1 Minute Körper lockern (Schultern kreisen, ausschütteln) und 1 Minute ruhig atmen.', { timer: true }), IKX.quiz('Warum einsingen?', [['Wozu singt man sich ein?', ['damit die Stimmmuskeln warm und beweglich werden', 'damit man müde wird', 'um heiser zu werden'], 0, 'Wie Aufwärmen im Sport.'], ['Wie lange dauert ein gutes Einsingen?', ['5 bis 10 Minuten', '1 Stunde', '5 Sekunden'], 0, 'Kurz, aber regelmäßig.']], 2), X.do('Gähne zweimal herzhaft und seufze dabei von oben nach unten: „haaaah“.')] },
+    { h: 'Summen und Lippenflattern', x: ['Summen ist die sanfteste Übung für die Stimme. Die Lippen sind locker geschlossen, die Zähne berühren sich nicht.', 'Beim <b>Lippenflattern</b> lässt du die Lippen wie ein Pferd „brrr“ machen und singst dabei Töne. Das lockert und hilft, den Atem gleichmäßig fließen zu lassen.'],
+      snd: [fuenf('Fünf Töne gesummt', 57, 'm'), sirene('Lippenflattern mit Sirene', 55, 67, 'u')],
+      ex: [X.echo(fuenf('Fünf Töne gesummt', 57, 'm'), 'Summe die fünf Töne auf „mmm“ nach. Die Lippen sind locker, es kitzelt an der Nase.', '🎤 Summen'), X.do('Lippenflattern: Mach „brrr“ und gleite dabei mit der Stimme hoch und runter. Leg die Zeigefinger an die Mundwinkel, falls die Lippen nicht flattern wollen.'), X.do('Summe eine Melodie, die du kennst, ganz leise. Fühlst du die Vibration an den Lippen?')] },
+    { h: 'Vokale und Tonleitern', x: ['Danach singst du kleine Tonfolgen auf Vokalen, zum Beispiel auf „mi – me – ma – mo – mu“. Das „m“ davor sorgt für einen weichen Einsatz.', 'Mit jeder Wiederholung geht die Übung einen Halbton höher. So wird die Stimme Schritt für Schritt geweitet, ohne sie zu überanstrengen.'],
+      fig: vokalFig(), snd: [S.seq('mi – me – ma – mo – mu', 'voice', [[60, 1, 0.9], [62, 1], [64, 1], [62, 1], [60, 2]], 100), fuenf('Fünftonfolge auf „a“', 60, 'a')],
+      ex: [X.echo(fuenf('Fünftonfolge auf „a“', 60, 'a'), 'Sing die fünf Töne auf- und abwärts auf „a“ nach.', '🎤 Fünftonfolge'), X.do('Sing „mi – me – ma – mo – mu“ auf einem Ton. Achte darauf, wie sich die Mundform bei jedem Vokal ändert.'), X.do('Sing die Fünftonfolge dreimal, jedes Mal einen Ton höher. Hör auf, bevor es unangenehm wird.')] },
+    { h: 'Lustige Einsing-Übungen', x: ['Einsingen darf Spaß machen. Viele Chöre benutzen Zungenbrecher, Tiergeräusche oder kleine Sprüche, die man rhythmisch spricht und singt.', 'Wichtig ist: Die Stimme soll sich nie gepresst oder kratzig anfühlen. Wenn etwas wehtut, hörst du auf.'],
+      box: 'Merke: Einsingen wärmt die Stimme auf wie Sport die Muskeln. Ablauf: Körper lockern – atmen – summen und Lippenflattern – Sirenen und Vokale – Tonfolgen, jedes Mal etwas höher. Nie pressen, nicht wehtun lassen.',
+      snd: [dreiklang('Dreiklang auf „ha“', 55, 'a')],
+      ex: [X.do('Sprich den Zungenbrecher „Fischers Fritz fischt frische Fische“ dreimal, immer schneller und sehr deutlich.'), X.tap('Klatsch den Rhythmus des Spruchs „Ta-ta, ti-ti-ta“ mit.', 96, [0, 1, 2, 2.5, 3]), X.do('Miau-Übung: Sing ein „miau“ von hoch nach tief, wie eine Katze. Dann wie ein großer Kater (tiefer) und ein kleines Kätzchen (höher).')] }
+  ],
+  quiz: [
+    { q: 'Warum singt man sich ein?', o: ['die Stimmmuskeln werden warm und beweglich', 'um heiser zu werden', 'weil es Pflicht ist'], a: 0, w: 'Aufwärmen wie im Sport.' },
+    { q: 'Womit beginnt ein Einsingen?', o: ['mit Lockern und Atmen', 'mit dem höchsten Ton', 'mit Schreien'], a: 0, w: 'Erst Körper, dann Stimme.' },
+    { q: 'Was ist Lippenflattern?', o: ['Lippen machen „brrr“ wie ein Pferd', 'Pfeifen', 'Lippen zusammenpressen'], a: 0, w: 'Lockert und hilft dem Atem.' },
+    { q: 'Wie geht es mit jeder Wiederholung einer Tonfolge weiter?', o: ['einen Halbton höher', 'immer lauter', 'immer schneller'], a: 0, w: 'Schritt für Schritt weiten.' },
+    { q: 'Was tust du, wenn das Singen wehtut?', o: ['aufhören', 'lauter singen', 'weiterpressen'], a: 0, w: 'Schmerz ist ein Warnsignal.' },
+    { q: 'Welche Übung ist am sanftesten?', o: ['Summen', 'Schreien', 'Flüstern mit Druck'], a: 0, w: 'Summen schont die Stimme.' },
+    { q: 'Wie lange dauert ein Einsingen etwa?', o: ['5 bis 10 Minuten', 'eine Stunde'], a: 0, w: 'Kurz und regelmäßig.' }
+  ],
+  qm: [['Summen', 'mmm'], ['Lippenflattern', 'brrr'], ['Vokalreihe', 'mi me ma mo mu']]
+}));
+
+ikDef('l77', () => ({
+  pages: [
+    { h: 'Zusammen klingt es anders', x: ['Wenn viele Menschen gemeinsam singen, entsteht ein großer, warmer Klang. Eine Gruppe von Sängerinnen und Sängern nennt man <b>Chor</b>.', 'Damit es gut klingt, muss jeder aufmerksam zuhören: auf die anderen Stimmen, auf die Begleitung und auf die Chorleitung.'],
+      fig: FT('chor'), snd: [{ l: 'Viele Stimmen gemeinsam', f: t => { [[60, 1], [64, 1], [67, 1], [72, 2]].reduce((x, [m, len]) => { I('choir', m, t + x * 0.55, len * 0.55 * 0.95, 0.8); return x + len; }, 0); return 3.6; } }],
+      ex: [X.do('Sing mit der ganzen Klasse einen Ton auf „u“. Hört ihr, ob alle genau gleich hoch singen?'), gleichV('Hör genau: Singen beide denselben Ton?'), IKX.quiz('Der Chor', [['Wie heißt eine Gruppe von Sängerinnen und Sängern?', ['Chor', 'Orchester', 'Band'], 0, 'Chor.'], ['Was ist beim gemeinsamen Singen besonders wichtig?', ['aufeinander hören', 'am lautesten sein', 'schneller als die anderen'], 0, 'Zuhören!']], 2)] },
+    { h: 'Einsatz und Schluss', x: ['Die Chorleitung zeigt mit den Händen, wann es losgeht. Vor dem Einsatz atmet sie sichtbar ein, und alle atmen mit.', 'Auch das Ende wird gezeigt: Eine schließende Handbewegung bedeutet, dass alle gleichzeitig aufhören. So klingt der Chor wie eine einzige große Stimme.'],
+      snd: [{ l: 'Einzählen: 1 – 2 – 3 – 4, dann Einsatz', f: t => { for (let i = 0; i < 4; i++) P(i ? 'click' : 'clickA', t + i * 0.55); [[60, 1], [64, 1], [67, 2]].reduce((x, [m, len]) => { I('choir', m, t + 2.2 + x * 0.55, len * 0.5, 0.8); return x + len; }, 0); return 5; } }],
+      ex: [X.do('Spielt Chorleitung: Eine Person atmet sichtbar ein und gibt den Einsatz, alle singen „la“. Mit einer schließenden Handbewegung hören alle gleichzeitig auf.'), X.tap('Einzählen und einsetzen: Klatsch nach „1, 2, 3, 4“ genau auf die Eins.', 90, [0, 1, 2, 3]), IKX.quiz('Chorleitung', [['Was macht die Chorleitung vor dem Einsatz?', ['sie atmet sichtbar ein', 'sie klatscht laut', 'sie dreht sich um'], 0, 'Alle atmen mit.'], ['Was bedeutet die schließende Handbewegung?', ['alle hören gleichzeitig auf', 'lauter werden', 'neu anfangen'], 0, 'Gemeinsamer Schluss.']], 2)] },
+    { h: 'Der Kanon', x: ['Bei einem <b>Kanon</b> singen alle dieselbe Melodie, aber nicht gleichzeitig. Die zweite Gruppe beginnt, wenn die erste an einer bestimmten Stelle angekommen ist.', 'So entstehen ganz einfach mehrere Stimmen, die zusammen schön klingen. Ein bekannter Kanon ist „Bruder Jakob“.'],
+      fig: `<div class="th-daw"><div><b>Gruppe 1</b><i style="--x:0%;--w:80%"></i></div><div><b>Gruppe 2</b><i style="--x:20%;--w:80%"></i></div><div><b>Gruppe 3</b><i style="--x:40%;--w:60%"></i></div></div>`,
+      snd: [jakob1('Bruder Jakob einstimmig'), kanon('Bruder Jakob als Kanon (zwei Gruppen)', 2), kanon('Bruder Jakob als Kanon (drei Gruppen)', 3)],
+      ex: [X.echo(jakob1('Bruder Jakob'), 'Sing den Anfang von „Bruder Jakob“ nach, damit du die Melodie sicher kannst.', '🎤 Erst einstimmig'), X.do('Singt „Bruder Jakob“ als Kanon in zwei Gruppen. Die zweite Gruppe beginnt, wenn die erste bei „Schläfst du noch?“ ist.'), X.do('Halte dir ein Ohr zu, während du im Kanon singst. So hörst du dich selbst besser und kommst nicht durcheinander.')] },
+    { h: 'Gemeinsam schön klingen', x: ['Ein Chor klingt am schönsten, wenn keine Stimme heraussticht. Sing so laut, dass du deine Nachbarn noch hörst.', 'Sauber singen heißt, die Töne genau zu treffen. Achte auch darauf, dass alle Wörter gleichzeitig und deutlich gesungen werden.'],
+      box: 'Merke: Ein Chor ist eine Gruppe von Sängerinnen und Sängern. Wichtig: aufeinander hören, gemeinsam einatmen, Einsatz und Schluss der Chorleitung beachten. Beim Kanon singen alle dieselbe Melodie zeitversetzt.',
+      snd: [schief('sauber gesungen', false), schief('schief gesungen', true)],
+      ex: [schiefV('Sauber oder schief?'), X.do('Sing mit einem Partner gleichzeitig einen langen Ton. Versucht, so zu verschmelzen, dass es wie eine einzige Stimme klingt.'), IKX.quiz('Schön zusammen', [['Wie laut singst du im Chor?', ['so, dass ich die Nachbarn noch höre', 'so laut wie möglich', 'gar nicht'], 0, 'Keiner soll herausstechen.'], ['Was heißt sauber singen?', ['die Töne genau treffen', 'leise singen', 'schnell singen'], 0, 'Genau treffen.'], ['Was ist ein Kanon?', ['alle singen dieselbe Melodie zeitversetzt', 'alle singen verschiedene Lieder', 'nur eine Person singt'], 0, 'Zeitversetzt.']], 3)] }
+  ],
+  quiz: [
+    { q: 'Was ist ein Chor?', o: ['eine Gruppe von Sängerinnen und Sängern', 'ein Instrument', 'eine Tonleiter'], a: 0, w: 'Gemeinsam singen.' },
+    { q: 'Was ist ein Kanon?', o: ['dieselbe Melodie zeitversetzt', 'ein Lied ohne Melodie', 'ein Tanz'], a: 0, w: 'Zum Beispiel „Bruder Jakob“.' },
+    { q: 'Was macht die Chorleitung vor dem Einsatz?', o: ['sie atmet sichtbar ein', 'sie klatscht'], a: 0, w: 'Alle atmen mit.' },
+    { q: 'Wie laut sollst du im Chor singen?', o: ['so, dass du die anderen noch hörst', 'lauter als alle'], a: 0, w: 'Aufeinander hören.' },
+    { q: 'Hör zu: Sauber oder schief?', snd: schief('Anhören', true), o: ['schief', 'sauber'], a: 0, w: 'Ein Ton war zu tief.' },
+    { q: 'Was hilft dir im Kanon, nicht durcheinanderzukommen?', o: ['ein Ohr zuhalten', 'lauter singen', 'die Augen schließen'], a: 0, w: 'So hörst du dich selbst.' },
+    { q: 'Was bedeutet „sauber singen“?', o: ['die Töne genau treffen', 'Hände waschen'], a: 0, w: 'Genau treffen.' }
+  ],
+  qm: [['Kanon', 'zeitversetzt'], ['Einsatz', 'gemeinsam einatmen'], ['sauber', 'Töne genau treffen']]
+}));
+
+REVIEW.w14 = { sum: () => [['Die Stimme als Instrument', 'Motor (Atem) – Tongeber (Stimmlippen im Kehlkopf) – Verstärker (Rachen, Mund, Nase).'], ['Haltung und Atmung', 'Füße hüftbreit, Knie locker, Becken aufrecht, Schultern locker, Kopf wie am Faden. Tiefatmung: Zwerchfell senkt sich, Bauch wölbt sich, Schultern bleiben ruhig.'], ['Ton und Resonanz', 'Stimmlippen schwingen (a’ = 440-mal pro Sekunde). Gespannt = hoch, locker = tief, mehr Luft = lauter. Resonanzräume geben Klangfarbe.'], ['Einsingen und Chor', 'Lockern – atmen – summen – Lippenflattern – Sirenen – Vokale – Tonfolgen. Im Chor aufeinander hören, gemeinsam einatmen; Kanon = zeitversetzt.']] };
+
+/* ================= 6. Klasse: Die Stimme genauer ================= */
+/* l42 bleibt (Fortschritt!), wird aber neu gebaut: der Stimmbruch hat jetzt eine eigene Lektion (l81) */
+ikDef('l42', () => ({
+  pages: [
+    { h: 'Sopran, Alt, Tenor, Bass', x: ['Jeder Mensch hat eine eigene <b>Stimmlage</b>: einen Bereich von Tönen, die er bequem und schön singen kann. Im Chor teilt man die Stimmen in vier Hauptgruppen ein.', '<b>Sopran</b> ist die hohe Frauen- und Kinderstimme, <b>Alt</b> die tiefe Frauenstimme. <b>Tenor</b> ist die hohe Männerstimme, <b>Bass</b> die tiefe Männerstimme.', 'Kinder vor dem Stimmbruch singen meist Sopran oder Alt, auch die Jungen.'],
+      fig: umfFig([['Sopran', 60, 81, '#e0457b'], ['Alt', 53, 74, '#c98a00'], ['Tenor', 48, 69, '#2f6fb5'], ['Bass', 40, 62, '#178a4a']]),
+      snd: [S.seq('Sopran', 'voice', [[72, 1], [76, 1], [79, 1.5]], 90), S.seq('Alt', 'voice', [[60, 1], [64, 1], [67, 1.5]], 90), S.seq('Tenor', 'voice', [[52, 1], [55, 1], [59, 1.5]], 90), S.seq('Bass', 'voice', [[40, 1], [43, 1], [47, 1.5]], 90)],
+      ex: [lageV('Welche Stimmlage hörst du?', 5), IKX.grp('Frauen- oder Männerstimme?', ['Frauen- und Kinderstimme', 'Männerstimme'], [['Sopran', 'Frauen- und Kinderstimme'], ['Alt', 'Frauen- und Kinderstimme'], ['Tenor', 'Männerstimme'], ['Bass', 'Männerstimme']], 4), X.do('Sing einen Ton, der dir ganz bequem ist. Gleite dann so tief und so hoch, wie es angenehm bleibt. Ist deine Stimme eher hoch oder eher tief?')] },
+    { h: 'Die Zwischenlagen', x: ['Zwischen den vier Hauptstimmen gibt es noch Zwischenlagen. Zwischen Sopran und Alt liegt der <b>Mezzosopran</b>, zwischen Tenor und Bass der <b>Bariton</b>.', 'Im Chor singen Mezzosoprane je nach Stück Sopran oder Alt mit. Baritone singen mal Tenor, mal Bass.', 'Die Grenzen sind nicht fest: Ein hoher Alt kann manche Töne des Soprans singen, ein tiefer Tenor manche des Basses.'],
+      fig: umfFig([['Sopran', 60, 81, '#e0457b'], ['Mezzosopran', 57, 77, '#d4677f'], ['Alt', 53, 74, '#c98a00'], ['Tenor', 48, 69, '#2f6fb5'], ['Bariton', 43, 65, '#3f8f9f'], ['Bass', 40, 62, '#178a4a']]),
+      snd: [S.seq('Mezzosopran', 'voice', [[65, 1], [69, 1], [72, 1.5]], 90), S.seq('Bariton', 'voice', [[47, 1], [50, 1], [54, 1.5]], 90)],
+      ex: [IKX.quiz('Zwischenlagen', [['Was liegt zwischen Sopran und Alt?', ['Mezzosopran', 'Bariton', 'Tenor'], 0, 'Mezzo = mittel.'], ['Was liegt zwischen Tenor und Bass?', ['Bariton', 'Mezzosopran', 'Alt'], 0, 'Der Bariton.'], ['Ordne von hoch nach tief: Welche Reihe stimmt?', ['Sopran – Alt – Tenor – Bass', 'Bass – Alt – Sopran – Tenor', 'Tenor – Sopran – Bass – Alt'], 0, 'Sopran ist die höchste, Bass die tiefste Stimme.']], 3), lageV('Hoch, mittel oder tief?', 4, [['Sopran', 72], ['Mezzosopran', 66], ['Bariton', 48], ['Bass', 41]]), X.do('Sucht in einem Chorbuch oder in „Unsere Lieder“ ein Stück mit S, A, T, B über den Notenzeilen. Wie viele Stimmen hat es?')] },
+    { h: 'Stimmen im Chor und in der Oper', x: ['Im gemischten Chor singen alle vier Stimmen. In Chornoten steht oft über jeder Zeile ein Buchstabe: S, A, T oder B.', 'In der Oper bekommen die Stimmlagen oft bestimmte Rollen. Die jungen Heldinnen sind häufig Soprane, die Helden Tenöre. Bösewichte, Väter und Könige singen oft Bariton oder Bass.'],
+      box: 'Merke: Vier Hauptstimmlagen: Sopran (hoch) und Alt (tief) bei Frauen und Kindern, Tenor (hoch) und Bass (tief) bei Männern. Zwischenlagen: Mezzosopran und Bariton. Im Chor: S – A – T – B.',
+      fig: `<div class="th-cmp"><div><b>S</b><span>Sopran</span></div><div><b>A</b><span>Alt</span></div><div><b>T</b><span>Tenor</span></div><div><b>B</b><span>Bass</span></div></div>`,
+      snd: [{ l: 'Vierstimmiger Akkord: S – A – T – B', f: t => { [[72, 'voice'], [67, 'voice_o'], [64, 'voice_o'], [48, 'voice']].forEach(([m, i], k) => I(i, m, t + k * 0.7, 3.4 - k * 0.7, 0.7)); return 4; } }],
+      ex: [X.echo(S.seq('Deine Stimme im Akkord', 'voice', [[60, 1], [64, 1], [67, 2]], 90), 'Sing den Dreiklang nach. Probier aus, ob er dir in dieser Lage bequem ist oder zu hoch oder tief.', '🎤 Dreiklang nachsingen'), IKX.quiz('Chor und Oper', [['Was bedeutet das „T“ über einer Chorzeile?', ['Tenor', 'Takt', 'Tempo'], 0, 'S A T B.'], ['Welche Stimme singt in der Oper oft den Helden?', ['Tenor', 'Bass', 'Alt'], 0, 'Häufig der Tenor.'], ['Wie viele Stimmen hat ein gemischter Chor meistens?', ['vier', 'zwei', 'zehn'], 0, 'S, A, T, B.']], 3)] }
+  ],
+  quiz: [
+    { q: 'Welche Stimme ist die höchste?', o: ['Sopran', 'Alt', 'Bass'], a: 0, w: 'Sopran = hohe Frauen- und Kinderstimme.' },
+    { q: 'Welche Stimme ist die tiefste?', o: ['Bass', 'Tenor', 'Alt'], a: 0, w: 'Bass = tiefe Männerstimme.' },
+    { q: 'Was ist der Tenor?', o: ['die hohe Männerstimme', 'die tiefe Frauenstimme', 'ein Instrument'], a: 0, w: 'Tenor = hohe Männerstimme.' },
+    { q: 'Was ist der Alt?', o: ['die tiefe Frauenstimme', 'die hohe Männerstimme', 'die höchste Stimme'], a: 0, w: 'Alt = tiefe Frauen- und Kinderstimme.' },
+    { q: 'Welche Lage liegt zwischen Tenor und Bass?', o: ['Bariton', 'Mezzosopran'], a: 0, w: 'Bariton.' },
+    { q: 'Hör zu: Welche Stimmlage?', snd: S.seq('Anhören', 'voice', [[41, 1], [45, 1], [48, 1.5]], 90), o: ['Bass', 'Sopran', 'Alt'], a: 0, w: 'Tief und männlich: Bass.' },
+    { q: 'Was singen Kinder vor dem Stimmbruch meist?', o: ['Sopran oder Alt', 'Tenor oder Bass'], a: 0, w: 'Auch Jungen singen Sopran oder Alt.' }
+  ],
+  qm: [['Sopran', 'hohe Frauenstimme'], ['Alt', 'tiefe Frauenstimme'], ['Tenor', 'hohe Männerstimme']]
+}));
+
+ikDef('l78', () => ({
+  pages: [
+    { h: 'Der Kehlkopf von außen', x: ['Der Kehlkopf sitzt oben auf der Luftröhre und besteht aus mehreren Knorpeln, die durch Muskeln und Bänder verbunden sind. Knorpel ist fester als Haut, aber biegsamer als Knochen.', 'Der größte ist der <b>Schildknorpel</b>. Er schützt die Stimmlippen wie ein Schild. Bei Männern steht er oft als <b>Adamsapfel</b> deutlich hervor.', 'Darunter liegt der ringförmige <b>Ringknorpel</b>, auf dem die beiden kleinen <b>Stellknorpel</b> sitzen.'],
+      fig: kehlFig(),
+      ex: [X.do('Taste vorsichtig deinen Kehlkopf ab: oben den Schildknorpel mit der kleinen Kerbe, darunter eine Lücke und den Ringknorpel.'), IKX.quiz('Knorpel', [['Wie heißt der größte Kehlkopfknorpel?', ['Schildknorpel', 'Ringknorpel', 'Stellknorpel'], 0, 'Er schützt wie ein Schild.'], ['Wie nennt man den vorstehenden Schildknorpel bei Männern?', ['Adamsapfel', 'Kehldeckel', 'Zäpfchen'], 0, 'Adamsapfel.'], ['Worauf sitzt der Kehlkopf?', ['auf der Luftröhre', 'auf der Speiseröhre', 'auf der Zunge'], 0, 'Oben auf der Luftröhre.']], 3), X.do('Sing einen tiefen und dann einen hohen Ton und taste dabei den Kehlkopf. Bewegt er sich? Bei guter Technik bleibt er ziemlich ruhig.')] },
+    { h: 'Der Kehldeckel', x: ['Ganz oben am Kehlkopf sitzt der <b>Kehldeckel</b>. Beim Schlucken klappt er wie ein Deckel über den Eingang zur Luftröhre.', 'So rutscht das Essen in die Speiseröhre und nicht in die Lunge. Wenn das einmal schiefgeht, verschluckt man sich und muss husten.', 'Der Kehlkopf ist also nicht nur zum Singen da. Seine wichtigste Aufgabe ist der Schutz der Atemwege.'],
+      fig: `<div class="th-anim"><svg viewBox="0 0 300 140" role="img" aria-label="Kehldeckel offen und geschlossen"><g transform="translate(20,10)"><rect x="40" y="40" width="30" height="80" fill="#f6dccb" stroke="#c98a5a"/><rect x="80" y="40" width="30" height="80" fill="#efe1d0" stroke="#c98a5a"/><path d="M40 40 L20 10" stroke="#e0457b" stroke-width="6" stroke-linecap="round"/><text class="th-lab2" x="20" y="134" font-size="11">atmen: offen</text></g><g transform="translate(160,10)"><rect x="40" y="40" width="30" height="80" fill="#f6dccb" stroke="#c98a5a"/><rect x="80" y="40" width="30" height="80" fill="#efe1d0" stroke="#c98a5a"/><path d="M40 40 L74 38" stroke="#e0457b" stroke-width="6" stroke-linecap="round"/><circle class="th-pend" cx="95" cy="20" r="7" fill="#c98a00" style="transform-origin:95px 40px"/><text class="th-lab2" x="10" y="134" font-size="11">schlucken: zu</text></g><text class="th-lab2" x="60" y="44" font-size="10">Luftröhre</text></svg></div>`,
+      ex: [X.do('Versuch zu schlucken und gleichzeitig zu summen. Es geht nicht! Der Kehldeckel verschließt die Luftröhre.'), IKX.quiz('Der Kehldeckel', [['Was macht der Kehldeckel beim Schlucken?', ['er verschließt die Luftröhre', 'er öffnet die Luftröhre', 'er schwingt'], 0, 'Essen soll nicht in die Lunge.'], ['Was passiert, wenn man sich verschluckt?', ['man muss husten', 'man singt höher', 'nichts'], 0, 'Husten schützt die Lunge.'], ['Was ist die wichtigste Aufgabe des Kehlkopfs?', ['die Atemwege schützen', 'Musik machen', 'riechen'], 0, 'Singen ist eine zusätzliche Aufgabe.']], 3), X.do('Trink einen Schluck Wasser und achte darauf, wie der Kehlkopf beim Schlucken nach oben geht und dann wieder nach unten.')] },
+    { h: 'Die Stimmlippen genauer', x: ['Die beiden Stimmlippen sind vorn am Schildknorpel befestigt und hinten an den beweglichen Stellknorpeln. Die Lücke zwischen ihnen heißt <b>Stimmritze</b>.', 'Drehen sich die Stellknorpel nach innen, schließen sich die Stimmlippen. Ein kleiner Muskel kippt den Schildknorpel nach vorn und dehnt die Stimmlippen: Der Ton wird höher.', 'Bei Erwachsenen sind die Stimmlippen nur etwa 1,5 bis 2,5 Zentimeter lang, bei Kindern noch kürzer.'],
+      fig: lippenFig(), snd: [S.one('Ton auf „a“', 'voice', 64, 1.8)],
+      ex: [X.do('Halte ein Gummiband an beiden Enden und zupfe es. Zieh es dann länger und zupfe wieder. So dehnt der Kehlkopf die Stimmlippen.'), hiloV('Höher oder tiefer? Hier ändern sich die Stimmlippen.'), IKX.quiz('Stimmritze', [['Wie heißt die Lücke zwischen den Stimmlippen?', ['Stimmritze', 'Kehldeckel', 'Rachen'], 0, 'Stimmritze (Glottis).'], ['Wie lang sind die Stimmlippen bei Erwachsenen etwa?', ['1,5 bis 2,5 cm', '15 cm', '1 Meter'], 0, 'Erstaunlich klein!'], ['Was passiert, wenn die Stimmlippen gedehnt werden?', ['der Ton wird höher', 'der Ton wird tiefer', 'der Ton wird leiser'], 0, 'Mehr Spannung = höher.']], 3)] },
+    { h: 'Ein Blick hinein', x: ['Ärztinnen und Ärzte für Hals, Nase und Ohren können mit einem kleinen Spiegel oder einer Kamera in den Kehlkopf schauen. Dabei sieht man die hellen Stimmlippen wie ein umgedrehtes V.', 'Mit einem flackernden Licht kann man ihre Schwingungen sogar wie in Zeitlupe sehen. So erkennt man, ob die Stimme gesund ist.'],
+      box: 'Merke: Der Kehlkopf sitzt auf der Luftröhre und besteht aus Knorpeln: Schildknorpel (Adamsapfel), Ringknorpel, zwei Stellknorpel. Der Kehldeckel verschließt beim Schlucken die Luftröhre. Zwischen den Stimmlippen liegt die Stimmritze. Gedehnte Stimmlippen klingen höher.',
+      fig: FT('kehlkopf') + FT('stimmlippen'),
+      ex: [IKX.grp('Was macht was?', ['schützt', 'schwingt', 'bewegt'], [['Schildknorpel', 'schützt'], ['Kehldeckel', 'schützt'], ['Stimmlippen', 'schwingt'], ['Stellknorpel', 'bewegt']], 4), X.do('Zeichne den Kehlkopf von vorn in dein Heft und beschrifte: Kehldeckel, Schildknorpel, Ringknorpel, Luftröhre.'), X.do('Erklär einem Partner mit deinen Händen, wie die Stimmlippen beim Atmen (offen, V) und beim Singen (geschlossen) stehen.')] }
+  ],
+  quiz: [
+    { q: 'Wo sitzt der Kehlkopf?', o: ['oben auf der Luftröhre', 'in der Lunge', 'im Mund'], a: 0, w: 'Vorn am Hals.' },
+    { q: 'Wie heißt der größte Kehlkopfknorpel?', o: ['Schildknorpel', 'Ringknorpel'], a: 0, w: 'Bei Männern: Adamsapfel.' },
+    { q: 'Was macht der Kehldeckel?', o: ['verschließt beim Schlucken die Luftröhre', 'erzeugt den Ton', 'verstärkt den Klang'], a: 0, w: 'Er schützt die Lunge.' },
+    { q: 'Wie heißt die Lücke zwischen den Stimmlippen?', o: ['Stimmritze', 'Stimmloch', 'Mundraum'], a: 0, w: 'Stimmritze.' },
+    { q: 'Woran sind die Stimmlippen hinten befestigt?', o: ['an den Stellknorpeln', 'am Kehldeckel', 'an der Zunge'], a: 0, w: 'Sie bewegen die Stimmlippen.' },
+    { q: 'Wie lang sind die Stimmlippen eines Erwachsenen?', o: ['etwa 1,5 bis 2,5 cm', 'etwa 20 cm'], a: 0, w: 'Sehr klein.' },
+    { q: 'Was ist die wichtigste Aufgabe des Kehlkopfs?', o: ['die Atemwege schützen', 'Musik machen'], a: 0, w: 'Singen kam erst dazu.' }
+  ],
+  qm: [['Schildknorpel', 'Adamsapfel'], ['Kehldeckel', 'Deckel beim Schlucken'], ['Stimmritze', 'Lücke zwischen den Stimmlippen']]
+}));
+
+ikDef('l79', () => ({
+  pages: [
+    { h: 'Der Weg der Luft', x: ['Die Luft strömt durch Nase oder Mund in den Rachen, dann durch den Kehlkopf in die <b>Luftröhre</b>. Die Luftröhre teilt sich in zwei Äste, die <b>Bronchien</b>, für den rechten und den linken Lungenflügel.', 'In der Lunge verzweigen sich die Bronchien immer feiner bis zu winzigen Lungenbläschen. Dort gelangt Sauerstoff ins Blut.', 'Beim Einatmen durch die Nase wird die Luft angewärmt, befeuchtet und gefiltert. Darum atmen Sänger in Ruhe gern durch die Nase.'],
+      fig: atemFig() + FT('atemwege'),
+      ex: [IKX.quiz('Der Weg der Luft', [['Wie heißen die zwei Äste der Luftröhre?', ['Bronchien', 'Stimmlippen', 'Rippen'], 0, 'Je einer für jeden Lungenflügel.'], ['Was passiert in den Lungenbläschen?', ['Sauerstoff kommt ins Blut', 'der Ton entsteht', 'die Luft wird laut'], 0, 'Gasaustausch.'], ['Warum ist Nasenatmung gut?', ['die Luft wird gewärmt, befeuchtet und gefiltert', 'sie ist schneller', 'man kann dabei singen'], 0, 'Schont die Stimme.']], 3), X.do('Atme dreimal durch die Nase ein und durch den Mund aus. Wo spürst du die Luft kühler, wo wärmer?'), X.do('Zeichne den Weg der Luft als Pfeil-Kette: Nase → Rachen → Kehlkopf → Luftröhre → Bronchien → Lunge.')] },
+    { h: 'Zwerchfell und Rippen', x: ['Die Lunge kann sich nicht selbst bewegen. Muskeln um sie herum machen die Arbeit.', 'Der wichtigste Einatemmuskel ist das <b>Zwerchfell</b>. Dazu kommen die <b>Zwischenrippenmuskeln</b>: Sie heben die Rippen an und weiten den Brustkorb zur Seite. Man spricht dann von <b>Flankenatmung</b>.', 'Gute Sängerinnen und Sänger atmen so, dass sich Bauch, Flanken und unterer Rücken weiten, die Schultern aber ruhig bleiben.'],
+      fig: atemFig(), snd: [atemTakt('Atem-Takt: 4 ein – 8 aus', 4, 0, 8)],
+      ex: [X.do('Leg die Hände auf den unteren Rücken, Daumen nach vorn. Atme tief ein. Spürst du, wie sich auch der Rücken weitet?'), X.do('Partnerübung: Leg deine Hände seitlich an die unteren Rippen deines Partners. Er atmet ein und schiebt deine Hände nach außen.'), IKX.quiz('Atemmuskeln', [['Kann sich die Lunge selbst bewegen?', ['nein, Muskeln machen die Arbeit', 'ja'], 0, 'Zwerchfell und Rippenmuskeln.'], ['Was machen die Zwischenrippenmuskeln?', ['sie heben die Rippen und weiten den Brustkorb', 'sie erzeugen den Ton', 'sie schließen die Luftröhre'], 0, 'Flankenatmung.'], ['Was soll beim Einatmen ruhig bleiben?', ['die Schultern', 'der Bauch', 'die Flanken'], 0, 'Keine Hochatmung.']], 3)] },
+    { h: 'Wie viel Luft passt hinein?', x: ['Bei einem normalen Atemzug in Ruhe atmest du nur etwa einen halben Liter Luft ein. Ein Erwachsener kann nach tiefem Einatmen aber drei bis fünf Liter wieder ausatmen.', 'Für das Singen kommt es aber nicht auf möglichst viel Luft an. Wichtiger ist, die Luft gut einzuteilen.'],
+      fig: `<div class="th-cmp"><div><b>0,5 l</b><span>ruhiger Atemzug</span></div><div><b>3–5 l</b><span>tief ein- und ausatmen (Erwachsene)</span></div><div><b>15–20</b><span>Atemzüge pro Minute in Ruhe</span></div></div>`,
+      ex: [X.do('Zähle eine Minute lang deine Atemzüge in Ruhe. Liegst du zwischen 15 und 20?', { timer: true }), X.do('Atme tief ein und zähle laut und gleichmäßig, so weit du mit einem Atem kommst. Notiere deine Zahl und versuch es nächste Woche noch einmal.'), IKX.quiz('Luftmenge', [['Wie viel Luft hat ein ruhiger Atemzug etwa?', ['einen halben Liter', '10 Liter', 'einen Esslöffel'], 0, 'Etwa 0,5 l.'], ['Was ist beim Singen am wichtigsten?', ['die Luft gut einteilen', 'möglichst viel Luft', 'schnell atmen'], 0, 'Einteilen!']], 2)] },
+    { h: 'Die Atemstütze', x: ['Beim Singen soll die Luft nicht auf einmal herausfallen. Die Einatemmuskeln bremsen das Ausatmen sanft ab, und die Bauchmuskeln geben gleichmäßig Druck. Dieses Zusammenspiel nennt man <b>Atemstütze</b>.', 'So kann ein Ton lange, ruhig und ohne Wackeln klingen. Die Stütze fühlt sich an wie eine aktive, aber lockere Spannung rund um die Taille.'],
+      box: 'Merke: Weg der Luft: Nase/Mund – Rachen – Kehlkopf – Luftröhre – Bronchien – Lunge. Einatemmuskeln: Zwerchfell und Zwischenrippenmuskeln (Flankenatmung). Atemstütze: die Ausatemluft gleichmäßig und dosiert abgeben, damit Töne ruhig und lang klingen.',
+      snd: [S.one('Ein langer, ruhiger Ton', 'voice_o', 62, 5)],
+      ex: [X.echo(S.one('Langer Ton auf „o“', 'voice_o', 62, 5), 'Sing den Ton so lange und ruhig nach wie möglich. Lass ihn nicht wackeln und nicht leiser werden.', '🎤 Gestützter Ton'), X.do('Puste eine Kerze (oder einen Papierstreifen vor deinem Mund) so an, dass die Flamme sich gleichmäßig neigt, aber nicht ausgeht. So fühlt sich Stütze an.'), X.do('Sag ein kräftiges „Hey!“, „Ha!“ und „Ho!“ und spür dabei, wie die Bauchmuskeln mitarbeiten.')] }
+  ],
+  quiz: [
+    { q: 'Welcher Weg stimmt?', o: ['Nase – Rachen – Kehlkopf – Luftröhre – Bronchien – Lunge', 'Mund – Magen – Lunge', 'Nase – Ohren – Lunge'], a: 0, w: 'So strömt die Luft.' },
+    { q: 'Welche Muskeln helfen beim Einatmen?', o: ['Zwerchfell und Zwischenrippenmuskeln', 'nur die Armmuskeln', 'die Zunge'], a: 0, w: 'Die Lunge bewegt sich nicht selbst.' },
+    { q: 'Was ist Flankenatmung?', o: ['der Brustkorb weitet sich zur Seite', 'man atmet durch die Ohren', 'die Schultern gehen hoch'], a: 0, w: 'Rippen heben sich seitlich.' },
+    { q: 'Was ist die Atemstütze?', o: ['die Ausatemluft gleichmäßig dosieren', 'die Luft anhalten', 'möglichst schnell ausatmen'], a: 0, w: 'Für ruhige, lange Töne.' },
+    { q: 'Warum ist Nasenatmung gut?', o: ['die Luft wird gewärmt, befeuchtet und gefiltert', 'sie ist lauter'], a: 0, w: 'Schont die Stimme.' },
+    { q: 'Wie viel Luft hat ein ruhiger Atemzug?', o: ['etwa einen halben Liter', 'etwa 5 Liter'], a: 0, w: 'Etwa 0,5 l.' },
+    { q: 'Was bleibt beim Atmen für das Singen ruhig?', o: ['die Schultern', 'der Bauch'], a: 0, w: 'Keine Hochatmung.' }
+  ],
+  qm: [['Bronchien', 'Äste der Luftröhre'], ['Zwischenrippenmuskeln', 'Flankenatmung'], ['Atemstütze', 'Luft dosieren']]
+}));
+
+ikDef('l80', () => ({
+  pages: [
+    { h: 'Was ist Artikulation?', x: ['Mit den Stimmlippen erzeugst du einen Ton, aber noch keine Wörter. Erst Lippen, Zähne, Zunge und Gaumen formen daraus Vokale und Konsonanten. Diese Bewegungen nennt man <b>Artikulation</b>.', 'Beim Singen ist deutliche Artikulation besonders wichtig. Das Publikum soll den Text verstehen, auch in einem großen Saal.', 'Achtung: In der Notenlehre bedeutet Artikulation etwas anderes, nämlich staccato oder legato. Hier geht es um die Aussprache.'],
+      fig: resoFig(),
+      ex: [X.do('Sprich „Guten Morgen“ einmal ganz faul mit fast geschlossenem Mund und einmal mit sehr deutlichen Lippen. Was verstehen die anderen besser?'), X.do('Sing die erste Zeile eines Lieds stumm, nur mit Mundbewegungen. Kann dein Partner das Lied erraten?'), IKX.quiz('Artikulation', [['Was formt aus dem Ton Wörter?', ['Lippen, Zähne, Zunge und Gaumen', 'die Lunge', 'das Zwerchfell'], 0, 'Die Artikulationsorgane.'], ['Warum ist deutliche Aussprache beim Singen wichtig?', ['damit man den Text versteht', 'damit es lauter ist', 'damit man schneller singt'], 0, 'Der Text soll ankommen.']], 2)] },
+    { h: 'Die Vokale', x: ['Bei den Vokalen a, e, i, o und u strömt die Luft frei durch den Mund. Den Unterschied machen die Form der Lippen und die Lage der Zunge.', 'Beim „a“ ist der Mund weit offen. Beim „i“ ist er breit und die Zunge liegt vorn hoch. Beim „o“ und „u“ werden die Lippen rund und spitz.', 'Sänger singen die Vokale möglichst lang und offen. Darauf liegt nämlich der Ton.'],
+      fig: vokalFig(), snd: [S.one('a', 'voice', 62, 1.2), S.one('e', 'voice_e', 62, 1.2), S.one('i', 'voice_i', 62, 1.2), S.one('o', 'voice_o', 62, 1.2), S.one('u', 'voice_u', 62, 1.2)],
+      ex: [X.echo(S.seq('a – e – i – o – u', 'voice', [[60, 1], [60, 1], [60, 1], [60, 1], [60, 2]], 80), 'Sing auf einem Ton nacheinander „a – e – i – o – u“ nach. Bleib auf dem gleichen Ton, nur der Mund verändert sich.', '🎤 Vokalreihe'), X.do('Schau in einen Spiegel und sprich langsam a – e – i – o – u. Beschreibe, was sich bei Lippen und Kiefer verändert.'), IKX.quiz('Vokale', [['Bei welchem Vokal ist der Mund am weitesten offen?', ['a', 'i', 'u'], 0, 'Beim „a“.'], ['Bei welchen Vokalen sind die Lippen rund?', ['o und u', 'a und e', 'e und i'], 0, 'Rund und spitz.'], ['Worauf liegt beim Singen der Ton?', ['auf den Vokalen', 'auf den Konsonanten'], 0, 'Vokale lang singen.']], 3)] },
+    { h: 'Die Konsonanten', x: ['Bei Konsonanten wird der Luftstrom irgendwo gebremst oder kurz gestoppt. Mit den <b>Lippen</b> bildest du b, p, m, w und f. Mit der <b>Zungenspitze</b> an den Zähnen d, t, n, l und s. Hinten am <b>Gaumen</b> entstehen g, k und ch.', 'Manche Konsonanten sind <b>stimmhaft</b>, dabei schwingen die Stimmlippen mit, zum Beispiel b, d, g, w oder m. Andere sind <b>stimmlos</b>, nur mit Luft, wie p, t, k oder f.'],
+      fig: `<div class="th-cmp"><div><b>Lippen</b><span>b p m w f</span></div><div><b>Zunge an den Zähnen</b><span>d t n l s</span></div><div><b>Gaumen</b><span>g k ch</span></div></div>`,
+      ex: [IKX.grp('Wo entsteht der Laut?', ['Lippen', 'Zunge an den Zähnen', 'Gaumen'], [['b', 'Lippen'], ['m', 'Lippen'], ['f', 'Lippen'], ['t', 'Zunge an den Zähnen'], ['n', 'Zunge an den Zähnen'], ['l', 'Zunge an den Zähnen'], ['k', 'Gaumen'], ['g', 'Gaumen']], 6), X.do('Leg die Finger an den Hals und sag abwechselnd „wwww“ und „ffff“. Bei welchem Laut schwingen die Stimmlippen?'), IKX.quiz('Stimmhaft oder stimmlos?', [['Ist „b“ stimmhaft oder stimmlos?', ['stimmhaft', 'stimmlos'], 0, 'b: Stimmlippen schwingen; p: nur Luft.'], ['Ist „t“ stimmhaft oder stimmlos?', ['stimmlos', 'stimmhaft'], 0, 't ist stimmlos, d stimmhaft.'], ['Ist „m“ stimmhaft oder stimmlos?', ['stimmhaft', 'stimmlos'], 0, 'Man kann es summen.']], 3)] },
+    { h: 'Deutlich singen', x: ['Konsonanten singt man kurz, aber sehr deutlich und genau im Rhythmus. Endkonsonanten wie das „t“ in „Nacht“ dürfen nicht verschluckt werden.', 'Zungenbrecher sind ein tolles Training für Lippen und Zunge. Wer sie langsam und deutlich schafft, wird danach schneller.'],
+      box: 'Merke: Artikulation = Formen von Vokalen und Konsonanten mit Lippen, Zähnen, Zunge und Gaumen. Vokale (a e i o u): Luft strömt frei, auf ihnen liegt der Ton. Konsonanten: Luft wird gebremst; stimmhaft (b d g w m) oder stimmlos (p t k f). Endkonsonanten deutlich singen.',
+      snd: [S.seq('Rhythmus: „Pa-pa-pa, ta-ta-ta, ka-ka-ka“', 'claves', [['claves', .5], ['claves', .5], ['claves', 1], ['claves', .5], ['claves', .5], ['claves', 1], ['claves', .5], ['claves', .5], ['claves', 1]], 100)],
+      ex: [X.do('Sprich dreimal immer schneller: „Blaukraut bleibt Blaukraut und Brautkleid bleibt Brautkleid.“'), X.tap('Sprich „pa-pa-pa, ta-ta-ta“ und tippe im Rhythmus mit.', 100, [0, 0.5, 1, 2, 2.5, 3]), X.do('Sing „Gute Nacht“ auf einem Ton und achte darauf, dass das „t“ am Ende genau gemeinsam mit allen kommt.')] }
+  ],
+  quiz: [
+    { q: 'Was bedeutet Artikulation beim Singen?', o: ['das Formen von Vokalen und Konsonanten', 'das Atmen', 'die Lautstärke'], a: 0, w: 'Die Aussprache.' },
+    { q: 'Bei welchen Lauten strömt die Luft frei durch den Mund?', o: ['bei Vokalen', 'bei Konsonanten'], a: 0, w: 'a e i o u.' },
+    { q: 'Welche Konsonanten bildest du mit den Lippen?', o: ['b, p, m, w, f', 'g, k, ch', 'd, t, n'], a: 0, w: 'Lippenlaute.' },
+    { q: 'Was heißt „stimmhaft“?', o: ['die Stimmlippen schwingen mit', 'nur Luft', 'man flüstert'], a: 0, w: 'Zum Beispiel b, d, g.' },
+    { q: 'Welcher Laut ist stimmlos?', o: ['p', 'b', 'm'], a: 0, w: 'p: nur Luft.' },
+    { q: 'Worauf liegt beim Singen der Ton?', o: ['auf den Vokalen', 'auf den Konsonanten'], a: 0, w: 'Vokale lang singen.' },
+    { q: 'Wie singt man Endkonsonanten?', o: ['kurz und deutlich', 'gar nicht', 'ganz lang'], a: 0, w: 'Nicht verschlucken.' }
+  ],
+  qm: [['Lippen', 'b p m'], ['Gaumen', 'g k ch'], ['stimmhaft', 'Stimmlippen schwingen']]
+}));
+
+ikDef('l81', () => ({
+  pages: [
+    { h: 'Was im Körper passiert', x: ['In der Pubertät, meist zwischen 11 und 15 Jahren, wächst der ganze Körper. Auch der Kehlkopf wird größer, und die Stimmlippen werden länger und dicker.', 'Dadurch wird die Stimme tiefer. Diesen Umbau nennt man <b>Stimmwechsel</b> oder <b>Mutation</b>. Bei Jungen sagt man meist <b>Stimmbruch</b>.', 'Der Stimmwechsel dauert einige Monate, manchmal auch ein Jahr oder länger.'],
+      fig: wachsFig(), snd: [S.seq('Kinderstimme', 'voice', [[67, 1], [72, 1.5]], 90), S.seq('nach dem Stimmbruch (Junge, eine Oktave tiefer)', 'voice', [[55, 1], [60, 1.5]], 90)],
+      ex: [IKX.quiz('Mutation', [['Wann ist der Stimmwechsel meistens?', ['zwischen 11 und 15 Jahren', 'mit 5 Jahren', 'mit 30 Jahren'], 0, 'In der Pubertät.'], ['Was wächst beim Stimmwechsel?', ['Kehlkopf und Stimmlippen', 'nur die Zunge', 'die Ohren'], 0, 'Länger und dicker.'], ['Wie heißt der Stimmwechsel mit Fachwort?', ['Mutation', 'Resonanz', 'Artikulation'], 0, 'Mutation.']], 3), X.do('Frag deine Eltern oder Großeltern, wie ihre Stimme vor und nach dem Stimmwechsel geklungen hat.'), hiloV('Höher oder tiefer?')] },
+    { h: 'Jungen und Mädchen', x: ['Bei Jungen wachsen die Stimmlippen um fast einen Zentimeter. Die Stimme sinkt dadurch um etwa <b>eine Oktave</b>, also acht Töne. Der Schildknorpel tritt als Adamsapfel hervor.', 'Bei Mädchen wächst der Kehlkopf weniger. Ihre Stimme sinkt nur um etwa zwei bis drei Töne und wird voller und runder. Viele merken den Stimmwechsel kaum.'],
+      fig: row(`<figure class="th-ic">${staff({ w: 120, clef: 'g', notes: [{ n: 'g4', d: 'w', x: 80 }] })}<figcaption>Junge vorher</figcaption></figure>`, `<span class="th-vioeq">→</span>`, `<figure class="th-ic">${staff({ w: 120, clef: 'f', notes: [{ n: 'g3', d: 'w', x: 80 }] })}<figcaption>nachher: eine Oktave tiefer</figcaption></figure>`),
+      snd: [S.seq('Mädchen vorher', 'voice', [[67, 1], [71, 1.5]], 90), S.seq('Mädchen nachher (etwas tiefer, voller)', 'voice_o', [[64, 1], [67, 1.5]], 90)],
+      ex: [IKX.grp('Jungen oder Mädchen?', ['Jungen', 'Mädchen'], [['Stimme sinkt um etwa eine Oktave', 'Jungen'], ['Adamsapfel tritt hervor', 'Jungen'], ['Stimme sinkt um 2–3 Töne', 'Mädchen'], ['Stimmwechsel oft kaum zu merken', 'Mädchen']], 4), X.do('Sing einen Ton und dann denselben Ton eine Oktave tiefer (oder höher). So groß ist der Sprung beim Stimmbruch der Jungen!'), IKX.quiz('Wie viel tiefer?', [['Um wie viel sinkt die Stimme bei Jungen?', ['etwa eine Oktave', 'einen Halbton', 'gar nicht'], 0, 'Acht Töne.'], ['Um wie viel sinkt sie bei Mädchen?', ['zwei bis drei Töne', 'eine Oktave', 'zwei Oktaven'], 0, 'Etwas tiefer und voller.']], 2)] },
+    { h: 'Wenn die Stimme kippt', x: ['Während des Stimmwechsels wachsen Kehlkopf und Stimmlippen nicht ganz gleichmäßig.', 'Darum kann die Stimme plötzlich kippen, krächzen oder heiser klingen. Das ist ganz normal und geht vorbei!', 'Niemand sollte dafür ausgelacht werden.'],
+      snd: [{ l: 'So kann eine Stimme kippen', f: t => { I('voice', 55, t, 0.5); I('voice', 67, t + 0.5, 0.25); I('voice', 56, t + 0.75, 0.6); return 1.8; } }],
+      ex: [X.do('Überlegt in der Klasse gemeinsam: Wie können wir reagieren, wenn bei jemandem die Stimme kippt? Schreibt drei faire Regeln auf.'), IKX.quiz('Kippen', [['Warum kippt die Stimme im Stimmwechsel?', ['Kehlkopf und Muskeln wachsen ungleich', 'man hat zu wenig gegessen', 'man ist krank'], 0, 'Die Muskeln gewöhnen sich um.'], ['Ist das Kippen gefährlich?', ['nein, es ist normal und geht vorbei', 'ja, die Stimme geht kaputt'], 0, 'Ganz normal.']], 2), X.do('Gleite auf „u“ ganz sanft von tief nach hoch. Wo hakt es? Diese Stelle darfst du ruhig öfter sanft üben.')] },
+    { h: 'Singen im Stimmwechsel', x: ['Im Stimmwechsel solltest du weitersingen, aber schonend. Sing in einer Lage, die bequem ist, und nicht zu laut oder zu hoch.', 'Schreien, Pressen und lange laute Proben sind jetzt besonders schädlich. Wenn die Stimme wehtut oder lange heiser ist, machst du eine Pause.', 'Jungen wechseln im Chor oft vom Sopran oder Alt in den Tenor oder Bass. Die Chorleitung hilft dir, die passende Stimme zu finden.'],
+      box: 'Merke: Stimmwechsel (Mutation, bei Jungen Stimmbruch) in der Pubertät, etwa mit 11 bis 15 Jahren: Kehlkopf und Stimmlippen wachsen. Jungen: etwa eine Oktave tiefer, Adamsapfel. Mädchen: zwei bis drei Töne tiefer. Die Stimme kann kippen – normal! Weitersingen, aber schonend: bequeme Lage, nicht schreien.',
+      snd: [fuenf('Bequeme Fünftonfolge (tief)', 48, 'm')],
+      ex: [X.echo(fuenf('Bequeme Fünftonfolge', 55, 'm'), 'Summe die fünf Töne bequem nach. Wenn es zu hoch ist, singst du sie eine Oktave tiefer.', '🎤 Bequem summen'), IKX.quiz('Tipps', [['Was ist im Stimmwechsel gut?', ['weitersingen in bequemer Lage', 'gar nicht mehr singen', 'besonders hoch und laut singen'], 0, 'Schonend weitersingen.'], ['Was ist jetzt besonders schädlich?', ['Schreien und Pressen', 'leises Summen', 'Trinken'], 0, 'Stimme schonen.'], ['In welche Stimme wechseln Jungen im Chor oft?', ['Tenor oder Bass', 'Sopran'], 0, 'Nach dem Stimmbruch.']], 3), X.do('Schreib dir drei Tipps für die Stimme im Stimmwechsel auf ein Kärtchen und leg es in dein Mäppchen.')] }
+  ],
+  quiz: [
+    { q: 'Wie nennt man den Stimmwechsel mit Fachwort?', o: ['Mutation', 'Resonanz', 'Intonation'], a: 0, w: 'Mutation.' },
+    { q: 'Wann findet der Stimmwechsel meist statt?', o: ['mit etwa 11 bis 15 Jahren', 'mit 3 Jahren', 'mit 40 Jahren'], a: 0, w: 'In der Pubertät.' },
+    { q: 'Um wie viel sinkt die Stimme bei Jungen?', o: ['um etwa eine Oktave', 'um einen Halbton'], a: 0, w: 'Etwa acht Töne.' },
+    { q: 'Was passiert bei Mädchen?', o: ['die Stimme sinkt um 2–3 Töne', 'die Stimme wird viel höher', 'nichts'], a: 0, w: 'Etwas tiefer, voller.' },
+    { q: 'Warum kann die Stimme kippen?', o: ['Kehlkopf und Muskeln wachsen ungleichmäßig', 'wegen falscher Ernährung'], a: 0, w: 'Ganz normal.' },
+    { q: 'Was ist im Stimmwechsel richtig?', o: ['schonend weitersingen', 'schreien', 'besonders hoch singen'], a: 0, w: 'Bequeme Lage.' },
+    { q: 'Was tritt bei Jungen am Hals hervor?', o: ['der Adamsapfel', 'der Kehldeckel'], a: 0, w: 'Der Schildknorpel.' }
+  ],
+  qm: [['Mutation', 'Stimmwechsel'], ['Jungen', 'etwa eine Oktave tiefer'], ['Mädchen', '2–3 Töne tiefer']]
+}));
+
+ikDef('l82', () => ({
+  pages: [
+    { h: 'Wenn die Stimme müde wird', x: ['Die Stimmlippen sind sehr empfindlich. Nach viel lautem Reden, Schreien oder Singen werden sie müde und können anschwellen.', 'Dann klingt die Stimme heiser, rau oder sie bleibt ganz weg. Erkältungen können die Stimme zusätzlich belasten.', 'Wie ein überanstrengter Muskel braucht die Stimme dann vor allem eines: Ruhe.'],
+      snd: [S.one('gesunde Stimme', 'voice', 62, 1.6), { l: 'heisere Stimme (Rauschen mischt sich ein)', f: t => { I('voice', 62, t, 1.6, 0.5); for (let i = 0; i < 6; i++) P('noise', t + i * 0.25, 0.25); return 2; } }],
+      ex: [X.do('Überleg: In welchen Situationen hast du deine Stimme schon einmal überanstrengt? Schreib zwei auf.'), IKX.quiz('Müde Stimme', [['Woran merkst du, dass die Stimme überlastet ist?', ['sie klingt heiser und rau', 'sie klingt heller', 'gar nicht'], 0, 'Heiserkeit ist ein Warnsignal.'], ['Was braucht eine müde Stimme?', ['Ruhe', 'mehr Training', 'lautes Schreien'], 0, 'Stimmruhe.']], 2), X.do('Hör dir die beiden Beispiele oben an. Beschreibe den Unterschied zwischen gesunder und heiserer Stimme mit drei Wörtern.')] },
+    { h: 'Was der Stimme schadet', x: ['Am meisten schadet <b>Schreien</b>, zum Beispiel auf dem Pausenhof oder im Stadion. Auch ständiges <b>Räuspern</b> ist schlecht: Dabei reiben die Stimmlippen hart aneinander.', '<b>Rauch</b> und sehr trockene Luft reizen die Schleimhaut. Wer mit heiserer Stimme weiter laut spricht oder singt, macht es nur schlimmer.', 'Auch kräftiges Flüstern strengt die Stimme an. Besser ist, bei Heiserkeit wenig und leise in normaler Stimme zu sprechen.'],
+      fig: `<div class="th-cmp"><div><b>✗ Schreien</b><span>Stimmlippen schlagen hart aufeinander</span></div><div><b>✗ Räuspern</b><span>reibt und reizt</span></div><div><b>✗ Rauch, trockene Luft</b><span>trocknet die Schleimhaut aus</span></div></div>`,
+      ex: [X.do('Wenn es im Hals kratzt: Statt dich zu räuspern, schluck einmal bewusst oder summe kurz ein „hm“. Probier es aus!'), IKX.grp('Gut oder schlecht für die Stimme?', ['gut', 'schlecht'], [['viel Wasser trinken', 'gut'], ['schreien', 'schlecht'], ['ständig räuspern', 'schlecht'], ['Stimmruhe bei Heiserkeit', 'gut'], ['Rauch', 'schlecht'], ['sich vor dem Singen einsingen', 'gut']], 5), X.do('Spielt Pausenhof: Ruft euch ohne Schreien über eine weite Entfernung etwas zu – mit Stütze und deutlicher Aussprache statt mit Druck.')] },
+    { h: 'Was der Stimme guttut', x: ['Die Stimme mag es feucht: <b>Viel Wasser</b> trinken hält die Schleimhäute geschmeidig. Bei Erkältung hilft das Einatmen von warmem Dampf.', 'Genug <b>Schlaf</b> und regelmäßiges, gutes <b>Einsingen</b> machen die Stimme stark. Wer sich viel bewegt und frische Luft bekommt, hat auch mehr Atem.', 'Für laute Situationen gilt: lieber näher hingehen, als über Lärm hinweg zu brüllen.'],
+      fig: steps(['Viel Wasser trinken', 'Ausreichend schlafen', 'Vor dem Singen einsingen', 'Nicht schreien, nicht ständig räuspern', 'Bei Heiserkeit: Stimmruhe']),
+      ex: [X.do('Führe eine Woche lang ein kleines Stimm-Tagebuch: Wie viel hast du getrunken? Wie hat sich deine Stimme angefühlt?'), X.do('Mach eine Minute „Stimm-Pflege“: lockern, gähnen, leise summen.', { timer: true }), IKX.quiz('Stimmpflege', [['Was hält die Schleimhäute geschmeidig?', ['viel Wasser trinken', 'Chips essen', 'Schreien'], 0, 'Die Stimme mag es feucht.'], ['Was hilft bei Erkältung?', ['warmen Dampf einatmen', 'laut singen', 'kalte Luft'], 0, 'Inhalieren.']], 2)] },
+    { h: 'Wann zum Arzt?', x: ['Eine leichte Heiserkeit nach einem Konzert oder einer Erkältung geht meist in ein paar Tagen weg. Hält sie aber länger als zwei bis drei Wochen an, sollte man zu einer Ärztin oder einem Arzt für Hals, Nase und Ohren gehen.', 'Es gibt sogar Fachleute nur für die Stimme: Phoniater und Logopäden. Sie helfen auch Sängerinnen, Sängern und Lehrkräften.'],
+      box: 'Merke: Der Stimme schaden Schreien, ständiges Räuspern, Rauch, trockene Luft und Weitersingen mit Heiserkeit. Gut tun: viel trinken, Schlaf, Einsingen, Stimmruhe bei Heiserkeit. Heiserkeit länger als 2–3 Wochen → zur HNO-Ärztin oder zum HNO-Arzt.',
+      ex: [IKX.quiz('Arzt oder nicht?', [['Wann sollte man mit Heiserkeit zum Arzt?', ['wenn sie länger als 2–3 Wochen dauert', 'sofort nach einem Lied', 'nie'], 0, 'Dann untersuchen lassen.'], ['Welche Ärztin ist für die Stimme zuständig?', ['HNO-Ärztin', 'Zahnärztin', 'Augenärztin'], 0, 'Hals, Nase, Ohren.'], ['Wer übt mit Menschen, die Stimmprobleme haben?', ['Logopäden', 'Bäcker', 'Piloten'], 0, 'Stimm- und Sprechtherapie.']], 3), X.do('Gestalte ein kleines Plakat „So bleibt deine Stimme gesund“ mit fünf Tipps.'), X.do('Erklär einem jüngeren Kind, warum Schreien der Stimme schadet. Verwende das Bild von den Stimmlippen, die aufeinanderschlagen.')] }
+  ],
+  quiz: [
+    { q: 'Was schadet der Stimme am meisten?', o: ['Schreien', 'Summen', 'Wasser trinken'], a: 0, w: 'Die Stimmlippen schlagen hart aufeinander.' },
+    { q: 'Was machst du statt Räuspern?', o: ['schlucken oder kurz summen', 'noch stärker räuspern', 'schreien'], a: 0, w: 'Schont die Stimmlippen.' },
+    { q: 'Was tut der Stimme gut?', o: ['viel Wasser trinken', 'Rauch', 'trockene Heizungsluft'], a: 0, w: 'Feuchte Schleimhäute.' },
+    { q: 'Was hilft einer heiseren Stimme?', o: ['Stimmruhe', 'lautes Weitersingen'], a: 0, w: 'Ruhe!' },
+    { q: 'Wann zum Arzt?', o: ['bei Heiserkeit länger als 2–3 Wochen', 'nach jedem Lied'], a: 0, w: 'HNO-Ärztin oder -Arzt.' },
+    { q: 'Was ist besser, als über Lärm hinweg zu brüllen?', o: ['näher hingehen', 'noch lauter schreien'], a: 0, w: 'Stimme schonen.' },
+    { q: 'Was reizt die Schleimhaut?', o: ['Rauch und trockene Luft', 'Tee'], a: 0, w: 'Lieber feuchte, frische Luft.' }
+  ],
+  qm: [['Schreien', 'schadet'], ['Wasser', 'tut gut'], ['Heiserkeit über 3 Wochen', 'zum Arzt']]
+}));
+
+ikDef('l83', () => ({
+  pages: [
+    { h: 'Zwei Register', x: ['Wenn du von ganz tief nach ganz hoch singst, verändert sich irgendwann der Klang deiner Stimme. Man unterscheidet zwei Hauptbereiche, die <b>Register</b>.', 'Die <b>Bruststimme</b> klingt voll und kräftig, wie beim Sprechen. Die <b>Kopfstimme</b> klingt heller, leichter und weicher.', 'Die Namen kommen daher, wo man die Schwingungen spürt. Der Ton entsteht aber immer im Kehlkopf.'],
+      fig: regFig(), snd: [S.seq('Bruststimme (tief, kräftig)', 'voice', [[55, 1], [57, 1], [59, 1.5]], 90), S.seq('Kopfstimme (hoch, leicht)', 'voice_u', [[72, 1], [74, 1], [76, 1.5]], 90)],
+      ex: [X.do('Sag „Hey, du da!“ wie beim Rufen (Bruststimme). Sag dann „Huhu!“ hoch wie eine Eule (Kopfstimme). Wo spürst du die Vibration?'), IKX.quiz('Register', [['Wie klingt die Bruststimme?', ['voll und kräftig', 'hell und leicht'], 0, 'Wie beim Sprechen.'], ['Wie klingt die Kopfstimme?', ['hell und leicht', 'tief und brummig'], 0, 'Weicher und heller.'], ['Wo entsteht der Ton wirklich?', ['immer im Kehlkopf', 'in der Brust', 'im Kopf'], 0, 'Die Namen kommen vom Spüren.']], 3), X.do('Lies einen Satz aus deinem Deutschbuch einmal in Bruststimme und einmal in Kopfstimme vor.')] },
+    { h: 'Was die Stimmlippen dabei tun', x: ['In der <b>Bruststimme</b> schwingen die Stimmlippen in ihrer ganzen Dicke und liegen fest aneinander. In der <b>Kopfstimme</b> werden sie lang gedehnt und dünn, und es schwingen nur noch die Ränder.', 'Bei Männern gibt es noch das <b>Falsett</b>: eine sehr hohe, leichte Stimme oberhalb der normalen Lage. Viele Popsänger setzen es gern ein.'],
+      fig: `<svg class="th-svg" viewBox="0 0 320 110" role="img" aria-label="dicke und dünne Schwingung"><path class="th-vib th-slow" d="M20 30 L300 30" stroke="#c0392b" stroke-width="10"/><path class="th-vib" d="M20 80 L300 80" stroke="#2f6fb5" stroke-width="3"/><text class="th-lab2" x="20" y="56">Bruststimme: ganze Dicke schwingt</text><text class="th-lab2" x="20" y="104">Kopfstimme: lang, dünn, nur die Ränder</text></svg>`,
+      snd: [S.seq('Männerstimme normal', 'voice', [[52, 1], [55, 1.5]], 90), S.seq('Männerstimme im Falsett', 'voice_u', [[69, 1], [72, 1.5]], 90)],
+      ex: [IKX.quiz('Stimmlippen in den Registern', [['Was schwingt in der Kopfstimme?', ['nur die Ränder der gedehnten Stimmlippen', 'die ganze Lunge', 'die Zunge'], 0, 'Lang und dünn.'], ['Was ist das Falsett?', ['eine sehr hohe, leichte Männerstimme', 'eine tiefe Frauenstimme', 'ein Instrument'], 0, 'Oberhalb der normalen Lage.'], ['Wie schwingen die Stimmlippen in der Bruststimme?', ['in ihrer ganzen Dicke', 'gar nicht'], 0, 'Voll und kräftig.']], 3), X.do('Gleite auf „u“ vom bequemen Sprechton nach oben. Spürst du, wie es leichter und dünner wird?'), hiloV('Hör genau: höher oder tiefer?')] },
+    { h: 'Der Übergang', x: ['Zwischen Brust- und Kopfstimme liegt ein <b>Übergang</b>. Untrainierte Stimmen „knacken“ hier oft oder kippen von einem Register ins andere.', 'Beim Jodeln wird genau dieser Kipp-Effekt absichtlich und schnell eingesetzt. Darum klingt Jodeln so typisch.', 'Mit Übungen wie Sirenen auf „u“ oder Lippenflattern lernt die Stimme, den Übergang weich zu machen.'],
+      snd: [{ l: 'Jodel-Effekt: Brust – Kopf – Brust', f: t => { [[57, 'voice', .35], [69, 'voice_u', .35], [60, 'voice', .35], [72, 'voice_u', .35], [64, 'voice', .7]].reduce((x, [m, i, d]) => { I(i, m, t + x, d * 0.95, 0.9); return x + d; }, 0); return 2.6; } }, sirene('Weiche Sirene durch den Übergang', 55, 74, 'u')],
+      ex: [X.echo(sirene('Weiche Sirene', 57, 72, 'u'), 'Mach die Sirene nach und versuch, beim Übergang kein Knacken zu machen. Leise und locker bleiben!', '🎤 Sirene ohne Knacks'), X.do('Probier einen kleinen Jodler: „Hol-di-ri-di-ri“, wobei du bewusst zwischen tief (Brust) und hoch (Kopf) wechselst.'), X.do('Lippenflattern von tief nach hoch: Das „brrr“ hilft, ohne Knacks durch den Übergang zu kommen.')] },
+    { h: 'Die Mischstimme', x: ['Ausgebildete Sängerinnen und Sänger verbinden beide Register zu einer <b>Mischstimme</b>. Dann klingt die Stimme von unten bis oben wie aus einem Guss.', 'Kinder- und Jugendchöre singen vor allem mit leichter Kopfstimme. Sie schont die Stimme und klingt hell und klar. Zu viel Bruststimme in der Höhe ist dagegen anstrengend.'],
+      box: 'Merke: Register = Klangbereiche der Stimme. Bruststimme: voll, kräftig, Stimmlippen schwingen in ganzer Dicke. Kopfstimme: hell, leicht, gedehnte Stimmlippen, nur die Ränder schwingen. Falsett: sehr hohe Männerstimme. Übergang weich üben (Sirene, Lippenflattern); Ziel: Mischstimme.',
+      snd: [dreiklang('Dreiklang in leichter Kopfstimme', 65, 'u')],
+      ex: [X.echo(dreiklang('Dreiklang auf „u“', 60, 'u'), 'Sing den Dreiklang leicht und leise in Kopfstimme nach. Oben nicht drücken!', '🎤 Leichte Kopfstimme'), IKX.quiz('Mischstimme', [['Was ist die Mischstimme?', ['Brust- und Kopfstimme verbunden', 'zwei Menschen singen gleichzeitig', 'eine Tonleiter'], 0, 'Wie aus einem Guss.'], ['Womit singen Kinderchöre vor allem?', ['mit leichter Kopfstimme', 'mit kräftiger Bruststimme in der Höhe'], 0, 'Hell und schonend.'], ['Was ist in der Höhe anstrengend?', ['zu viel Bruststimme', 'leichte Kopfstimme'], 0, 'Lieber leicht bleiben.']], 3), X.do('Sing ein Lied, das du gut kannst, einmal kräftig in Bruststimme und einmal leicht in Kopfstimme. Was passt besser?')] }
+  ],
+  quiz: [
+    { q: 'Was sind Register?', o: ['Klangbereiche der Stimme', 'Seiten im Notenheft', 'Tonarten'], a: 0, w: 'Brust- und Kopfstimme.' },
+    { q: 'Wie klingt die Kopfstimme?', o: ['hell und leicht', 'voll und kräftig'], a: 0, w: 'Gedehnte, dünne Stimmlippen.' },
+    { q: 'Was ist das Falsett?', o: ['sehr hohe, leichte Männerstimme', 'tiefe Frauenstimme'], a: 0, w: 'Oberhalb der normalen Lage.' },
+    { q: 'Wo wird der Registerwechsel absichtlich eingesetzt?', o: ['beim Jodeln', 'beim Flüstern', 'beim Rappen'], a: 0, w: 'Typischer Kipp-Effekt.' },
+    { q: 'Welche Übung hilft beim Übergang?', o: ['Sirene auf „u“', 'Schreien'], a: 0, w: 'Weich gleiten.' },
+    { q: 'Was ist die Mischstimme?', o: ['Brust- und Kopfstimme verbunden', 'ein Chor'], a: 0, w: 'Von unten bis oben aus einem Guss.' },
+    { q: 'Hör zu: Brust- oder Kopfstimme?', snd: S.seq('Anhören', 'voice_u', [[74, 1], [76, 1.5]], 90), o: ['Kopfstimme', 'Bruststimme'], a: 0, w: 'Hoch und leicht.' }
+  ],
+  qm: [['Bruststimme', 'voll, kräftig'], ['Kopfstimme', 'hell, leicht'], ['Falsett', 'sehr hohe Männerstimme']]
+}));
+
+ikDef('l84', () => ({
+  pages: [
+    { h: 'Mehr als nur richtige Töne', x: ['Ein Lied wird erst lebendig, wenn man es mit <b>Ausdruck</b> singt. Dazu gehören Lautstärke, Tempo, Klangfarbe und deutliche Aussprache.', 'Bevor du ein Lied singst, lies den Text wie ein Gedicht. Worum geht es? Ist es fröhlich, traurig, spannend oder zärtlich?', 'Diese Stimmung soll man in deiner Stimme hören.'],
+      snd: [S.seq('Fröhlich (schnell, hell)', 'voice_i', [[64, .5], [67, .5], [72, 1], [67, .5], [72, 1.5]], 140), S.seq('Traurig (langsam, dunkel)', 'voice_u', [[64, 1], [63, 1], [60, 2]], 60)],
+      ex: [X.do('Sing „Alle meine Entchen“ einmal fröhlich, einmal traurig, einmal geheimnisvoll. Die anderen raten die Stimmung.'), X.drill('Fröhlich oder traurig?', () => { const f = rnd(2) === 1; return { q: 'Welche Stimmung hörst du?', snd: f ? S.seq('Anhören', 'voice_i', [[60, .5], [64, .5], [67, .5], [72, 1.5]], 150) : S.seq('Anhören', 'voice_u', [[63, 1.5], [62, 1], [60, 2.5]], 56), o: ['fröhlich', 'traurig'], a: f ? 0 : 1, w: f ? 'Schnell, hell, aufwärts: fröhlich.' : 'Langsam, dunkel, abwärts: traurig.' }; }, 4), X.do('Lies den Text deines Lieblingslieds laut wie ein Gedicht vor. Welche Wörter sind dir am wichtigsten?')] },
+    { h: 'Dynamik und Phrasen', x: ['Eine <b>Phrase</b> ist ein musikalischer Satz, meistens so lang wie eine Textzeile. Gute Sänger gestalten sie wie einen Bogen: Sie wird zur Mitte hin etwas lauter und am Ende wieder leiser.', 'Mit <b>Dynamik</b>, also lauter und leiser, kannst du wichtige Wörter hervorheben. Ein plötzliches Piano kann genauso spannend sein wie ein lautes Forte.'],
+      fig: `<svg class="th-svg" viewBox="0 0 320 90" role="img" aria-label="Phrasenbogen"><path d="M20 70 Q160 0 300 70" stroke="#e0457b" stroke-width="4" fill="none"/><text class="th-lab2" x="20" y="86">p</text><text class="th-lab2" x="150" y="30">mf</text><text class="th-lab2" x="292" y="86">p</text></svg>`,
+      snd: [S.seq('Phrase als Bogen', 'voice_o', [[60, 1, 0.3], [62, 1, 0.5], [64, 1, 0.8], [65, 1, 1], [64, 1, 0.7], [62, 1, 0.5], [60, 2, 0.3]], 90)],
+      ex: [X.echo(S.seq('Phrase als Bogen', 'voice_o', [[60, 1, 0.3], [62, 1, 0.5], [64, 1, 0.8], [65, 1, 1], [64, 1, 0.7], [62, 1, 0.5], [60, 2, 0.3]], 90), 'Sing die Phrase als Bogen nach: leise anfangen, zur Mitte lauter, am Ende wieder leise.', '🎤 Phrasenbogen'), X.do('Male beim Singen einer Liedzeile mit der Hand einen Bogen in die Luft. Die Hand zeigt dir die Lautstärke.'), IKX.quiz('Phrasen', [['Was ist eine Phrase?', ['ein musikalischer Satz', 'ein einzelner Ton', 'eine Pause'], 0, 'Oft eine Textzeile.'], ['Wie gestaltet man eine Phrase oft?', ['wie einen Bogen', 'immer gleich laut', 'mit Pausen nach jedem Ton'], 0, 'Zur Mitte lauter, am Ende leiser.']], 2)] },
+    { h: 'Sauber singen', x: ['<b>Intonation</b> bedeutet, wie genau man die Töne trifft. Wer sauber singt, liegt genau auf dem Ton. Wer schief singt, ist ein wenig zu hoch oder zu tief.', 'Am Ende langer Lieder oder wenn man müde ist, sinkt der Ton oft ab. Dagegen hilft eine gute Haltung, genug Atem und aufmerksames Zuhören.', 'Ein guter Trick: Hohe Töne von oben denken, nicht von unten anschieben.'],
+      snd: [schief('sauber', false), schief('schief', true)],
+      ex: [schiefV('Sauber oder schief?', 5), gleichV('Gleich hoch oder nicht?'), X.do('Sing mit einem Partner einen Ton gleichzeitig. Verändert eure Töne ganz langsam, bis ihr kein „Schweben“ mehr hört.')] },
+    { h: 'Mit dem Körper singen', x: ['Auch Gesicht und Körper singen mit. Ein offenes Gesicht mit wachen Augen lässt die Stimme heller und freundlicher klingen.', 'Bei einem Auftritt schaust du ins Publikum und nicht auf den Boden. Wer den Text auswendig kann, kann sich ganz auf den Ausdruck konzentrieren.'],
+      box: 'Merke: Ausdruck = Lautstärke (Dynamik), Tempo, Klangfarbe und Aussprache passend zur Stimmung des Textes. Eine Phrase ist ein musikalischer Satz, oft wie ein Bogen gestaltet. Intonation = wie genau man die Töne trifft. Gesicht und Körper singen mit.',
+      snd: [jakob1('Bruder Jakob: mit Ausdruck?')],
+      ex: [X.echo(jakob1('Bruder Jakob'), 'Sing „Bruder Jakob“ mit offenem Gesicht und wachen Augen nach. Stell dir vor, du weckst jemanden ganz liebevoll.', '🎤 Mit Ausdruck'), X.do('Übe ein Lied vor dem Spiegel: Schau dir selbst in die Augen und lächle bei fröhlichen Stellen.'), IKX.quiz('Auftreten', [['Wohin schaust du beim Auftritt?', ['ins Publikum', 'auf den Boden', 'an die Decke'], 0, 'Kontakt aufnehmen.'], ['Warum hilft es, den Text auswendig zu können?', ['man kann sich auf den Ausdruck konzentrieren', 'es ist schneller', 'man singt dann lauter'], 0, 'Frei für Ausdruck.']], 2)] }
+  ],
+  quiz: [
+    { q: 'Was gehört zum Ausdruck beim Singen?', o: ['Dynamik, Tempo, Klangfarbe, Aussprache', 'nur die Lautstärke', 'nur die richtigen Töne'], a: 0, w: 'Alles zusammen.' },
+    { q: 'Was ist eine Phrase?', o: ['ein musikalischer Satz', 'ein Notenschlüssel'], a: 0, w: 'Oft eine Textzeile.' },
+    { q: 'Was bedeutet Intonation?', o: ['wie genau man die Töne trifft', 'wie laut man singt', 'wie schnell man singt'], a: 0, w: 'Sauber oder schief.' },
+    { q: 'Was passiert oft, wenn man müde ist?', o: ['der Ton sinkt ab', 'der Ton wird höher'], a: 0, w: 'Haltung und Atem helfen.' },
+    { q: 'Wie klingt ein trauriges Lied meistens?', o: ['langsam und dunkel', 'schnell und hell'], a: 0, w: 'Passend zur Stimmung.' },
+    { q: 'Hör zu: Sauber oder schief?', snd: schief('Anhören', false), o: ['sauber', 'schief'], a: 0, w: 'Alle Töne getroffen.' },
+    { q: 'Wohin schaust du beim Singen vor Publikum?', o: ['ins Publikum', 'auf den Boden'], a: 0, w: 'Offen und wach.' }
+  ],
+  qm: [['Phrase', 'musikalischer Satz'], ['Intonation', 'Töne genau treffen'], ['Dynamik', 'laut und leise']]
+}));
+
+REVIEW.w15 = { sum: () => [['Stimmlagen', 'Sopran, Mezzosopran, Alt (Frauen/Kinder), Tenor, Bariton, Bass (Männer). Chor: S – A – T – B.'], ['Kehlkopf und Atmung', 'Schildknorpel (Adamsapfel), Ringknorpel, Stellknorpel, Kehldeckel, Stimmritze. Luft: Nase – Rachen – Kehlkopf – Luftröhre – Bronchien – Lunge. Zwerchfell + Zwischenrippenmuskeln, Atemstütze.'], ['Artikulation und Register', 'Vokale frei, Konsonanten gebremst (Lippen, Zunge, Gaumen; stimmhaft/stimmlos). Bruststimme (voll), Kopfstimme (leicht), Falsett, Übergang, Mischstimme.'], ['Stimmbruch, Pflege, Ausdruck', 'Mutation mit 11–15: Jungen etwa eine Oktave tiefer, Mädchen 2–3 Töne. Nicht schreien, nicht räuspern, viel trinken, Stimmruhe; Heiserkeit über 2–3 Wochen zum Arzt. Ausdruck: Dynamik, Phrase als Bogen, Intonation.']] };
+
+/* ================= Extra-Block je Bereich (l36–l40, w8) ================= */
+const XDEF = {};
+function xDef(id, ar, def) { (XDEF[id] = XDEF[id] || {})[ar] = def; if (!IKL[id]) ikDef(id, () => (XDEF[id][AR()] || XDEF[id].sing)()); }
+const xAreas = () => [...new Set(Object.values(XDEF).flatMap(o => Object.keys(o)))];
+
+/* ---------- Bereich Sänger: Meine Stimme ---------- */
+xDef('l36', 'sing', () => ({
+  pages: [
+    { h: 'Viele Arten zu singen', x: ['Singen ist nicht gleich Singen. In der Oper, im Popsong, im Musical oder im Jazz klingt die Stimme jeweils ganz anders.', 'Jeder Stil hat eigene Techniken und Klangideale. Gute Sängerinnen und Sänger können sich anpassen, haben aber meistens einen Lieblingsstil.'],
+      fig: FT('mikrofon'), snd: [S.seq('Klassisch: rund und mit Vibrato', 'voice_o', [[67, 1], [72, 2], [71, 1], [67, 2]], 70), S.seq('Pop: nah und sprechend', 'voice_e', [[64, .5], [64, .5], [67, .5], [64, 1.5]], 110)],
+      ex: [X.do('Sing „Alle meine Entchen“ einmal wie ein Opernstar und einmal wie in einem Popsong. Was machst du anders?'), IKX.quiz('Stile', [['In welchem Stil singt man meist ohne Mikrofon in großen Sälen?', ['Klassik / Oper', 'Pop', 'Rap'], 0, 'Die Stimme muss den Saal füllen.'], ['Wo braucht man fast immer ein Mikrofon?', ['im Pop', 'in der Oper'], 0, 'Pop ist nah und leise möglich.']], 2), X.do('Hör dir zu Hause je ein Lied aus Oper, Pop und Musical an. Beschreibe für jeden Stil die Stimme mit einem Wort.')] },
+    { h: 'Klassischer Gesang', x: ['In Oper, Oratorium und Kunstlied singen die Stimmen ohne Verstärkung. Sie müssen über ein ganzes Orchester hinweg bis in die letzte Reihe tragen.', 'Dafür nutzen klassische Sänger einen weiten Rachen, eine starke Stütze und viel Resonanz. Typisch ist ein gleichmäßiges <b>Vibrato</b>: Der Ton schwingt leicht um die Tonhöhe.'],
+      snd: [{ l: 'Ton ohne und mit Vibrato', f: t => { I('voice_o', 67, t, 1.6, 0.8); for (let i = 0; i < 16; i++) I('voice_o', 67 + (i % 2 ? 0.25 : -0.25), t + 2 + i * 0.1, 0.12, 0.8); return 3.9; } }],
+      ex: [X.echo(S.seq('Klassische Phrase', 'voice_o', [[60, 1], [64, 1], [67, 2], [65, 1], [64, 1], [62, 1], [60, 3]], 72), 'Sing die Phrase nach: rund, weit, wie in einer großen Kirche.', '🎤 Klassisch singen'), IKX.quiz('Klassik', [['Was ist Vibrato?', ['der Ton schwingt leicht um die Tonhöhe', 'ein sehr lauter Ton', 'eine Pause'], 0, 'Typisch für Klassik.'], ['Was brauchen klassische Sänger, um ohne Mikrofon zu tragen?', ['Resonanz und Stütze', 'Lautsprecher', 'Kopfhörer'], 0, 'Weiter Rachen, Stütze.']], 2), X.do('Stell dir vor, du singst in einer riesigen Kirche. Sing einen Ton auf „o“ und lass ihn im Raum „stehen“.')] },
+    { h: 'Pop, Rock und Musical', x: ['Im Pop klingt die Stimme oft wie gesprochen und sehr persönlich. Das Mikrofon macht auch leise Töne, Hauchen und kleine Verzierungen hörbar.', 'Im Musical müssen Darsteller singen, sprechen, tanzen und schauspielern. Dort hört man oft das <b>Belting</b>: ein kräftiger, strahlender Klang in mittlerer Höhe, der viel Technik braucht.', 'Rocksänger setzen manchmal raue Klänge ein. Dafür braucht man gute Anleitung, sonst schadet man der Stimme.'],
+      snd: [S.seq('Pop-Verzierung', 'voice_e', [[67, .25], [69, .25], [67, .5], [64, 1.5]], 100)],
+      ex: [X.do('Sing eine Liedzeile ganz nah und leise, als würdest du jemandem ein Geheimnis erzählen. So klingt Pop am Mikrofon.'), IKX.quiz('Pop und Musical', [['Was muss man im Musical außer Singen noch können?', ['sprechen, tanzen und schauspielern', 'nur Klavier spielen', 'nichts'], 0, 'Alles zusammen.'], ['Was ist Belting?', ['ein kräftiger, strahlender Musical-Klang', 'ein Gürtel für Sänger', 'leises Summen'], 0, 'Braucht viel Technik.'], ['Was braucht man für raue Rock-Klänge?', ['gute Anleitung', 'nichts, einfach schreien'], 0, 'Sonst schadet man der Stimme.']], 3), X.do('Erfinde zu einer Liedzeile eine kleine Pop-Verzierung: zwei schnelle Töne vor dem letzten Ton.')] },
+    { h: 'Jazz, Volksmusik und Rap', x: ['Im Jazz improvisieren Sängerinnen und Sänger oft mit Silben wie „du-ba-di-ba“. Das nennt man <b>Scat</b>.', 'In der alpenländischen Volksmusik ist das <b>Jodeln</b> zu Hause, mit schnellem Wechsel zwischen Brust- und Kopfstimme. Beim <b>Rap</b> wird rhythmisch gesprochen, Sprache und Groove stehen im Mittelpunkt.'],
+      box: 'Merke: Gesangsstile: Klassik (ohne Mikrofon, Resonanz, Vibrato), Pop (Mikrofon, nah, persönlich), Musical (Singen, Sprechen, Tanzen, Belting), Jazz (Scat-Improvisation), Volksmusik (Jodeln: Brust-Kopf-Wechsel), Rap (rhythmisches Sprechen).',
+      snd: [S.seq('Scat: du-ba-di-ba', 'voice', [[62, .5], [65, .25], [67, .25], [69, .5], [67, .5], [65, 1]], 120)],
+      ex: [X.tap('Rap-Rhythmus: Sprich „Ich sing heut mit dir“ und tippe im Rhythmus.', 96, [0, 0.5, 1, 1.5, 2, 3]), X.do('Scatte zu einem Rhythmus, den jemand klatscht: Erfinde Silben wie „du-ba-di-ba“ oder „schu-bi-du“.'), IKX.grp('Welcher Stil?', ['Jazz', 'Volksmusik', 'Klassik', 'Pop'], [['Scat', 'Jazz'], ['Jodeln', 'Volksmusik'], ['Oper ohne Mikrofon', 'Klassik'], ['nah am Mikrofon gehaucht', 'Pop']], 4)] }
+  ],
+  quiz: [
+    { q: 'Welcher Stil kommt ohne Mikrofon aus?', o: ['klassischer Gesang', 'Pop', 'Rap'], a: 0, w: 'Oper, Oratorium, Kunstlied.' },
+    { q: 'Was ist Vibrato?', o: ['der Ton schwingt leicht um die Tonhöhe', 'ein Instrument'], a: 0, w: 'Typisch für Klassik.' },
+    { q: 'Was ist Scat?', o: ['Improvisieren mit Silben im Jazz', 'eine Oper', 'ein Tanz'], a: 0, w: 'du-ba-di-ba.' },
+    { q: 'Was passiert beim Jodeln?', o: ['schneller Wechsel zwischen Brust- und Kopfstimme', 'man flüstert'], a: 0, w: 'Alpenländische Volksmusik.' },
+    { q: 'Was müssen Musicaldarsteller können?', o: ['singen, sprechen, tanzen, schauspielern', 'nur singen'], a: 0, w: 'Alles zusammen.' },
+    { q: 'Was steht beim Rap im Mittelpunkt?', o: ['Sprache und Rhythmus', 'hohe Töne', 'Vibrato'], a: 0, w: 'Rhythmisches Sprechen.' },
+    { q: 'Wie klingt Popgesang oft?', o: ['nah und persönlich, wie gesprochen', 'immer mit Opernvibrato'], a: 0, w: 'Das Mikrofon macht es möglich.' }
+  ],
+  qm: [['Scat', 'Jazz'], ['Jodeln', 'Volksmusik'], ['Belting', 'Musical']]
+}));
+
+xDef('l37', 'sing', () => ({
+  pages: [
+    { h: 'Sauber singen beginnt im Ohr', x: ['Bevor du einen Ton singst, musst du ihn dir innerlich vorstellen. Profis nennen das „den Ton denken“.', 'Wer gut zuhört, singt sauberer. Darum hören Sänger immer zuerst genau hin: auf die Begleitung, auf die anderen Stimmen und auf sich selbst.'],
+      snd: [S.one('Ton zum Nachdenken', 'piano', 62, 2)],
+      ex: [X.do('Spiel dir oben den Ton vor. Stell ihn dir 3 Sekunden lang still im Kopf vor und sing ihn erst dann.'), gleichV('Gleich oder verschieden?', 5), X.echo(S.one('Ein Ton zum Treffen', 'voice', 62, 2), 'Hör den Ton, denk ihn kurz innerlich und sing ihn dann genau nach.', '🎤 Ton treffen')] },
+    { h: 'Zu tief, zu hoch, genau richtig', x: ['Wenn ein Ton nicht genau getroffen ist, klingt er schief. Am häufigsten singen Menschen etwas zu tief, besonders wenn sie müde sind oder die Töne nach unten gehen.', 'Manchmal treibt die Aufregung die Stimme dagegen nach oben. Mit einem Stimmgerät oder der Aufnahme-Funktion dieser App kannst du überprüfen, wie genau du singst.'],
+      snd: [schief('sauber', false), schief('zu tief', true)],
+      ex: [schiefV('Sauber oder schief?', 6), X.do('Öffne den Melodie-Trainer der App und sing eine Übung mit Aufnahme. Wie viele Töne waren genau?'), IKX.quiz('Schief?', [['Was passiert am häufigsten?', ['man singt etwas zu tief', 'man singt viel zu hoch'], 0, 'Besonders bei Müdigkeit.'], ['Womit kannst du überprüfen, wie genau du singst?', ['mit Stimmgerät oder Aufnahme', 'mit einem Lineal'], 0, 'Auch diese App hilft.']], 2)] },
+    { h: 'Intervalle singen', x: ['Um Melodien sicher zu treffen, hilft es, Abstände zwischen Tönen zu kennen. Viele Lieder beginnen mit einem typischen <b>Intervall</b>, das man sich merken kann.', 'Eine Quarte klingt wie der Anfang von „O Tannenbaum“, eine Quinte wie „Morgen kommt der Weihnachtsmann“.'],
+      snd: [S.seq('Terz: Kuckuck', 'voice', [[67, 1], [64, 2]], 100), S.seq('Quarte: O Tannenbaum', 'voice', [[62, 1], [67, 1.5], [67, .5], [67, 2]], 100), S.seq('Quinte: Morgen kommt …', 'voice', [[60, 1], [60, 1], [67, 1], [67, 1]], 110)],
+      ex: [X.echo(S.seq('Quinte aufwärts', 'voice', [[60, 1], [67, 2], [60, 1], [67, 2]], 90), 'Sing die Quinte nach und denk dabei an „Morgen kommt der Weihnachtsmann“.', '🎤 Quinte singen'), X.drill('Terz, Quarte oder Quinte?', () => { const L = [['Terz', 4], ['Quarte', 5], ['Quinte', 7]], k = rnd(3); return { q: 'Welches Intervall hörst du?', snd: { l: 'Anhören', f: t => { I('voice', 60, t, 0.8); I('voice', 60 + L[k][1], t + 0.9, 1); return 2.2; } }, o: L.map(x => x[0]), a: k, w: 'Das war eine ' + L[k][0] + '.' }; }, 5), X.do('Sing die Anfänge der drei Lieder oben und zeig dabei mit der Hand, wie groß der Sprung ist.')] },
+    { h: 'Tipps für sauberes Singen', x: ['Eine gute Haltung, ein gestützter Atem und wache Ohren sind die Grundlage. Hohe Töne denkst du von oben an, statt sie von unten hochzuschieben.', 'Bei Tönen, die abwärts gehen, denkst du „hoch bleiben“. Im Chor hilft es, ein Ohr leicht zuzuhalten, um sich selbst besser zu hören.'],
+      box: 'Merke: Sauber singen (gute Intonation) heißt, jeden Ton genau zu treffen. Erst hören, dann den Ton innerlich denken, dann singen. Häufig singt man zu tief, besonders bei Müdigkeit. Hilfen: Haltung, Stütze, hohe Töne von oben denken, Intervalle kennen.',
+      snd: [S.seq('Abwärts, aber „hoch bleiben“', 'voice', [[67, 1], [65, 1], [64, 1], [62, 1], [60, 2]], 90)],
+      ex: [X.echo(S.seq('Abwärts', 'voice', [[67, 1], [65, 1], [64, 1], [62, 1], [60, 2]], 90), 'Sing die Tonfolge abwärts nach und denk bei jedem Ton „hoch bleiben“. Vergleiche danach mit dem Original.', '🎤 Abwärts sauber'), IKX.quiz('Tipps', [['Wie denkst du hohe Töne an?', ['von oben', 'von unten hochschieben'], 0, 'Leicht ansetzen.'], ['Was denkst du bei abwärts gehenden Tönen?', ['hoch bleiben', 'fallen lassen'], 0, 'Sonst sinkt man ab.']], 2), X.do('Sing eine Tonleiter auf- und abwärts und prüf am Ende mit dem Klavier, ob du noch auf dem Anfangston bist.')] }
+  ],
+  quiz: [
+    { q: 'Was bedeutet Intonation?', o: ['wie genau man Töne trifft', 'wie laut man singt'], a: 0, w: 'Sauber oder schief.' },
+    { q: 'Was machst du, bevor du einen Ton singst?', o: ['ihn innerlich denken', 'ganz laut einatmen', 'die Augen schließen'], a: 0, w: 'Erst hören, dann denken, dann singen.' },
+    { q: 'Was passiert bei Müdigkeit oft?', o: ['man singt zu tief', 'man singt zu hoch'], a: 0, w: 'Der Ton sinkt.' },
+    { q: 'Mit welchem Lied kann man sich eine Quarte merken?', o: ['O Tannenbaum', 'Alle meine Entchen'], a: 0, w: 'Quarte aufwärts.' },
+    { q: 'Hör zu: Sauber oder schief?', snd: schief('Anhören', true), o: ['schief', 'sauber'], a: 0, w: 'Ein Ton zu tief.' },
+    { q: 'Wie denkst du hohe Töne an?', o: ['von oben, leicht', 'von unten mit Druck'], a: 0, w: 'Nicht schieben.' },
+    { q: 'Was hilft im Chor, sich selbst zu hören?', o: ['ein Ohr leicht zuhalten', 'lauter singen'], a: 0, w: 'Bewährter Trick.' }
+  ],
+  qm: [['Terz', 'Kuckuck'], ['Quarte', 'O Tannenbaum'], ['Quinte', 'Morgen kommt der Weihnachtsmann']]
+}));
+
+xDef('l38', 'sing', () => ({
+  pages: [
+    { h: 'Was ist Lampenfieber?', x: ['Vor einem Auftritt klopft das Herz schneller, die Hände werden feucht und im Bauch kribbelt es. Das nennt man <b>Lampenfieber</b>.', 'Der Körper schüttet dabei das Hormon Adrenalin aus und macht sich bereit für etwas Wichtiges. Fast alle Künstler kennen das, auch große Stars.', 'Ein bisschen Lampenfieber ist sogar gut: Es macht wach und konzentriert.'],
+      snd: [{ l: 'Herzklopfen vor dem Auftritt', f: t => { for (let i = 0; i < 8; i++) { P('stampfen', t + i * 0.45, 0.8); P('stampfen', t + i * 0.45 + 0.14, 0.5); } return 4; } }],
+      ex: [X.do('Erinnere dich an eine Situation, in der du aufgeregt warst (Referat, Wettkampf, Vorspiel). Was hast du im Körper gespürt?'), IKX.quiz('Lampenfieber', [['Was ist Lampenfieber?', ['Aufregung vor einem Auftritt', 'eine Krankheit mit Fieber', 'ein Bühnenlicht'], 0, 'Ganz normale Aufregung.'], ['Welches Hormon spielt dabei eine Rolle?', ['Adrenalin', 'Vitamin C', 'Zucker'], 0, 'Es macht den Körper bereit.'], ['Ist ein bisschen Lampenfieber schlecht?', ['nein, es macht wach und konzentriert', 'ja, immer'], 0, 'Es hilft sogar.']], 3), X.do('Leg die Hand aufs Herz und spür deinen Puls. Hüpf dann 20-mal auf der Stelle und spür noch einmal. So fühlt sich Aufregung an.')] },
+    { h: 'Ruhig werden mit dem Atem', x: ['Der Atem ist das beste Mittel gegen Aufregung. Wenn du länger aus- als einatmest, beruhigt sich dein Herzschlag.', 'Eine bewährte Übung: vier Zählzeiten durch die Nase einatmen und sechs bis acht Zählzeiten langsam ausatmen. Wiederhole das ein paar Mal vor dem Auftritt.'],
+      fig: atemFig(), snd: [atemTakt('Beruhigungs-Atem: 4 ein – 8 aus', 4, 0, 8)],
+      ex: [X.do('Mach den Beruhigungs-Atem oben fünfmal mit: 4 Klicks ein, 8 Klicks aus. Wie fühlst du dich danach?', { timer: true }), X.do('Drück die Füße fest in den Boden und spür, wie du sicher stehst. Atme dabei ruhig weiter.'), IKX.quiz('Atem gegen Aufregung', [['Was beruhigt den Herzschlag?', ['länger aus- als einatmen', 'schnell hecheln', 'Luft anhalten'], 0, 'Lang ausatmen.'], ['Wie atmest du beim Beruhigungs-Atem ein?', ['durch die Nase, 4 Zählzeiten', 'durch den Mund, 1 Zählzeit'], 0, 'Ruhig durch die Nase.']], 2)] },
+    { h: 'Gut vorbereitet', x: ['Je sicherer du ein Lied kannst, desto weniger Angst hast du. Übe den Text auswendig und sing das Lied auch einmal vor Familie oder Freunden.', 'Viele Profis haben ein festes <b>Ritual</b> vor dem Auftritt: einsingen, lockern, ein Schluck Wasser, dreimal tief atmen. Das gibt Sicherheit.'],
+      fig: steps(['Lied gut üben, Text auswendig', 'Probe vor Familie oder Freunden', 'Einsingen und lockern', 'Ein Schluck Wasser', 'Dreimal tief atmen – los geht’s!']),
+      ex: [X.do('Erfinde dein eigenes Auftritts-Ritual mit 3 bis 5 Schritten und schreib es auf ein Kärtchen.'), X.echo(jakob1('Bruder Jakob'), 'Stell dir vor, du stehst auf der Bühne. Mach dein Ritual und sing dann „Bruder Jakob“ nach.', '🎤 Probe-Auftritt'), X.do('Sing ein kurzes Lied vor einer Person aus deiner Familie. Bitte sie danach um ein Lob und einen Tipp.')] },
+    { h: 'Auf der Bühne', x: ['Geh ruhig auf die Bühne, stell dich sicher hin und such dir zuerst ein freundliches Gesicht im Publikum. Lächle kurz, bevor du anfängst.', 'Wenn ein Fehler passiert, singst du einfach weiter. Die meisten Zuhörer merken kleine Fehler gar nicht. Am Ende verbeugst du dich und nimmst den Applaus an.'],
+      box: 'Merke: Lampenfieber ist normal (Adrenalin) und macht konzentriert. Hilfen: ruhig atmen (länger aus- als einatmen), sicher stehen, gut vorbereiten, eigenes Ritual. Auf der Bühne: sicher hinstellen, ins Publikum schauen, bei Fehlern weitersingen, Applaus annehmen.',
+      ex: [X.do('Übe den Weg auf die Bühne: Hineingehen, hinstellen, ins Publikum schauen, lächeln, singen, verbeugen, abgehen.'), IKX.quiz('Bühnen-Profi', [['Was machst du bei einem Fehler?', ['einfach weitersingen', 'aufhören und weinen', 'von vorn anfangen'], 0, 'Die meisten merken es gar nicht.'], ['Was machst du am Ende?', ['mich verbeugen und den Applaus annehmen', 'schnell weglaufen'], 0, 'Applaus ist dein Lohn.'], ['Wohin schaust du zuerst?', ['zu einem freundlichen Gesicht', 'auf meine Schuhe'], 0, 'Das gibt Sicherheit.']], 3), X.do('Klatscht in der Klasse für jeden, der etwas vorsingt. Was hat dir bei den anderen am besten gefallen?')] }
+  ],
+  quiz: [
+    { q: 'Was ist Lampenfieber?', o: ['Aufregung vor einem Auftritt', 'eine Lampe auf der Bühne'], a: 0, w: 'Ganz normal.' },
+    { q: 'Welches Hormon wird ausgeschüttet?', o: ['Adrenalin', 'Insulin'], a: 0, w: 'Es macht wach.' },
+    { q: 'Wie beruhigst du dich mit dem Atem?', o: ['länger aus- als einatmen', 'schnell einatmen'], a: 0, w: 'Zum Beispiel 4 ein, 8 aus.' },
+    { q: 'Was gibt vor dem Auftritt Sicherheit?', o: ['ein festes Ritual', 'nichts essen und trinken'], a: 0, w: 'Einsingen, lockern, atmen.' },
+    { q: 'Was tust du bei einem Fehler?', o: ['weitersingen', 'abbrechen'], a: 0, w: 'Weiter geht’s.' },
+    { q: 'Warum hilft es, den Text auswendig zu können?', o: ['man ist sicherer', 'man singt dann lauter'], a: 0, w: 'Weniger Angst.' },
+    { q: 'Ist Lampenfieber nur bei Anfängern?', o: ['nein, auch Stars kennen es', 'ja'], a: 0, w: 'Fast alle Künstler.' }
+  ],
+  qm: [['Adrenalin', 'macht wach'], ['4 ein, 8 aus', 'beruhigt'], ['Fehler', 'weitersingen']]
+}));
+
+xDef('l39', 'sing', () => ({
+  pages: [
+    { h: 'Zehn Minuten am Tag', x: ['Eine Stimme wird stark, wenn man sie regelmäßig trainiert. Zehn Minuten jeden Tag bringen viel mehr als einmal pro Woche eine Stunde.', 'Hier lernst du ein Einsingprogramm, das du jeden Tag allein machen kannst. Es hat fünf Teile: Körper, Atem, Summen, Stimme beweglich machen und Lied.', 'Am besten übst du immer zur gleichen Zeit, zum Beispiel nach der Schule. Dann wird das Einsingen schnell zur Gewohnheit wie das Zähneputzen.'],
+      fig: steps(['Körper (1 Minute): lockern, strecken, gähnen', 'Atem (2 Minuten): sss, fff, Atem-Takt', 'Summen und Lippenflattern (2 Minuten)', 'Sirenen, Vokale, Fünftonfolgen (3 Minuten)', 'Ein Lied singen (2 Minuten)']),
+      ex: [X.do('Stell dir einen Wecker oder eine Erinnerung: Wann am Tag hast du 10 Minuten Zeit für deine Stimme?'), X.do('Teil 1, Körper: Strecke dich nach oben, schüttle dich aus und gähne zweimal.', { timer: true }), IKX.quiz('Training', [['Was ist besser?', ['jeden Tag 10 Minuten', 'einmal im Monat 3 Stunden'], 0, 'Regelmäßig!'], ['Womit beginnt das Programm?', ['mit dem Körper', 'mit dem höchsten Ton'], 0, 'Erst lockern.']], 2)] },
+    { h: 'Atem und Summen', x: ['Für den Atem machst du zwei Übungen: einmal lang auf „sss“ ausatmen und einmal den Atem-Takt mit vier Klicks ein und acht Klicks aus.', 'Danach summst du ein paar Töne und machst Lippenflattern mit kleinen Sirenen. Die Stimme wird dabei warm, ohne sich anzustrengen.'],
+      fig: atemFig(), snd: [atemTakt('Atem-Takt: 4 ein – 8 aus', 4, 0, 8), fuenf('Summen: Fünftonfolge', 55, 'm')],
+      ex: [X.do('Atme auf „sss“ so lange und gleichmäßig wie möglich aus. Notiere jeden Tag deine Zeit.', { timer: true }), X.echo(fuenf('Summen', 55, 'm'), 'Summe die Fünftonfolge nach. Locker, leise, mit Kribbeln an den Lippen.', '🎤 Summen'), X.do('Lippenflattern: dreimal „brrr“ von tief nach hoch und zurück.')] },
+    { h: 'Die Stimme beweglich machen', x: ['Jetzt kommen Sirenen auf „u“ und Fünftonfolgen auf „mi – me – ma – mo – mu“. Beginne in bequemer Lage und gehe jedes Mal einen Halbton höher.', 'Hör auf, sobald es eng oder kratzig wird. Danach gehst du die Übungen noch einmal abwärts, bis in die Tiefe.', 'So bleibt die Stimme in allen Lagen beweglich.'],
+      fig: vokalFig(), snd: [sirene('Sirene auf „u“', 55, 72, 'u'), fuenf('Fünftonfolge auf C', 60, 'a'), fuenf('… auf Cis', 61, 'a'), fuenf('… auf D', 62, 'a')],
+      ex: [X.echo(fuenf('Fünftonfolge', 60, 'a'), 'Sing die Fünftonfolge nach. Danach probierst du oben die nächsten zwei Stufen.', '🎤 Fünftonfolge'), X.do('Sirene auf „u“: Gleite dreimal von tief nach hoch, ohne zu drücken.'), X.do('Sing „mi – me – ma – mo – mu“ auf jedem Ton der Fünftonfolge.')] },
+    { h: 'Zum Schluss ein Lied', x: ['Am Ende singst du ein Lied, das dir Spaß macht. Achte dabei auf alles, was du geübt hast: Haltung, Atem, Klang und deutliche Aussprache.', 'Ein kleines Stimm-Tagebuch hilft dir, Fortschritte zu sehen. Notiere, wie lange du auf „sss“ ausatmen konntest und welcher Ton heute der höchste bequeme war.'],
+      box: 'Merke: Tägliches Einsingprogramm (etwa 10 Minuten): 1. Körper lockern, 2. Atem (sss, Atem-Takt), 3. Summen und Lippenflattern, 4. Sirenen, Vokale, Fünftonfolgen in Halbtonschritten, 5. ein Lied. Regelmäßig üben, nie pressen, Fortschritte aufschreiben.',
+      snd: [jakob1('Ein Lied zum Schluss: Bruder Jakob')],
+      ex: [X.do('Mach heute das ganze Programm von Anfang bis Ende. Stopp die Zeit!', { timer: true }), X.do('Leg dir ein Stimm-Tagebuch an: Datum, sss-Zeit, höchster bequemer Ton, Lied des Tages.'), IKX.quiz('Programm', [['Wie viele Teile hat das Programm?', ['fünf', 'zwei', 'zwanzig'], 0, 'Körper, Atem, Summen, Beweglichkeit, Lied.'], ['Was machst du, wenn es kratzt?', ['aufhören', 'lauter weitermachen'], 0, 'Nie pressen.'], ['Wie lange dauert das Programm etwa?', ['10 Minuten', '2 Stunden'], 0, 'Kurz und täglich.']], 3)] }
+  ],
+  quiz: [
+    { q: 'Was bringt mehr für die Stimme?', o: ['jeden Tag 10 Minuten', 'einmal pro Woche eine Stunde'], a: 0, w: 'Regelmäßigkeit zählt.' },
+    { q: 'Womit beginnt das Einsingen?', o: ['Körper lockern', 'höchster Ton'], a: 0, w: 'Erst der Körper.' },
+    { q: 'Wie geht es bei den Fünftonfolgen weiter?', o: ['jedes Mal einen Halbton höher', 'immer gleich'], a: 0, w: 'Schritt für Schritt.' },
+    { q: 'Was hilft, Fortschritte zu sehen?', o: ['ein Stimm-Tagebuch', 'gar nichts'], a: 0, w: 'Aufschreiben!' },
+    { q: 'Was machst du am Ende des Programms?', o: ['ein Lied singen', 'schreien'], a: 0, w: 'Alles anwenden.' },
+    { q: 'Was tust du, wenn es eng oder kratzig wird?', o: ['aufhören', 'weiterpressen'], a: 0, w: 'Nie pressen.' },
+    { q: 'Welche Übung macht die Stimme beweglich?', o: ['Sirenen und Fünftonfolgen', 'Luft anhalten'], a: 0, w: 'Gleiten und Stufen.' }
+  ],
+  qm: [['Teil 1', 'Körper'], ['Teil 2', 'Atem'], ['Teil 5', 'Lied']]
+}));
+
+xDef('l40', 'sing', () => ({
+  pages: [
+    { h: 'Singen nach Noten', x: ['Viele Sängerinnen und Sänger lernen Lieder nur nach Gehör. Wer aber Noten lesen und danach singen kann, lernt neue Stücke viel schneller.', 'Das Singen nach Noten ohne vorheriges Anhören nennt man <b>Blattsingen</b>. Es ist wie Vorlesen: am Anfang langsam, mit Übung immer flüssiger.'],
+      fig: staff({ w: 320, clef: 'g', h: 110, notes: [{ n: 'c4', d: 'q', x: 70 }, { n: 'd4', d: 'q', x: 120 }, { n: 'e4', d: 'q', x: 170 }, { n: 'g4', d: 'h', x: 230 }] }), snd: [S.seq('So klingen die Noten', 'voice', [[60, 1], [62, 1], [64, 1], [67, 2]], 90)],
+      ex: [X.echo(S.seq('Noten singen', 'voice', [[60, 1], [62, 1], [64, 1], [67, 2]], 90), 'Schau auf die Noten oben, hör sie an und sing sie nach. Zeig dabei mit dem Finger mit.', '🎤 Mit dem Finger mitlesen'), IKX.quiz('Blattsingen', [['Was ist Blattsingen?', ['nach Noten singen, ohne es vorher zu hören', 'auf einem Blatt pfeifen', 'Lieder auswendig lernen'], 0, 'Wie Vorlesen.'], ['Warum lohnt sich Notenlesen für Sänger?', ['man lernt neue Stücke schneller', 'man singt lauter'], 0, 'Schneller lernen.']], 2), X.do('Nimm ein Lied aus deinem Musikbuch und zeig beim Mitsingen mit dem Finger, wo du gerade bist.')] },
+    { h: 'Do – Re – Mi', x: ['Eine große Hilfe ist die <b>Solmisation</b>. Jede Stufe der Tonleiter bekommt eine Silbe: do, re, mi, fa, so, la, ti, do.', 'Die Silben merkt man sich mit ihrem Klang. „Do“ ist immer der Grundton, egal in welcher Tonart. So lernt das Ohr, wie die Stufen zueinander klingen.', 'In vielen Ländern zeigen Sänger die Silben zusätzlich mit Handzeichen.'],
+      snd: [S.seq('do – re – mi – fa – so – la – ti – do', 'voice', [[60, 1], [62, 1], [64, 1], [65, 1], [67, 1], [69, 1], [71, 1], [72, 2]], 100)],
+      fig: `<div class="th-acc">${['do', 're', 'mi', 'fa', 'so', 'la', 'ti', 'do'].map(x => `<b>${x}</b>`).join('')}</div>`,
+      ex: [X.echo(S.seq('Tonleiter mit Silben', 'voice', [[60, 1], [62, 1], [64, 1], [65, 1], [67, 1], [69, 1], [71, 1], [72, 2]], 100), 'Sing die Tonleiter auf „do – re – mi – fa – so – la – ti – do“ nach.', '🎤 Solmisation'), X.do('Sing „do – mi – so – mi – do“. Das ist ein Dreiklang! Sing ihn dann auf „la“.'), IKX.quiz('Silben', [['Welche Silbe ist der Grundton?', ['do', 'mi', 'la'], 0, 'Do = 1. Stufe.'], ['Welche Silbe kommt nach „mi“?', ['fa', 're', 'so'], 0, 'do re mi fa.'], ['Wie heißt dieses System?', ['Solmisation', 'Artikulation', 'Mutation'], 0, 'Solmisation.']], 3)] },
+    { h: 'Schritte und Sprünge', x: ['Beim Blattsingen schaust du zuerst, ob die Noten in <b>Schritten</b> (zur Nachbarnote) oder in <b>Sprüngen</b> gehen. Schritte sind leicht, Sprünge brauchen ein gutes inneres Hören.', 'Prüf außerdem vor dem Singen den Rhythmus: Klatsch ihn einmal und sprich dazu den Text. Erst dann kommen die Töne dazu.'],
+      fig: staff({ w: 320, clef: 'g', h: 110, notes: [{ n: 'e4', d: 'q', x: 70, lab: 'Schritt' }, { n: 'f4', d: 'q', x: 120 }, { n: 'g4', d: 'q', x: 170 }, { n: 'c5', d: 'h', x: 240, lab: 'Sprung' }] }),
+      snd: [S.seq('Schritte, dann ein Sprung', 'voice', [[64, 1], [65, 1], [67, 1], [72, 2]], 90)],
+      ex: [X.tap('Klatsch zuerst den Rhythmus: Viertel, Viertel, Viertel, Halbe.', 90, [0, 1, 2, 3]), X.drill('Schritt oder Sprung?', () => { const sp = rnd(2) === 1, a = 60 + rnd(5), b = a + (sp ? 5 + rnd(3) : 2); return { q: 'Geht die Melodie in einem Schritt oder einem Sprung?', snd: { l: 'Anhören', f: t => { I('voice', a, t, 0.8); I('voice', b, t + 0.9, 1); return 2.2; } }, o: ['Schritt', 'Sprung'], a: sp ? 1 : 0, w: sp ? 'Großer Abstand: Sprung.' : 'Nachbarton: Schritt.' }; }, 5), X.do('Nimm ein neues Lied: 1. Rhythmus klatschen, 2. Text im Rhythmus sprechen, 3. Schritte und Sprünge suchen, 4. langsam singen.')] },
+    { h: 'Vom Blatt zum Lied', x: ['Mit Übung wird Blattsingen immer leichter. Beginne mit kurzen Melodien in C-Dur, die vor allem in Schritten gehen.', 'Der Notentrainer und der Melodietrainer in dieser App helfen dir dabei. Wer jeden Tag eine kurze Melodie vom Blatt singt, wird schnell sicherer.'],
+      box: 'Merke: Blattsingen = nach Noten singen, ohne vorher anzuhören. Hilfen: Solmisation (do re mi fa so la ti do; do = Grundton), zuerst Rhythmus klatschen und Text sprechen, dann Schritte und Sprünge erkennen, langsam singen. Jeden Tag ein bisschen üben.',
+      fig: staff({ w: 340, clef: 'g', h: 110, notes: [{ n: 'c4', d: 'q', x: 60 }, { n: 'e4', d: 'q', x: 100 }, { n: 'd4', d: 'q', x: 140 }, { n: 'f4', d: 'q', x: 180 }, { n: 'e4', d: 'q', x: 220 }, { n: 'd4', d: 'q', x: 260 }, { n: 'c4', d: 'h', x: 310 }] }),
+      snd: [S.seq('Kontrolle: So klingt es', 'voice', [[60, 1], [64, 1], [62, 1], [65, 1], [64, 1], [62, 1], [60, 2]], 90)],
+      ex: [X.do('Sing die Noten oben zuerst allein vom Blatt (mit Silben oder Notennamen). Hör dir erst danach das Hörbeispiel an. Stimmte es?'), X.echo(S.seq('Kontrolle', 'voice', [[60, 1], [64, 1], [62, 1], [65, 1], [64, 1], [62, 1], [60, 2]], 90), 'Jetzt mit Aufnahme: Sing die Melodie nach und vergleiche.', '🎤 Kontrolle mit Aufnahme'), X.do('Öffne den Notentrainer der App und lies fünf Noten im Violinschlüssel. Sing jede Note auf ihrem Namen.')] }
+  ],
+  quiz: [
+    { q: 'Was ist Blattsingen?', o: ['nach Noten singen ohne vorher anzuhören', 'Lieder auswendig singen'], a: 0, w: 'Wie Vorlesen.' },
+    { q: 'Wie heißen die Silben der Solmisation?', o: ['do re mi fa so la ti do', 'a b c d e f g', 'eins zwei drei'], a: 0, w: 'Solmisation.' },
+    { q: 'Welche Silbe ist immer der Grundton?', o: ['do', 'so'], a: 0, w: 'Do.' },
+    { q: 'Was machst du vor dem Singen einer neuen Melodie zuerst?', o: ['den Rhythmus klatschen', 'den höchsten Ton schreien'], a: 0, w: 'Erst Rhythmus, dann Töne.' },
+    { q: 'Was ist ein Schritt?', o: ['zur Nachbarnote', 'ein großer Abstand'], a: 0, w: 'Nachbarnote.' },
+    { q: 'Womit fängt man beim Blattsingen am besten an?', o: ['kurzen Melodien in Schritten', 'schweren Opernarien'], a: 0, w: 'Leicht beginnen.' },
+    { q: 'Hör zu: Schritt oder Sprung?', snd: { l: 'Anhören', f: t => { I('voice', 60, t, 0.8); I('voice', 67, t + 0.9, 1); return 2.2; } }, o: ['Sprung', 'Schritt'], a: 0, w: 'Quinte = Sprung.' }
+  ],
+  qm: [['do', 'Grundton'], ['Schritt', 'Nachbarnote'], ['Blattsingen', 'nach Noten singen']]
+}));
+
+REVIEW.w8 = { sum: () => AR() === 'sing' ? [['Gesangsstile', 'Klassik (ohne Mikrofon, Vibrato), Pop (Mikrofon, nah), Musical (Belting), Jazz (Scat), Volksmusik (Jodeln), Rap.'], ['Sauber singen', 'Erst hören, Ton innerlich denken, dann singen. Oft zu tief bei Müdigkeit. Intervalle merken: Terz Kuckuck, Quarte O Tannenbaum, Quinte Morgen kommt der Weihnachtsmann.'], ['Lampenfieber', 'Adrenalin, normal. Länger aus- als einatmen, Ritual, gut vorbereiten, bei Fehlern weitersingen.'], ['Tägliches Einsingen und Blattsingen', '10 Minuten: Körper – Atem – Summen – Sirenen/Fünftonfolgen – Lied. Solmisation do re mi fa so la ti do; erst Rhythmus, dann Schritte und Sprünge.']] : (XSUM[AR()] || (() => []))() };
+const XSUM = {};
+
+/* Lektionen des Extra-Blocks gibt es nur in den Bereichen, für die sie gebaut sind */
+['l36', 'l37', 'l38', 'l39', 'l40'].forEach(id => { AREA_ONLY[id] = Object.keys(XDEF[id] || {}); });
+AREA_ONLY.w8 = xAreas();
+
+/* ================= Modul „Gesangstrainer“ (Bereich Sänger) =================
+   Eigene Kachel, zeigt nur die Stimm-Blöcke (b.gs): 5. Klasse, 6. Klasse und Extra „Meine Stimme“ – 20 Lektionen.
+   Fortschritt ist derselbe wie in der Theorie (gleiche Lektionen). */
+document.addEventListener('click', e => { const b = e.target && e.target.closest ? e.target.closest('[data-go="theo"]') : null; if (b) ST.gsNext = b.dataset.gs === '1'; }, true);
+function gsHome() {
+  const el = $('#homeGs'); if (!el) return; const cur = MODE;
+  try { setMode('theo'); const ids = TH_BLOCKS.filter(b => b.gs).flatMap(bIds).filter(id => id[0] === 'l' && built(id)), n = ids.filter(isDone).length; el.textContent = n ? `${n} von ${ids.length} Lektionen geschafft` : 'Neu – ' + ids.length + ' Lektionen'; } finally { setMode(cur); }
+}
+
+
 /* Höchstzahl Übungen: null = Standard (3–4 je Lektion), sonst Zahl je Seite */
 function exCap(id, L) {
   if (MODE === 'mg') return 4; /* Musikgeschichte (Martin 10.12.): 3–4 je Seite, Rest füllt mgFill */
@@ -4213,19 +4915,21 @@ function renderJg(v) {
   $('#thBack').onclick = () => MT.show('home');
   v.querySelectorAll('[data-jg]').forEach(b => b.onclick = () => { setJg(+b.dataset.jg); ST.gf = null; renderList(v); });
 }
+const bNo = bi => ST.gs && MODE === 'theo' ? BLOCKS.filter(x => x.gs).indexOf(BLOCKS[bi]) + 1 : bi + 1;
 function renderList(v) {
-  if (!isTeacher() && !ownJg()) return renderJg(v);
+  if (!ST.gs && !isTeacher() && !ownJg()) return renderJg(v);
   const T = TITLES(), nx = nextId(), D = data(), gf = GF(), show = b => gfOk(b, gf), fl = gfIds().filter(id => id[0] === 'l'), tot = fl.length, done = fl.filter(isDone).length, cont = D.last && !isDone(D.last) && built(D.last) && gfIds().includes(D.last), gfL = gf === 'all' ? '' : ' (' + gfLab(gf) + ')', teach = isTeacher(), oj = ownJg();
   v.innerHTML = `<button class="btn small ghost back" id="thBack">← Menü</button>
-  ${MODE === 'mg' ? `<h1>Musikgeschichte – Musik, Mensch, Zeit</h1>
+  ${ST.gs && MODE === 'theo' ? `<h1>Gesangstrainer – deine Stimme</h1>
+  <p class="lead">${tot} Lektionen rund um deine Stimme: Haltung, Atmung, wie ein Ton entsteht, Resonanz, Stimmlagen, Kehlkopf, Stimmbruch, Stimmpflege, Register, Gesangsstile, Lampenfieber und ein tägliches Einsingprogramm. Mit Atem-, Haltungs- und Stimmbildungsübungen, Nachsingen mit Aufnahme, Bildern, Animationen und Vorlesen 🔊. Die Lektionen gehören auch zur Theorie der 5. und 6. Klasse – dein Fortschritt zählt in beiden.</p>` : MODE === 'mg' ? `<h1>Musikgeschichte – Musik, Mensch, Zeit</h1>
   <p class="lead">Eine Zeitreise in ${TOT()} Lektionen: vom Mittelalter über Renaissance, Barock, Klassik und Romantik bis ins 20. Jahrhundert. Mit Lebensgeschichten der Komponisten, ihren berühmtesten Werken, Bildern, Hörbeispielen und Vorlesen 🔊. Sortiert wie im Lehrplan für die 5. bis 9. Klasse. Wer mindestens 2 Übungen macht und 4 von 5 Fragen richtig hat, schaltet das nächste Thema frei.</p>` : `<h1>Theorie – Musik verstehen</h1>
   <p class="lead">${TOT()} kurze Lektionen ${esc(areaLine())}. Sortiert wie im Lehrplan für die 5., 6. und 7. Klasse. Mit Bildern, Hörbeispielen und Vorlesen 🔊. Jede Lektion hat Übungen und 5 Fragen: Wer mindestens 2 Übungen macht und 4 von 5 Fragen richtig hat, schaltet das nächste Thema frei. Am Ende jedes Blocks gibt es eine Wiederholung.</p>`}
   <h2 class="th-tocH" id="thToc">Inhaltsverzeichnis</h2>
-  ${teach ? `<div class="th-gf" role="group" aria-label="Welche Lektionen anzeigen?"><span>Lehrkraft – anzeigen:</span>${(MODE === 'mg' ? [['all', 'Alle der Reihe nach'], ['5', '5. Klasse'], ['6', '6. Klasse'], ['7', '7. Klasse'], ['8', '8. Klasse'], ['9', '9. Klasse']] : [['all', 'Alle der Reihe nach'], ['5', '5. Klasse'], ['6', '6. Klasse'], ['7', '7. Klasse'], ['x', 'Extra']]).map(([k, l]) => `<button type="button" data-gf="${k}" aria-pressed="${gf === k}">${l}</button>`).join('')}</div>` : `<div class="th-gf th-jgline"><span>${jgHas(oj) ? `🎒 Deine Themen für die <b>${oj}. Klasse</b>` : `🎒 Für die ${oj}. Klasse gibt es hier keinen eigenen Block – du siehst alle Themen zum Wiederholen.`}</span>${fixJg() ? '' : '<button type="button" id="thJgCh">Klasse ändern</button>'}</div>`}
+  ${ST.gs ? '' : teach ? `<div class="th-gf" role="group" aria-label="Welche Lektionen anzeigen?"><span>Lehrkraft – anzeigen:</span>${(MODE === 'mg' ? [['all', 'Alle der Reihe nach'], ['5', '5. Klasse'], ['6', '6. Klasse'], ['7', '7. Klasse'], ['8', '8. Klasse'], ['9', '9. Klasse']] : [['all', 'Alle der Reihe nach'], ['5', '5. Klasse'], ['6', '6. Klasse'], ['7', '7. Klasse'], ['x', 'Extra']]).map(([k, l]) => `<button type="button" data-gf="${k}" aria-pressed="${gf === k}">${l}</button>`).join('')}</div>` : `<div class="th-gf th-jgline"><span>${jgHas(oj) ? `🎒 Deine Themen für die <b>${oj}. Klasse</b>` : `🎒 Für die ${oj}. Klasse gibt es hier keinen eigenen Block – du siehst alle Themen zum Wiederholen.`}</span>${fixJg() ? '' : '<button type="button" id="thJgCh">Klasse ändern</button>'}</div>`}
   <div class="panel th-start"><div><b>${done ? `${done} von ${tot} Lektionen geschafft${gfL}` : gf === 'all' ? 'Los geht’s – ganz ohne Vorkenntnisse!' : (teach ? 'Los geht’s mit der Auswahl' : 'Los geht’s mit deinen Themen') + gfL + '!'}</b><div class="th-prog"><i style="width:${tot ? done / tot * 100 : 0}%"></i></div></div>
     <button class="btn primary" id="thGo">${cont ? 'Weiterlernen: ' : done ? 'Weiter mit: ' : 'Starten: '}${esc(T[cont ? D.last : nx])}</button></div>
-  <div class="th-jump">${BLOCKS.map((b, bi) => { if (!show(b)) return ''; const ls = bIds(b).filter(id => id[0] === 'l'), dn = ls.filter(isDone).length; return `${!bi || BLOCKS[bi - 1].g !== b.g ? `<h3 class="th-grade">${esc(gName(b.g))}</h3>` : ''}<button type="button" data-jump="${bi}"><b>${bi + 1}</b><span>${esc(bName(b))}</span><small>${b.ids.some(built) ? dn + ' von ' + ls.length : 'kommt bald'}</small></button>`; }).join('')}</div>
-  ${BLOCKS.map((b, bi) => !show(b) ? '' : `${!bi || BLOCKS[bi - 1].g !== b.g ? `<h2 class="th-gradeH">${esc(gName(b.g))}</h2>` : ''}<div class="panel th-block" id="thBlk${bi}"><h2>Block ${bi + 1}: ${esc(bName(b))}</h2><div class="th-list">${bIds(b).map(id => {
+  <div class="th-jump">${BLOCKS.map((b, bi) => { if (!show(b)) return ''; const ls = bIds(b).filter(id => id[0] === 'l'), dn = ls.filter(isDone).length; return `${!bi || BLOCKS[bi - 1].g !== b.g ? `<h3 class="th-grade">${esc(gName(b.g))}</h3>` : ''}<button type="button" data-jump="${bi}"><b>${bNo(bi)}</b><span>${esc(bName(b))}</span><small>${b.ids.some(built) ? dn + ' von ' + ls.length : 'kommt bald'}</small></button>`; }).join('')}</div>
+  ${BLOCKS.map((b, bi) => !show(b) ? '' : `${!bi || BLOCKS[bi - 1].g !== b.g ? `<h2 class="th-gradeH">${esc(gName(b.g))}</h2>` : ''}<div class="panel th-block" id="thBlk${bi}"><h2>Block ${bNo(bi)}: ${esc(bName(b))}</h2><div class="th-list">${bIds(b).map(id => {
     const r = D.d[id], ok = isDone(id), bl = built(id), no = lessonNo(id);
     const lk = bl && locked(id);
     return `<button type="button" class="th-item${id[0] === 'w' ? ' th-w' : ''}${ok ? ' th-ok' : ''}${bl ? '' : ' th-soon'}${lk ? ' th-lock' : ''}" data-id="${id}"${bl && !lk ? '' : ' aria-disabled="true"'}><span class="th-no">${ok ? '✓' : lk ? '🔒' : no || '↻'}</span><span class="th-t">${esc(T[id])}</span><small>${!bl ? 'kommt bald' : lk ? 'erst das Thema davor schaffen' : r ? `beste Runde ${r.s} %` : id[0] === 'w' ? 'Wiederholung und Abfrage' : ''}</small></button>`; }).join('')}</div></div>`).join('')}
@@ -4393,6 +5097,7 @@ let CSS = false;
 function css() {
   if (CSS) return; CSS = true; const s = document.createElement('style'); s.textContent = `
 #v-theo{--th-c:#6a3fa0}
+${stiCss()}
 #v-theo .th-start{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
 #v-theo .th-start>div{flex:1 1 240px}
 #v-theo .th-prog,#v-theo .th-qbar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:8px}#v-theo .th-prog i,#v-theo .th-qbar i{display:block;height:100%;background:var(--th-c);border-radius:99px;transition:width .4s}
@@ -8130,7 +8835,7 @@ REVIEW.wg38 = { sum: () => [['Bebop', 'Ab 1940, Jam Sessions in Harlem, Jazz zum
 })();
 
 window.THEO = {
-  show(v) { if (v !== 'theo' && v !== 'mg') { if (SP.on) speakStop(); echoClear(); if (v === 'home') homeText(); return; } if (v !== MODE) { ST.gf = null; ST.id = null; } setMode(v); ST.mode = 'list'; ST.L = null; render(); },
+  show(v) { if (v === 'theo') { const gs = !!ST.gsNext; ST.gsNext = false; if (gs !== !!ST.gs) { ST.gf = null; ST.id = null; } ST.gs = gs; } else ST.gs = false; if (v !== 'theo' && v !== 'mg') { if (SP.on) speakStop(); echoClear(); if (v === 'home') homeText(); return; } if (v !== MODE) { ST.gf = null; ST.id = null; } setMode(v); ST.mode = 'list'; ST.L = null; render(); },
   open, _L: LESSONS, _R: REVIEW, _ST: ST, _T: TITLES, _B: BLOCKS, _clefPts: k => clefPts(k), _build: id => { const c = MODE; setMode(/^[lw]g\d/.test(id) ? 'mg' : 'theo'); try { return id[0] === 'w' ? buildReview(id) : LESSONS[id] && LESSONS[id](); } finally { setMode(c); } }, _EX: EXF
 };
 setTimeout(homeText, 0);
