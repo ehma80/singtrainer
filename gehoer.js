@@ -11832,7 +11832,8 @@ function lnHome() {
   for (const k of Object.keys(all)) { if (lnSplit(k).mode !== md) continue; const s = lnState(k, all[k]);
     if (s.st === 'offen' || s.st === 'laeuft') return '📝 Leistungsnachweis offen – bis ' + lnUntil(all[k].bis);
     if (s.st === 'offen2') return '📝 Zweite Chance offen – bis ' + lnDEs(lnYmd(s.b1 - 1));
-    if (s.st === 'lernen') return '📝 Leistungsnachweis bis ' + lnUntil(all[k].bis) + ' – erst die Lektionen schaffen'; }
+    if (s.st === 'lernen') return '📝 Leistungsnachweis bis ' + lnUntil(all[k].bis) + ' – erst die Lektionen schaffen';
+    if (s.st === 'bald' && all[k].lz && s.di.d < s.di.n) return '📚 Lektionen bis ' + lnWT(all[k].lz) + ' ' + lnDEs(all[k].lz) + ' schaffen'; }
   return '';
 }
 const lnWin = (t0, t1) => lnDEs(lnYmd(t0)) + ' bis ' + lnDEs(lnYmd(t1 - 1));
@@ -11843,7 +11844,10 @@ function lnStudentHTML() {
   const P = MT.P(); Object.keys((P && P.ln) || {}).forEach(k => { if (lnSplit(k).mode === md && !keys.includes(k)) keys.push(k); });
   if (!keys.length) return '';
   // Vor Beginn der freigegebenen Stunde sieht der Schüler den Leistungsnachweis gar nicht (Martin 15.12.)
-  const rows = keys.map(k => { const as = all[k], s = lnState(k, as), nm = lnName(k), best = s.best; if (s.st === 'bald') return '';
+  const rows = keys.map(k => { const as = all[k], s = lnState(k, as), nm = lnName(k), best = s.best;
+    // Planung der Lehrkraft (Martin 15.12.): bis wann die Lektionen geschafft sein müssen – der Test selbst bleibt bis zur Stunde unsichtbar
+    if (s.st === 'bald') { if (!as || !as.lz) return ''; const fin = s.di.d >= s.di.n;
+      return `<div class="th-lnrow"><div><b>${esc(nm)}</b><small>${fin ? `✅ Alle ${s.di.n} Lektionen geschafft – du bist bereit für den Leistungsnachweis im Unterricht.` : lnYmd() > as.lz ? `⏰ Die Lektionen sollten bis ${lnWT(as.lz)} ${lnDEs(as.lz)} geschafft sein – erst ${s.di.d} von ${s.di.n}. Schnell nachholen, bevor ihr den Leistungsnachweis schreibt!` : `📚 Schaffe alle Lektionen bis <b>${lnWT(as.lz)} ${lnDEs(as.lz)}</b>: ${s.di.d} von ${s.di.n} geschafft. Danach schreibt ihr den Leistungsnachweis im Unterricht.`}</small></div>${!fin && s.di.open && s.di.open[0] ? `<button type="button" class="btn small ghost" data-lnles="${esc(s.di.open[0])}">Weiterlernen</button>` : ''}</div>`; }
     const st = { laeuft: '✏️ Angefangen – mach weiter!', bald: `📅 Ab ${lnDEs(as.von)} schreiben (bis ${lnDEs(as.bis)})`, verpasst: '⌛ Die Stunde ist vorbei – nicht geschrieben. Sprich mit deiner Lehrkraft.', lernen: `📚 Erst alle Lektionen schaffen: ${s.di.d} von ${s.di.n} geschafft. Schreiben bis <b>${lnUntil(as.bis)}</b>`, offen: `✅ Jetzt freigeschaltet – schreiben bis <b>${lnUntil(as.bis)}</b>`,
       warten2: `🔁 Zweite Chance vom ${s.b0 ? lnWin(s.b0, s.b1) : ''} – bis dahin die Lektionen wiederholen!`, offen2: `🔁 Deine zweite Chance ist offen – bis <b>${s.b1 ? lnDEs(lnYmd(s.b1 - 1)) : ''}</b>`, vorbei2: 'Zweite Chance vorbei.', warten2l: '🔁 Deine Lehrkraft schaltet dir eine zweite Chance frei – bis dahin die Lektionen wiederholen!', fertig: '' }[s.st] || '';
     const can = s.st === 'offen' || s.st === 'offen2' || s.st === 'laeuft';
@@ -11943,8 +11947,8 @@ function lnTeachHTML() {
   const vis = BLOCKS.filter(b => gfOk(b, GF()) && lnLess(b).length);
   const today = lnYmd(), now = Date.now(), sel = ST.lnB && vis.some(b => b.ids[0] === ST.lnB) ? ST.lnB : (vis[0] || {}).ids?.[0];
   return `<details class="panel th-fr th-lnt"${ST.lnOpen ? ' open' : ''}><summary><b>📝 Leistungsnachweise</b></summary>
-  <p class="lead">Am Ende jedes Blocks gibt es einen schriftlichen Leistungsnachweis mit 30 Punkten. Du schaltest ihn für eine Klasse oder Gruppe für eine bestimmte Unterrichtsstunde frei (Tag, Uhrzeit von–bis). Vorher sehen die Schüler ihn nicht; die Stunde steht auch auf jedem Ausdruck. Schreiben kann ein Kind erst, wenn es alle Lektionen des Blocks geschafft hat. Die Note sieht es sofort. Bei Note 4, 5 oder 6 gibt es 14 Tage später für 3 Tage einen zweiten Test mit anderen Fragen – die bessere Note zählt. Ergebnisse und Ausdrucke findest du in der Benutzerverwaltung unter „📈 Statistik &amp; Fortschritt“.</p>
-  ${act.length ? `<h3>Freigeschaltet</h3><div class="th-lnact">${act.map(([t, k, x]) => `<div class="th-lnrow"><div><b>${esc(tl(t))}</b> · ${esc(lnName(k))}<small>${lnFmt(x.von, x.bis)}${lnT1(x.bis) <= now ? ' · vorbei' : lnT0(x.von) > now ? ' · noch nicht begonnen (für Schüler unsichtbar)' : ' · läuft gerade'}</small></div><button type="button" class="btn small ghost" data-lndel="${esc(t)}|${esc(k)}">Zurücknehmen</button></div>`).join('')}</div>` : ''}
+  <p class="lead">Am Ende jedes Blocks gibt es einen schriftlichen Leistungsnachweis mit 30 Punkten. Du schaltest ihn für eine Klasse oder Gruppe für eine bestimmte Unterrichtsstunde frei (Tag, Uhrzeit von–bis). Vorher sehen die Schüler ihn nicht; die Stunde steht auch auf jedem Ausdruck. Schreiben kann ein Kind erst, wenn es alle Lektionen des Blocks geschafft hat. Die Note sieht es sofort. Bei Note 4, 5 oder 6 gibt es 14 Tage später für 3 Tage einen zweiten Test mit anderen Fragen – die bessere Note zählt. Ergebnisse und Ausdrucke findest du in der Benutzerverwaltung unter „📈 Statistik &amp; Fortschritt“. Für das ganze Schuljahr planst du am bequemsten in der Benutzerverwaltung unter „📅 Meine Planung von Leistungsnachweisen“ – mit deinem Stundenplan.</p>
+  ${act.length ? `<h3>Freigeschaltet</h3><div class="th-lnact">${act.map(([t, k, x]) => `<div class="th-lnrow"><div><b>${esc(tl(t))}</b> · ${esc(lnName(k))}<small>${lnFmt(x.von, x.bis)}${x.lz ? ' · Lektionen bis ' + lnDEs(x.lz) : ''}${lnT1(x.bis) <= now ? ' · vorbei' : lnT0(x.von) > now ? ' · noch nicht begonnen (für Schüler unsichtbar)' : ' · läuft gerade'}</small></div><button type="button" class="btn small ghost" data-lndel="${esc(t)}|${esc(k)}">Zurücknehmen</button></div>`).join('')}</div>` : ''}
   ${!vis.length ? '<p class="th-exsub">In der gewählten Jahrgangsstufe gibt es noch keine Blöcke.</p>' : `
   <h3>Neu freischalten</h3>
   <div class="th-lnform">
@@ -12036,7 +12040,7 @@ window.addEventListener('mt-frei', () => { try { homeText(); if (ST.mode === 'li
 window.THEO = {
   show(v) { if ((v === 'mg' || (v === 'theo' && !ST.gsNext)) && window.KONTO && KONTO.lernFrei && !KONTO.lernFrei(v)) { setTimeout(() => { MT.toast('🔒 Dieses Modul schaltet dir deine Lehrkraft frei.'); MT.show('home'); }, 0); return; }
     if (v === 'theo' || v === 'mg') ST.ask = true; if (v === 'theo') { const gs = !!ST.gsNext; ST.gsNext = false; if (gs !== !!ST.gs) { ST.gf = null; ST.id = null; } ST.gs = gs; } else ST.gs = false; if (v !== 'theo' && v !== 'mg') { if (SP.on) speakStop(); echoClear(); if (v === 'home') homeText(); return; } if (v !== MODE) { ST.gf = null; ST.id = null; } setMode(v); ST.mode = 'list'; ST.L = null; render(); },
-  open, lnPrint, lnSummary, LN_AUTO2, lnFmt, lnName, lnModeName, lnNote, LN_MAX, _lnBuild: lnBuild, _lnKeys: m => lnCtx(m, null, null, () => BLOCKS.map(b => m + ':' + b.ids[0])), _lnScore: lnScore, _lnStart: lnStart, _L: LESSONS, _R: REVIEW, _ST: ST, _T: TITLES, _B: BLOCKS, _clefPts: k => clefPts(k), _build: id => { const c = MODE; setMode(/^[lw]g\d/.test(id) ? 'mg' : 'theo'); try { return id[0] === 'w' ? buildReview(id) : LESSONS[id] && LESSONS[id](); } finally { setMode(c); } }, _EX: EXF
+  open, lnPrint, lnSummary, LN_AUTO2, lnFmt, lnName, lnModeName, lnNote, LN_MAX, _lnBuild: lnBuild, _lnKeys: m => lnCtx(m, null, null, () => BLOCKS.map(b => m + ':' + b.ids[0])), lnBlocks: (m, jg) => lnCtx(m, null, null, () => BLOCKS.filter(b => lnLess(b).length && (!jg || gfOk(b, jg + '+'))).map(b => ({ key: m + ':' + b.ids[0], name: bName(b), g: b.g || '', n: lnLess(b).length }))), _lnScore: lnScore, _lnStart: lnStart, _L: LESSONS, _R: REVIEW, _ST: ST, _T: TITLES, _B: BLOCKS, _clefPts: k => clefPts(k), _build: id => { const c = MODE; setMode(/^[lw]g\d/.test(id) ? 'mg' : 'theo'); try { return id[0] === 'w' ? buildReview(id) : LESSONS[id] && LESSONS[id](); } finally { setMode(c); } }, _EX: EXF
 };
 setTimeout(homeText, 0);
 })();
