@@ -547,10 +547,10 @@ const TITLES = () => ({
   l26: 'Intervalle: Abstände zwischen Tönen', l27: 'Dur- und Molldreiklang', l28: 'Akkordsymbole lesen', l29: 'Hauptstufen und Kadenz',
   l30: V({ drum: 'Schlagzeug und Harmonie: Song-Teile hören', klav: 'Begleiten mit Akkorden', sing: 'Mehrstimmig singen', blas: 'Harmonie im Bläsersatz', band: 'Akkordfolgen in Songs', allg: 'Melodie und Begleitung', def: 'Melodie und Begleitung' }),
   l31: 'Dynamik genauer: mp, sf und plötzliche Wechsel', l32: 'Tempobezeichnungen', l33: 'Artikulation: staccato, legato, Akzent', l34: 'Wiederholungszeichen und Wegweiser', l35: 'Formen: Strophe, Refrain, A-B-A und Rondo',
-  l36: V({ sing: 'Gesangsstile: von der Oper bis zum Rap', drum: 'Die Geschichte des Schlagzeugs', klav: 'Wie ein Klavier funktioniert', blas: 'Wie der Ton entsteht', band: 'Die Gitarre', allg: 'Die Streichinstrumente', def: '' }),
-  l37: V({ sing: 'Sauber singen', drum: 'Stockhaltung und Sticking', klav: 'Sitzhaltung und Fingersatz', blas: 'Atmung und Stütze', band: 'Der E-Bass', allg: 'Holz- und Blechbläser', def: '' }),
-  l38: V({ sing: 'Lampenfieber und Auftreten', drum: 'Grundbeats: Rock und Pop', klav: 'Die Pedale', blas: 'Der Ansatz', band: 'Keyboard und Synthesizer', allg: 'Schlagwerk und Orff-Instrumente', def: '' }),
-  l39: V({ sing: 'Dein tägliches Einsingprogramm', drum: 'Fills und Becken', klav: 'Berühmte Klaviermusik', blas: 'Transponierende Instrumente', band: 'Das Schlagzeug in der Band', allg: 'Die menschliche Stimme', def: '' }),
+  l36: V({ sing: 'Gesangsstile: von der Oper bis zum Rap', drum: 'Die Geschichte des Schlagzeugs', klav: 'Wie ein Klavier funktioniert', blas: 'Luftsäule, Naturtöne und Ventile', band: 'Proben wie die Profis', allg: 'Instrumente aus aller Welt', def: '' }),
+  l37: V({ sing: 'Sauber singen', drum: 'Stockhaltung und Rudiments', klav: 'Sitzhaltung und Fingersatz', blas: 'Atmung und Stütze für Bläser', band: 'Einen Song schreiben', allg: 'Volksmusik in Bayern', def: '' }),
+  l38: V({ sing: 'Lampenfieber und Auftreten', drum: 'Fills und Becken', klav: 'Die Pedale', blas: 'Der Ansatz', band: 'Groove in der Rhythmusgruppe', allg: 'Beats und Loops am Computer', def: '' }),
+  l39: V({ sing: 'Dein tägliches Einsingprogramm', drum: 'Schlagzeug in vielen Stilen', klav: 'Berühmte Klaviermusik und Pianisten', blas: 'Transponierende Instrumente', band: 'Sound und Effekte', allg: 'Bodypercussion: der Körper als Instrument', def: '' }),
   l41: 'Das Sinfonieorchester und das Konzert', l42: 'Stimmlagen', l43: 'Instrumente der Popmusik', l44: 'Streich- und Zupfinstrumente',
   l45: 'Wie Instrumente klingen', l46: 'Saiteninstrumente: zupfen, streichen, schlagen', l47: 'Blasinstrumente: Holz und Blech', l48: 'Schlaginstrumente und Orff-Instrumente', l49: 'Tasteninstrumente: Klavier, Orgel, Keyboard',
   l50: 'Die Holzbläser im Orchester', l51: 'Die Blechbläser im Orchester', l52: 'Pauken und Schlagwerk', l53: 'Dirigent, Partitur und Sitzordnung',
@@ -558,7 +558,8 @@ const TITLES = () => ({
   l59: 'Was ist eine Tonleiter?', l60: 'G-Dur', l61: 'D-Dur', l62: 'F-Dur', l63: 'B-Dur', l64: 'Dur-Tonleitern wiederholen', l65: 'Weitere Moll-Tonarten', l66: 'Noten im Bassschlüssel lesen und spielen', l67: 'Schlagzeug spielen 1: Trommeln und Becken', l68: 'Schlagzeug spielen 2: Dein erster Beat', l69: 'Wiederholung am Schlagzeug', l70: 'Schlagzeug spielen 3: Achtel und Rock-Beat',
   l71: 'Die Stimme – unser Instrument', l72: 'Die richtige Körperhaltung', l73: 'Atmen beim Singen', l74: 'Wie ein Ton entsteht', l75: 'Resonanz: Rachen, Mund und Nase', l76: 'Einsingen: die Stimme aufwärmen', l77: 'Gemeinsam singen: Chor und Kanon',
   l78: 'Der Kehlkopf genauer', l79: 'Die Atmung genauer: Atemwege und Stütze', l80: 'Artikulation: Vokale und Konsonanten', l81: 'Der Stimmbruch', l82: 'Gesund mit der Stimme umgehen', l83: 'Brust- und Kopfstimme', l84: 'Singen mit Ausdruck',
-  l40: V({ sing: 'Singen nach Noten: do – re – mi', drum: 'Schlagzeug in vielen Stilen', klav: 'Vom Klavier zum Keyboard', blas: 'Blasorchester und Bigband', band: 'Songform und Zusammenspiel', allg: 'Das Orchester und die Partitur', def: '' }),
+  l85: 'Notensystem, Violinschlüssel und Notennamen', l86: 'Notenwerte und Pausen', l87: 'Takt, Taktarten und Auftakt', l88: 'Halbton und Ganzton', l89: 'Das Kreuz ♯', l90: 'Das Be ♭ und das Auflösungszeichen ♮', l91: 'Die C-Dur-Tonleiter', l92: 'Intervalle: Prime bis Oktave', l93: 'Lautstärke und Tempo',
+  l40: V({ sing: 'Singen nach Noten: do – re – mi', drum: 'Stimmen, Pflege und Gehörschutz', klav: 'Improvisieren am Klavier', blas: 'Blasorchester und Bigband', band: 'Soundcheck und Auftritt', allg: 'Instrumente selbst bauen', def: '' }),
   ...Object.fromEntries(BLOCKS.map(b => [b.ids[b.ids.length - 1], b.test ? bName(b) : 'Große Abfrage: ' + bName(b)]))
 });
 
@@ -4046,6 +4047,11 @@ function stiCss() {
 #v-theo .st-r1,#v-theo .st-r2,#v-theo .st-r3{animation:stR 2.4s ease-in-out infinite;opacity:.55}#v-theo .st-r2{animation-delay:.8s}#v-theo .st-r3{animation-delay:1.6s}@keyframes stR{50%{opacity:1}}
 #v-theo .st-grow{transform-origin:170px 40px;animation:stGrow 3s ease-in-out infinite alternate}@keyframes stGrow{from{transform:scaleX(.7)}}
 #v-theo .th-vok{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}#v-theo .th-vok figure{margin:0;text-align:center;width:70px}#v-theo .th-vok figcaption{font:700 20px Georgia,serif}
+#v-theo .th-vr.st-vrw div{grid-template-columns:118px 1fr}#v-theo .th-vr.st-vrw{max-width:460px}
+#v-theo .st-tab{border-collapse:collapse;margin:10px auto;font-size:15px}#v-theo .st-tab th,#v-theo .st-tab td{padding:4px 12px;border-bottom:1px solid var(--line);text-align:left}#v-theo .st-tab td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+#v-theo .st-vlbtn{display:flex;flex-wrap:wrap;gap:6px}#v-theo .st-vlnow{display:flex;gap:10px;align-items:baseline;font-size:15px;color:var(--mut)}#v-theo .st-vlnow b{font:700 28px Georgia,serif;color:var(--ink,inherit);min-width:64px}
+#v-theo .st-vlad{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}#v-theo .st-vlad span{padding:2px 8px;border-radius:99px;background:var(--line);font:600 14px Georgia,serif}#v-theo .st-vlad .ok{background:#178a4a;color:#fff}#v-theo .st-vlad .bad{background:#c0392b;color:#fff}#v-theo .st-vlad .now{background:#e0457b;color:#fff}
+#v-theo .st-vlres{text-align:center}#v-theo .st-vlres .th-vr{margin:8px auto}#v-theo .st-vlres p{text-align:left}
 #v-theo .st-steps{display:grid;gap:6px;max-width:520px;margin:6px auto}#v-theo .st-step{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,#e0457b 10%,var(--card))}#v-theo .st-step b{flex:0 0 30px;height:30px;border-radius:50%;background:#e0457b;color:#fff;display:grid;place-items:center}
 `;
 }
@@ -4262,34 +4268,213 @@ ikDef('l77', () => ({
 REVIEW.w14 = { sum: () => [['Die Stimme als Instrument', 'Motor (Atem) – Tongeber (Stimmlippen im Kehlkopf) – Verstärker (Rachen, Mund, Nase).'], ['Haltung und Atmung', 'Füße hüftbreit, Knie locker, Becken aufrecht, Schultern locker, Kopf wie am Faden. Tiefatmung: Zwerchfell senkt sich, Bauch wölbt sich, Schultern bleiben ruhig.'], ['Ton und Resonanz', 'Stimmlippen schwingen (a’ = 440-mal pro Sekunde). Gespannt = hoch, locker = tief, mehr Luft = lauter. Resonanzräume geben Klangfarbe.'], ['Einsingen und Chor', 'Lockern – atmen – summen – Lippenflattern – Sirenen – Vokale – Tonfolgen. Im Chor aufeinander hören, gemeinsam einatmen; Kanon = zeitversetzt.']] };
 
 /* ================= 6. Klasse: Die Stimme genauer ================= */
-/* l42 bleibt (Fortschritt!), wird aber neu gebaut: der Stimmbruch hat jetzt eine eigene Lektion (l81) */
+/* l42 bleibt (Fortschritt!), wird aber neu gebaut: der Stimmbruch hat jetzt eine eigene Lektion (l81).
+   13.12.2026 Martin: alle Stimmlagen mit Tonumfang, besondere Stimmen, Chorbesetzungen und ein Stimmlagen-Test mit Mikrofon. */
+/* Stimmlagen mit Tonumfang (MIDI): 60 = c’ */
+const VLAGE = {
+  s: ['Sopran', 60, 84, '#e0457b'], mz: ['Mezzosopran', 57, 81, '#d4677f'], a: ['Alt', 53, 77, '#c98a00'], ka0: ['Kontraalt', 52, 76, '#a8741a'],
+  ct: ['Countertenor', 52, 76, '#7d5bbf'], t: ['Tenor', 48, 72, '#2f6fb5'], br: ['Bariton', 45, 69, '#3f8f9f'], bs: ['Bass', 40, 64, '#178a4a'],
+  kn: ['Knabensopran', 60, 81, '#e57a3c'], ks: ['Sopran (hohe Kinderstimme)', 62, 79, '#e0457b'], ka: ['Alt (tiefe Kinderstimme)', 55, 74, '#c98a00']
+};
+/* deutscher Notenname (Helmholtz): 60 → c’, 48 → c, 36 → C, 84 → c’’’ */
+const vlName = m => { const pc = ((m % 12) + 12) % 12, o = Math.floor(m / 12) - 1, b = ['c', 'cis', 'd', 'es', 'e', 'f', 'fis', 'g', 'as', 'a', 'b', 'h'][pc];
+  return o >= 4 ? b + '’'.repeat(o - 3) : o === 3 ? b : b[0].toUpperCase() + b.slice(1) + '‚'.repeat(Math.max(0, 2 - o)); };
+const vlUmf = k => `${vlName(VLAGE[k][1])} bis ${vlName(VLAGE[k][2])}`;
+const vlFig = (ks, extra) => `<div class="th-vr st-vrw">${ks.map(k => { const [n, lo, hi, c] = VLAGE[k]; return `<div><b>${n}</b><i style="margin-left:${(lo - 36) * 1.6}%;width:${(hi - lo) * 1.6}%;background:${c}" title="${vlUmf(k)}"></i></div>`; }).join('')}${extra || ''}<small>tief ← → hoch</small></div>`;
+const vlTab = ks => `<table class="st-tab"><tr><th>Stimmlage</th><th>Tonumfang</th></tr>${ks.map(k => `<tr><td><i style="background:${VLAGE[k][3]}"></i>${VLAGE[k][0]}</td><td>${vlUmf(k)}</td></tr>`).join('')}</table>`;
+/* kurze Gesangsprobe einer Stimmlage: Dreiklang in der Mitte ihres Umfangs */
+const vlSnd = (k, l, vw) => { const [n, lo, hi] = VLAGE[k], m = Math.round((lo + hi) / 2) - 4; return S.seq(l || n, vw || 'voice', [[m, 1], [m + 4, 1], [m + 7, 1], [m + 4, 1], [m, 2]], 100); };
+/* Chorakkord: Liste [MIDI, Klang] */
+const vlChord = (l, list) => ({ l, f: t => { list.forEach(([m, i], k) => I(i || 'voice', m, t + k * 0.5, 3.2 - k * 0.5, 0.65)); return 3.6; } });
+const VLCH = {
+  satb: vlChord('Gemischter Chor (S – A – T – B)', [[48, 'voice'], [64, 'voice_o'], [67, 'voice_o'], [72, 'voice']]),
+  ssaa: vlChord('Frauenchor (S – S – A – A)', [[60, 'voice_o'], [64, 'voice_o'], [67, 'voice'], [72, 'voice']]),
+  ttbb: vlChord('Männerchor (T – T – B – B)', [[41, 'voice'], [48, 'voice_o'], [53, 'voice_o'], [57, 'voice']]),
+  sab: vlChord('Dreistimmig (S – A – B)', [[48, 'voice'], [64, 'voice_o'], [72, 'voice']])
+};
+const besetzV = (t, n) => X.drill(t, () => { const L = [['gemischter Chor (SATB)', 'satb'], ['Frauenchor (SSAA)', 'ssaa'], ['Männerchor (TTBB)', 'ttbb']], k = rnd(3); return { q: 'Welcher Chor singt hier?', snd: Object.assign({}, VLCH[L[k][1]], { l: 'Anhören' }), o: L.map(x => x[0]), a: k, w: ['Ganz tief ein Bass, ganz oben ein Sopran: alle vier Stimmen.', 'Nur hohe Stimmen: Sopran und Alt, je zweimal.', 'Nur tiefe Stimmen: Tenor und Bass, je zweimal.'][k] }; }, n || 4);
+
 ikDef('l42', () => ({
   pages: [
-    { h: 'Sopran, Alt, Tenor, Bass', x: ['Jeder Mensch hat eine eigene <b>Stimmlage</b>: einen Bereich von Tönen, die er bequem und schön singen kann. Im Chor teilt man die Stimmen in vier Hauptgruppen ein.', '<b>Sopran</b> ist die hohe Frauen- und Kinderstimme, <b>Alt</b> die tiefe Frauenstimme. <b>Tenor</b> ist die hohe Männerstimme, <b>Bass</b> die tiefe Männerstimme.', 'Kinder vor dem Stimmbruch singen meist Sopran oder Alt, auch die Jungen.'],
-      fig: umfFig([['Sopran', 60, 81, '#e0457b'], ['Alt', 53, 74, '#c98a00'], ['Tenor', 48, 69, '#2f6fb5'], ['Bass', 40, 62, '#178a4a']]),
-      snd: [S.seq('Sopran', 'voice', [[72, 1], [76, 1], [79, 1.5]], 90), S.seq('Alt', 'voice', [[60, 1], [64, 1], [67, 1.5]], 90), S.seq('Tenor', 'voice', [[52, 1], [55, 1], [59, 1.5]], 90), S.seq('Bass', 'voice', [[40, 1], [43, 1], [47, 1.5]], 90)],
-      ex: [lageV('Welche Stimmlage hörst du?', 5), IKX.grp('Frauen- oder Männerstimme?', ['Frauen- und Kinderstimme', 'Männerstimme'], [['Sopran', 'Frauen- und Kinderstimme'], ['Alt', 'Frauen- und Kinderstimme'], ['Tenor', 'Männerstimme'], ['Bass', 'Männerstimme']], 4), X.do('Sing einen Ton, der dir ganz bequem ist. Gleite dann so tief und so hoch, wie es angenehm bleibt. Ist deine Stimme eher hoch oder eher tief?')] },
-    { h: 'Die Zwischenlagen', x: ['Zwischen den vier Hauptstimmen gibt es noch Zwischenlagen. Zwischen Sopran und Alt liegt der <b>Mezzosopran</b>, zwischen Tenor und Bass der <b>Bariton</b>.', 'Im Chor singen Mezzosoprane je nach Stück Sopran oder Alt mit. Baritone singen mal Tenor, mal Bass.', 'Die Grenzen sind nicht fest: Ein hoher Alt kann manche Töne des Soprans singen, ein tiefer Tenor manche des Basses.'],
-      fig: umfFig([['Sopran', 60, 81, '#e0457b'], ['Mezzosopran', 57, 77, '#d4677f'], ['Alt', 53, 74, '#c98a00'], ['Tenor', 48, 69, '#2f6fb5'], ['Bariton', 43, 65, '#3f8f9f'], ['Bass', 40, 62, '#178a4a']]),
-      snd: [S.seq('Mezzosopran', 'voice', [[65, 1], [69, 1], [72, 1.5]], 90), S.seq('Bariton', 'voice', [[47, 1], [50, 1], [54, 1.5]], 90)],
-      ex: [IKX.quiz('Zwischenlagen', [['Was liegt zwischen Sopran und Alt?', ['Mezzosopran', 'Bariton', 'Tenor'], 0, 'Mezzo = mittel.'], ['Was liegt zwischen Tenor und Bass?', ['Bariton', 'Mezzosopran', 'Alt'], 0, 'Der Bariton.'], ['Ordne von hoch nach tief: Welche Reihe stimmt?', ['Sopran – Alt – Tenor – Bass', 'Bass – Alt – Sopran – Tenor', 'Tenor – Sopran – Bass – Alt'], 0, 'Sopran ist die höchste, Bass die tiefste Stimme.']], 3), lageV('Hoch, mittel oder tief?', 4, [['Sopran', 72], ['Mezzosopran', 66], ['Bariton', 48], ['Bass', 41]]), X.do('Sucht in einem Chorbuch oder in „Unsere Lieder“ ein Stück mit S, A, T, B über den Notenzeilen. Wie viele Stimmen hat es?')] },
-    { h: 'Stimmen im Chor und in der Oper', x: ['Im gemischten Chor singen alle vier Stimmen. In Chornoten steht oft über jeder Zeile ein Buchstabe: S, A, T oder B.', 'In der Oper bekommen die Stimmlagen oft bestimmte Rollen. Die jungen Heldinnen sind häufig Soprane, die Helden Tenöre. Bösewichte, Väter und Könige singen oft Bariton oder Bass.'],
-      box: 'Merke: Vier Hauptstimmlagen: Sopran (hoch) und Alt (tief) bei Frauen und Kindern, Tenor (hoch) und Bass (tief) bei Männern. Zwischenlagen: Mezzosopran und Bariton. Im Chor: S – A – T – B.',
-      fig: `<div class="th-cmp"><div><b>S</b><span>Sopran</span></div><div><b>A</b><span>Alt</span></div><div><b>T</b><span>Tenor</span></div><div><b>B</b><span>Bass</span></div></div>`,
-      snd: [{ l: 'Vierstimmiger Akkord: S – A – T – B', f: t => { [[72, 'voice'], [67, 'voice_o'], [64, 'voice_o'], [48, 'voice']].forEach(([m, i], k) => I(i, m, t + k * 0.7, 3.4 - k * 0.7, 0.7)); return 4; } }],
-      ex: [X.echo(S.seq('Deine Stimme im Akkord', 'voice', [[60, 1], [64, 1], [67, 2]], 90), 'Sing den Dreiklang nach. Probier aus, ob er dir in dieser Lage bequem ist oder zu hoch oder tief.', '🎤 Dreiklang nachsingen'), IKX.quiz('Chor und Oper', [['Was bedeutet das „T“ über einer Chorzeile?', ['Tenor', 'Takt', 'Tempo'], 0, 'S A T B.'], ['Welche Stimme singt in der Oper oft den Helden?', ['Tenor', 'Bass', 'Alt'], 0, 'Häufig der Tenor.'], ['Wie viele Stimmen hat ein gemischter Chor meistens?', ['vier', 'zwei', 'zehn'], 0, 'S, A, T, B.']], 3)] }
+    { h: 'Sopran, Alt, Tenor, Bass', x: ['Jeder Mensch hat eine eigene <b>Stimmlage</b>. Gemeint ist der Bereich von Tönen, die er gut und schön singen kann. Im Chor teilt man die Stimmen in vier Hauptgruppen ein.', '<b>Sopran</b> ist die höchste Frauenstimme. Er singt im Chor sehr oft die Melodie. <b>Alt</b> ist die tiefe Frauenstimme und singt meist die zweite Stimme darunter.', '<b>Tenor</b> ist die hohe Männerstimme, <b>Bass</b> die tiefste. Der Bass singt die tiefen Töne, auf denen der ganze Chorklang steht wie ein Haus auf seinem Fundament.', 'Kinder vor dem Stimmbruch singen meist Sopran oder Alt, auch die Jungen.'],
+      fig: vlFig(['s', 'a', 't', 'bs']) + vlTab(['s', 'a', 't', 'bs']),
+      snd: [vlSnd('s'), vlSnd('a'), vlSnd('t'), vlSnd('bs')],
+      ex: [lageV('Welche Stimmlage hörst du?', 5), IKX.grp('Frauen- oder Männerstimme?', ['Frauen- und Kinderstimme', 'Männerstimme'], [['Sopran', 'Frauen- und Kinderstimme'], ['Alt', 'Frauen- und Kinderstimme'], ['Tenor', 'Männerstimme'], ['Bass', 'Männerstimme']], 4), X.do('Sing einen Ton, der dir ganz bequem ist. Gleite dann so tief und so hoch, wie es angenehm bleibt. Ist deine Stimme eher hoch oder eher tief? Am Ende der Lektion kannst du es mit dem Stimmlagen-Test genau herausfinden.')] },
+    { h: 'Die Zwischenlagen', x: ['Zwischen den vier Hauptstimmen gibt es noch Zwischenlagen. Zwischen Sopran und Alt liegt der <b>Mezzosopran</b> („mezzo“ heißt auf Italienisch „halb“ oder „mittel“). Er klingt meist voll und warm.', 'Zwischen Tenor und Bass liegt der <b>Bariton</b>. Er ist die häufigste Männerstimme und kann sehr vielseitig eingesetzt werden.', 'Im Chor singen Mezzosoprane je nach Stück Sopran oder Alt mit. Baritone singen mal Tenor, mal Bass. Die Grenzen sind nicht fest: Die Bereiche überschneiden sich.'],
+      fig: vlFig(['s', 'mz', 'a', 't', 'br', 'bs']) + vlTab(['mz', 'br']),
+      snd: [vlSnd('mz'), vlSnd('br')],
+      ex: [IKX.quiz('Zwischenlagen', [['Was liegt zwischen Sopran und Alt?', ['Mezzosopran', 'Bariton', 'Tenor'], 0, 'Mezzo = mittel.'], ['Was liegt zwischen Tenor und Bass?', ['Bariton', 'Mezzosopran', 'Alt'], 0, 'Der Bariton.'], ['Ordne von hoch nach tief: Welche Reihe stimmt?', ['Sopran – Mezzosopran – Alt – Tenor – Bariton – Bass', 'Bass – Alt – Sopran – Tenor – Bariton – Mezzosopran', 'Tenor – Sopran – Bass – Alt – Mezzosopran – Bariton'], 0, 'Sopran ist die höchste, Bass die tiefste Stimme.'], ['Welche Männerstimme ist am häufigsten?', ['Bariton', 'Countertenor', 'Tenor'], 0, 'Die meisten Männer sind Baritone.']], 4), lageV('Hoch, mittel oder tief?', 4, [['Sopran', 72], ['Mezzosopran', 66], ['Bariton', 50], ['Bass', 43]])] },
+    { h: 'Besondere Stimmen', x: ['Der <b>Kontraalt</b> ist die tiefste Frauenstimme. Er ist sehr selten und klingt dunkel und kräftig. Manche Sängerinnen kommen damit fast so tief wie ein Tenor.', 'Ein <b>Countertenor</b> ist ein Mann, der mit seiner Kopfstimme so hoch singt wie eine Altstimme. Im Barock waren solche hohen Männerstimmen sehr beliebt. Heute singen Countertenöre oft Musik von Händel oder Bach.', 'Die <b>Knabenstimme</b> ist die helle, klare Stimme von Jungen vor dem Stimmbruch. In Knabenchören wie den Regensburger Domspatzen, dem Thomanerchor Leipzig oder den Wiener Sängerknaben singen Jungen Sopran und Alt. Ein Knabensopran reicht etwa von c’ bis a’’.'],
+      fig: vlFig(['a', 'ka0', 'ct', 'kn']) + vlTab(['ka0', 'ct', 'kn']) + FT('knabenchor'),
+      snd: [vlSnd('ka0', 'Kontraalt', 'voice_o'), vlSnd('ct', 'Countertenor', 'voice_o'), vlSnd('kn', 'Knabensopran', 'voice_u')],
+      ex: [IKX.quiz('Besondere Stimmen', [['Was ist ein Countertenor?', ['ein Mann, der mit Kopfstimme in der Altlage singt', 'die tiefste Frauenstimme', 'ein Junge vor dem Stimmbruch'], 0, 'Er singt so hoch wie ein Alt.'], ['Was ist ein Kontraalt?', ['die tiefste Frauenstimme', 'die höchste Männerstimme', 'ein Instrument'], 0, 'Sehr tief, dunkel und selten.'], ['Wer singt im Knabenchor Sopran?', ['Jungen vor dem Stimmbruch', 'erwachsene Männer', 'nur Mädchen'], 0, 'Die helle Knabenstimme.'], ['In welcher Zeit waren hohe Männerstimmen besonders beliebt?', ['im Barock', 'im Rock ’n’ Roll', 'in der Steinzeit'], 0, 'Zum Beispiel in Opern von Händel.']], 4), X.do('Sucht im Internet gemeinsam mit eurer Lehrkraft ein Video eines Knabenchors (zum Beispiel der Regensburger Domspatzen) und eines Countertenors. Wie unterscheiden sich die beiden hohen Stimmen?')] },
+    { h: 'Wie viele Stimmen hat ein Chor?', x: ['Je nachdem, wer mitsingt, gibt es verschiedene <b>Chorbesetzungen</b>. In den Noten steht über jeder Zeile ein Buchstabe, damit jeder seine Stimme findet.', '<b>SATB</b> ist der gemischte Chor mit Sopran, Alt, Tenor und Bass. Das ist die häufigste Besetzung. <b>SSAA</b> ist ein Frauen- oder Mädchenchor mit erstem und zweitem Sopran und erstem und zweitem Alt. <b>TTBB</b> ist ein Männerchor mit erstem und zweitem Tenor und erstem und zweitem Bass.', 'In Schulchören gibt es oft wenige Männerstimmen. Dann singt man <b>SAB</b>: Sopran, Alt und Bariton. Kinderchöre singen meist zweistimmig (<b>SA</b>) oder dreistimmig (<b>SSA</b>).'],
+      fig: `<div class="th-cmp"><div><b>SATB</b><span>gemischter Chor</span></div><div><b>SSAA</b><span>Frauenchor</span></div><div><b>TTBB</b><span>Männerchor</span></div><div><b>SAB</b><span>Schulchor</span></div></div>` + FT('chor'),
+      snd: [VLCH.satb, VLCH.ssaa, VLCH.ttbb, VLCH.sab],
+      ex: [besetzV('Hör genau: Welcher Chor singt?'), IKX.quiz('Chorbesetzungen', [['Was bedeutet SSAA?', ['zwei Soprane und zwei Alte', 'Sopran, Sopran, Alt und Akkord', 'ein Männerchor'], 0, 'Frauen- oder Mädchenchor.'], ['Wer singt in einem TTBB-Chor?', ['nur Männer', 'nur Kinder', 'Frauen und Männer'], 0, 'Tenor 1 und 2, Bass 1 und 2.'], ['Wofür steht das B in SAB?', ['Bariton', 'Bratsche', 'Begleitung'], 0, 'Sopran, Alt, Bariton.'], ['Welche Besetzung ist ein gemischter Chor?', ['SATB', 'SSAA', 'TTBB'], 0, 'Alle vier Stimmlagen.']], 4)] },
+    { h: 'Stimmen in der Oper', x: ['In der Oper bekommen die Stimmlagen oft bestimmte Rollen. Junge Heldinnen sind häufig Soprane, die Helden Tenöre.', 'Mütter, Freundinnen oder geheimnisvolle Frauen singen oft Mezzosopran oder Alt. Bösewichte, Väter und Könige singen oft Bariton oder Bass.'],
+      box: 'Merke: Frauenstimmen von hoch nach tief: Sopran – Mezzosopran – Alt (selten: Kontraalt). Männerstimmen: (Countertenor) – Tenor – Bariton – Bass. Kinder singen vor dem Stimmbruch Sopran oder Alt. Chorbesetzungen: SATB (gemischt), SSAA (Frauen), TTBB (Männer), SAB (Schulchor).',
+      fig: `<div class="th-cmp"><div><b>Sopran</b><span>Heldin</span></div><div><b>Tenor</b><span>Held</span></div><div><b>Mezzo / Alt</b><span>Mutter, Freundin</span></div><div><b>Bariton / Bass</b><span>König, Vater, Bösewicht</span></div></div>`,
+      snd: [VLCH.satb],
+      ex: [X.echo(S.seq('Deine Stimme im Akkord', 'voice', [[60, 1], [64, 1], [67, 2]], 90), 'Sing den Dreiklang nach. Probier aus, ob er dir in dieser Lage bequem ist oder zu hoch oder tief.', '🎤 Dreiklang nachsingen'), IKX.quiz('Oper', [['Welche Stimme singt in der Oper oft den Helden?', ['Tenor', 'Bass', 'Alt'], 0, 'Häufig der Tenor.'], ['Wer singt oft den König oder Bösewicht?', ['Bariton oder Bass', 'Sopran', 'Knabensopran'], 0, 'Tiefe Stimmen wirken mächtig.'], ['Was bedeutet das „T“ über einer Chorzeile?', ['Tenor', 'Takt', 'Tempo'], 0, 'S A T B.']], 3)] },
+    { h: 'Finde deine Stimmlage!', x: ['Dein <b>Stimmumfang</b> reicht vom tiefsten bis zum höchsten Ton, den du überhaupt singen kannst. Wichtiger ist aber dein <b>Wohlfühlbereich</b>: die Töne, die du lange, locker und ohne Drücken singen kannst. Nach ihm richtet sich deine Stimmlage.', 'Im Test spielt dir die App Töne vor, erst Schritt für Schritt nach oben, dann nach unten. Du singst jeden Ton auf „la“ nach. Das Mikrofon hört zu und prüft, ob du ihn getroffen hast. Am Ende bekommst du eine Empfehlung.', 'Wichtig: Sing nur, solange es bequem ist. Wenn ein Ton kratzt, drückt oder du schreien müsstest, tipp auf „Wird unbequem“. Im Stimmbruch ändert sich die Stimme oft von Woche zu Woche. Mach den Test dann ruhig öfter.'],
+      box: 'Merke: Der Stimmumfang reicht vom tiefsten bis zum höchsten Ton. Die Stimmlage richtet sich nach dem Wohlfühlbereich, also den Tönen, die du locker und lange singen kannst. Die Stimmlage kann sich mit dem Alter ändern, besonders im Stimmbruch.',
+      fig: vlFig(['ks', 'ka', 's', 'mz', 'a', 't', 'br', 'bs']),
+      ex: [{ k: 'vlt', t: 'Stimmlagen-Test: Sing die Töne nach und finde heraus, in welcher Stimmlage du dich vermutlich am wohlsten fühlst.' }, X.do('Mach vor dem Test kurz Lippenflattern („brrr“) und eine Sirene auf „u“ von tief nach hoch. Mit einer warmen Stimme klappt der Test besser.')] }
   ],
   quiz: [
-    { q: 'Welche Stimme ist die höchste?', o: ['Sopran', 'Alt', 'Bass'], a: 0, w: 'Sopran = hohe Frauen- und Kinderstimme.' },
-    { q: 'Welche Stimme ist die tiefste?', o: ['Bass', 'Tenor', 'Alt'], a: 0, w: 'Bass = tiefe Männerstimme.' },
+    { q: 'Welche Stimme ist die höchste Frauenstimme?', o: ['Sopran', 'Alt', 'Mezzosopran'], a: 0, w: 'Sopran, oft mit der Melodie.' },
+    { q: 'Welche Stimme ist die tiefste Männerstimme?', o: ['Bass', 'Tenor', 'Bariton'], a: 0, w: 'Bass = Fundament des Chorklangs.' },
     { q: 'Was ist der Tenor?', o: ['die hohe Männerstimme', 'die tiefe Frauenstimme', 'ein Instrument'], a: 0, w: 'Tenor = hohe Männerstimme.' },
-    { q: 'Was ist der Alt?', o: ['die tiefe Frauenstimme', 'die hohe Männerstimme', 'die höchste Stimme'], a: 0, w: 'Alt = tiefe Frauen- und Kinderstimme.' },
-    { q: 'Welche Lage liegt zwischen Tenor und Bass?', o: ['Bariton', 'Mezzosopran'], a: 0, w: 'Bariton.' },
+    { q: 'Welche Lage liegt zwischen Tenor und Bass?', o: ['Bariton', 'Mezzosopran', 'Kontraalt'], a: 0, w: 'Bariton.' },
+    { q: 'Was ist ein Countertenor?', o: ['ein Mann, der mit Kopfstimme so hoch singt wie ein Alt', 'eine tiefe Frauenstimme', 'ein Kinderchor'], a: 0, w: 'Countertenor.' },
+    { q: 'Welche Besetzung hat ein Männerchor?', o: ['TTBB', 'SSAA', 'SATB'], a: 0, w: 'Tenor 1 und 2, Bass 1 und 2.' },
+    { q: 'Wie weit reicht ungefähr ein Sopran?', o: ['von c’ bis c’’’', 'von E bis e’', 'von c bis c’’'], a: 0, w: 'Zwei Oktaven ab dem eingestrichenen c.' },
     { q: 'Hör zu: Welche Stimmlage?', snd: S.seq('Anhören', 'voice', [[41, 1], [45, 1], [48, 1.5]], 90), o: ['Bass', 'Sopran', 'Alt'], a: 0, w: 'Tief und männlich: Bass.' },
+    { q: 'Wonach richtet sich deine Stimmlage am meisten?', o: ['nach den Tönen, die du locker und lange singen kannst', 'nach dem allerhöchsten Ton, den du gerade noch schaffst', 'nach deiner Körpergröße'], a: 0, w: 'Nach dem Wohlfühlbereich.' },
     { q: 'Was singen Kinder vor dem Stimmbruch meist?', o: ['Sopran oder Alt', 'Tenor oder Bass'], a: 0, w: 'Auch Jungen singen Sopran oder Alt.' }
   ],
-  qm: [['Sopran', 'hohe Frauenstimme'], ['Alt', 'tiefe Frauenstimme'], ['Tenor', 'hohe Männerstimme']]
+  qm: [['Sopran', 'hohe Frauenstimme'], ['Bariton', 'mittlere Männerstimme'], ['Countertenor', 'Mann in Altlage'], ['SSAA', 'Frauenchor']]
 }));
+
+/* ---------- Stimmlagen-Test: vorgegebene Töne nachsingen, Mikrofon wertet aus, Empfehlung (Martin 13.12.2026) ----------
+   Ablauf: Wer bist du? → bequemen Ton singen (Startton) → Ton für Ton aufwärts (Ganztöne), dann abwärts.
+   Ein Ton gilt als getroffen, wenn die Stimme ihn mindestens 0,4 s lang auf einen Halbton genau hält. Zweimal daneben oder
+   „Wird unbequem“ beendet die Richtung. Wohlfühlbereich = bequeme Grenzen (bei automatischem Ende einen Schritt zurück).
+   Empfehlung: Stimmlage, deren Mitte der Mitte des Wohlfühlbereichs am nächsten liegt. Nichts wird aufgenommen oder gespeichert,
+   nur das Ergebnis (Lage und Töne) im Profil. */
+const VLT_GRP = [
+  ['m', 'Mädchen', ['ks', 'ka'], 62, [55, 74]], ['jh', 'Junge – Stimme noch hell', ['ks', 'ka'], 62, [55, 74]],
+  ['jb', 'Junge – im Stimmbruch (kippt, mal hoch, mal tief)', ['ka', 't', 'br'], 55, [45, 67]], ['jt', 'Junge – Stimme schon tief', ['t', 'br', 'bs'], 50, [43, 62]],
+  ['f', 'Erwachsene Frau', ['s', 'mz', 'a'], 60, [53, 72]], ['h', 'Erwachsener Mann', ['t', 'br', 'bs'], 50, [43, 62]]
+];
+const VLT = { a: null };
+window.addEventListener('mt-hush', () => { if (VLT.a && !VLT.a.own) vltStop(VLT.a, 'Test angehalten. Tipp auf „Nochmal von vorn“, um neu zu starten.'); });
+function vltStop(a, msg) {
+  if (!a) return; a.done = true; if (VLT.a === a) VLT.a = null; try { MT.mic.stop(); } catch (e) {}
+  if (msg && a.b.isConnected) { a.msg(msg); a.q('[data-run]').hidden = true; a.q('[data-again]').hidden = false; }
+}
+function exVlt(b, e) {
+  b.innerHTML = `<div class="st-vlt"><p data-read><b>🎤 ${e.t}</b></p>
+    <div data-grp><p class="th-exsub">Wer singt? (Das hilft bei der Empfehlung, besonders im Stimmbruch.)</p><div class="st-vlbtn">${VLT_GRP.map(g => `<button type="button" class="btn small ghost" data-g="${g[0]}">${g[1]}</button>`).join('')}</div></div>
+    <div data-run hidden><div class="st-vlnow"><span>Ziel</span><b data-tgt>–</b><span>du</span><b data-you>–</b></div><div class="th-meter"><i data-lv></i></div>
+      <div class="st-vlad" data-lad></div><div class="row"><button type="button" class="btn small" data-unb>😣 Wird unbequem</button><button type="button" class="btn small ghost" data-x>Abbrechen</button></div></div>
+    <p class="th-echoMsg" data-msg aria-live="polite"></p><div data-res></div>
+    <div class="row"><button type="button" class="btn small ghost" data-again hidden>↻ Nochmal von vorn</button></div>
+    <small class="th-echoNote">Das Mikrofon hört nur live zu. Es wird nichts aufgenommen oder gespeichert, nur dein Ergebnis.</small></div>`;
+  const q = s => b.querySelector(s), msg = h => { const m = q('[data-msg]'); if (m) m.innerHTML = h; };
+  const pv = MT.P && MT.P(), old = pv && pv.vlt;
+  if (old && VLAGE[old.l]) q('[data-res]').innerHTML = `<p class="th-exsub">Dein letztes Ergebnis: <b>${VLAGE[old.l][0]}</b> (Wohlfühlbereich ${vlName(old.cl)} bis ${vlName(old.ch)}).</p>`;
+  b.querySelectorAll('[data-g]').forEach(x => x.onclick = () => vltGo(b, q, msg, VLT_GRP.find(g => g[0] === x.dataset.g)));
+  q('[data-again]').onclick = () => { if (VLT.a) vltStop(VLT.a); exVlt(b, e); };
+}
+function vltGo(b, q, msg, grp) {
+  if (!MT.mic || !navigator.mediaDevices) { msg('In diesem Browser kann die App leider nicht zuhören. Probier es in Safari oder Chrome.'); return; }
+  if (VLT.a) vltStop(VLT.a);
+  q('[data-grp]').hidden = true; q('[data-res]').innerHTML = ''; msg('Mikrofon wird vorbereitet …');
+  MT.mic.ready(ok => {
+    if (!ok) { msg('Ohne Mikrofon geht der Test leider nicht. Erlaube das Mikrofon und tipp auf „Nochmal von vorn“.'); q('[data-again]').hidden = false; return; }
+    MT.mic.start().then(ok2 => {
+      if (!ok2) { msg('Kein Zugriff aufs Mikrofon – bitte erlauben.'); q('[data-again]').hidden = false; return; }
+      const a = { b, q, msg, grp, ph: 'start', t: 0, tick: 0, frames: [], hits: [], tries: 0, dir: 1, fail: 0, hiOk: null, loOk: null, hiC: null, loC: null, own: false, done: false };
+      VLT.a = a; q('[data-run]').hidden = false; q('[data-again]').hidden = true;
+      q('[data-unb]').onclick = () => vltUnb(a); q('[data-x]').onclick = () => vltStop(a, 'Test abgebrochen.');
+      q('[data-unb]').hidden = true;
+      msg('<b>Schritt 1:</b> Sing gleich 3 Sekunden lang einen ganz bequemen Ton auf „la“ – so, wie du sprichst. Los geht’s …');
+      a.ph = 'wait'; a.t = performance.now() + 1800; a.next = 'start';
+      MT.mic.loop(now => vltFrame(a, now));
+    });
+  });
+}
+/* Ton vorspielen (eigene Stimme der App), danach zuhören */
+function vltPlay(a, m) {
+  a.cur = m; a.frames = []; a.own = true;
+  try { MT.wake && MT.wake(); } catch (e) {}
+  const t = MT.now() + 0.05; I('voice', m, t, 1.1, 0.95); a.own = false;
+  a.q('[data-tgt]').textContent = vlName(m); a.q('[data-you]').textContent = '…';
+  vltLad(a, m, 'now');
+  a.msg(`👂 Hör zu: <b>${vlName(m)}</b>`); a.ph = 'play'; a.t = performance.now() + 1450;
+}
+function vltLad(a, m, cls) {
+  const lad = a.q('[data-lad]'); let c = lad.querySelector(`[data-m="${m}"]`);
+  if (!c) { c = document.createElement('span'); c.dataset.m = m; c.textContent = vlName(m); const after = [...lad.children].find(x => +x.dataset.m > m); lad.insertBefore(c, after || null); }
+  c.className = cls;
+}
+function vltFrame(a, now) {
+  if (a.done) return; if (!a.b.isConnected) { vltStop(a); return; }
+  if (now - a.tick < 35) return; a.tick = now;
+  const m = MT.mic.pitch(), lv = MT.mic.level(), bar = a.q('[data-lv]');
+  if (bar) bar.style.width = Math.min(100, Math.sqrt(lv) * 320) + '%';
+  if (a.ph === 'wait') { if (now >= a.t) { if (a.next === 'start') { a.ph = 'cal'; a.t = now + 3200; a.frames = []; a.msg('🔴 Jetzt: Sing einen bequemen Ton auf „la“ …'); a.q('[data-tgt]').textContent = 'bequem'; } else vltPlay(a, a.next); } return; }
+  if (a.ph === 'cal') { if (m != null) { a.frames.push(m); a.q('[data-you]').textContent = vlName(Math.round(m)); }
+    if (now < a.t) return;
+    const [, , , def, [lo, hi]] = a.grp; let st = def;
+    if (a.frames.length >= 12) { const s = a.frames.slice().sort((x, y) => x - y); st = Math.round(s[s.length >> 1]); }
+    else if (++a.tries < 2) { a.msg('Ich habe dich kaum gehört. Sing noch einmal etwas lauter und näher am Gerät …'); a.ph = 'wait'; a.t = now + 1500; a.next = 'start'; return; }
+    st = Math.max(lo, Math.min(hi, st)); a.start = st; a.tries = 0;
+    a.msg(`Dein bequemer Ton liegt ungefähr bei <b>${vlName(st)}</b>. <b>Schritt 2:</b> Jetzt geht es Ton für Ton nach oben. Sing jeden Ton auf „la“ nach!`);
+    a.q('[data-unb]').hidden = false; a.q('[data-unb]').textContent = '😣 Zu hoch – wird unbequem';
+    a.ph = 'wait'; a.t = now + 2600; a.next = st; return; }
+  if (a.ph === 'play') { if (now >= a.t) { a.ph = 'sing'; a.t = now + 2600; a.frames = []; a.msg(`🔴 Jetzt du: <b>${vlName(a.cur)}</b> auf „la“ …`); } return; }
+  if (a.ph === 'sing') {
+    if (m != null) { a.frames.push(m); a.q('[data-you]').textContent = vlName(Math.round(m)); }
+    const hit = a.frames.filter(x => Math.abs(x - a.cur) <= 1).length;
+    if (hit >= 12) { vltRes(a, true, now); return; } /* ca. 0,4 s sauber gehalten */
+    if (now >= a.t) vltRes(a, false, now, a.frames.length < 6);
+  }
+}
+function vltRes(a, ok, now, quiet) {
+  const m = a.cur;
+  if (ok) { a.fail = 0; a.tries = 0; vltLad(a, m, 'ok'); if (a.dir > 0) a.hiOk = Math.max(a.hiOk == null ? m : a.hiOk, m); else a.loOk = Math.min(a.loOk == null ? m : a.loOk, m);
+    a.msg(`✓ <b>${vlName(m)}</b> getroffen!`); const nx = m + 2 * a.dir, [, , , , [glo, ghi]] = a.grp;
+    if ((a.dir > 0 && nx > ghi + 22) || (a.dir < 0 && nx < glo - 22)) { vltTurn(a, now, true); return; }
+    a.ph = 'wait'; a.t = now + 900; a.next = nx; return; }
+  if (quiet && a.tries < 1) { a.tries++; a.msg('Ich habe dich nicht gehört. Gleich noch einmal – sing ruhig lauter.'); a.ph = 'wait'; a.t = now + 1300; a.next = m; return; }
+  a.fail++; a.tries = 0; vltLad(a, m, 'bad');
+  const near = a.frames.length ? a.frames.slice().sort((x, y) => x - y)[a.frames.length >> 1] : null;
+  if (a.fail < 2) { a.msg(`Nicht ganz${near != null ? ` – du hast ungefähr <b>${vlName(Math.round(near))}</b> gesungen` : ''}. Noch ein Versuch!`); a.ph = 'wait'; a.t = now + 1400; a.next = m; return; }
+  vltTurn(a, now, true);
+}
+/* Richtung beenden: auto = vom Test (zweimal daneben / Grenze), sonst vom Schüler (wird unbequem) */
+function vltTurn(a, now, auto) {
+  a.fail = 0; a.tries = 0;
+  if (a.dir > 0) {
+    if (a.hiOk == null) a.hiOk = a.start; a.hiC = auto ? Math.max(a.start, a.hiOk - 2) : a.hiOk;
+    a.dir = -1; a.q('[data-unb]').textContent = '😣 Zu tief – wird unbequem';
+    a.msg(`Nach oben geschafft bis <b>${vlName(a.hiOk)}</b>. <b>Schritt 3:</b> Jetzt geht es vom bequemen Ton aus nach unten.`);
+    a.ph = 'wait'; a.t = now + 2400; a.next = a.start - 2; return;
+  }
+  if (a.loOk == null) a.loOk = a.start; a.loC = auto ? Math.min(a.start, a.loOk + 2) : a.loOk;
+  vltEnd(a);
+}
+function vltUnb(a) {
+  if (a.done || !['play', 'sing', 'wait'].includes(a.ph) || a.dir === undefined || a.start == null) return;
+  vltTurn(a, performance.now(), false);
+}
+function vltEnd(a) {
+  vltStop(a); a.q('[data-run]').hidden = true; a.q('[data-again]').hidden = false;
+  const [gk, , set] = a.grp; let cl = Math.min(a.loC, a.hiC), ch = Math.max(a.loC, a.hiC);
+  if (ch - cl < 2) { cl = Math.min(cl, a.start - 1); ch = Math.max(ch, a.start + 1); }
+  const mid = (cl + ch) / 2, rank = set.map(k => [k, Math.abs((VLAGE[k][1] + VLAGE[k][2]) / 2 - mid)]).sort((x, y) => x[1] - y[1]), best = rank[0][0], second = rank[1] && rank[1][1] - rank[0][1] < 1.5 ? rank[1][0] : '';
+  const N = VLAGE[best][0], umf = a.hiOk - a.loOk;
+  let why = `Dein Wohlfühlbereich liegt etwa zwischen <b>${vlName(cl)}</b> und <b>${vlName(ch)}</b>. Das passt am besten zur Stimmlage <b>${N}</b> (${vlUmf(best)}).`;
+  if (second) why += ` Du liegst aber nah an <b>${VLAGE[second][0]}</b> – probier im Chor ruhig beide Stimmen aus.`;
+  const tip = { m: 'Mädchenstimmen verändern sich mit 11 bis 15 Jahren ein wenig: Sie werden etwas voller und oft zwei bis drei Töne tiefer.', jh: 'Bei Jungen beginnt der Stimmbruch meist mit 11 bis 15 Jahren. Bis dahin singst du ganz normal Sopran oder Alt – genau wie in einem Knabenchor.',
+    jb: 'Deine Stimme ist gerade im Umbau. Das ist ganz normal! Sing nur, was bequem geht, ohne zu drücken oder zu schreien. Oft passt im Stimmbruch eine tiefe Stimme mit kleinem Umfang am besten. Mach den Test in ein paar Wochen noch einmal.',
+    jt: 'Nach dem Stimmbruch braucht die Stimme etwas Zeit, bis sie stabil ist. Die meisten jungen Männer singen zuerst Bariton, später zeigt sich, ob sie eher Tenor oder Bass sind.', f: '', h: '' }[gk];
+  const ct = (gk === 'h' || gk === 'jt') && a.hiOk >= 72 ? ' Du kommst mit der Kopfstimme sehr hoch – vielleicht ist auch <b>Countertenor</b> etwas für dich.' : '';
+  const W = (lo, hi, c, n) => `<div><b>${n}</b><i style="margin-left:${(lo - 36) * 1.6}%;width:${Math.max(1, hi - lo) * 1.6}%;background:${c}"></i></div>`;
+  const fig = `<div class="th-vr st-vrw">${W(a.loOk, a.hiOk, '#9aa3b2', 'Dein Umfang')}${W(cl, ch, '#6a3fa0', 'Wohlfühlbereich')}${set.map(k => W(VLAGE[k][1], VLAGE[k][2], VLAGE[k][3], VLAGE[k][0].replace(/ \(.*/, '') + (k === best ? ' ✓' : ''))).join('')}<small>tief ← → hoch</small></div>`;
+  const pv = MT.P && MT.P(), vmap = { s: 'hoch', mz: 'hoch', ks: 'hoch', kn: 'hoch', a: 'mittel', ka: 'mittel', ka0: 'mittel', ct: 'mittel', t: 'tief', br: 'tief', bs: 'tief' }, vv = vmap[best];
+  const canTake = pv && (pv.area || 'sing') === 'sing' && vv && pv.voice !== vv;
+  a.q('[data-res]').innerHTML = `<div class="st-vlres"><div class="th-big">🎤</div><h3>Empfehlung: ${N}</h3>${fig}
+    <p data-read>${why}${ct}</p><p data-read>Dein Stimmumfang im Test: ${vlName(a.loOk)} bis ${vlName(a.hiOk)} (${umf} Halbtöne).</p>${tip ? `<p class="th-exsub" data-read>${tip}</p>` : ''}
+    <p class="th-exsub">Das Ergebnis ist eine Empfehlung, keine feste Einteilung. Mit Übung wächst dein Umfang – und deine Chorleiterin oder dein Chorleiter hört am besten, wo deine Stimme hingehört.</p>
+    ${canTake ? `<div class="row"><button type="button" class="btn small primary" data-take>Für meine Sing-Übungen übernehmen</button></div>` : ''}</div>`;
+  if (canTake) a.q('[data-take]').onclick = ev => { pv.voice = vv; try { MT.save(); } catch (e) {} ev.currentTarget.disabled = true; ev.currentTarget.textContent = '✓ Übernommen'; };
+  if (pv) { pv.vlt = { l: best, lo: a.loOk, hi: a.hiOk, cl, ch, g: gk, d: Date.now() }; try { MT.save(); } catch (e) {} }
+  a.msg('✓ Test fertig!'); exDone(a.q('[data-res]'), true);
+}
 
 ikDef('l78', () => ({
   pages: [
@@ -4642,6 +4827,713 @@ xDef('l40', 'sing', () => ({
 REVIEW.w8 = { sum: () => AR() === 'sing' ? [['Gesangsstile', 'Klassik (ohne Mikrofon, Vibrato), Pop (Mikrofon, nah), Musical (Belting), Jazz (Scat), Volksmusik (Jodeln), Rap.'], ['Sauber singen', 'Erst hören, Ton innerlich denken, dann singen. Oft zu tief bei Müdigkeit. Intervalle merken: Terz Kuckuck, Quarte O Tannenbaum, Quinte Morgen kommt der Weihnachtsmann.'], ['Lampenfieber', 'Adrenalin, normal. Länger aus- als einatmen, Ritual, gut vorbereiten, bei Fehlern weitersingen.'], ['Tägliches Einsingen und Blattsingen', '10 Minuten: Körper – Atem – Summen – Sirenen/Fünftonfolgen – Lied. Solmisation do re mi fa so la ti do; erst Rhythmus, dann Schritte und Sprünge.']] : (XSUM[AR()] || (() => []))() };
 const XSUM = {};
 
+/* ---------- Extra-Blöcke der anderen Bereiche (Martin 10.12.: „baue alle angekündigten Blöcke und Lektionen“) ---------- */
+/* Beat aus Raster: g = { hh: 'x.x.x.x.x.x.x.x.', sn: …, bd: … } (16 Sechzehntel je Takt) */
+const beat = (l, g, bpm, bars) => ({ l, f: t => { const s = 60 / (bpm || 96) / 4; const n = Math.max(...Object.values(g).map(x => x.length)); for (let r = 0; r < (bars || 2); r++) Object.entries(g).forEach(([k, p]) => [...p].forEach((c, i) => { if (c !== '.') P(k, t + (r * n + i) * s, c === 'X' ? 1 : c === 'o' ? 0.45 : 0.8); })); return (bars || 2) * n * s + 0.8; } });
+
+/* Foto-Quiz mit eigenen Namen: list = [[Foto-Schlüssel, Name], …] */
+const fotoQ = (t, list, n) => X.drill(t, () => { const k = rnd(list.length); return { q: 'Was ist das?', fig: FT(list[k][0], 'quiz'), o: list.map(x => x[1]), a: k, mix: true, w: 'Das ist: ' + list[k][1] + '.' }; }, n || 4);
+
+/* ===== Schlagzeug ===== */
+xDef('l36', 'drum', () => ({
+  pages: [
+    { h: 'Trommeln seit Jahrtausenden', x: ['Trommeln gehören zu den ältesten Instrumenten der Menschheit. Schon vor vielen tausend Jahren spannten Menschen Tierhäute über hohle Baumstämme oder Tongefäße.', 'Trommeln dienten zum Tanzen, für Feste und Rituale und sogar zum Senden von Nachrichten über weite Entfernungen.'],
+      fig: fotos('trommel', 'cajon'), snd: [hit('trommel')],
+      ex: [X.tap('Trommle mit den Händen auf dem Tisch wie eine alte Signaltrommel: lang – kurz – kurz – lang.', 80, [0, 1, 1.5, 2]), X.do('Bau dir eine Trommel aus einer leeren Dose oder einem Eimer. Wie klingt sie mit der Hand, wie mit einem Stift?'), IKX.quiz('Alte Trommeln', [['Woraus waren die ersten Trommelfelle?', ['aus Tierhaut', 'aus Plastik', 'aus Metall'], 0, 'Tierhäute wurden über hohle Körper gespannt.'], ['Wofür nutzte man Trommeln früher auch?', ['um Nachrichten zu senden', 'zum Kochen', 'zum Schlafen'], 0, 'Trommelsignale reichen weit.']], 2)] },
+    { h: 'Vom Militär zur Tanzkapelle', x: ['Lange spielte jeder Musiker nur eine einzige Trommel: Die große Trommel, die kleine Trommel und die Becken hatten im Militärorchester je einen eigenen Spieler.', 'Um 1900 wollten Tanzkapellen in New Orleans Platz und Geld sparen. Ein einziger Musiker sollte alles gleichzeitig spielen.', 'Mit der Erfindung der <b>Fußmaschine</b> konnte er die große Trommel mit dem Fuß schlagen. Die Hände waren frei für Snare und Becken.'],
+      fig: fotos('grtrommel', 'snare'), snd: [beat('Marschtrommel', { sn: 'x.xxx.x.x.xxx.x.', bd: 'x.......x.......' }, 100)],
+      ex: [X.do('Probier es aus: Klopf mit dem rechten Fuß auf den Boden (große Trommel) und gleichzeitig mit den Händen auf die Oberschenkel (Snare). Schaffst du beides?'), IKX.quiz('Erfindung', [['Wo entstand das Schlagzeug?', ['in New Orleans (USA)', 'in Wien', 'in Tokio'], 0, 'Um 1900 in Tanzkapellen.'], ['Was machte es möglich, dass einer alles spielt?', ['die Fußmaschine', 'der Verstärker', 'das Mikrofon'], 0, 'Der Fuß schlägt die Bass Drum.'], ['Wie viele Spieler hatten Trommeln im Militärorchester?', ['je Trommel einen', 'einen für alle'], 0, 'Jede Trommel ihr eigener Spieler.']], 3), X.tap('Spiel mit Fuß (Schlag 1 und 3) und Hand (Schlag 2 und 4) im Wechsel: Bum – Tschak – Bum – Tschak.', 90, [0, 1, 2, 3])] },
+    { h: 'Hi-Hat, Toms und das Drumset', x: ['In den 1920er-Jahren kam die <b>Hi-Hat</b> dazu: zwei Becken, die man mit einem Pedal zusammenschlägt. Später folgten die <b>Toms</b> in verschiedenen Größen und das große <b>Ride-Becken</b>.', 'So entstand das <b>Drumset</b>, wie wir es heute kennen. Im Englischen sagt man dazu auch „Drum Kit“, und der Spieler heißt Drummer.'],
+      fig: fotos('drumset', 'hihat', 'becken'), snd: [beat('Ein moderner Beat', { hh: 'x.x.x.x.x.x.x.x.', sn: '....x.......x...', bd: 'x.......x.x.....' }, 96)],
+      ex: [X.kit('Tipp die Teile in der Reihenfolge ihrer „Erfindung“ an: Bass Drum, Snare, Hi-Hat, Tom 1.', ['bd', 'sn', 'hh', 't1']), fotoQ('Wie heißt dieses Teil?', [['snare', 'Snare'], ['hihat', 'Hi-Hat'], ['becken', 'Crash-Becken'], ['grtrommel', 'Große Trommel']]), X.do('Zähl die Teile eines Drumsets auf, die du kennst. Schaffst du sieben?')] },
+    { h: 'Elektronische Drums', x: ['Seit den 1980er-Jahren gibt es auch <b>elektronische Schlagzeuge</b>. Statt Fellen haben sie Gummi- oder Netzpads, die Sensoren enthalten.', 'Ein Computer spielt dann gespeicherte Klänge ab. Man kann leise mit Kopfhörern üben und zwischen hunderten Drumsets wechseln.', 'Drumcomputer erzeugen Beats sogar ganz ohne Spieler. In Hip-Hop und elektronischer Tanzmusik sind sie sehr wichtig.'],
+      box: 'Merke: Trommeln gehören zu den ältesten Instrumenten. Das Drumset entstand um 1900 in New Orleans: Mit der Fußmaschine spielt einer allein Bass Drum, Snare und Becken. Später kamen Hi-Hat, Toms und Ride dazu. Heute gibt es auch E-Drums und Drumcomputer.',
+      snd: [beat('Drumcomputer-Beat', { hh: 'xxxxxxxxxxxxxxxx', sn: '....x.......x...', bd: 'x..x..x...x.....' }, 92)],
+      ex: [DRX(0, { t: '', g: { hh: 'x.x.x.x.x.x.x.x.', sn: '....x.......x...', bd: 'x.......x.......' }, bpm: 76, tip: 'Spiel den einfachen Beat: Hi-Hat in Achteln, Snare auf 2 und 4, Bass Drum auf 1 und 3.' }), IKX.quiz('E-Drums', [['Was haben E-Drums statt Fellen?', ['Pads mit Sensoren', 'Holzbretter', 'Saiten'], 0, 'Gummi- oder Netzpads.'], ['Welcher Vorteil haben E-Drums zum Üben?', ['man kann leise mit Kopfhörern üben', 'sie sind lauter', 'man braucht keine Sticks'], 0, 'Gut für die Nachbarn!']], 2), X.do('Starte den Beat-Generator der App und bau einen eigenen Drumcomputer-Beat.')] }
+  ],
+  quiz: [
+    { q: 'Wo entstand das Drumset?', o: ['in New Orleans', 'in Berlin', 'in Paris'], a: 0, w: 'Um 1900.' },
+    { q: 'Welche Erfindung war besonders wichtig?', o: ['die Fußmaschine', 'das Mikrofon', 'der Notenständer'], a: 0, w: 'Der Fuß spielt die Bass Drum.' },
+    { q: 'Was ist eine Hi-Hat?', o: ['zwei Becken, die man mit einem Pedal zusammenschlägt', 'ein Hut', 'eine große Trommel'], a: 0, w: 'Seit den 1920er-Jahren.' },
+    { q: 'Woraus waren die ersten Trommelfelle?', o: ['Tierhaut', 'Plastik'], a: 0, w: 'Heute meist Kunststoff.' },
+    { q: 'Was haben E-Drums?', o: ['Pads mit Sensoren', 'Saiten'], a: 0, w: 'Ein Computer spielt Klänge.' },
+    { q: 'Wie heißt das Drumset auf Englisch noch?', o: ['Drum Kit', 'Drum Box', 'Drum Car'], a: 0, w: 'Drum Kit.' },
+    { q: 'In welcher Musik sind Drumcomputer besonders wichtig?', o: ['Hip-Hop und Elektro', 'Gregorianik'], a: 0, w: 'Beats ohne Spieler.' }
+  ],
+  qm: [['Fußmaschine', 'Bass Drum'], ['Hi-Hat', 'zwei Becken mit Pedal'], ['E-Drum', 'Pads mit Sensoren']]
+}));
+
+xDef('l37', 'drum', () => ({
+  pages: [
+    { h: 'Die Sticks richtig halten', x: ['Beim <b>Matched Grip</b> halten beide Hände die Sticks gleich. Daumen und Zeigefinger bilden den Drehpunkt, etwa ein Drittel vom Ende des Sticks entfernt.', 'Die anderen Finger liegen locker um den Stick. Der Stick soll nach dem Schlag von selbst zurückfedern, wie ein Ball, der vom Boden springt.'],
+      fig: FT('drumset'),
+      ex: [X.do('Halte einen Stick (oder Bleistift) zwischen Daumen und Zeigefinger und lass ihn auf den Tisch fallen. Fang ihn locker wieder auf, nachdem er zurückfedert.'), X.do('Prüfe deine Haltung im Spiegel: Handrücken zeigen nach oben, Sticks bilden ein kleines V.'), IKX.quiz('Stockhaltung', [['Wo ist der Drehpunkt?', ['zwischen Daumen und Zeigefinger', 'in der ganzen Faust', 'ganz am Ende'], 0, 'Etwa ein Drittel vom Ende.'], ['Was soll der Stick nach dem Schlag tun?', ['zurückfedern', 'auf dem Fell liegen bleiben'], 0, 'Wie ein springender Ball.'], ['Was bedeutet Matched Grip?', ['beide Hände halten gleich', 'eine Hand hält anders'], 0, 'Gleiche Haltung.']], 3)] },
+    { h: 'Single Stroke: R L R L', x: ['Die wichtigste Grundübung heißt <b>Single Stroke Roll</b>: Rechts und links schlagen immer abwechselnd, R L R L.', 'Solche Grundübungen heißen <b>Rudiments</b>. Schlagzeuger üben sie jeden Tag mit dem Metronom, zuerst langsam und dann immer schneller.'],
+      snd: [beat('Single Stroke R L R L', { sn: 'x.x.x.x.x.x.x.x.' }, 80)],
+      ex: [DRX(0, { t: '', g: { sn: 'x.x.x.x.x.x.x.x.' }, bpm: 70, stick: 'R.L.R.L.R.L.R.L.', tip: 'Single Stroke: abwechselnd rechts und links in Achteln.' }), X.tap('Spiel R L R L mit beiden Händen auf dem Tisch im Takt.', 80, [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]), X.do('Spiel eine Minute lang R L R L auf deinen Oberschenkeln. Halte das Tempo ganz gleichmäßig!', { timer: true })] },
+    { h: 'Double Stroke und Paradiddle', x: ['Beim <b>Double Stroke</b> schlägt jede Hand zweimal: R R L L. Die zweite Note entsteht durch das Zurückfedern des Sticks.', 'Der <b>Paradiddle</b> mischt beides: R L R R, L R L L. Sein Name klingt wie der Rhythmus selbst: „Pa-ra-di-ddle“.'],
+      snd: [beat('Paradiddle R L R R L R L L', { sn: 'XxxxXxxx' }, 70)],
+      ex: [DRX(0, { t: '', g: { sn: 'x.x.x.x.x.x.x.x.' }, bpm: 66, stick: 'R.R.L.L.R.R.L.L.', tip: 'Double Stroke: jede Hand zweimal – R R L L.' }), DRX(0, { t: '', g: { sn: 'x.x.x.x.x.x.x.x.' }, bpm: 60, stick: 'R.L.R.R.L.R.L.L.', tip: 'Paradiddle: R L R R – L R L L. Sprich „Pa-ra-di-ddle“ mit!' }), IKX.quiz('Rudiments', [['Wie geht der Paradiddle?', ['R L R R  L R L L', 'R R R R', 'L L R R L'], 0, 'Pa-ra-di-ddle.'], ['Wie heißen solche Grundübungen?', ['Rudiments', 'Grooves', 'Fills'], 0, 'Rudiments.'], ['Wie geht der Double Stroke?', ['R R L L', 'R L R L'], 0, 'Jede Hand zweimal.']], 3)] },
+    { h: 'Locker bleiben', x: ['Gute Schlagzeuger spielen aus dem Handgelenk und nicht aus der Schulter. Arme und Schultern bleiben locker.', 'Wer verkrampft, wird schnell müde und spielt ungenau. Darum gilt: lieber langsam und sauber als schnell und unordentlich.'],
+      box: 'Merke: Matched Grip: Drehpunkt zwischen Daumen und Zeigefinger, Stick federt zurück. Rudiments sind Grundübungen: Single Stroke (R L R L), Double Stroke (R R L L), Paradiddle (R L R R L R L L). Aus dem Handgelenk spielen, locker bleiben, mit Metronom üben.',
+      ex: [X.do('Schüttle vor dem Üben die Hände aus und kreise die Handgelenke 10-mal.'), DRX(0, { t: '', g: { sn: 'x.x.x.x.x.x.x.x.', bd: 'x.......x.......' }, bpm: 72, stick: 'R.L.R.L.R.L.R.L.', tip: 'Single Stroke auf der Snare, dazu Bass Drum auf 1 und 3.' }), X.do('Übe den Paradiddle mit Metronom erst bei 60, dann bei 70 und 80 Schlägen pro Minute. Wo wird es schwer?')] }
+  ],
+  quiz: [
+    { q: 'Wie heißt die Haltung, bei der beide Hände gleich halten?', o: ['Matched Grip', 'Traditional Grip'], a: 0, w: 'Matched = gleich.' },
+    { q: 'Wo ist der Drehpunkt des Sticks?', o: ['zwischen Daumen und Zeigefinger', 'am kleinen Finger'], a: 0, w: 'Etwa ein Drittel vom Ende.' },
+    { q: 'Was ist ein Single Stroke?', o: ['R L R L', 'R R L L'], a: 0, w: 'Abwechselnd.' },
+    { q: 'Was ist ein Double Stroke?', o: ['R R L L', 'R L R L'], a: 0, w: 'Zweimal je Hand.' },
+    { q: 'Wie geht ein Paradiddle?', o: ['R L R R L R L L', 'R L L R'], a: 0, w: 'Pa-ra-di-ddle.' },
+    { q: 'Woraus spielt man?', o: ['aus dem Handgelenk', 'aus der Schulter'], a: 0, w: 'Locker bleiben.' },
+    { q: 'Wie übt man Rudiments am besten?', o: ['langsam mit Metronom, dann schneller', 'sofort so schnell wie möglich'], a: 0, w: 'Sauber vor schnell.' }
+  ],
+  qm: [['Single Stroke', 'R L R L'], ['Double Stroke', 'R R L L'], ['Paradiddle', 'R L R R L R L L']]
+}));
+
+xDef('l38', 'drum', () => ({
+  pages: [
+    { h: 'Was ist ein Fill?', x: ['Ein <b>Fill</b> ist ein kurzer Wirbel oder eine kleine Figur, die einen Beat unterbricht. Meist spielt man ihn am Ende eines Abschnitts, zum Beispiel im letzten Takt vor dem Refrain.', 'Fills zeigen den Mitmusikern und dem Publikum: Gleich kommt etwas Neues!', 'Ein Fill darf aber nie das Tempo verändern: Der Puls läuft genau weiter.'],
+      snd: [beat('Beat mit Fill am Ende', { hh: 'x.x.x.x.x.x.x.x.x.x.x.x.........', sn: '....x.......x.......x...xxxxxxxx', bd: 'x.......x.......x.......x.......' }, 96, 1)],
+      ex: [X.do('Hör dir das Beispiel an und klatsche, sobald der Fill beginnt.'), IKX.quiz('Fill', [['Wann spielt man meist einen Fill?', ['am Ende eines Abschnitts', 'mitten im Takt ohne Grund', 'nie'], 0, 'Zum Beispiel vor dem Refrain.'], ['Was zeigt ein Fill?', ['dass gleich etwas Neues kommt', 'dass der Song zu Ende ist', 'dass man müde ist'], 0, 'Er leitet über.']], 2), X.tap('Klatsch vier Takte Beat (Schlag 2 und 4) und im vierten Takt acht schnelle Schläge als Fill.', 90, [1, 3, 5, 7, 9, 11, 12, 12.5, 13, 13.5, 14, 14.5, 15, 15.5])] },
+    { h: 'Fills über die Toms', x: ['Viele Fills wandern über die Trommeln von hoch nach tief: Snare, Tom 1, Tom 2, Stand-Tom. Das klingt wie eine Treppe abwärts.', 'Nach dem Fill kommt auf die nächste Eins meistens ein kräftiger Schlag auf das <b>Crash-Becken</b> zusammen mit der Bass Drum.'],
+      fig: FT('drumset'), snd: [beat('Fill: Snare – Tom 1 – Tom 2 – Stand-Tom', { sn: 'xxxx............', t1: '....xxxx........', t2: '........xxxx....', ft: '............xxxx' }, 90, 1), beat('Danach: Crash auf die Eins', { cr: 'x...............', bd: 'x...............' }, 90, 1)],
+      ex: [X.kit('Spiel den Fill als Treppe abwärts: Snare, Tom 1, Tom 2, Stand-Tom, dann Crash.', ['sn', 't1', 't2', 'ft', 'cr']), DRX(0, { t: '', g: { sn: 'xxxx............', t1: '....xxxx........', ft: '........xxxxxxxx' }, bpm: 66, stick: 'RLRLRLRLRLRLRLRL', tip: 'Fill in Sechzehnteln: Snare – Tom 1 – Stand-Tom, immer R L.' }), IKX.quiz('Toms', [['In welche Richtung wandern viele Fills?', ['von hoch nach tief', 'von tief nach hoch'], 0, 'Wie eine Treppe abwärts.'], ['Was spielt man nach dem Fill auf die Eins?', ['Crash und Bass Drum', 'nichts'], 0, 'Kräftiger Abschluss.']], 2)] },
+    { h: 'Die Becken', x: ['Das <b>Crash-Becken</b> setzt laute Akzente. Das <b>Ride-Becken</b> ist größer und wird meist gleichmäßig auf der Fläche gespielt, oft statt der Hi-Hat im Refrain.', 'Die <b>Hi-Hat</b> kann geschlossen kurz und spitz klingen oder offen rauschend. Mit dem Fuß öffnest und schließt du sie.'],
+      fig: fotos('becken', 'hihat'), snd: [S.hit('Crash', 'cr', 1), beat('Ride-Beat', { ri: 'x.x.x.x.x.x.x.x.', sn: '....x.......x...', bd: 'x.......x.......' }, 96), beat('Hi-Hat zu und offen', { hh: 'x.x.x.x.', ho: '........x.......' }, 96)],
+      ex: [X.drill('Welches Becken hörst du?', () => { const k = rnd(3), L = [['Crash', 'cr'], ['Ride', 'ri'], ['geschlossene Hi-Hat', 'hh']]; return { q: 'Welches Becken?', snd: S.hit('Anhören', L[k][1], k === 1 ? 4 : k === 2 ? 4 : 1, 0.3), o: L.map(x => x[0]), a: k, w: 'Das war: ' + L[k][0] + '.' }; }, 4), X.kit('Tipp: Hi-Hat, Ride, Crash.', ['hh', 'ri', 'cr']), DRX(0, { t: '', g: { ri: 'x.x.x.x.x.x.x.x.', sn: '....x.......x...', bd: 'x.......x.......' }, bpm: 76, tip: 'Spiel den Beat auf dem Ride-Becken statt auf der Hi-Hat.' })] },
+    { h: 'Weniger ist mehr', x: ['Ein guter Fill passt zum Song und kommt pünktlich wieder auf die Eins zurück. Zu viele und zu lange Fills stören die anderen Musiker.', 'Profis sagen: Der Groove ist wichtiger als jeder Fill. Übe deshalb immer den Weg zurück in den Beat.'],
+      box: 'Merke: Ein Fill unterbricht den Beat kurz und leitet zu einem neuen Abschnitt über, oft über die Toms von hoch nach tief. Danach Crash und Bass Drum auf die Eins. Ride = gleichmäßige Begleitung, Crash = Akzent, Hi-Hat offen/geschlossen. Groove ist wichtiger als Fills.',
+      ex: [DRX(0, { t: '', g: { hh: 'x.x.x.x.x.x.x.x.x.x.x.x.........', sn: '....x.......x.......x...xxxxxxxx', bd: 'x.......x.......x.......x.......' }, bpm: 70, tip: 'Zwei Takte: ein Takt Beat, im zweiten Takt ab Schlag 3 ein Snare-Fill. Dann wieder zur Eins!' }), X.do('Spiel drei Takte Beat und im vierten Takt einen eigenen Fill. Kommst du pünktlich auf die Eins zurück?'), IKX.quiz('Fill-Regeln', [['Was ist wichtiger?', ['der Groove', 'möglichst viele Fills'], 0, 'Groove zuerst.'], ['Wohin muss ein Fill zurückführen?', ['pünktlich auf die Eins', 'irgendwohin'], 0, 'Zurück in den Beat.']], 2)] }
+  ],
+  quiz: [
+    { q: 'Was ist ein Fill?', o: ['eine kurze Figur, die den Beat unterbricht', 'ein Becken', 'ein Notenschlüssel'], a: 0, w: 'Er leitet über.' },
+    { q: 'Wo spielt man oft einen Fill?', o: ['vor einem neuen Abschnitt', 'am Anfang jedes Taktes'], a: 0, w: 'Zum Beispiel vor dem Refrain.' },
+    { q: 'Was kommt nach dem Fill auf die Eins?', o: ['Crash und Bass Drum', 'Stille'], a: 0, w: 'Kräftiger Akzent.' },
+    { q: 'Welches Becken spielt man gleichmäßig als Begleitung?', o: ['Ride', 'Crash'], a: 0, w: 'Ride.' },
+    { q: 'Wie öffnet man die Hi-Hat?', o: ['mit dem Fuß über das Pedal', 'mit dem Ellbogen'], a: 0, w: 'Pedal.' },
+    { q: 'Was ist wichtiger als jeder Fill?', o: ['der Groove', 'die Lautstärke'], a: 0, w: 'Der Groove.' },
+    { q: 'In welche Richtung wandern Tom-Fills oft?', o: ['von hoch nach tief', 'von tief nach hoch'], a: 0, w: 'Treppe abwärts.' }
+  ],
+  qm: [['Crash', 'Akzent'], ['Ride', 'gleichmäßige Begleitung'], ['Fill', 'Überleitung']]
+}));
+
+xDef('l39', 'drum', () => ({
+  pages: [
+    { h: 'Rock und Pop', x: ['Im <b>Rock</b> und <b>Pop</b> ist der Grundbeat einfach und kräftig: Bass Drum auf 1 und 3, Snare auf 2 und 4, dazu Achtel auf der Hi-Hat. Die Snare auf 2 und 4 heißt <b>Backbeat</b>.', 'Dieser Beat trägt tausende Songs. Je nach Song spielt der Drummer ihn hart und laut oder weich und leise.'],
+      snd: [beat('Rock-Beat', { hh: 'x.x.x.x.x.x.x.x.', sn: '....X.......X...', bd: 'X.......X.......' }, 110)],
+      ex: [DRX(0, { t: '', g: { hh: 'x.x.x.x.x.x.x.x.', sn: '....x.......x...', bd: 'x.......x.......' }, bpm: 80, tip: 'Rock-Beat: Hi-Hat Achtel, Snare 2 und 4, Bass Drum 1 und 3.' }), X.tap('Klatsch nur den Backbeat: Schlag 2 und 4.', 100, [1, 3, 5, 7]), IKX.quiz('Rock', [['Was ist der Backbeat?', ['Snare auf 2 und 4', 'Bass Drum auf 1', 'ein Fill'], 0, 'Typisch für Rock und Pop.'], ['Was spielt die Hi-Hat im Rock-Beat?', ['Achtel', 'gar nichts'], 0, 'Gleichmäßige Achtel.']], 2)] },
+    { h: 'Funk und Disco', x: ['Im <b>Funk</b> spielt die Hi-Hat oft Sechzehntel, und die Bass Drum hat viele versetzte Schläge. Leise „Ghost Notes“ auf der Snare machen den Groove lebendig.', 'Bei <b>Disco</b> schlägt die Bass Drum auf jeden Schlag („Four on the Floor“), und die offene Hi-Hat kommt genau zwischen die Schläge.'],
+      snd: [beat('Funk', { hh: 'xxxxxxxxxxxxxxxx', sn: '....X..o.o..X...', bd: 'X..X..X...X.....' }, 92), beat('Disco: Four on the Floor', { bd: 'x...x...x...x...', ho: '..x...x...x...x.', sn: '....x.......x...' }, 116)],
+      ex: [DRX(0, { t: '', g: { bd: 'x...x...x...x...', hh: '..x...x...x...x.', sn: '....x.......x...' }, bpm: 100, tip: 'Disco: Bass Drum auf jeden Schlag, Hi-Hat genau dazwischen.' }), X.drill('Rock, Funk oder Disco?', () => { const k = rnd(3), B = [beat('Anhören', { hh: 'x.x.x.x.x.x.x.x.', sn: '....X.......X...', bd: 'X.......X.......' }, 110), beat('Anhören', { hh: 'xxxxxxxxxxxxxxxx', sn: '....X..o.o..X...', bd: 'X..X..X...X.....' }, 92), beat('Anhören', { bd: 'x...x...x...x...', ho: '..x...x...x...x.', sn: '....x.......x...' }, 116)]; return { q: 'Welcher Stil?', snd: B[k], o: ['Rock', 'Funk', 'Disco'], a: k, w: ['Rock: einfacher Backbeat.', 'Funk: Sechzehntel und versetzte Bass Drum.', 'Disco: Bass Drum auf jeden Schlag.'][k] }; }, 4), X.do('Stampf zum Disco-Beat auf jeden Schlag mit dem Fuß und klatsch dazwischen.')] },
+    { h: 'Swing und Jazz', x: ['Im <b>Jazz</b> spielt der Drummer vor allem auf dem Ride-Becken. Die Achtel werden „geswingt“: lang – kurz, lang – kurz, wie bei „Dum – ba, Dum – ba“.', 'Die Hi-Hat wird mit dem Fuß auf 2 und 4 geschlossen. Die Bass Drum spielt oft nur ganz leise oder setzt kleine Akzente.'],
+      snd: [{ l: 'Swing auf dem Ride', f: t => { const b = 60 / 130; [0, 1, 1 + 2 / 3, 2, 3, 3 + 2 / 3, 4, 5, 5 + 2 / 3, 6, 7, 7 + 2 / 3].forEach(x => P('ri', t + x * b, 0.7)); [1, 3, 5, 7].forEach(x => P('hh', t + x * b, 0.5)); return 8 * b + 0.8; } }],
+      ex: [X.tap('Sprich „Dum – ba – Dum“ und tippe den Swing-Rhythmus mit: lang – kurz – lang.', 100, [0, 1, 1.67, 2, 3, 3.67]), X.do('Sing „ding – ding-ga – ding – ding-ga“ wie ein Jazz-Ride-Becken und schnipse auf 2 und 4.'), IKX.quiz('Jazz', [['Auf welchem Becken spielt man im Jazz meist?', ['Ride', 'Crash'], 0, 'Der Ride-Rhythmus.'], ['Wie klingen geswingte Achtel?', ['lang – kurz', 'immer gleich lang'], 0, 'Swing!']], 2)] },
+    { h: 'Latin und Reggae', x: ['<b>Latin</b>-Rhythmen kommen aus Lateinamerika. Typisch sind die <b>Clave</b>, ein Rhythmus aus fünf Schlägen, und Instrumente wie Congas und Cowbell.', 'Beim <b>Reggae</b> aus Jamaika fällt der Schwerpunkt oft auf Schlag 3: Bass Drum und Snare kommen zusammen. Das nennt man „One Drop“.'],
+      box: 'Merke: Rock/Pop: Backbeat (Snare 2 und 4). Funk: Sechzehntel, Ghost Notes, versetzte Bass Drum. Disco: Bass Drum auf jeden Schlag (Four on the Floor). Jazz: Ride-Becken, Swing (lang – kurz). Latin: Clave. Reggae: One Drop auf Schlag 3.',
+      fig: FT('cajon'), snd: [beat('Son-Clave', { claves: 'x..x..x.....x.x.' }, 100), beat('Reggae: One Drop', { hh: 'x.x.x.x.x.x.x.x.', sn: '........x.......', bd: '........x.......' }, 76)],
+      ex: [X.tap('Klatsch die Clave: 1 – 2 – 3 im ersten Takt, 1 – 2 im zweiten.', 100, [0, 0.75, 1.5, 3, 3.5]), DRX(0, { t: '', g: { hh: 'x.x.x.x.x.x.x.x.', sn: '........x.......', bd: '........x.......' }, bpm: 70, tip: 'Reggae One Drop: Snare und Bass Drum zusammen nur auf Schlag 3.' }), IKX.grp('Welcher Stil?', ['Rock', 'Disco', 'Jazz', 'Reggae'], [['Backbeat auf 2 und 4', 'Rock'], ['Four on the Floor', 'Disco'], ['Swing auf dem Ride', 'Jazz'], ['One Drop auf Schlag 3', 'Reggae']], 4)] }
+  ],
+  quiz: [
+    { q: 'Was ist der Backbeat?', o: ['Snare auf 2 und 4', 'Bass Drum auf jeden Schlag'], a: 0, w: 'Rock und Pop.' },
+    { q: 'Was heißt „Four on the Floor“?', o: ['Bass Drum auf jeden Schlag', 'vier Becken'], a: 0, w: 'Disco.' },
+    { q: 'Wie klingen geswingte Achtel?', o: ['lang – kurz', 'kurz – kurz'], a: 0, w: 'Jazz.' },
+    { q: 'Was sind Ghost Notes?', o: ['ganz leise Snare-Schläge', 'laute Becken'], a: 0, w: 'Typisch für Funk.' },
+    { q: 'Woher kommt der Reggae?', o: ['aus Jamaika', 'aus Bayern'], a: 0, w: 'One Drop.' },
+    { q: 'Was ist die Clave?', o: ['ein Latin-Rhythmus aus fünf Schlägen', 'ein Becken'], a: 0, w: 'Lateinamerika.' },
+    { q: 'Hör zu: Welcher Stil?', snd: beat('Anhören', { bd: 'x...x...x...x...', ho: '..x...x...x...x.', sn: '....x.......x...' }, 116), o: ['Disco', 'Jazz', 'Reggae'], a: 0, w: 'Bass Drum auf jeden Schlag.' }
+  ],
+  qm: [['Rock', 'Backbeat'], ['Disco', 'Four on the Floor'], ['Reggae', 'One Drop']]
+}));
+
+xDef('l40', 'drum', () => ({
+  pages: [
+    { h: 'Felle und Stimmschrauben', x: ['Jede Trommel hat oben ein <b>Schlagfell</b> und meist unten ein <b>Resonanzfell</b>. Die Felle werden mit kleinen <b>Stimmschrauben</b> rund um die Trommel gespannt.', 'Je straffer ein Fell gespannt ist, desto höher klingt die Trommel. Ein lockeres Fell klingt tief und brummig.'],
+      fig: FT('snare'), snd: [{ l: 'Tom: locker – straff', f: t => { thud(110, 80, t, 0.4, 0.7); thud(200, 150, t + 0.8, 0.3, 0.7); return 1.6; } }],
+      ex: [X.do('Drück mit dem Finger leicht in die Mitte eines Fells und schlag es an. Was passiert mit dem Ton, wenn du stärker drückst?'), IKX.quiz('Felle', [['Wie heißt das obere Fell?', ['Schlagfell', 'Resonanzfell'], 0, 'Darauf schlägt man.'], ['Wie klingt ein straffes Fell?', ['höher', 'tiefer'], 0, 'Wie bei Saiten.'], ['Womit spannt man die Felle?', ['mit Stimmschrauben', 'mit Klebeband'], 0, 'Rund um die Trommel.']], 3), X.do('Klopf auf ein straff gespanntes Gummiband über einer Dose und dann auf ein lockeres. Was klingt höher?')] },
+    { h: 'Das Schlagzeug stimmen', x: ['Beim Stimmen dreht man die Schrauben über Kreuz, wie beim Reifenwechsel am Auto: immer die gegenüberliegende Schraube als nächste. So wird das Fell gleichmäßig gespannt.', 'Neben jeder Schraube klopft man leicht aufs Fell. Überall soll der gleiche Ton klingen. Die Toms stimmt man von hoch (klein) nach tief (groß).'],
+      fig: `<svg class="th-svg" viewBox="0 0 200 200" role="img" aria-label="Stimmschrauben über Kreuz"><circle cx="100" cy="100" r="80" fill="#f4f1e8" stroke="#555" stroke-width="4"/>${[0, 4, 2, 6, 1, 5, 3, 7].map((p, i) => { const a = p * Math.PI / 4 - Math.PI / 2, x = 100 + 88 * Math.cos(a), y = 100 + 88 * Math.sin(a); return `<circle cx="${x}" cy="${y}" r="11" fill="#2f6fb5"/><text x="${x}" y="${y + 4}" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">${i + 1}</text>`; }).join('')}</svg>`,
+      ex: [X.do('Zeichne eine Trommel mit 8 Schrauben und nummeriere die Reihenfolge über Kreuz.'), X.drill('Gleichmäßig gestimmt?', () => { const g = rnd(2) === 1; return { q: 'Klingen alle Stellen gleich hoch?', snd: { l: 'Anhören', f: t => { [0, 1, 2, 3].forEach(i => thud(g || i !== 2 ? 160 : 135, g || i !== 2 ? 120 : 100, t + i * 0.5, 0.25, 0.7)); return 2.4; } }, o: ['ja, gleichmäßig', 'nein, eine Stelle ist tiefer'], a: g ? 0 : 1, w: g ? 'Alle gleich.' : 'Die dritte Stelle war tiefer.' }; }, 4), IKX.quiz('Stimmen', [['In welcher Reihenfolge dreht man die Schrauben?', ['über Kreuz', 'im Kreis nacheinander'], 0, 'Wie beim Autoreifen.'], ['Welche Tom klingt am höchsten?', ['die kleinste', 'die größte'], 0, 'Klein = hoch.']], 2)] },
+    { h: 'Gehörschutz', x: ['Ein Schlagzeug ist eines der lautesten Instrumente. Direkt am Set können über 100 Dezibel entstehen, so laut wie ein Presslufthammer.', 'Wer oft ohne Schutz spielt, kann sein Gehör für immer schädigen. Deshalb tragen Profis beim Üben <b>Gehörschutz</b>, zum Beispiel spezielle Ohrstöpsel für Musiker.'],
+      ex: [IKX.quiz('Gehör', [['Wie laut kann ein Schlagzeug werden?', ['über 100 Dezibel', 'etwa so laut wie Flüstern'], 0, 'Wie ein Presslufthammer.'], ['Was schützt das Gehör?', ['Musiker-Ohrstöpsel', 'Mütze'], 0, 'Gehörschutz!'], ['Kann ein Gehörschaden wieder heilen?', ['oft nicht', 'immer'], 0, 'Darum vorbeugen.']], 3), X.do('Spiel einen Beat einmal laut und einmal ganz leise (mit dünnen Sticks oder Besen). Auch leise spielen will geübt sein!'), X.do('Frag in einem Musikgeschäft oder im Internet nach Musiker-Gehörschutz. Wie funktioniert er?')] },
+    { h: 'Pflege und Aufbau', x: ['Becken wischt man nach dem Spielen mit einem weichen Tuch ab. Abgenutzte Felle mit Dellen werden ersetzt, weil sie nicht mehr gut klingen.', 'Beim Aufbau stellt man Hocker, Snare und Bass Drum zuerst ein. Alles soll bequem erreichbar sein, ohne dass man sich strecken muss.'],
+      box: 'Merke: Schlagfell oben, Resonanzfell unten, gespannt mit Stimmschrauben. Straff = hoch, locker = tief. Stimmen über Kreuz, überall gleicher Ton. Schlagzeug ist sehr laut (über 100 dB) – Gehörschutz tragen. Becken abwischen, alte Felle wechseln, Set bequem aufbauen.',
+      fig: FT('drumset'),
+      ex: [X.do('Stell den Hocker so ein, dass deine Oberschenkel leicht nach unten zeigen. Kommst du bequem an Snare und Bass Drum?'), X.kit('Aufbau-Check: Tipp die Teile in der Reihenfolge Bass Drum, Snare, Hi-Hat, Ride.', ['bd', 'sn', 'hh', 'ri']), IKX.quiz('Pflege', [['Womit reinigt man Becken?', ['mit einem weichen Tuch', 'mit Sandpapier'], 0, 'Vorsichtig wischen.'], ['Was tut man mit Fellen voller Dellen?', ['ersetzen', 'weiter spielen'], 0, 'Sie klingen schlecht.']], 2)] }
+  ],
+  quiz: [
+    { q: 'Wie heißt das obere Fell?', o: ['Schlagfell', 'Resonanzfell'], a: 0, w: 'Darauf schlägt man.' },
+    { q: 'Wie klingt ein straffes Fell?', o: ['höher', 'tiefer'], a: 0, w: 'Mehr Spannung = höher.' },
+    { q: 'Wie dreht man die Stimmschrauben?', o: ['über Kreuz', 'nur eine'], a: 0, w: 'Gleichmäßig.' },
+    { q: 'Wie laut kann ein Schlagzeug sein?', o: ['über 100 dB', '20 dB'], a: 0, w: 'Sehr laut.' },
+    { q: 'Was schützt die Ohren?', o: ['Musiker-Gehörschutz', 'Kopfhörer mit lauter Musik'], a: 0, w: 'Ohrstöpsel.' },
+    { q: 'Welche Tom klingt am tiefsten?', o: ['die Stand-Tom', 'die kleinste Tom'], a: 0, w: 'Groß = tief.' },
+    { q: 'Wie stellt man das Set ein?', o: ['alles bequem erreichbar', 'möglichst weit weg'], a: 0, w: 'Ohne Strecken.' }
+  ],
+  qm: [['Schlagfell', 'oben'], ['Resonanzfell', 'unten'], ['Gehörschutz', 'Ohren schützen']]
+}));
+XSUM.drum = () => [['Geschichte', 'Drumset um 1900 in New Orleans, Fußmaschine; später Hi-Hat, Toms, Ride; heute E-Drums und Drumcomputer.'], ['Technik', 'Matched Grip, Drehpunkt Daumen/Zeigefinger. Rudiments: Single Stroke R L R L, Double Stroke R R L L, Paradiddle R L R R L R L L.'], ['Fills und Becken', 'Fill = Überleitung, oft Toms hoch → tief, danach Crash + Bass Drum auf 1. Ride begleitet, Crash akzentuiert.'], ['Stile und Pflege', 'Rock Backbeat, Funk Ghost Notes, Disco Four on the Floor, Jazz Swing, Reggae One Drop. Stimmen über Kreuz, Gehörschutz.']];
+
+/* ===== Klavier ===== */
+xDef('l36', 'klav', () => ({
+  pages: [
+    { h: 'Von der Taste zum Hammer', x: ['Wenn du eine Taste drückst, setzt du eine kleine Maschine in Gang: die <b>Mechanik</b>. Jede Taste ist ein Hebel, der einen mit Filz bezogenen <b>Hammer</b> nach oben wirft.', 'Der Hammer schlägt gegen die Saite und fällt sofort wieder zurück. So kann die Saite frei schwingen.', 'Ein Klavier hat 88 Tasten und über 200 Saiten, denn die meisten Töne haben zwei oder drei Saiten.'],
+      fig: FT('klavier'), snd: [S.one('Ein Klavierton', 'piano', 60, 2)],
+      ex: [X.do('Leg einen Bleistift über einen Radiergummi wie eine Wippe und drück auf ein Ende. Das andere Ende springt hoch – genau wie die Taste den Hammer hebt.'), IKX.quiz('Mechanik', [['Was schlägt im Klavier gegen die Saite?', ['ein Hammer mit Filz', 'ein Plektrum', 'ein Bogen'], 0, 'Der Hammer.'], ['Wie viele Tasten hat ein Klavier?', ['88', '52', '100'], 0, '52 weiße und 36 schwarze.'], ['Warum fällt der Hammer gleich zurück?', ['damit die Saite frei schwingt', 'damit er nicht kaputtgeht'], 0, 'Sonst wäre der Ton gedämpft.']], 3), X.key('Finde das tiefste C und das höchste C, das du auf der Klaviatur siehst.', [48, 72], 48, 72)] },
+    { h: 'Der Dämpfer', x: ['Über jeder Saite liegt ein <b>Dämpfer</b> aus Filz. Wenn du die Taste drückst, hebt er sich, und die Saite kann klingen.', 'Lässt du die Taste los, fällt der Dämpfer zurück, und der Ton verstummt. Darum klingt ein Ton nur so lange, wie du die Taste hältst.'],
+      snd: [S.seq('Kurz gedrückt – lang gehalten', 'piano', [[60, 0.3], [null, 0.7], [60, 2]], 80)],
+      ex: [X.do('Drück eine Taste und halte sie. Lass sie dann plötzlich los. Hörst du, wie der Dämpfer den Ton stoppt?'), X.key('Spiel c – e – g, jede Taste kurz (staccato).', [60, 64, 67], 55, 72), IKX.quiz('Dämpfer', [['Was macht der Dämpfer?', ['er stoppt den Ton', 'er macht lauter'], 0, 'Er legt sich auf die Saite.'], ['Wann hebt sich der Dämpfer?', ['beim Drücken der Taste', 'nie'], 0, 'Dann klingt die Saite.']], 2)] },
+    { h: 'Laut und leise', x: ['Das italienische Wort <b>Pianoforte</b> bedeutet „leise-laut“. So hieß das Klavier, weil man mit dem Anschlag die Lautstärke bestimmen kann.', 'Je schneller du die Taste drückst, desto schneller fliegt der Hammer und desto lauter wird der Ton. Beim Cembalo davor ging das nicht.'],
+      fig: FT('fluegel'), snd: [S.seq('piano – forte', 'piano', [[60, 1, 0.3], [64, 1, 0.5], [67, 1, 0.8], [72, 2, 1.2]], 80)],
+      ex: [X.do('Spiel einen Ton fünfmal, jedes Mal ein bisschen lauter. Gelingt dir ein gleichmäßiges Crescendo?'), X.key('Spiel c – d – e – f – g: leise anfangen, laut aufhören.', [60, 62, 64, 65, 67], 55, 72), IKX.quiz('Pianoforte', [['Was bedeutet Pianoforte?', ['leise-laut', 'groß-klein', 'schnell-langsam'], 0, 'Daher der Name.'], ['Wie wird ein Klavierton lauter?', ['schneller anschlagen', 'länger halten'], 0, 'Schneller Hammer.']], 2)] },
+    { h: 'Flügel und Klavier', x: ['Beim <b>Flügel</b> liegen die Saiten waagerecht, der Hammer schlägt von unten. Beim <b>Klavier</b> (Pianino) stehen die Saiten senkrecht, damit es an die Wand passt.', 'Flügel klingen meist voller und lassen schnellere Wiederholungen zu. Darum stehen sie in Konzertsälen.'],
+      box: 'Merke: Taste → Hebel → Hammer mit Filz schlägt die Saite und fällt zurück. Dämpfer stoppt den Ton beim Loslassen. 88 Tasten, über 200 Saiten. Pianoforte = leise-laut: schneller Anschlag = lauter. Flügel: Saiten waagerecht; Klavier: Saiten senkrecht.',
+      fig: fotos('fluegel', 'klavier'),
+      ex: [fotoQ('Flügel oder Klavier?', [['fluegel', 'Flügel'], ['klavier', 'Klavier']]), IKX.quiz('Bauformen', [['Wie liegen die Saiten im Flügel?', ['waagerecht', 'senkrecht'], 0, 'Wie ein Tisch.'], ['Wo stehen meist Flügel?', ['in Konzertsälen', 'in kleinen Kinderzimmern'], 0, 'Sie sind groß.']], 2), X.do('Schau in ein Klavier hinein (frag vorher!) und beobachte, was beim Drücken einer Taste passiert.')] }
+  ],
+  quiz: [
+    { q: 'Was schlägt gegen die Saite?', o: ['ein Filzhammer', 'ein Plektrum'], a: 0, w: 'Hammer.' },
+    { q: 'Wie viele Tasten hat ein Klavier?', o: ['88', '61'], a: 0, w: '88.' },
+    { q: 'Was stoppt den Ton?', o: ['der Dämpfer', 'der Deckel'], a: 0, w: 'Filzdämpfer.' },
+    { q: 'Was bedeutet Pianoforte?', o: ['leise-laut', 'Tastenkasten'], a: 0, w: 'Italienisch.' },
+    { q: 'Wie wird ein Ton lauter?', o: ['schneller anschlagen', 'länger halten'], a: 0, w: 'Hammergeschwindigkeit.' },
+    { q: 'Wie liegen die Saiten im Flügel?', o: ['waagerecht', 'senkrecht'], a: 0, w: 'Waagerecht.' },
+    { q: 'Warum hat ein Klavier mehr Saiten als Tasten?', o: ['viele Töne haben 2–3 Saiten', 'zur Deko'], a: 0, w: 'Voller Klang.' }
+  ],
+  qm: [['Hammer', 'schlägt die Saite'], ['Dämpfer', 'stoppt den Ton'], ['Flügel', 'Saiten waagerecht']]
+}));
+
+xDef('l37', 'klav', () => ({
+  pages: [
+    { h: 'Richtig sitzen', x: ['Setz dich vorn auf die Klavierbank, etwa in die Mitte der Klaviatur. Die Füße stehen flach auf dem Boden, kleine Spieler nehmen eine Fußbank.', 'Die Unterarme sind etwa waagerecht, die Ellbogen hängen locker neben dem Körper. Der Abstand stimmt, wenn du die Tasten mit leicht angewinkelten Armen erreichst.'],
+      fig: FT('klavier'),
+      ex: [X.do('Stell die Bank so ein, dass deine Unterarme waagerecht über den Tasten liegen. Prüfe es mit einem Lineal oder im Spiegel.'), X.do('Setz dich vor das c’ in der Mitte. Kannst du ganz links und ganz rechts eine Taste erreichen, ohne aufzustehen?'), IKX.quiz('Sitzen', [['Wie liegen die Unterarme?', ['etwa waagerecht', 'steil nach oben'], 0, 'Waagerecht.'], ['Wo sitzt du?', ['vor der Mitte der Klaviatur', 'ganz links'], 0, 'Vor dem c’.']], 2)] },
+    { h: 'Die Handhaltung', x: ['Stell dir vor, du hältst einen kleinen Ball oder einen Apfel in der Hand. So rund sollen die Finger auf den Tasten stehen.', 'Du spielst mit den Fingerkuppen, nicht mit flachen Fingern. Das Handgelenk bleibt locker und knickt nicht nach unten.'],
+      ex: [X.do('Halte einen Ball oder Apfel, dann leg die Hand in dieser Form auf den Tisch. Tippe nacheinander mit jedem Finger.'), X.key('Spiel mit runder Hand fünf Töne: c d e f g.', [60, 62, 64, 65, 67], 55, 72), X.do('Prüfe: Sind deine Fingerkuppen rund? Liegt der Daumen auf seiner Seite?')] },
+    { h: 'Fingersatz: 1 bis 5', x: ['Am Klavier haben die Finger Nummern: Der <b>Daumen</b> ist 1, der Zeigefinger 2, der Mittelfinger 3, der Ringfinger 4 und der kleine Finger 5. Das gilt für beide Hände.', 'In Noten stehen oft kleine Zahlen über den Noten. Dieser <b>Fingersatz</b> zeigt, welcher Finger spielen soll.'],
+      fig: `<div class="th-acc">${[1, 2, 3, 4, 5].map(n => `<b>${n}</b>`).join('')}</div><p class="th-cap">1 = Daumen … 5 = kleiner Finger</p>`,
+      ex: [X.key('Rechte Hand, Finger 1–5 auf c d e f g: Spiel 1 – 3 – 5 – 3 – 1.', [60, 64, 67, 64, 60], 55, 72), IKX.quiz('Fingernummern', [['Welche Nummer hat der Daumen?', ['1', '5', '0'], 0, 'Daumen = 1.'], ['Welche Nummer hat der kleine Finger?', ['5', '1', '4'], 0, '5.'], ['Wo stehen Fingersätze?', ['als kleine Zahlen bei den Noten', 'im Titel'], 0, 'Über oder unter den Noten.']], 3), X.do('Tippe auf dem Tisch: 1-2-3-4-5-4-3-2-1 mit rechts, dann mit links.')] },
+    { h: 'Daumenuntersatz', x: ['Eine Tonleiter hat acht Töne, die Hand aber nur fünf Finger. Darum schiebt man den <b>Daumen unter</b> die Hand: In C-Dur rechts spielst du c d e mit 1 2 3, dann kommt der Daumen auf das f.', 'Abwärts setzt man den 3. Finger über den Daumen. So klingt die Tonleiter ohne Lücke.'],
+      box: 'Merke: Vorn auf der Bank vor der Mitte sitzen, Füße am Boden, Unterarme waagerecht. Runde Hand wie um einen Ball, mit Fingerkuppen spielen. Finger 1 (Daumen) bis 5 (kleiner Finger). Fingersatz = Zahlen bei den Noten. Tonleiter: Daumenuntersatz (C-Dur rechts 1 2 3 1 2 3 4 5).',
+      snd: [S.seq('C-Dur-Tonleiter', 'piano', [[60, 1], [62, 1], [64, 1], [65, 1], [67, 1], [69, 1], [71, 1], [72, 2]], 100)],
+      ex: [X.key('Spiel die C-Dur-Tonleiter mit Fingersatz 1 2 3 – 1 2 3 4 5.', [60, 62, 64, 65, 67, 69, 71, 72], 55, 74), X.do('Übe nur den Daumenuntersatz: e (3) – f (1) – e (3) – f (1), langsam und ohne die Hand zu drehen.'), IKX.quiz('Daumen', [['Wohin geht der Daumen in C-Dur rechts?', ['auf das f', 'auf das c'], 0, 'Nach e kommt f mit 1.'], ['Was setzt man abwärts über den Daumen?', ['den 3. Finger', 'den 5. Finger'], 0, 'Mittelfinger.']], 2)] }
+  ],
+  quiz: [
+    { q: 'Wie liegen die Unterarme beim Spielen?', o: ['etwa waagerecht', 'steil'], a: 0, w: 'Waagerecht.' },
+    { q: 'Wie ist die Hand geformt?', o: ['rund wie um einen Ball', 'flach'], a: 0, w: 'Rund.' },
+    { q: 'Welcher Finger ist 1?', o: ['der Daumen', 'der kleine Finger'], a: 0, w: 'Daumen.' },
+    { q: 'Was ist ein Fingersatz?', o: ['Zahlen, welche Finger spielen', 'ein Notenschlüssel'], a: 0, w: 'Zahlen bei Noten.' },
+    { q: 'Was ist der Daumenuntersatz?', o: ['der Daumen wandert unter der Hand durch', 'man spielt ohne Daumen'], a: 0, w: 'Für Tonleitern.' },
+    { q: 'Womit drückt man die Tasten?', o: ['mit den Fingerkuppen', 'mit dem Handballen'], a: 0, w: 'Kuppen.' },
+    { q: 'Wo stehen die Füße?', o: ['flach auf dem Boden', 'auf der Bank'], a: 0, w: 'Oder auf einer Fußbank.' }
+  ],
+  qm: [['1', 'Daumen'], ['5', 'kleiner Finger'], ['Daumenuntersatz', 'Tonleiter']]
+}));
+
+xDef('l38', 'klav', () => ({
+  pages: [
+    { h: 'Drei Pedale', x: ['Die meisten Klaviere und Flügel haben unten zwei oder drei <b>Pedale</b>. Man bedient sie mit den Füßen, meist mit dem rechten.', 'Das wichtigste ist das rechte Pedal, das <b>Haltepedal</b>. Das linke heißt Leisepedal, das mittlere hat je nach Instrument verschiedene Aufgaben.'],
+      fig: `<svg class="th-svg" viewBox="0 0 240 90" role="img" aria-label="Drei Pedale">${['links: leise', 'Mitte', 'rechts: halten'].map((n, i) => `<rect x="${30 + i * 70}" y="20" width="40" height="18" rx="6" fill="#c9a227"/><text class="th-lab2" x="${50 + i * 70}" y="62" text-anchor="middle" font-size="11">${n}</text>`).join('')}</svg>`,
+      ex: [IKX.quiz('Pedale', [['Welches ist das wichtigste Pedal?', ['das rechte Haltepedal', 'das linke'], 0, 'Haltepedal.'], ['Womit bedient man die Pedale?', ['mit den Füßen', 'mit den Knien'], 0, 'Meist rechter Fuß.']], 2), X.do('Setz dich ans Klavier und stell deinen rechten Fuß mit der Ferse auf den Boden, den Ballen aufs rechte Pedal.'), X.do('Drück das Pedal ganz langsam und hör hinein: Wann hebt sich das Geräusch der Dämpfer?')] },
+    { h: 'Das Haltepedal', x: ['Das rechte Pedal hebt alle Dämpfer gleichzeitig an. Dann klingen alle Töne weiter, auch wenn du die Tasten loslässt.', 'Außerdem schwingen andere Saiten mit, und der Klang wird voller und weicher. In Noten steht dafür „Ped.“ und ein Sternchen zum Loslassen, oder eine Linie unter den Noten.'],
+      snd: [S.seq('ohne Pedal', 'piano', [[60, 0.5], [64, 0.5], [67, 0.5], [72, 0.5]], 80), { l: 'mit Pedal', f: t => { [60, 64, 67, 72].forEach((m, i) => MT.piano(m, t + i * 0.375, 3 - i * 0.375, 0.32)); return 3.4; } }],
+      ex: [X.do('Spiel c – e – g kurz nacheinander, einmal ohne und einmal mit Haltepedal. Beschreibe den Unterschied.'), X.drill('Mit oder ohne Pedal?', () => { const m = rnd(2) === 1; return { q: 'Hörst du das Haltepedal?', snd: m ? { l: 'Anhören', f: t => { [60, 64, 67, 72].forEach((x, i) => MT.piano(x, t + i * 0.375, 3 - i * 0.375, 0.32)); return 3.4; } } : S.seq('Anhören', 'piano', [[60, 0.5], [64, 0.5], [67, 0.5], [72, 0.5]], 80), o: ['mit Pedal', 'ohne Pedal'], a: m ? 0 : 1, w: m ? 'Die Töne klingen zusammen weiter.' : 'Jeder Ton hört auf.' }; }, 4), IKX.quiz('Haltepedal', [['Was macht das Haltepedal?', ['hebt alle Dämpfer', 'macht leiser'], 0, 'Alles klingt weiter.'], ['Wie steht es in Noten?', ['Ped. und ein Sternchen', 'ff'], 0, 'Oder eine Pedallinie.']], 2)] },
+    { h: 'Pedal wechseln', x: ['Wenn der Akkord wechselt, musst du auch das Pedal wechseln. Sonst verschwimmen die Töne zu einem Brei.', 'Der Trick heißt <b>Nachtreten</b>: Erst den neuen Akkord anschlagen, dann kurz das Pedal heben und sofort wieder treten. So klingt es verbunden, aber sauber.'],
+      ex: [X.do('Spiel C-Dur (c e g), dann F-Dur (c f a). Wechsle das Pedal mit Nachtreten: erst Akkord, dann Pedal kurz hoch und wieder runter.'), X.key('Spiel die beiden Akkorde nacheinander: erst c e g, dann c f a.', [60, 64, 67, 60, 65, 69], 55, 72), IKX.quiz('Wechseln', [['Wann wechselt man das Pedal?', ['wenn der Akkord wechselt', 'nie'], 0, 'Sonst Brei.'], ['Was kommt beim Nachtreten zuerst?', ['der neue Akkord', 'das Pedal'], 0, 'Erst Akkord, dann Pedal.']], 2)] },
+    { h: 'Linkes und mittleres Pedal', x: ['Das linke Pedal macht leiser und weicher. Beim Flügel verschiebt es die Mechanik, sodass der Hammer weniger Saiten trifft. In Noten steht „una corda“, das heißt „eine Saite“.', 'Das mittlere Pedal ist beim Flügel ein Tonhaltepedal für einzelne Töne. Bei vielen Klavieren ist es ein Übepedal, das einen Filzstreifen vor die Saiten schiebt.'],
+      box: 'Merke: Rechts = Haltepedal: hebt alle Dämpfer, Töne klingen weiter (Ped. … *). Beim Akkordwechsel nachtreten. Links = Leisepedal (una corda). Mitte = Tonhalte- oder Übepedal (Filz, sehr leise).',
+      ex: [X.do('Spiel eine Melodie mit linkem Pedal und ohne. Wie verändert sich der Klang?'), IKX.grp('Welches Pedal?', ['rechts', 'links', 'Mitte'], [['Haltepedal', 'rechts'], ['una corda', 'links'], ['Übepedal mit Filz', 'Mitte'], ['Ped. und Sternchen', 'rechts']], 4), X.do('Such in einem Klavierstück die Pedalzeichen. Wo soll getreten werden, wo losgelassen?')] }
+  ],
+  quiz: [
+    { q: 'Welches Pedal hebt alle Dämpfer?', o: ['das rechte', 'das linke'], a: 0, w: 'Haltepedal.' },
+    { q: 'Was bedeutet „una corda“?', o: ['eine Saite – leiser', 'sehr laut'], a: 0, w: 'Linkes Pedal.' },
+    { q: 'Was passiert ohne Pedalwechsel?', o: ['die Töne verschwimmen', 'nichts'], a: 0, w: 'Klangbrei.' },
+    { q: 'Was ist Nachtreten?', o: ['erst Akkord, dann Pedal neu treten', 'Pedal vor dem Akkord'], a: 0, w: 'Sauber verbinden.' },
+    { q: 'Wie steht das Haltepedal in Noten?', o: ['Ped. und *', 'pp'], a: 0, w: 'Oder Linie.' },
+    { q: 'Was macht ein Übepedal?', o: ['schiebt Filz vor die Saiten', 'macht lauter'], a: 0, w: 'Sehr leise.' },
+    { q: 'Mit welchem Fuß tritt man meist?', o: ['mit dem rechten', 'mit beiden gleichzeitig'], a: 0, w: 'Rechts.' }
+  ],
+  qm: [['rechts', 'Haltepedal'], ['links', 'una corda'], ['Mitte', 'Übepedal']]
+}));
+
+xDef('l39', 'klav', () => ({
+  pages: [
+    { h: 'Mozart und Beethoven', x: ['Viele große Komponisten waren selbst begeisterte Pianisten. <b>Wolfgang Amadeus Mozart</b> spielte schon als Kind in ganz Europa vor und schrieb 27 Klavierkonzerte.', '<b>Ludwig van Beethoven</b> komponierte 32 Klaviersonaten. Das kleine Stück „Für Elise“ kennt fast jeder.'],
+      fig: `<div class="th-fotos">${['mg-mozart', 'mg-beethoven', 'mg-chopin'].map(k => window.FOTO ? FOTO.tag(k, 'klein') : '').join('')}</div>`, snd: [S.seq('„Für Elise“ (Anfang)', 'piano', [[76, .5], [75, .5], [76, .5], [75, .5], [76, .5], [71, .5], [74, .5], [72, .5], [69, 1.5]], 110)],
+      ex: [X.key('Spiel den Anfang von „Für Elise“: e – dis – e – dis – e – h – d – c – a.', [76, 75, 76, 75, 76, 71, 74, 72, 69], 67, 79), IKX.quiz('Klassik', [['Wer schrieb „Für Elise“?', ['Beethoven', 'Mozart', 'Bach'], 0, 'Ludwig van Beethoven.'], ['Wie viele Klaviersonaten schrieb Beethoven?', ['32', '5', '100'], 0, '32.']], 2), X.do('Hör dir zu Hause „Für Elise“ ganz an. Wo wird es plötzlich stürmisch?')] },
+    { h: 'Chopin und Liszt', x: ['In der Romantik wurde das Klavier zum Star. <b>Frédéric Chopin</b> schrieb fast nur für Klavier: Walzer, Nocturnes und Etüden voller Gefühl.', '<b>Franz Liszt</b> war der erste Superstar am Klavier. Bei seinen Konzerten fielen Zuhörer in Ohnmacht, und er spielte als Erster ganze Konzerte allein.'],
+      snd: [S.seq('Walzer-Begleitung: Bum – tschak – tschak', 'piano', [[48, 1], [[64, 67], 1], [[64, 67], 1], [43, 1], [[62, 65], 1], [[62, 65], 1]], 150)],
+      ex: [X.tap('Klatsch den Walzer: laut – leise – leise.', 150, [0, 1, 2, 3, 4, 5]), IKX.quiz('Romantik', [['Wer schrieb fast nur für Klavier?', ['Chopin', 'Wagner'], 0, 'Frédéric Chopin.'], ['Wer war der erste Klavier-Superstar?', ['Franz Liszt', 'Haydn'], 0, 'Liszt.'], ['Welcher Takt gehört zum Walzer?', ['3/4', '4/4'], 0, 'Bum – tschak – tschak.']], 3), X.key('Spiel die Walzer-Begleitung links: C (tief), dann zweimal e+g.', [48, 64, 67], 43, 72)] },
+    { h: 'Jazz, Pop und Filmmusik', x: ['Im 20. Jahrhundert eroberte das Klavier den Jazz. Pianisten wie Oscar Peterson improvisierten unglaublich schnell und frei.', 'Auch im Pop gibt es berühmte Sänger am Klavier, zum Beispiel Elton John oder Alicia Keys. Viele Filmmusiken beginnen mit einer einfachen Klaviermelodie.'],
+      snd: [S.seq('Ein Pop-Klaviermuster', 'piano', [[[60, 64, 67], 1], [[57, 60, 64], 1], [[53, 57, 60], 1], [[55, 59, 62], 1]], 80)],
+      ex: [X.key('Spiel die Pop-Akkorde nacheinander: C – a – F – G (nur die Grundtöne).', [60, 57, 53, 55], 48, 72), X.do('Nenne ein Lied aus Pop oder Film, in dem du ein Klavier hörst.'), IKX.quiz('Modern', [['Wer war ein berühmter Jazzpianist?', ['Oscar Peterson', 'Johann Sebastian Bach'], 0, 'Jazz.'], ['Welche Popstars singen am Klavier?', ['Elton John, Alicia Keys', 'nur Opernsänger'], 0, 'Klavier und Gesang.']], 2)] },
+    { h: 'Pianistinnen und Pianisten heute', x: ['Heute reisen Pianistinnen und Pianisten aus aller Welt durch die Konzertsäle, zum Beispiel <b>Igor Levit</b> aus Deutschland oder <b>Lang Lang</b> aus China. Viele üben jeden Tag mehrere Stunden.', 'Bei Wettbewerben wie „Jugend musiziert“ zeigen auch junge Pianisten, was sie können.'],
+      box: 'Merke: Mozart (27 Klavierkonzerte), Beethoven (32 Sonaten, „Für Elise“), Chopin (Walzer, Nocturnes), Liszt (erster Klavier-Superstar). Jazz: Oscar Peterson. Pop: Elton John, Alicia Keys. Heute: Igor Levit, Lang Lang. Jugend musiziert für junge Musiker.',
+      fig: FT('fluegel'),
+      ex: [IKX.grp('Wer gehört wohin?', ['Klassik', 'Romantik', 'Jazz/Pop'], [['Mozart', 'Klassik'], ['Beethoven', 'Klassik'], ['Chopin', 'Romantik'], ['Liszt', 'Romantik'], ['Oscar Peterson', 'Jazz/Pop'], ['Elton John', 'Jazz/Pop']], 5), X.do('Hör dir ein Stück eines heutigen Pianisten an (z. B. auf einem offiziellen Kanal). Was gefällt dir?'), X.do('Stell dir ein Mini-Konzert mit drei Stücken zusammen, die du spielen kannst. Spiel es deiner Familie vor.')] }
+  ],
+  quiz: [
+    { q: 'Wer schrieb „Für Elise“?', o: ['Beethoven', 'Chopin'], a: 0, w: 'Ludwig van Beethoven.' },
+    { q: 'Wie viele Klavierkonzerte schrieb Mozart?', o: ['27', '3'], a: 0, w: '27.' },
+    { q: 'Wer schrieb fast nur Klaviermusik?', o: ['Chopin', 'Verdi'], a: 0, w: 'Frédéric Chopin.' },
+    { q: 'Wer war der erste Klavier-Superstar?', o: ['Liszt', 'Haydn'], a: 0, w: 'Franz Liszt.' },
+    { q: 'Welcher Pianist ist für Jazz berühmt?', o: ['Oscar Peterson', 'Mozart'], a: 0, w: 'Jazz.' },
+    { q: 'Wie heißt ein bekannter Musikwettbewerb für Jugendliche?', o: ['Jugend musiziert', 'Wetten dass'], a: 0, w: 'In Deutschland.' },
+    { q: 'Welcher Takt gehört zum Walzer?', o: ['3/4', '4/4'], a: 0, w: 'Bum – tschak – tschak.' }
+  ],
+  qm: [['Beethoven', 'Für Elise'], ['Chopin', 'Nocturnes'], ['Liszt', 'Klavier-Superstar']]
+}));
+
+xDef('l40', 'klav', () => ({
+  pages: [
+    { h: 'Erfinden statt ablesen', x: ['<b>Improvisieren</b> heißt, Musik im Moment zu erfinden. Im Jazz, im Blues und in der Popmusik gehört das ganz selbstverständlich dazu.', 'Am Anfang helfen feste Regeln: Man benutzt nur bestimmte Töne, dann kann fast nichts schiefgehen.'],
+      ex: [X.do('Spiel 30 Sekunden lang eine eigene Melodie nur auf den weißen Tasten von c bis g. Es gibt kein Falsch!', { timer: true }), IKX.quiz('Improvisieren', [['Was heißt improvisieren?', ['Musik im Moment erfinden', 'Noten abschreiben'], 0, 'Spontan.'], ['Wo gehört Improvisation dazu?', ['Jazz und Blues', 'nur in der Oper'], 0, 'Auch im Pop.']], 2), X.key('Starte deine Improvisation mit diesen drei Tönen: c – e – g.', [60, 64, 67], 55, 72)] },
+    { h: 'Nur schwarze Tasten', x: ['Die fünf schwarzen Tasten bilden eine <b>Pentatonik</b>, eine Tonleiter aus fünf Tönen. Diese Töne klingen in jeder Reihenfolge gut zusammen.', 'Darum kannst du auf den schwarzen Tasten sofort frei spielen. Pentatonik gibt es in Volksliedern auf der ganzen Welt, zum Beispiel in China, Schottland und Afrika.'],
+      snd: [S.seq('Pentatonik auf den schwarzen Tasten', 'piano', [[61, 1], [63, 1], [66, 1], [68, 1], [70, 1], [73, 2]], 110)],
+      ex: [X.key('Spiel alle fünf schwarzen Tasten von unten nach oben.', [61, 63, 66, 68, 70], 60, 72), X.do('Improvisiere nur auf schwarzen Tasten, während jemand anders tief links immer fis und cis spielt. Klingt wie ein Lied aus Fernost!'), IKX.quiz('Pentatonik', [['Aus wie vielen Tönen besteht die Pentatonik?', ['5', '7', '12'], 0, 'Penta = fünf.'], ['Warum klingen die schwarzen Tasten immer gut zusammen?', ['sie bilden eine Pentatonik', 'sie sind leiser'], 0, 'Keine Halbtöne.']], 2)] },
+    { h: 'Der Blues', x: ['Der <b>Blues</b> kommt aus den USA und hat meistens 12 Takte. Die linke Hand spielt drei Akkorde, zum Beispiel C, F und G.', 'Die rechte Hand improvisiert mit der <b>Blues-Tonleiter</b>: c – es – f – fis – g – b – c. Die „schrägen“ Töne es und b machen den typischen Blues-Klang.'],
+      fig: `<div class="th-grid4">${[['C', 'C', 'C', 'C'], ['F', 'F', 'C', 'C'], ['G', 'F', 'C', 'G']].map((r, i) => `<div><b>Zeile ${i + 1}</b>${r.map(x => `<i class="on" style="display:grid;place-items:center;color:#fff;font-weight:700">${x}</i>`).join('')}</div>`).join('')}</div>`,
+      snd: [S.seq('Blues-Tonleiter', 'piano', [[60, 1], [63, 1], [65, 1], [66, 1], [67, 1], [70, 1], [72, 2]], 100)],
+      ex: [X.key('Spiel die Blues-Tonleiter: c – es – f – fis – g – b – c.', [60, 63, 65, 66, 67, 70, 72], 55, 74), X.do('Spiel mit links die 12 Takte (C C C C – F F C C – G F C G), jeweils ein tiefer Ton pro Takt. Zähl dabei mit.'), IKX.quiz('Blues', [['Wie viele Takte hat ein typischer Blues?', ['12', '8', '16'], 0, 'Zwölftaktiger Blues.'], ['Welche Akkorde braucht der Blues in C?', ['C, F und G', 'nur C'], 0, 'Drei Akkorde.']], 2)] },
+    { h: 'Frage und Antwort', x: ['Ein einfacher Trick für Improvisationen ist <b>Frage und Antwort</b>. Spiel eine kurze Melodie, die nach oben geht, als Frage, und eine, die zum Grundton zurückkehrt, als Antwort.', 'So entstehen kleine musikalische Gespräche. Mit einem Partner am Klavier könnt ihr euch abwechselnd Fragen und Antworten zuspielen.'],
+      box: 'Merke: Improvisieren = Musik im Moment erfinden. Schwarze Tasten = Pentatonik (5 Töne), klingt immer gut. Blues: 12 Takte mit C, F, G; Blues-Tonleiter c es f fis g b c. Frage (geht nach oben, offen) und Antwort (endet auf dem Grundton).',
+      snd: [S.seq('Frage', 'piano', [[60, 1], [62, 1], [64, 1], [67, 2]], 100), S.seq('Antwort', 'piano', [[67, 1], [64, 1], [62, 1], [60, 2]], 100)],
+      ex: [X.echo(S.seq('Frage und Antwort', 'piano', [[60, 1], [62, 1], [64, 1], [67, 2], [67, 1], [64, 1], [62, 1], [60, 2]], 100), 'Sing die Frage und die Antwort nach – dann spiel sie am Klavier.', '🎤 Frage und Antwort'), X.do('Partnerspiel: Einer spielt eine Frage (4 Töne), der andere antwortet und endet auf c. Tauscht nach 4 Runden.'), X.key('Spiel die Antwort: g – e – d – c.', [67, 64, 62, 60], 55, 72)] }
+  ],
+  quiz: [
+    { q: 'Was heißt improvisieren?', o: ['Musik im Moment erfinden', 'Noten lesen'], a: 0, w: 'Spontan.' },
+    { q: 'Wie viele Töne hat die Pentatonik?', o: ['5', '8'], a: 0, w: 'Fünf.' },
+    { q: 'Welche Tasten bilden eine Pentatonik?', o: ['die schwarzen', 'alle weißen'], a: 0, w: 'Fünf schwarze.' },
+    { q: 'Wie viele Takte hat ein Blues meist?', o: ['12', '4'], a: 0, w: 'Zwölf.' },
+    { q: 'Welche Töne sind „schräg“ in der Blues-Tonleiter auf c?', o: ['es und b', 'd und e'], a: 0, w: 'Blue Notes.' },
+    { q: 'Wo endet eine Antwort meist?', o: ['auf dem Grundton', 'ganz oben'], a: 0, w: 'Geschlossen.' },
+    { q: 'Woher kommt der Blues?', o: ['aus den USA', 'aus Italien'], a: 0, w: 'Afroamerikanische Musik.' }
+  ],
+  qm: [['Pentatonik', 'schwarze Tasten'], ['Blues', '12 Takte'], ['Antwort', 'endet auf dem Grundton']]
+}));
+XSUM.klav = () => [['Mechanik', 'Taste → Hammer schlägt Saite, Dämpfer stoppt; 88 Tasten; Pianoforte = leise-laut; Flügel waagerecht, Klavier senkrecht.'], ['Haltung und Fingersatz', 'Unterarme waagerecht, runde Hand, Finger 1 (Daumen) bis 5, Daumenuntersatz.'], ['Pedale', 'Rechts Haltepedal (Ped. *), nachtreten; links una corda; Mitte Übe-/Tonhaltepedal.'], ['Musik und Improvisation', 'Mozart, Beethoven, Chopin, Liszt, Jazz/Pop. Pentatonik auf schwarzen Tasten, 12-taktiger Blues, Frage und Antwort.']];
+
+/* ===== Bläser ===== */
+xDef('l36', 'blas', () => ({
+  pages: [
+    { h: 'Die schwingende Luftsäule', x: ['In jedem Blasinstrument steckt ein Rohr voller Luft: die <b>Luftsäule</b>. Wenn du hineinbläst, bringst du diese Luft zum Schwingen, und es entsteht ein Ton.', 'Je länger das Rohr ist, desto tiefer klingt der Ton. Darum ist die Tuba riesig und die Piccoloflöte winzig.', 'Bei der Trompete ist das Rohr übrigens etwa 1,40 Meter lang, nur eben mehrfach gebogen.'],
+      fig: fotos('trompete', 'tuba', 'piccolo'), snd: [S.seq('Kurzes und langes Rohr', 'trumpet', [[70, 1.2], [null, 0.3], [46, 1.6, 0.9]], 80)],
+      ex: [X.do('Blas über den Rand einer leeren Flasche, bis ein Ton entsteht. Füll dann etwas Wasser ein: Die Luftsäule wird kürzer. Wird der Ton höher oder tiefer?'), IKX.hoer('Hör genau: Welches Instrument spielt?', ['trompete', 'tuba', 'querfl'], 4), IKX.quiz('Luftsäule', [['Was schwingt in einem Blasinstrument?', ['die Luft im Rohr', 'eine Saite', 'ein Fell'], 0, 'Die Luftsäule.'], ['Welches Rohr klingt tiefer?', ['das längere', 'das kürzere'], 0, 'Lang = tief.'], ['Wie lang ist das Rohr einer Trompete etwa?', ['1,40 Meter', '20 Zentimeter', '10 Meter'], 0, 'Mehrfach gebogen.']], 3)] },
+    { h: 'Wer bringt die Luft zum Schwingen?', x: ['Bei den <b>Blechbläsern</b> schwingen deine Lippen im Mundstück wie ein Summer. Bei Klarinette und Saxophon schwingt ein dünnes Holzplättchen, das <b>Rohrblatt</b>.', 'Bei der <b>Querflöte</b> bläst du über eine Kante, und die Luft wird geteilt wie beim Flaschenblasen.', 'Wichtig: Holz- oder Blechbläser entscheidet sich nicht am Material, sondern an der Tonerzeugung. Das Saxophon ist aus Metall und trotzdem ein Holzblasinstrument.'],
+      fig: fotos('klarinette', 'querfl', 'posaune'), snd: [S.seq('Klarinette', 'clarinet', [[58, 0.6], [62, 0.6], [65, 0.6], [70, 1.4]], 96), S.seq('Querflöte', 'flute', [[72, 0.6], [76, 0.6], [79, 0.6], [84, 1.4]], 96)],
+      ex: [X.do('Mach mit lockeren Lippen ein Pferde-Brummen („brrr“) und dann ein festes Summen mit geschlossenen Lippen („bzzz“). So schwingen die Lippen im Mundstück.'), IKX.grp('Wie entsteht der Ton?', ['Lippen', 'Rohrblatt', 'Kante'], [['trompete', 'Lippen'], ['posaune', 'Lippen'], ['tuba', 'Lippen'], ['klarinette', 'Rohrblatt'], ['sax', 'Rohrblatt'], ['querfl', 'Kante']], 5), IKX.quiz('Holz oder Blech?', [['Warum ist das Saxophon ein Holzblasinstrument?', ['es hat ein Rohrblatt', 'es ist aus Holz'], 0, 'Die Tonerzeugung zählt.'], ['Was schwingt bei der Trompete?', ['die Lippen', 'ein Rohrblatt'], 0, 'Lippen im Mundstück.']], 2)] },
+    { h: 'Naturtöne: viele Töne ohne Griff', x: ['Auf einem Blechblasinstrument kannst du ohne einen einzigen Griff mehrere Töne spielen. Sie heißen <b>Naturtöne</b>.', 'Mit mehr Lippenspannung und schnellerer Luft springt der Ton nach oben. Die alten Jagdhörner und das Alphorn kennen nur diese Naturtöne.', 'Viele Signale und Fanfaren bestehen deshalb nur aus wenigen Tönen, zum Beispiel c – g – c – e – g.'],
+      fig: fotos('alphorn', 'horn'), snd: [S.seq('Naturtöne auf der Trompete', 'trumpet', [[58, 0.8], [65, 0.8], [70, 0.8], [74, 0.8], [77, 1.4]], 84), S.seq('Eine Fanfare aus Naturtönen', 'trumpet', [[65, 0.5], [65, 0.25], [65, 0.25], [70, 1], [74, 0.5], [74, 0.5], [77, 2]], 100)],
+      ex: [X.echo(S.seq('Fanfare', 'trumpet', [[60, 0.5], [67, 0.5], [72, 0.5], [76, 0.5], [79, 1.5]], 96), 'Hör die Fanfare und sing sie nach – oder spiel sie auf deinem Instrument nur mit Naturtönen.', 'Nachsingen'), X.do('Spiel auf deinem Instrument ohne Griff (Trompete/Tenorhorn: keine Ventile gedrückt) den tiefsten Ton und versuch, mit mehr Lippenspannung einen höheren Naturton zu treffen.'), IKX.quiz('Naturtöne', [['Was sind Naturtöne?', ['Töne ohne Griff, nur mit den Lippen', 'Vogelstimmen'], 0, 'Lippenspannung entscheidet.'], ['Welches Instrument hat nur Naturtöne?', ['das Alphorn', 'die Klarinette'], 0, 'Kein Ventil, keine Klappe.']], 2)] },
+    { h: 'Ventile, Zug und Klappen', x: ['Um alle Töne spielen zu können, braucht man mehr als die Naturtöne. Ein <b>Ventil</b> schaltet ein Stück Extra-Rohr dazu: Das Rohr wird länger und der Ton tiefer.', 'Die Posaune macht das mit dem <b>Zug</b>, den man hinausschiebt. Holzbläser haben <b>Klappen</b> und Tonlöcher: Ist ein Loch offen, wird die Luftsäule kürzer und der Ton höher.'],
+      box: 'Merke: Die Luft im Rohr (Luftsäule) schwingt. Langes Rohr = tiefer Ton. Blechbläser: Lippen schwingen im Mundstück. Holzbläser: Rohrblatt oder Kante (Querflöte). Naturtöne entstehen nur durch Lippenspannung. Ventile und Zug verlängern das Rohr, offene Tonlöcher verkürzen es.',
+      fig: fotos('posaune', 'sax'), snd: [S.seq('Posaune mit Zug', 'trombone', [[58, 0.7], [57, 0.7], [56, 0.7], [55, 0.7], [53, 1.4]], 88)],
+      ex: [IKX.quiz('Ventil, Zug, Klappe', [['Was macht ein gedrücktes Ventil?', ['es verlängert das Rohr', 'es verkürzt das Rohr'], 0, 'Der Ton wird tiefer.'], ['Wie verlängert die Posaune ihr Rohr?', ['mit dem Zug', 'mit Klappen'], 0, 'Hinausschieben.'], ['Was passiert, wenn ein Tonloch offen ist?', ['der Ton wird höher', 'der Ton wird tiefer'], 0, 'Die Luftsäule wird kürzer.']], 3), IKX.hoer('Welches Blasinstrument hörst du?', ['posaune', 'klarinette', 'sax', 'trompete'], 4), X.do('Nimm dein Instrument und spiel denselben Ton einmal ohne Griff und einmal mit einem Griff. Erkläre einem Partner, was im Instrument passiert.')] }
+  ],
+  quiz: [
+    { q: 'Was schwingt in einem Blasinstrument?', o: ['die Luftsäule', 'eine Saite'], a: 0, w: 'Die Luft im Rohr.' },
+    { q: 'Welches Rohr klingt tiefer?', o: ['das längere', 'das kürzere'], a: 0, w: 'Tuba lang, Piccolo kurz.' },
+    { q: 'Was schwingt bei der Klarinette?', o: ['ein Rohrblatt', 'die Lippen'], a: 0, w: 'Holzplättchen.' },
+    { q: 'Warum ist das Saxophon ein Holzblasinstrument?', o: ['wegen des Rohrblatts', 'weil es aus Holz ist'], a: 0, w: 'Tonerzeugung zählt.' },
+    { q: 'Was sind Naturtöne?', o: ['Töne ohne Griff', 'Töne im Wald'], a: 0, w: 'Nur Lippenspannung.' },
+    { q: 'Was macht ein Ventil?', o: ['verlängert das Rohr', 'macht lauter'], a: 0, w: 'Tieferer Ton.' },
+    { q: 'Wie verändert die Posaune die Tonhöhe?', o: ['mit dem Zug', 'mit Saiten'], a: 0, w: 'Zug hinausschieben = tiefer.' }
+  ],
+  qm: [['Ventil', 'verlängert das Rohr'], ['Rohrblatt', 'schwingt bei der Klarinette'], ['Naturton', 'Ton ohne Griff']]
+}));
+
+xDef('l37', 'blas', () => ({
+  pages: [
+    { h: 'Bläser brauchen viel Luft', x: ['Ohne Luft kein Ton: Für Bläser ist die <b>Atmung</b> das Wichtigste überhaupt. Ein langer Ton auf der Tuba braucht so viel Luft wie ein großer Luftballon.', 'Gute Bläser atmen tief in den Bauch und in die Flanken. Die Schultern bleiben dabei unten und locker.'],
+      fig: FT('atemwege'), snd: [S.one('Ein langer Tuba-Ton', 'tuba', 34, 4)],
+      ex: [X.do('Leg die Hände seitlich auf deine unteren Rippen und atme tief ein. Spürst du, wie die Flanken nach außen gehen? Die Schultern bleiben unten.'), X.do('Puste einen Luftballon in drei großen Atemzügen auf. Atme jedes Mal tief in den Bauch ein.'), IKX.quiz('Atmung', [['Wohin atmen Bläser?', ['tief in Bauch und Flanken', 'nur in die Brust'], 0, 'Schultern bleiben unten.'], ['Was machen die Schultern beim Einatmen?', ['sie bleiben locker unten', 'sie gehen hoch'], 0, 'Hochziehen macht eng.']], 2)] },
+    { h: 'Das Zwerchfell', x: ['Unter der Lunge liegt eine große, kuppelförmige Muskelplatte: das <b>Zwerchfell</b>. Beim Einatmen zieht es sich nach unten, die Lunge bekommt Platz und saugt Luft an.', 'Beim Ausatmen hebt es sich wieder. Weil es die Bauchorgane nach unten drückt, wölbt sich beim tiefen Einatmen der Bauch.'],
+      fig: atemFig(), snd: [],
+      ex: [X.do('Leg dich auf den Rücken und leg ein Buch auf deinen Bauch. Atme tief ein und aus: Das Buch hebt und senkt sich mit dem Zwerchfell.'), X.do('Atme 4 Zählzeiten ein, halte 4 Zählzeiten und atme 8 Zählzeiten auf „ssss“ aus. Wiederhole das dreimal.', { timer: true }), IKX.quiz('Zwerchfell', [['Wo liegt das Zwerchfell?', ['unter der Lunge', 'im Hals'], 0, 'Eine Muskelplatte.'], ['Was macht es beim Einatmen?', ['es zieht sich nach unten', 'es geht nach oben'], 0, 'Die Lunge bekommt Platz.']], 2)] },
+    { h: 'Die Stütze', x: ['Beim Spielen soll die Luft gleichmäßig und mit Kraft ins Instrument fließen. Dafür sorgt die <b>Stütze</b>: Die Bauch- und Flankenmuskeln halten dagegen, damit die Luft nicht auf einmal herausplatzt.', 'Du kannst dir das wie eine Zahnpastatube vorstellen, die du gleichmäßig zusammendrückst. So bleibt ein langer Ton ruhig und gerade.'],
+      snd: [S.seq('Wackliger Ton – gestützter Ton', 'trumpet', [[65, 0.5, 0.5], [65, 0.5, 0.9], [65, 0.5, 0.4], [65, 0.5, 0.8], [null, 0.5], [65, 3, 0.8]], 80)],
+      ex: [X.do('Halte ein Blatt Papier vor den Mund und puste so gleichmäßig dagegen, dass es 10 Sekunden lang gleich schräg bleibt.', { timer: true }), X.do('Spiel einen langen Ton auf deinem Instrument und zähl dabei langsam mit. Schaffst du 8, 10 oder sogar 15 Sekunden ohne Wackeln?', { timer: true }), X.tap('Puste kurze „tsch“-Stöße im Takt (Bauch federt mit) und tippe dabei mit.', 80, [0, 1, 2, 2.5, 3])] },
+    { h: 'Atmen in der Musik', x: ['Bläser müssen planen, wo sie atmen. Gute Stellen sind Pausen, Phrasenenden oder lange Noten. Im Notentext steht dafür manchmal ein kleines Komma: das <b>Atemzeichen</b>.', 'Atme rechtzeitig und lieber etwas öfter, statt am Ende einer Phrase keine Luft mehr zu haben.'],
+      box: 'Merke: Tief in Bauch und Flanken atmen, Schultern unten. Das Zwerchfell zieht sich beim Einatmen nach unten. Die Stütze (Bauch- und Flankenmuskeln) sorgt für gleichmäßigen Luftstrom. Atemzeichen (Komma) und Pausen zum Atmen nutzen.',
+      snd: [S.seq('Phrase mit Atempause', 'clarinet', [[60, 1], [62, 1], [64, 1], [65, 1], [67, 2], [null, 0.5], [65, 1], [64, 1], [62, 1], [60, 2]], 96)],
+      ex: [IKX.quiz('Atemzeichen', [['Wie sieht ein Atemzeichen aus?', ['wie ein kleines Komma', 'wie ein Stern'], 0, 'Über der Notenlinie.'], ['Wo atmet man am besten?', ['in Pausen und am Phrasenende', 'mitten in einer langen Note'], 0, 'Planen!'], ['Was macht die Stütze?', ['sie hält die Luft gleichmäßig', 'sie macht die Luft kalt'], 0, 'Wie eine Zahnpastatube.']], 3), X.do('Nimm ein Stück aus deinem Bläserheft und zeichne mit Bleistift Atemzeichen ein. Spiel es dann und atme nur dort.'), X.do('Atemspiel: Atme ein und zähle beim Ausatmen laut, wie weit du kommst. Wiederhole es in einer Woche – wirst du besser?')] }
+  ],
+  quiz: [
+    { q: 'Wohin atmen Bläser?', o: ['in Bauch und Flanken', 'nur in die Schultern'], a: 0, w: 'Tief atmen.' },
+    { q: 'Was ist das Zwerchfell?', o: ['eine Muskelplatte unter der Lunge', 'ein Teil des Instruments'], a: 0, w: 'Atemmuskel.' },
+    { q: 'Was macht das Zwerchfell beim Einatmen?', o: ['geht nach unten', 'geht nach oben'], a: 0, w: 'Lunge bekommt Platz.' },
+    { q: 'Wofür braucht man die Stütze?', o: ['gleichmäßiger Luftstrom', 'lautes Atmen'], a: 0, w: 'Ruhige Töne.' },
+    { q: 'Wie sieht ein Atemzeichen aus?', o: ['wie ein Komma', 'wie ein Kreis'], a: 0, w: 'Kleines Komma.' },
+    { q: 'Was bleibt beim Einatmen locker unten?', o: ['die Schultern', 'der Bauch'], a: 0, w: 'Schultern unten.' },
+    { q: 'Wo atmet man in der Musik?', o: ['in Pausen', 'mitten im Ton'], a: 0, w: 'Pausen und Phrasenende.' }
+  ],
+  qm: [['Zwerchfell', 'Muskelplatte unter der Lunge'], ['Stütze', 'gleichmäßiger Luftstrom'], ['Atemzeichen', 'kleines Komma']]
+}));
+
+xDef('l38', 'blas', () => ({
+  pages: [
+    { h: 'Was ist der Ansatz?', x: ['Mit <b>Ansatz</b> meinen Bläser alles, was Lippen, Mundwinkel und Zunge am Mundstück tun. Ein guter Ansatz macht den Ton klar, sicher und schön.', 'Der Ansatz braucht Training wie ein Muskel. Darum ist tägliches kurzes Üben besser als einmal pro Woche lange.'],
+      fig: fotos('trompete', 'klarinette'), snd: [S.one('Ein klarer Trompetenton', 'trumpet', 65, 2.5)],
+      ex: [X.do('Mach vor dem Spiegel ein Lächeln und dann einen Kussmund. Der Ansatz liegt genau dazwischen: Mundwinkel fest, Lippenmitte locker.'), X.do('Übe zwei Wochen lang jeden Tag 10 Minuten. Trag die Tage im Kalender ein.'), IKX.quiz('Ansatz', [['Was ist der Ansatz?', ['was Lippen und Mundwinkel am Mundstück tun', 'der Anfang eines Liedes'], 0, 'Lippen, Mundwinkel, Zunge.'], ['Wie trainiert man den Ansatz am besten?', ['täglich kurz', 'einmal im Monat lang'], 0, 'Wie ein Muskel.']], 2)] },
+    { h: 'Ansatz bei Blech und Holz', x: ['Bei Trompete, Tenorhorn und Posaune liegt das Mundstück mittig auf den Lippen. Die Mundwinkel sind fest, die Lippen schwingen in der Mitte.', 'Bei der Klarinette liegt das Rohrblatt auf der Unterlippe, die über die Zähne gelegt wird. Die oberen Zähne liegen auf dem Schnabel.', 'Bei der Querflöte liegt die Mundlochplatte unter der Unterlippe, und der Luftstrahl trifft die gegenüberliegende Kante.'],
+      ex: [IKX.grp('Welcher Ansatz gehört zu welchem Instrument?', ['Mundstück mittig', 'Rohrblatt auf Unterlippe', 'Luftstrahl über Kante'], [['trompete', 'Mundstück mittig'], ['posaune', 'Mundstück mittig'], ['horn', 'Mundstück mittig'], ['klarinette', 'Rohrblatt auf Unterlippe'], ['sax', 'Rohrblatt auf Unterlippe'], ['querfl', 'Luftstrahl über Kante']], 5), X.do('Nur Blech: Buzze 20 Sekunden lang nur auf dem Mundstück. Versuch dabei, die Tonhöhe auf und ab gleiten zu lassen wie eine Sirene.', { timer: true }), X.do('Nur Holz: Spiel nur mit Mundstück und Blatt (Klarinette/Saxophon) einen langen, ruhigen Ton.')] },
+    { h: 'Die Zunge: Anstoß', x: ['Die Töne beginnen nicht mit „Pff“, sondern mit der Zunge. Sie gibt den Luftstrom frei wie ein kleines Ventil, und man sagt dazu <b>Anstoß</b>.', 'Für einen weichen Anstoß denkst du „du“ oder „da“, für einen harten „tu“ oder „ta“. Bei schnellen Tönen hilft der Doppelzungenschlag „tu-ku-tu-ku“.'],
+      snd: [S.seq('Weich („du“) – hart („tu“)', 'trumpet', [[65, 0.5, 0.5], [65, 0.5, 0.5], [65, 0.5, 0.5], [65, 0.5, 0.5], [null, 0.5], [65, 0.25, 1], [null, 0.25], [65, 0.25, 1], [null, 0.25], [65, 0.25, 1], [null, 0.25], [65, 0.25, 1]], 96)],
+      ex: [X.tap('Sprich im Takt „tu – tu – tu – tu“ und tippe dabei mit.', 84, [0, 1, 2, 3]), X.tap('Jetzt schneller in Achteln: „tu-ku tu-ku tu-ku tu-ku“.', 84, [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]), IKX.quiz('Anstoß', [['Womit beginnt ein Bläser den Ton?', ['mit der Zunge', 'mit dem Kinn'], 0, 'Anstoß.'], ['Welche Silbe passt zum weichen Anstoß?', ['du', 'tu'], 0, 'du/da weich, tu/ta hart.'], ['Wofür nutzt man „tu-ku“?', ['für schnelle Töne', 'für tiefe Töne'], 0, 'Doppelzunge.']], 3)] },
+    { h: 'Ansatz pflegen', x: ['Wer zu viel drückt, bekommt müde, geschwollene Lippen. Darum gilt: Das Mundstück nur leicht auflegen und regelmäßig kurze Pausen machen.', 'Lippenbalsam schützt im Winter. Und nach dem Spielen das Mundstück ausspülen, damit es sauber bleibt.'],
+      box: 'Merke: Ansatz = Lippen, Mundwinkel und Zunge am Mundstück. Mundwinkel fest, Mitte locker. Blech: Mundstück mittig, Lippen schwingen. Klarinette/Saxophon: Rohrblatt auf der Unterlippe. Querflöte: Luftstrahl über die Kante. Töne beginnen mit der Zunge (Anstoß „du“ weich, „tu“ hart). Nicht drücken, Pausen machen.',
+      ex: [X.do('Spiel 5 Minuten, mach 1 Minute Pause und lockere die Lippen mit einem Pferde-Brummen.', { timer: true }), IKX.quiz('Pflege', [['Was passiert, wenn man zu fest drückt?', ['die Lippen werden müde', 'der Ton wird schöner'], 0, 'Leicht auflegen.'], ['Was macht man nach dem Spielen?', ['Mundstück ausspülen', 'Instrument in die Sonne legen'], 0, 'Sauber halten.']], 2), X.echo(S.seq('Kleine Bläser-Melodie', 'trumpet', [[65, 1], [67, 1], [69, 1], [65, 1], [70, 2], [69, 2]], 96), 'Hör die Melodie, sing sie nach und spiel sie dann auf deinem Instrument mit weichem Anstoß.', 'Nachsingen')] }
+  ],
+  quiz: [
+    { q: 'Was ist der Ansatz?', o: ['Lippen, Mundwinkel und Zunge am Mundstück', 'die erste Note'], a: 0, w: 'Ansatz.' },
+    { q: 'Wie sind die Mundwinkel beim Ansatz?', o: ['fest', 'ganz locker'], a: 0, w: 'Mitte locker.' },
+    { q: 'Wo liegt das Rohrblatt der Klarinette?', o: ['auf der Unterlippe', 'auf der Nase'], a: 0, w: 'Unterlippe über den Zähnen.' },
+    { q: 'Womit beginnt ein Ton?', o: ['mit der Zunge', 'mit „Pff“'], a: 0, w: 'Anstoß.' },
+    { q: 'Welche Silbe ist hart?', o: ['tu', 'du'], a: 0, w: 'tu/ta hart.' },
+    { q: 'Was ist „tu-ku“?', o: ['Doppelzunge für schnelle Töne', 'ein Vogel'], a: 0, w: 'Doppelzunge.' },
+    { q: 'Wie trainiert man den Ansatz?', o: ['täglich kurz', 'einmal pro Woche sehr lange'], a: 0, w: 'Wie ein Muskel.' }
+  ],
+  qm: [['Ansatz', 'Lippen und Mundwinkel'], ['Anstoß', 'Zunge gibt die Luft frei'], ['Doppelzunge', 'tu-ku']]
+}));
+
+xDef('l39', 'blas', () => ({
+  pages: [
+    { h: 'Gleicher Griff, anderer Ton', x: ['Spielt ein Trompeter ein notiertes C und ein Pianist ebenfalls ein C, dann klingen sie nicht gleich! Die Trompete klingt einen Ganzton tiefer, also wie ein B.', 'Instrumente, bei denen der geschriebene Ton nicht dem klingenden entspricht, heißen <b>transponierende Instrumente</b>.'],
+      snd: [S.seq('Klavier c – Trompete „c“ (klingt b)', 'piano', [[60, 1.4]], 80), S.seq('Trompete spielt ihr „c“', 'trumpet', [[58, 1.4]], 80)],
+      ex: [X.key('Spiel auf der Klaviatur den Ton, der klingt, wenn die Trompete ein C spielt: das B einen Ganzton tiefer.', [58], 55, 72), IKX.quiz('Transponieren', [['Wie klingt das „C“ der B-Trompete?', ['wie B', 'wie C', 'wie G'], 0, 'Einen Ganzton tiefer.'], ['Was heißt transponierendes Instrument?', ['geschriebener und klingender Ton sind verschieden', 'es ist besonders laut'], 0, 'Verschoben.']], 2), X.do('Spielt zu zweit: Ein Bläser und ein Klavier spielen gleichzeitig ihr „C“. Hört ihr, dass es nicht zusammenpasst?')] },
+    { h: 'Warum gibt es das?', x: ['Früher hatten Blechbläser keine Ventile und mussten für jede Tonart ein anderes Instrument nehmen. Damit die Griffe gleich bleiben, schrieb man die Noten immer gleich und nannte nur die Stimmung des Instruments.', 'So kann ein Saxophonist heute vom Sopran- zum Altsaxophon wechseln und trotzdem dieselben Griffe benutzen.', 'Der Name sagt, welcher Ton klingt, wenn man ein C greift: Die <b>B-Trompete</b> klingt B, das <b>Es-Altsaxophon</b> klingt Es.'],
+      fig: fotos('sax', 'klarinette'), snd: [S.seq('Es-Altsaxophon spielt sein „c“', 'sax', [[63, 1.6]], 80)],
+      ex: [IKX.quiz('Stimmungen', [['Welcher Ton klingt beim „C“ des Es-Altsaxophons?', ['Es', 'C', 'B'], 0, 'Der Name verrät es.'], ['Welcher Ton klingt beim „C“ der B-Klarinette?', ['B', 'F'], 0, 'B-Klarinette.'], ['Warum schreibt man transponiert?', ['damit die Griffe gleich bleiben', 'damit es schwieriger wird'], 0, 'Instrumentwechsel leicht.']], 3), X.do('Schau auf dein Instrument oder in dein Heft: In welcher Stimmung ist es (B, Es, F oder C)?'), X.key('Das Altsaxophon greift C und klingt Es. Spiel das Es auf der Klaviatur.', [63], 55, 72)] },
+    { h: 'Die Bläserklasse in Stimmungen', x: ['In der Bläserklasse sind Trompete, Klarinette und Tenorhorn in <b>B</b> gestimmt, das Altsaxophon in <b>Es</b>. Querflöte, Posaune und Klavier sind in <b>C</b>: Bei ihnen klingt, was geschrieben steht.', 'Damit alle zusammen den gleichen Klang spielen, hat jedes Instrument eine eigene, angepasste Stimme im Heft.'],
+      fig: fotos('querfl', 'trompete', 'posaune'),
+      ex: [IKX.grp('In welcher Stimmung ist das Instrument?', ['in C', 'in B', 'in Es'], [['querfl', 'in C'], ['posaune', 'in C'], ['klavier', 'in C'], ['trompete', 'in B'], ['klarinette', 'in B'], ['sax', 'in Es']], 6), X.do('Vergleiche das Heft deines Nachbarn mit deinem: Steht bei einem gemeinsamen Stück in euren Stimmen dieselbe Tonart?'), IKX.hoer('Hör genau: Welches Instrument der Bläserklasse spielt?', ['querfl', 'klarinette', 'trompete', 'sax'], 4)] },
+    { h: 'Der Stimmton', x: ['Vor dem Spielen stimmt das Orchester. Im Blasorchester nimmt man dafür meist das <b>B</b> (klingend), im Sinfonieorchester das <b>A</b> der Oboe.', 'Höre genau hin: Wenn zwei Töne fast gleich sind, „schwebt“ der Klang. Ist das Schweben weg, seid ihr eingestimmt.'],
+      box: 'Merke: Transponierende Instrumente klingen anders, als die Noten zeigen. Der Name nennt den klingenden Ton beim gegriffenen C: B-Trompete, B-Klarinette, B-Tenorhorn klingen B; Es-Altsaxophon klingt Es. Querflöte, Posaune und Klavier sind in C. Blasorchester stimmen auf B.',
+      snd: [S.seq('Schwebung – dann sauber', 'trumpet', [[58, 2.5, 0.7]], 60), S.seq('Stimmton B', 'clarinet', [[58, 2.5]], 60)],
+      ex: [X.echo(S.one('Stimmton B', 'trumpet', 58, 2.5), 'Hör den Stimmton B und sing oder spiel ihn genau gleich hoch nach.', 'Nachsingen'), IKX.quiz('Stimmen', [['Worauf stimmt meist das Blasorchester?', ['auf B', 'auf E'], 0, 'Klingendes B.'], ['Was hört man, wenn zwei Töne fast gleich sind?', ['ein Schweben', 'Stille'], 0, 'Schwebung.']], 2), X.do('Stimmt eure Instrumente zu zweit: Einer hält das B, der andere zieht den Stimmzug, bis das Schweben weg ist.')] }
+  ],
+  quiz: [
+    { q: 'Was ist ein transponierendes Instrument?', o: ['geschriebener und klingender Ton sind verschieden', 'es kann nicht leise'], a: 0, w: 'Verschoben.' },
+    { q: 'Was klingt beim „C“ der B-Trompete?', o: ['B', 'C'], a: 0, w: 'Ganzton tiefer.' },
+    { q: 'In welcher Stimmung ist das Altsaxophon?', o: ['Es', 'C'], a: 0, w: 'Es-Altsaxophon.' },
+    { q: 'Welches Instrument ist in C?', o: ['Querflöte', 'Klarinette'], a: 0, w: 'Klingt wie notiert.' },
+    { q: 'Warum schreibt man transponiert?', o: ['gleiche Griffe bei verschiedenen Instrumenten', 'zum Ärgern'], a: 0, w: 'Leichter Wechsel.' },
+    { q: 'Auf welchen Ton stimmt meist das Blasorchester?', o: ['B', 'D'], a: 0, w: 'Klingendes B.' },
+    { q: 'Was hört man bei fast gleichen Tönen?', o: ['Schwebung', 'Echo'], a: 0, w: 'Es „schwebt“.' }
+  ],
+  qm: [['B-Trompete', 'klingt B'], ['Es-Altsaxophon', 'klingt Es'], ['Querflöte', 'in C']]
+}));
+
+xDef('l40', 'blas', () => ({
+  pages: [
+    { h: 'Das Blasorchester', x: ['Ein <b>Blasorchester</b> besteht aus Holzbläsern, Blechbläsern und Schlagwerk, aber ohne Streicher. Es kann 30, 50 oder sogar 100 Musiker haben.', 'In Bayern hat fast jedes Dorf eine Blaskapelle. Sie spielt bei Festen, Umzügen und Konzerten: Märsche, Polkas, aber auch Filmmusik und Pop.'],
+      fig: fotos('tuba', 'klarinette', 'grtrommel'), snd: [S.seq('Marsch-Bass mit Trommel', 'tuba', [[46, 0.5], [null, 0.5], [41, 0.5], [null, 0.5], [46, 0.5], [null, 0.5], [41, 0.5], [null, 0.5]], 112), beat('Marschtrommel', { sn: 'x.xxx.x.x.xxx.x.', bd: 'x.......x.......' }, 112)],
+      ex: [X.tap('Marschiere am Platz und klatsch dabei auf jeden zweiten Schritt (Schlag 2 und 4).', 112, [1, 3]), IKX.grp('Gehört das ins Blasorchester?', ['ja', 'nein'], [['klarinette', 'ja'], ['tuba', 'ja'], ['trompete', 'ja'], ['geige', 'nein'], ['cello', 'nein'], ['querfl', 'ja']], 5), X.do('Frag in deiner Familie oder im Ort nach: Gibt es bei euch eine Blaskapelle? Was spielt sie?')] },
+    { h: 'Die Register', x: ['Im Blasorchester sitzen die Instrumente in Gruppen, den <b>Registern</b>: Flöten, Klarinetten, Saxophone, Trompeten, Hörner, Posaunen, Tenorhörner und Tuben.', 'Die Klarinetten übernehmen oft die Rolle, die im Sinfonieorchester die Geigen haben. Die Tuben spielen den Bass, das Schlagwerk hält den Takt.'],
+      snd: [S.seq('Melodie (Klarinette)', 'clarinet', [[70, 0.5], [72, 0.5], [74, 0.5], [75, 0.5], [77, 1], [74, 1]], 108), S.seq('Bass (Tuba)', 'tuba', [[34, 1], [41, 1], [34, 1], [41, 1]], 108)],
+      ex: [IKX.quiz('Register', [['Was ist ein Register?', ['eine Instrumentengruppe', 'ein Notenheft'], 0, 'Zum Beispiel alle Klarinetten.'], ['Wer spielt im Blasorchester oft die Rolle der Geigen?', ['die Klarinetten', 'die Tuben'], 0, 'Melodie.'], ['Wer spielt den Bass?', ['die Tuben', 'die Flöten'], 0, 'Tief.']], 3), IKX.hoer('Melodie oder Bass? Welches Instrument spielt?', ['klarinette', 'tuba', 'trompete'], 4), X.do('Zeichne einen Sitzplan eurer Bläserklasse und beschrifte die Register.')] },
+    { h: 'Die Bigband', x: ['Eine <b>Bigband</b> spielt Jazz, Swing, Funk und Pop. Sie hat meist 4–5 Saxophone, 4 Trompeten und 4 Posaunen, dazu eine <b>Rhythmusgruppe</b> aus Klavier, Gitarre, Bass und Schlagzeug.', 'Typisch sind kurze, knackige Einwürfe der Bläser, die <b>Riffs</b>, und freie <b>Soli</b>, bei denen einzelne Musiker improvisieren.'],
+      fig: fotos('sax', 'posaune', 'drumset'), snd: [S.seq('Ein Bigband-Riff', 'sax', [[65, 0.33], [67, 0.33], [68, 0.67], [65, 0.5], [null, 0.5], [63, 0.5], [65, 1]], 132), beat('Swing-Becken', { ri: 'x..x.xx..x.x', hh: '...x.....x..' }, 120)],
+      ex: [X.echo(S.seq('Riff', 'sax', [[65, 0.5], [67, 0.5], [68, 1], [65, 1]], 120), 'Hör das Riff und sing es nach („du-ba-dap“), dann spiel es auf deinem Instrument.', 'Nachsingen'), IKX.quiz('Bigband', [['Wie viele Trompeten hat eine Bigband meist?', ['4', '1', '12'], 0, 'Dazu 4 Posaunen und 4–5 Saxophone.'], ['Was ist ein Riff?', ['ein kurzer, wiederholter Einwurf', 'ein Notenständer'], 0, 'Knackig.'], ['Was ist ein Solo?', ['ein Musiker improvisiert allein', 'alle spielen gleich'], 0, 'Freie Improvisation.']], 3), X.tap('Klatsch im Swing auf 2 und 4 – das ist im Jazz die wichtige Zählzeit.', 120, [1, 3])] },
+    { h: 'Mitspielen!', x: ['In vielen Schulen, Musikschulen und Vereinen gibt es Blaskapellen, Jugendblasorchester und Schulbigbands. Wer ein Blasinstrument lernt, kann dort mit anderen zusammen musizieren.', 'Gemeinsam zu spielen macht nicht nur Spaß: Man lernt zuzuhören, pünktlich einzusetzen und sich gut abzustimmen.', 'Viele Bläserinnen und Bläser spielen so ihr Leben lang in einer Kapelle mit.'],
+      box: 'Merke: Das Blasorchester hat Holzbläser, Blechbläser und Schlagwerk, keine Streicher. Instrumentengruppen heißen Register; Klarinetten spielen oft die Melodie, Tuben den Bass. Die Bigband hat Saxophone, Trompeten, Posaunen und eine Rhythmusgruppe (Klavier, Gitarre, Bass, Schlagzeug); typisch sind Riffs und Soli.',
+      fig: FT('band'),
+      ex: [IKX.grp('Blasorchester oder Bigband?', ['Blasorchester', 'Bigband'], [['tuba', 'Blasorchester'], ['klarinette', 'Blasorchester'], ['Swing und Riffs', 'Bigband'], ['Polka und Marsch', 'Blasorchester'], ['Rhythmusgruppe mit Gitarre', 'Bigband']], 5), X.do('Hört euch im Internet (mit Erlaubnis) eine Schulbigband und eine Blaskapelle an. Schreibt drei Unterschiede auf.'), X.do('Spielt in der Klasse ein Stück und tauscht danach die Rollen: Wer hat die Melodie, wer den Bass, wer den Rhythmus?')] }
+  ],
+  quiz: [
+    { q: 'Welche Instrumente fehlen im Blasorchester?', o: ['Streicher', 'Klarinetten'], a: 0, w: 'Nur Bläser und Schlagwerk.' },
+    { q: 'Was ist ein Register?', o: ['eine Instrumentengruppe', 'ein Lied'], a: 0, w: 'Z. B. alle Trompeten.' },
+    { q: 'Wer spielt im Blasorchester oft die Melodie?', o: ['die Klarinetten', 'die Tuben'], a: 0, w: 'Wie die Geigen.' },
+    { q: 'Welche Musik spielt eine Bigband?', o: ['Jazz, Swing, Funk', 'nur Volksmusik'], a: 0, w: 'Swing!' },
+    { q: 'Was gehört zur Rhythmusgruppe?', o: ['Klavier, Gitarre, Bass, Schlagzeug', 'Flöten'], a: 0, w: 'Rhythmusgruppe.' },
+    { q: 'Was ist ein Riff?', o: ['kurzer wiederholter Einwurf', 'lange Pause'], a: 0, w: 'Knackig.' },
+    { q: 'Was ist ein Solo?', o: ['ein Musiker spielt allein, oft improvisiert', 'alle spielen gleich'], a: 0, w: 'Solo.' }
+  ],
+  qm: [['Register', 'Instrumentengruppe'], ['Riff', 'kurzer Einwurf der Bläser'], ['Rhythmusgruppe', 'Klavier, Gitarre, Bass, Schlagzeug']]
+}));
+
+XSUM.blas = () => [['Ton und Luftsäule', 'Langes Rohr = tief. Blech: Lippen im Mundstück; Holz: Rohrblatt oder Kante. Naturtöne nur mit Lippenspannung; Ventil/Zug verlängern, offene Tonlöcher verkürzen.'], ['Atmung und Ansatz', 'Tief in Bauch und Flanken atmen, Zwerchfell, Stütze. Ansatz: Mundwinkel fest, Mitte locker. Anstoß mit der Zunge („du“ weich, „tu“ hart).'], ['Transponieren', 'B-Trompete/Klarinette/Tenorhorn klingen B, Es-Altsaxophon klingt Es; Querflöte, Posaune in C. Blasorchester stimmt auf B.'], ['Ensembles', 'Blasorchester: Register, keine Streicher. Bigband: Saxophone, Trompeten, Posaunen + Rhythmusgruppe, Riffs und Soli.']];
+
+/* ===== Band ===== */
+/* Kleine Band: Akkorde (Grundton-MIDI + Dur/Moll), Bass, Schlagzeug; prog = [[60,'',], [57,'m'], …] je 1 Takt */
+const BCH = { C: [48, ''], G: [43, ''], Am: [45, 'm'], F: [41, ''], Dm: [50, 'm'], Em: [52, 'm'], D: [50, ''], E: [52, ''] };
+const bandPlay = (l, prog, bpm, opt) => ({ l, f: t => { const o = opt || {}, b = 60 / (bpm || 100); prog.forEach((c, i) => { const [r, q] = BCH[c], t0 = t + i * 4 * b, ch = [r + 12, r + 12 + (q ? 3 : 4), r + 19]; if (!o.noKeys) [0, 2].forEach(x => ch.forEach(m => I(o.keys || 'epiano', m, t0 + x * b, 1.8 * b, 0.5))); if (!o.noBass) [0, 1.5, 2, 3].forEach((x, j) => I('bass', r - 12 + (j === 1 ? 7 : 0), t0 + x * b, 0.45 * b, 0.8)); if (!o.noDrums) for (let k = 0; k < 8; k++) { P('hh', t0 + k * b / 2, 0.5); if (k === 0 || k === 5) P('bd', t0 + k * b / 2, 1); if (k === 2 || k === 6) P('sn', t0 + k * b / 2, 0.9); } }); return prog.length * 4 * b + 1; } });
+
+xDef('l36', 'band', () => ({
+  pages: [
+    { h: 'Gute Proben planen', x: ['Profi-Bands proben nicht einfach drauflos. Vor der Probe ist klar, welche Songs dran sind und was geübt werden soll.', 'Eine gute Probe hat einen festen Ablauf: aufbauen und stimmen, einspielen, an schwierigen Stellen arbeiten, ganze Songs durchspielen und am Ende abbauen.'],
+      fig: FT('band'), snd: [bandPlay('Die Band spielt sich ein', ['C', 'G', 'Am', 'F'], 100)],
+      ex: [X.do('Schreib einen Probenplan für 45 Minuten: Was macht ihr in den ersten 5 Minuten, was in der Mitte, was am Ende?'), IKX.quiz('Probe', [['Was kommt am Anfang einer Probe?', ['aufbauen und stimmen', 'Zugabe spielen'], 0, 'Erst stimmen!'], ['Was übt man in der Mitte der Probe?', ['schwierige Stellen', 'nur das Lieblingslied'], 0, 'Gezielt arbeiten.']], 2), X.do('Stimmt eure Instrumente mit einem Stimmgerät oder der Stimmgerät-App. Wer ist zuerst fertig und sauber?')] },
+    { h: 'Hinhören statt lauter werden', x: ['Das größte Problem in Bandproben ist die Lautstärke. Wenn einer lauter wird, drehen alle anderen auch auf, bis niemand mehr etwas hört.', 'Die goldene Regel lautet: Ich muss den Gesang immer hören können. Das Schlagzeug gibt die Grundlautstärke vor, die Verstärker passen sich an.'],
+      fig: FT('verstaerker'), snd: [bandPlay('Gut abgestimmt', ['Am', 'F', 'C', 'G'], 96)],
+      ex: [X.do('Spielt einen Song so leise, dass ihr euch dabei noch flüsternd unterhalten könntet. Was hört ihr plötzlich alles?'), IKX.quiz('Lautstärke', [['Was ist die goldene Regel?', ['den Gesang immer hören', 'so laut wie möglich'], 0, 'Gesang zuerst.'], ['Wer gibt die Grundlautstärke vor?', ['das Schlagzeug', 'der Bass'], 0, 'Es ist unverstärkt.']], 2), X.tap('Klatscht gemeinsam im Takt – erst ganz leise, dann mittel, dann wieder leise. Hört aufeinander!', 96, [0, 1, 2, 3, 4, 5, 6, 7])] },
+    { h: 'Einzählen und Zeichen geben', x: ['Ein Song beginnt mit dem <b>Einzählen</b>: Meist zählt der Schlagzeuger „1 – 2 – 3 – 4“ und klickt dabei die Sticks zusammen. Dann setzen alle gemeinsam ein.', 'Während des Songs helfen Blicke und Zeichen: Ein Nicken heißt „jetzt der Refrain“, eine Faust in der Luft heißt „Schluss“.'],
+      snd: [{ l: 'Einzählen und los!', f: t => { [0, 1, 2, 3].forEach(i => P('claves', t + i * 0.6, 1)); return bandPlay('', ['C', 'F'], 100).f(t + 2.4) + 2.4; } }],
+      ex: [X.tap('Zähl laut „1 – 2 – 3 – 4“ ein und klatsch danach auf „1“ den Einsatz.', 100, [0, 1, 2, 3, 4]), X.do('Erfindet in eurer Band drei eigene Zeichen: für „Refrain“, „noch einmal“ und „Schluss“. Probt sie bei einem Song.'), IKX.quiz('Einzählen', [['Wer zählt meist ein?', ['der Schlagzeuger', 'das Publikum'], 0, 'Mit den Sticks.'], ['Was bedeutet oft eine Faust in der Luft?', ['Schluss', 'lauter'], 0, 'Gemeinsam enden.']], 2)] },
+    { h: 'Aufnehmen und verbessern', x: ['Profis nehmen ihre Proben auf. Beim Anhören merkt man Dinge, die man beim Spielen nicht bemerkt: wackelndes Tempo, falsche Akkorde oder zu laute Instrumente.', 'Am Ende jeder Probe sagt jeder kurz, was gut lief und was beim nächsten Mal besser werden soll.'],
+      box: 'Merke: Eine gute Probe hat einen Plan: aufbauen und stimmen, einspielen, schwierige Stellen üben, Songs durchspielen, abbauen. Goldene Regel: Der Gesang muss immer hörbar sein. Einzählen „1 – 2 – 3 – 4“, Zeichen geben. Proben aufnehmen und gemeinsam auswerten.',
+      ex: [X.do('Nehmt einen Song mit dem Handy auf und hört ihn gemeinsam an. Notiert zwei Dinge, die gut waren, und eins, das besser werden soll.'), IKX.quiz('Auswerten', [['Warum nimmt man Proben auf?', ['um Fehler zu hören', 'um sie zu verkaufen'], 0, 'Man hört mehr.'], ['Was macht man am Ende der Probe?', ['kurz besprechen', 'sofort gehen'], 0, 'Feedback.']], 2), X.tap('Klopft gemeinsam 8 Schläge im Tempo. Werdet ihr schneller? Nehmt es auf und prüft!', 90, [0, 1, 2, 3, 4, 5, 6, 7])] }
+  ],
+  quiz: [
+    { q: 'Was macht man zuerst in der Probe?', o: ['aufbauen und stimmen', 'Zugabe'], a: 0, w: 'Erst stimmen.' },
+    { q: 'Was ist die goldene Regel zur Lautstärke?', o: ['Gesang muss hörbar sein', 'Gitarre am lautesten'], a: 0, w: 'Gesang zuerst.' },
+    { q: 'Wer gibt die Grundlautstärke vor?', o: ['das Schlagzeug', 'die Gitarre'], a: 0, w: 'Unverstärkt.' },
+    { q: 'Wie beginnt ein Song?', o: ['mit dem Einzählen', 'mit dem Applaus'], a: 0, w: '1 – 2 – 3 – 4.' },
+    { q: 'Wozu dienen Zeichen in der Band?', o: ['zur Verständigung beim Spielen', 'zur Deko'], a: 0, w: 'Nicken, Faust …' },
+    { q: 'Warum nimmt man Proben auf?', o: ['um Fehler zu hören', 'um Strom zu sparen'], a: 0, w: 'Selbstkontrolle.' },
+    { q: 'Was hilft bei schwierigen Stellen?', o: ['gezielt einzeln üben', 'immer nur den ganzen Song spielen'], a: 0, w: 'Gezielt.' }
+  ],
+  qm: [['Einzählen', '1 – 2 – 3 – 4'], ['Goldene Regel', 'Gesang immer hörbar'], ['Aufnahme', 'Fehler hören und verbessern']]
+}));
+
+xDef('l37', 'band', () => ({
+  pages: [
+    { h: 'Ein Song beginnt mit einer Idee', x: ['Jeder Song fängt klein an: mit einer Melodie, einem Akkordwechsel, einem Rhythmus oder einem Satz, der dir gefällt.', 'Viele Songwriter haben immer ihr Handy dabei und nehmen Ideen sofort als Sprachnachricht auf. Später wird daraus vielleicht ein ganzer Song.'],
+      ex: [X.do('Nimm drei kurze Ideen mit dem Handy auf: eine gesummte Melodie, einen geklopften Rhythmus und einen Satz für einen Songtext.'), X.do('Schreib 5 Themen auf, über die du gern einen Song schreiben würdest (Freundschaft, Ferien, Fußball …).'), IKX.quiz('Ideen', [['Womit kann ein Song beginnen?', ['mit Melodie, Akkorden, Rhythmus oder Text', 'nur mit Noten'], 0, 'Jede Idee zählt.'], ['Wie halten Songwriter Ideen fest?', ['als Sprachnachricht', 'gar nicht'], 0, 'Sofort aufnehmen.']], 2)] },
+    { h: 'Vier Akkorde für tausend Songs', x: ['Unglaublich viele Popsongs benutzen dieselben vier Akkorde: <b>C – G – Am – F</b>. Man spielt sie immer wieder im Kreis, und darüber entstehen ganz unterschiedliche Melodien.', 'Auch andere Reihenfolgen klingen gut, zum Beispiel <b>Am – F – C – G</b>. Diese Abfolge heißt <b>Akkordfolge</b> oder auf Englisch „Chord Progression“.'],
+      snd: [bandPlay('C – G – Am – F', ['C', 'G', 'Am', 'F'], 100), bandPlay('Am – F – C – G', ['Am', 'F', 'C', 'G'], 100)],
+      ex: [X.key('Spiel die Grundtöne der Akkordfolge: C – G – A – F.', [60, 67, 69, 65], 55, 72), X.drill('Welcher Akkord ist Moll?', () => { const o = ['C', 'G', 'Am', 'F']; return { q: 'Welcher dieser Akkorde ist ein Moll-Akkord?', o, a: 2, mix: true, w: 'Am = a-Moll (kleines m).' }; }, 2), X.do('Spiel die vier Akkorde auf Keyboard oder Gitarre (oder nur die Grundtöne) und sing eine eigene Melodie darüber.')] },
+    { h: 'Strophe, Refrain und Hook', x: ['Die <b>Strophe</b> erzählt die Geschichte, jedes Mal mit neuem Text. Der <b>Refrain</b> kommt immer gleich wieder und fasst die Botschaft zusammen.', 'Das Wichtigste im Refrain ist die <b>Hook</b> (englisch „Haken“): eine kurze, eingängige Zeile, die man sofort mitsingt und nicht mehr aus dem Kopf bekommt.'],
+      snd: [S.seq('Eine Hook', 'voice', [[67, 0.5], [67, 0.5], [69, 1], [67, 0.5], [64, 1.5], [null, 0.5], [67, 0.5], [67, 0.5], [69, 1], [72, 2]], 104)],
+      ex: [X.echo(S.seq('Hook', 'voice', [[67, 0.5], [67, 0.5], [69, 1], [67, 0.5], [64, 1.5]], 104), 'Hör die Hook und sing sie nach – auf „la“ oder mit eigenem Text.', 'Nachsingen'), IKX.quiz('Songteile', [['Was erzählt die Geschichte?', ['die Strophe', 'der Refrain'], 0, 'Immer neuer Text.'], ['Was ist eine Hook?', ['eine eingängige Zeile', 'ein Kleiderhaken an der Bühne'], 0, 'Ohrwurm!'], ['Was bleibt immer gleich?', ['der Refrain', 'die Strophe'], 0, 'Kehrt wieder.']], 3), X.do('Denk dir eine Hook für deinen Song aus: höchstens 6 Wörter, leicht zu singen.')] },
+    { h: 'Text: Reim und Silben', x: ['Gute Songtexte haben Bilder, die man sich vorstellen kann, und oft Reime am Zeilenende. Die Silben müssen zum Rhythmus der Melodie passen.', 'Klatsch beim Schreiben den Text mit: Die betonten Silben sollen auf die betonten Zählzeiten fallen.'],
+      box: 'Merke: Songs beginnen mit einer Idee, sofort aufnehmen. Viele Popsongs nutzen vier Akkorde, z. B. C – G – Am – F (Akkordfolge). Strophe = Geschichte mit neuem Text, Refrain = kehrt wieder, Hook = eingängige Zeile. Text mit Bildern und Reimen; betonte Silben auf betonte Zählzeiten.',
+      ex: [X.do('Schreib vier Zeilen für eine Strophe, bei denen sich Zeile 2 und 4 reimen.'), X.tap('Klatsch die Silben: „Heu-te ist der Tag, den ich so mag“.', 96, [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4]), IKX.quiz('Text', [['Wo stehen meist die Reime?', ['am Zeilenende', 'am Zeilenanfang'], 0, 'Reim am Ende.'], ['Wohin gehören betonte Silben?', ['auf betonte Zählzeiten', 'irgendwohin'], 0, 'Sonst holpert es.']], 2)] }
+  ],
+  quiz: [
+    { q: 'Welche vier Akkorde nutzen viele Popsongs?', o: ['C – G – Am – F', 'C – D – E – F'], a: 0, w: 'Vier Akkorde.' },
+    { q: 'Was ist eine Akkordfolge?', o: ['eine Reihenfolge von Akkorden', 'ein einzelner Ton'], a: 0, w: 'Chord Progression.' },
+    { q: 'Was erzählt die Geschichte?', o: ['die Strophe', 'die Hook'], a: 0, w: 'Neuer Text.' },
+    { q: 'Was ist eine Hook?', o: ['eingängige kurze Zeile', 'ein Instrument'], a: 0, w: 'Ohrwurm.' },
+    { q: 'Was kehrt immer gleich wieder?', o: ['der Refrain', 'die Strophe'], a: 0, w: 'Refrain.' },
+    { q: 'Wie hält man Ideen fest?', o: ['sofort aufnehmen', 'merken reicht immer'], a: 0, w: 'Sprachnachricht.' },
+    { q: 'Was ist Am?', o: ['a-Moll', 'A-Dur'], a: 0, w: 'Kleines m = Moll.' }
+  ],
+  qm: [['Strophe', 'erzählt die Geschichte'], ['Refrain', 'kehrt immer wieder'], ['Hook', 'eingängige Zeile']]
+}));
+
+xDef('l38', 'band', () => ({
+  pages: [
+    { h: 'Was ist Groove?', x: ['Wenn Musik so gespielt wird, dass man sich bewegen <i>muss</i>, sagt man: Sie <b>groovt</b>. Groove entsteht, wenn alle Musiker ganz genau im gleichen Puls spielen.', 'Verantwortlich dafür ist vor allem die <b>Rhythmusgruppe</b>: Schlagzeug, Bass, Gitarre und Keyboard.'],
+      fig: fotos('drumset', 'ebass'), snd: [bandPlay('Ein Groove', ['Am', 'G', 'F', 'G'], 96)],
+      ex: [X.do('Hör den Groove und beweg dich dazu: Kopfnicken auf jeden Schlag, Schulter auf 2 und 4.'), X.tap('Klatsch zum Groove auf 2 und 4.', 96, [1, 3, 5, 7]), IKX.quiz('Groove', [['Wann groovt Musik?', ['wenn alle genau im Puls spielen', 'wenn sie laut ist'], 0, 'Zusammen im Puls.'], ['Wer gehört zur Rhythmusgruppe?', ['Schlagzeug, Bass, Gitarre, Keyboard', 'nur der Gesang'], 0, 'Rhythmusgruppe.']], 2)] },
+    { h: 'Bass Drum und Bass: ein Team', x: ['Der wichtigste Trick einer guten Band: Der <b>Bass</b> spielt oft genau dann, wenn die <b>Bass Drum</b> schlägt. Beide verschmelzen zu einem kräftigen, tiefen Fundament.', 'Bassisten schauen deshalb beim Spielen oft auf den rechten Fuß des Schlagzeugers.'],
+      snd: [{ l: 'Bass und Bass Drum zusammen', f: t => { const b = 0.6; [0, 1.5, 2, 3, 4, 5.5, 6, 7].forEach((x, i) => { P('bd', t + x * b, 1); I('bass', i < 4 ? 33 : 31, t + x * b, 0.4, 0.9); }); [1, 3, 5, 7].forEach(x => P('sn', t + x * b, 0.8)); return 8 * b + 1; } }],
+      ex: [X.kit('Spiel den Rhythmus von Bass Drum und Snare: Bum – Tschak – Bum Bum – Tschak.', ['bd', 'sn', 'bd', 'bd', 'sn']), X.do('Zu zweit: Einer stampft die Bass Drum, der andere singt dazu tief „dum“ – genau gleichzeitig!'), IKX.quiz('Team', [['Mit wem spielt der Bass oft zusammen?', ['mit der Bass Drum', 'mit dem Becken'], 0, 'Tiefes Fundament.'], ['Worauf schauen Bassisten oft?', ['auf den rechten Fuß des Schlagzeugers', 'ins Publikum'], 0, 'Bass Drum!']], 2)] },
+    { h: 'Gitarre und Keyboard: Platz lassen', x: ['Gitarre und Keyboard spielen beide Akkorde. Spielen sie in derselben Lage gleichzeitig, klingt es schnell matschig.', 'Gute Bands teilen sich die Aufgaben: Die Gitarre spielt zum Beispiel kurze, rhythmische Akkorde, das Keyboard lange Flächen. Oder einer pausiert, und der andere spielt.'],
+      fig: fotos('egit', 'synth'), snd: [bandPlay('Alle gleichzeitig (matschig)', ['C', 'G'], 100, { keys: 'organ' }), { l: 'Aufgaben geteilt', f: t => { const b = 0.6; ['C', 'G'].forEach((c, i) => { const r = BCH[c][0], t0 = t + i * 4 * b; [r + 24, r + 28, r + 31].forEach(m => I('organ', m, t0, 4 * b, 0.35)); [0.5, 1.5, 2.5, 3.5].forEach(x => [r + 12, r + 16, r + 19].forEach(m => I('egit', m, t0 + x * b, 0.15, 0.6))); }); return 8 * b + 1; } }],
+      ex: [IKX.quiz('Platz lassen', [['Warum klingt es manchmal matschig?', ['zwei Instrumente spielen dieselben Akkorde in derselben Lage', 'die Gitarre ist verstimmt'], 0, 'Zu voll.'], ['Wie teilt man sich auf?', ['kurze Akkorde und lange Flächen', 'alle spielen alles'], 0, 'Aufgaben teilen.']], 2), X.do('Spielt einen Song zweimal: einmal alle gleichzeitig, einmal mit geteilten Aufgaben. Was klingt besser?'), X.tap('Spiel die Gitarren-Afterbeats: nur auf „und“ klatschen.', 100, [0.5, 1.5, 2.5, 3.5])] },
+    { h: 'Pausen grooven auch', x: ['Ein Groove lebt nicht nur von den gespielten Tönen, sondern auch von den <b>Pausen</b>. Kurze, abgestoppte Töne lassen Luft und machen den Rhythmus deutlicher.', 'Weniger ist oft mehr: Wer einfach und genau spielt, groovt besser als jemand, der möglichst viele Töne spielt.'],
+      box: 'Merke: Groove entsteht, wenn alle genau im gleichen Puls spielen. Rhythmusgruppe: Schlagzeug, Bass, Gitarre, Keyboard. Bass und Bass Drum spielen oft zusammen. Gitarre und Keyboard teilen sich die Aufgaben (kurze Akkorde – lange Flächen). Pausen und einfache Spielweise machen den Groove deutlich: weniger ist mehr.',
+      snd: [S.seq('Funk-Bass mit Pausen', 'bass', [[33, 0.25], [null, 0.25], [33, 0.25], [45, 0.25], [null, 0.5], [43, 0.25], [null, 0.25], [33, 0.5], [null, 0.5], [36, 0.25], [38, 0.25]], 100)],
+      ex: [X.tap('Klatsch den Funk-Rhythmus mit Pausen: „Da – – da da – da – –“.', 100, [0, 0.5, 0.75, 1.5, 2]), DRX(0, { t: '', g: { hh: 'x.x.x.x.x.x.x.x.', sn: '....x.......x...', bd: 'x..x..x...x.....' }, bpm: 84, tip: 'Spiel einen einfachen Groove – genau statt viel.' }), IKX.quiz('Weniger ist mehr', [['Was macht den Groove deutlicher?', ['Pausen und kurze Töne', 'möglichst viele Töne'], 0, 'Luft lassen.'], ['Was groovt besser?', ['einfach und genau', 'schnell und ungenau'], 0, 'Weniger ist mehr.']], 2)] }
+  ],
+  quiz: [
+    { q: 'Wann groovt Musik?', o: ['wenn alle genau im Puls spielen', 'wenn sie laut ist'], a: 0, w: 'Gemeinsamer Puls.' },
+    { q: 'Wer gehört zur Rhythmusgruppe?', o: ['Schlagzeug, Bass, Gitarre, Keyboard', 'Trompeten'], a: 0, w: 'Rhythmusgruppe.' },
+    { q: 'Mit wem spielt der Bass oft gleichzeitig?', o: ['Bass Drum', 'Hi-Hat'], a: 0, w: 'Fundament.' },
+    { q: 'Was tun, wenn Gitarre und Keyboard matschig klingen?', o: ['Aufgaben teilen', 'beide lauter'], a: 0, w: 'Platz lassen.' },
+    { q: 'Was spielt das Keyboard oft?', o: ['lange Flächen', 'nur Schlagzeugklänge'], a: 0, w: 'Flächen.' },
+    { q: 'Was gilt für den Groove?', o: ['weniger ist mehr', 'mehr ist mehr'], a: 0, w: 'Einfach und genau.' },
+    { q: 'Was machen Pausen im Groove?', o: ['sie lassen Luft', 'sie stören'], a: 0, w: 'Rhythmus wird deutlich.' }
+  ],
+  qm: [['Groove', 'alle im gleichen Puls'], ['Bass + Bass Drum', 'tiefes Fundament'], ['Keyboard-Fläche', 'lange Akkorde']]
+}));
+
+xDef('l39', 'band', () => ({
+  pages: [
+    { h: 'Der eigene Sound', x: ['Jede Band hat ihren eigenen <b>Sound</b>. Er hängt von den Instrumenten ab, aber auch davon, wie sie eingestellt sind: Verstärker, Effekte und Mikrofone.', 'Gitarristen und Keyboarder probieren oft stundenlang, bis der Klang genau passt.'],
+      fig: fotos('egit', 'verstaerker'), snd: [S.seq('E-Gitarre sauber', 'egit', [[52, 0.5], [55, 0.5], [57, 0.5], [59, 0.5], [62, 1]], 100)],
+      ex: [X.do('Hör dir zwei Lieblingssongs an und beschreibe den Gitarren- oder Keyboardklang mit je drei Wörtern (hell, warm, kratzig …).'), IKX.quiz('Sound', [['Wovon hängt der Sound ab?', ['von Instrumenten, Verstärkern, Effekten', 'nur vom Songtitel'], 0, 'Viele Einstellungen.'], ['Was bestimmt den Sound außer dem Instrument?', ['die Einstellungen', 'die Kleidung'], 0, 'Verstärker und Effekte.']], 2), X.do('Stell am Verstärker oder Keyboard den Klangregler (Bass, Mitten, Höhen) einmal ganz nach links und ganz nach rechts. Was ändert sich?')] },
+    { h: 'Verzerrung', x: ['Der bekannteste Gitarreneffekt ist die <b>Verzerrung</b> (Distortion oder Overdrive). Das Signal wird so stark verstärkt, dass es „übersteuert“ und rau, kräftig und lang klingt.', 'Rock und Metal sind ohne Verzerrung kaum vorstellbar. Man schaltet sie meist mit einem <b>Effektpedal</b> am Boden ein.'],
+      snd: [S.seq('Mit Verzerrung', 'egit', [[[40, 47, 52], 1, 1], [[43, 50, 55], 1, 1], [[45, 52, 57], 2, 1]], 100)],
+      ex: [IKX.quiz('Verzerrung', [['Wie klingt Verzerrung?', ['rau und kräftig', 'leise und weich'], 0, 'Übersteuert.'], ['Womit schaltet man sie meist ein?', ['mit einem Effektpedal', 'mit dem Mund'], 0, 'Bodeneffekt.'], ['In welcher Musik ist Verzerrung typisch?', ['Rock und Metal', 'Gregorianik'], 0, 'Rock!']], 3), X.do('Sing einen Ton einmal ganz sauber und einmal „rau“ wie eine verzerrte Gitarre (vorsichtig, nicht pressen!).'), X.tap('Spiel „Power-Akkorde“ als Luftgitarre: auf 1, 2 und 3 schlagen, auf 4 abstoppen.', 100, [0, 1, 2])] },
+    { h: 'Hall, Echo und Chorus', x: ['<b>Hall</b> (Reverb) lässt einen Klang wirken, als würde er in einer Kirche oder Halle gespielt. <b>Echo</b> (Delay) wiederholt einen Ton mehrmals, immer leiser.', 'Der <b>Chorus</b> lässt ein Instrument breiter und schwebender klingen, so als würden mehrere gleichzeitig spielen. Auch für Gesang werden Hall und Echo oft benutzt.'],
+      snd: [{ l: 'Echo (Delay)', f: t => { [[64, 0], [67, 1.2]].forEach(([m, x]) => [0, 0.3, 0.6, 0.9].forEach((d, i) => I('egit', m, t + x + d, 0.25, 0.8 * Math.pow(0.5, i)))); return 3.2; } }],
+      ex: [X.do('Ruf in einem großen leeren Raum oder Treppenhaus laut „Hallo“. Hörst du den Hall? Und draußen vor einer Wand vielleicht sogar ein Echo?'), X.drill('Welcher Effekt ist das?', () => { const L = [['wiederholt Töne immer leiser', 'Echo'], ['klingt wie in einer Kirche', 'Hall'], ['rau und übersteuert', 'Verzerrung'], ['breit und schwebend', 'Chorus']], k = rnd(L.length); return { q: 'Welcher Effekt: ' + L[k][0] + '?', o: L.map(x => x[1]), a: k, mix: true, w: L[k][1] + '.' }; }, 4), X.echo(S.seq('Echo-Ruf', 'voice', [[67, 0.5], [64, 1]], 100), 'Sing den Ruf nach und mach selbst das Echo: zweimal, immer leiser.', 'Nachsingen')] },
+    { h: 'Effekte sparsam einsetzen', x: ['Effekte sind wie Gewürze beim Kochen: Ein bisschen macht den Song spannend, zu viel verdirbt ihn. Mit zu viel Hall und Echo verschwimmt der Klang.', 'Profis wechseln Effekte gezielt: in der Strophe sauber, im Refrain mit Verzerrung, im Solo mit Echo.'],
+      box: 'Merke: Der Sound hängt von Instrument, Verstärker, Effekten und Mikrofon ab. Verzerrung (Distortion/Overdrive): rau und kräftig, typisch für Rock. Hall (Reverb): wie in einer Halle. Echo (Delay): Wiederholungen, immer leiser. Chorus: breit und schwebend. Effekte sparsam und gezielt einsetzen.',
+      fig: FT('mischpult'),
+      ex: [IKX.quiz('Gewürze', [['Was passiert bei zu viel Hall?', ['der Klang verschwimmt', 'er wird klarer'], 0, 'Sparsam!'], ['Wann schalten Gitarristen oft Verzerrung ein?', ['im Refrain', 'nie'], 0, 'Gezielt wechseln.']], 2), X.do('Plant für euren Bandsong: Welcher Effekt in der Strophe, welcher im Refrain, welcher im Solo? Schreibt es auf.'), X.tap('Klatsch erst leise (Strophe, sauber), dann kräftig (Refrain, verzerrt).', 96, [0, 1, 2, 3, 4, 5, 6, 7])] }
+  ],
+  quiz: [
+    { q: 'Was ist Verzerrung?', o: ['übersteuerter, rauer Klang', 'ein leiser Klang'], a: 0, w: 'Distortion.' },
+    { q: 'Was macht ein Echo (Delay)?', o: ['wiederholt Töne immer leiser', 'macht lauter'], a: 0, w: 'Wiederholungen.' },
+    { q: 'Was macht Hall?', o: ['klingt wie in einer Halle', 'stimmt die Gitarre'], a: 0, w: 'Reverb.' },
+    { q: 'Wie klingt Chorus?', o: ['breit und schwebend', 'kurz und trocken'], a: 0, w: 'Wie mehrere.' },
+    { q: 'Womit schaltet man Effekte meist ein?', o: ['mit einem Effektpedal', 'mit dem Stimmgerät'], a: 0, w: 'Am Boden.' },
+    { q: 'Wie setzt man Effekte ein?', o: ['sparsam und gezielt', 'alle gleichzeitig'], a: 0, w: 'Wie Gewürze.' },
+    { q: 'Wo ist Verzerrung typisch?', o: ['Rock', 'Wiegenlied'], a: 0, w: 'Rock und Metal.' }
+  ],
+  qm: [['Verzerrung', 'rau und kräftig'], ['Echo', 'Wiederholungen'], ['Hall', 'wie in einer Kirche']]
+}));
+
+xDef('l40', 'band', () => ({
+  pages: [
+    { h: 'Vor dem Konzert: die Setlist', x: ['Vor jedem Auftritt schreibt die Band eine <b>Setlist</b>: die Reihenfolge der Songs. Ein guter Auftritt beginnt mit einem starken Song und endet mit dem besten.', 'Schnelle und ruhige Songs wechseln sich ab, damit das Publikum nicht müde wird.'],
+      fig: FT('band'),
+      ex: [X.do('Schreibt eine Setlist für 5 Songs: Welcher kommt zuerst, welcher zum Schluss, wo ist der ruhige Song?'), IKX.quiz('Setlist', [['Was ist eine Setlist?', ['die Reihenfolge der Songs', 'die Liste der Zuschauer'], 0, 'Reihenfolge.'], ['Womit endet ein Auftritt am besten?', ['mit dem stärksten Song', 'mit dem langweiligsten'], 0, 'Großes Finale.']], 2), X.drill('Wo passt der Song am besten hin?', () => { const L = [['schneller Hit, alle kennen ihn', 'ganz am Ende'], ['kraftvoller Einstieg', 'am Anfang'], ['ruhige Ballade', 'in der Mitte']], k = rnd(3); return { q: L[k][0] + ' – wohin?', o: ['am Anfang', 'in der Mitte', 'ganz am Ende'], a: ['am Anfang', 'in der Mitte', 'ganz am Ende'].indexOf(L[k][1]), w: L[k][1] + '.' }; }, 3)] },
+    { h: 'Der Soundcheck', x: ['Vor dem Konzert macht die Band einen <b>Soundcheck</b>. Jedes Instrument spielt einzeln, und der Tontechniker stellt am <b>Mischpult</b> die Lautstärke und den Klang ein.', 'Danach spielt die Band einen Song zusammen. Jetzt wird geprüft, ob alles im Saal gut klingt.'],
+      fig: fotos('mischpult', 'pa', 'mikrofon'), snd: [{ l: 'Soundcheck: einzeln, dann zusammen', f: t => { P('bd', t, 1); P('bd', t + 0.5, 1); P('sn', t + 1, 0.9); P('sn', t + 1.5, 0.9); I('bass', 33, t + 2.2, 0.6); I('bass', 40, t + 2.8, 0.6); I('egit', 52, t + 3.6, 0.8); return bandPlay('', ['C', 'G'], 110).f(t + 4.8) + 4.8; } }],
+      ex: [IKX.quiz('Soundcheck', [['Wer stellt den Klang am Mischpult ein?', ['der Tontechniker', 'der Bassist'], 0, 'Am Mischpult.'], ['Was passiert zuerst beim Soundcheck?', ['jedes Instrument spielt einzeln', 'Zugabe'], 0, 'Einzeln, dann zusammen.']], 2), X.do('Sprich in ein Mikrofon (oder tu so): „Eins, zwei – Check!“. Halte es dabei 2–3 Finger breit vor dem Mund.'), X.kit('Soundcheck am Schlagzeug: Spiel jedes Teil zweimal nacheinander.', ['bd', 'bd', 'sn', 'sn', 'hh', 'hh', 't1', 't1'])] },
+    { h: 'Monitor und In-Ear', x: ['Auf der Bühne hört man sich selbst oft schlecht, weil die großen Lautsprecher zum Publikum zeigen. Darum gibt es <b>Monitore</b>: Lautsprecher am Boden, die zur Band zeigen.', 'Viele Profis tragen stattdessen <b>In-Ear-Kopfhörer</b>. Damit hören sie genau ihre eigene Mischung und schützen gleichzeitig ihr Gehör.'],
+      ex: [IKX.quiz('Monitor', [['Wohin zeigt ein Monitor?', ['zur Band', 'zum Publikum'], 0, 'Damit die Band sich hört.'], ['Was sind In-Ears?', ['kleine Kopfhörer im Ohr', 'Ohrringe'], 0, 'Eigene Mischung.'], ['Was schützen In-Ears zusätzlich?', ['das Gehör', 'die Gitarre'], 0, 'Leiser im Ohr.']], 3), X.do('Probiert in der Probe: Stellt einen Lautsprecher einmal zur Band und einmal weg. Wie gut hört ihr den Gesang?'), X.do('Überlegt, was ihr auf eurem Monitor hören wollt: Gesang? Schlagzeug? Euch selbst? Schreibt eine Wunschliste.')] },
+    { h: 'Auf der Bühne', x: ['Auf der Bühne zählt nicht nur die Musik, sondern auch der Auftritt: Lächle, schau ins Publikum und hab Spaß. Fehler passieren jedem und werden einfach überspielt.', 'Nach dem letzten Song verbeugt sich die Band gemeinsam und bedankt sich. Danach wird zusammen abgebaut.'],
+      box: 'Merke: Setlist = Reihenfolge der Songs, starker Anfang, bester Song am Ende, schnell und ruhig abwechseln. Soundcheck: erst jedes Instrument einzeln, dann zusammen; der Tontechniker regelt am Mischpult. Monitore und In-Ears lassen die Band sich selbst hören. Auf der Bühne Fehler überspielen, Spaß zeigen, gemeinsam verbeugen.',
+      snd: [bandPlay('Der Schlussakkord', ['F', 'G', 'C'], 100)],
+      ex: [X.do('Übt einen gemeinsamen Schluss: Der Schlagzeuger gibt ein Zeichen, alle spielen den letzten Akkord und lassen ihn klingen. Dann verbeugt ihr euch gemeinsam.'), IKX.quiz('Bühne', [['Was macht man bei einem Fehler?', ['weiterspielen', 'abbrechen und weinen'], 0, 'Überspielen.'], ['Was macht die Band am Ende?', ['sich gemeinsam verbeugen', 'sofort weglaufen'], 0, 'Danke sagen.']], 2), X.tap('Spiel den Schluss: drei Schläge und dann ein langer letzter Schlag.', 100, [0, 1, 2, 3])] }
+  ],
+  quiz: [
+    { q: 'Was ist eine Setlist?', o: ['Reihenfolge der Songs', 'Liste der Instrumente'], a: 0, w: 'Songs in Reihenfolge.' },
+    { q: 'Was ist ein Soundcheck?', o: ['Klang vor dem Konzert einstellen', 'Instrumente kaufen'], a: 0, w: 'Einzeln, dann zusammen.' },
+    { q: 'Wer sitzt am Mischpult?', o: ['der Tontechniker', 'der Sänger'], a: 0, w: 'Er regelt den Klang.' },
+    { q: 'Wohin zeigt ein Monitor?', o: ['zur Band', 'zum Publikum'], a: 0, w: 'Bühnenlautsprecher.' },
+    { q: 'Was sind In-Ears?', o: ['Kopfhörer im Ohr für die Band', 'Mikrofone'], a: 0, w: 'Eigene Mischung.' },
+    { q: 'Was tun bei einem Fehler auf der Bühne?', o: ['weiterspielen', 'aufhören'], a: 0, w: 'Überspielen.' },
+    { q: 'Welcher Song gehört ans Ende?', o: ['der stärkste', 'der schwächste'], a: 0, w: 'Großes Finale.' }
+  ],
+  qm: [['Setlist', 'Reihenfolge der Songs'], ['Monitor', 'Lautsprecher zur Band'], ['Mischpult', 'Tontechniker regelt den Klang']]
+}));
+
+XSUM.band = () => [['Proben', 'Plan: stimmen, einspielen, schwierige Stellen, Songs, abbauen. Gesang muss hörbar sein. Einzählen, Zeichen, Aufnahme auswerten.'], ['Songwriting', 'Idee aufnehmen, Akkordfolge C – G – Am – F, Strophe/Refrain/Hook, Reime, betonte Silben auf betonte Zählzeiten.'], ['Groove und Sound', 'Alle im Puls, Bass + Bass Drum, Gitarre/Keyboard teilen sich Aufgaben, Pausen. Effekte: Verzerrung, Hall, Echo, Chorus – sparsam.'], ['Auftritt', 'Setlist, Soundcheck am Mischpult, Monitor/In-Ear, Fehler überspielen, gemeinsam verbeugen.']];
+
+/* ===== Musik allgemein ===== */
+xDef('l36', 'allg', () => ({
+  pages: [
+    { h: 'Afrika: die Djembe', x: ['Die <b>Djembe</b> stammt aus Westafrika, zum Beispiel aus Mali und Guinea. Sie ist aus einem Stück Holz geschnitzt und hat die Form eines Kelchs, oben ist ein Ziegenfell gespannt.', 'Man spielt sie mit bloßen Händen: In der Mitte klingt sie tief (Bass), am Rand hell und knallig (Ton und Slap). Mehrere Trommeln spielen ineinander verzahnte Rhythmen.'],
+      fig: fotos('djembe', 'trommel'), snd: [beat('Djembe-Rhythmus', { handtrommel: 'x..x..x...x.x...', claves: 'x.x.xx.x.x.x' }, 100)],
+      ex: [X.tap('Spiel auf dem Tisch: Bass (flache Hand in die Mitte) auf 1, dann zwei helle Töne am Rand.', 100, [0, 1, 1.5, 2, 3, 3.5]), X.do('Spielt zu zweit: Einer klatscht gleichmäßig, der andere klopft einen eigenen Rhythmus dazu. Verzahnt sich beides?'), IKX.quiz('Djembe', [['Woher stammt die Djembe?', ['aus Westafrika', 'aus Japan', 'aus Brasilien'], 0, 'Mali, Guinea …'], ['Womit spielt man sie?', ['mit bloßen Händen', 'mit Sticks', 'mit einem Bogen'], 0, 'Hände.'], ['Wo klingt sie tief?', ['in der Mitte', 'am Rand'], 0, 'Bass in der Mitte.']], 3)] },
+    { h: 'Indien: die Sitar', x: ['Die <b>Sitar</b> ist ein langes Zupfinstrument aus Indien mit einem Kürbis als Resonanzkörper. Unter den gespielten Saiten liegen weitere Saiten, die von selbst mitschwingen und den typischen schwirrenden Klang erzeugen.', 'Indische Musik folgt keiner Akkordfolge, sondern einem <b>Raga</b>: einer Art Tonleiter mit festen Regeln und einer bestimmten Stimmung, oft passend zu einer Tageszeit.'],
+      fig: FT('sitar'), snd: [{ l: 'Bordun und Melodie (wie in einem Raga)', f: t => { I('guitar', 48, t, 6, 0.5); I('guitar', 55, t, 6, 0.4); [[60, 0], [62, 0.6], [64, 1.2], [67, 1.8], [69, 2.6], [67, 3.4], [64, 4], [62, 4.6], [60, 5.2]].forEach(([m, x]) => I('guitar', m + 12, t + 0.5 + x, 0.7, 0.8)); return 7; } }],
+      ex: [X.echo(S.seq('Raga-Motiv', 'voice', [[60, 0.5], [62, 0.5], [64, 1], [67, 0.5], [64, 0.5], [62, 1], [60, 2]], 80), 'Sing das kleine Motiv nach. Halte dabei innerlich den tiefen Bordunton.', 'Nachsingen'), IKX.quiz('Sitar', [['Woher kommt die Sitar?', ['aus Indien', 'aus Irland'], 0, 'Indien.'], ['Was ist ein Raga?', ['eine Tonleiter mit Regeln und Stimmung', 'ein Tanz'], 0, 'Raga.'], ['Was erzeugt den schwirrenden Klang?', ['mitschwingende Saiten', 'ein Verstärker'], 0, 'Resonanzsaiten.']], 3), X.do('Summ einen tiefen Ton (Bordun), während dein Partner eine Melodie darüber singt. Tauscht dann.')] },
+    { h: 'Australien und Karibik', x: ['Das <b>Didgeridoo</b> der Aborigines in Australien ist ein langes Rohr aus einem Ast, den Termiten ausgehöhlt haben. Spieler erzeugen mit brummenden Lippen einen tiefen Dauerton und atmen dabei sogar durch die Nase ein.', 'Die <b>Steelpan</b> kommt aus Trinidad in der Karibik. Sie wird aus alten Ölfässern gebaut, in deren Boden Tonfelder gehämmert werden.'],
+      fig: fotos('didgeridoo', 'steelpan'), snd: [S.one('Tiefer Dauerton (wie ein Didgeridoo)', 'tuba', 31, 4), S.seq('Steelpan-Melodie', 'marimba', [[72, 0.5], [76, 0.5], [79, 0.5], [76, 0.5], [77, 0.5], [74, 0.5], [72, 1]], 120)],
+      ex: [X.do('Mach mit lockeren Lippen ein tiefes Brummen in eine Papprolle (z. B. von Küchenpapier). Schaffst du einen langen Dauerton?'), IKX.quiz('Didgeridoo und Steelpan', [['Woraus wird die Steelpan gebaut?', ['aus Ölfässern', 'aus Kürbissen'], 0, 'Trinidad.'], ['Wer hat das Didgeridoo ausgehöhlt?', ['Termiten', 'Biber'], 0, 'Natürlich ausgehöhlt.'], ['Aus welchem Land kommt das Didgeridoo?', ['Australien', 'Kanada'], 0, 'Aborigines.']], 3), X.drill('Welches Land gehört zum Instrument?', () => { const L = [['Djembe', 'Westafrika'], ['Sitar', 'Indien'], ['Didgeridoo', 'Australien'], ['Steelpan', 'Karibik']], k = rnd(4); return { q: L[k][0] + ' – woher?', o: L.map(x => x[1]), a: k, mix: true, w: L[k][0] + ' → ' + L[k][1] + '.' }; }, 4)] },
+    { h: 'Musik verbindet die Welt', x: ['In jeder Kultur der Welt gibt es Musik. Die Instrumente sehen verschieden aus, aber sie folgen denselben Grundideen: Saiten, Luft oder Felle bringen Klang hervor.', 'Heute mischen viele Musiker Klänge aus aller Welt, zum Beispiel Djembe im Pop oder Sitar in Rocksongs. Diese Mischung nennt man oft <b>Weltmusik</b>.'],
+      box: 'Merke: Djembe (Westafrika): Kelchtrommel, mit den Händen gespielt. Sitar (Indien): Zupfinstrument mit mitschwingenden Saiten, Musik nach Raga. Didgeridoo (Australien): ausgehöhlter Ast, tiefer Dauerton. Steelpan (Karibik): aus Ölfässern. Weltmusik mischt Klänge verschiedener Kulturen.',
+      ex: [IKX.grp('Wie entsteht der Klang?', ['Fell', 'Saite', 'Luft', 'Metall'], [['Djembe', 'Fell'], ['Sitar', 'Saite'], ['Didgeridoo', 'Luft'], ['Steelpan', 'Metall']], 4), X.do('Frag in deiner Klasse: Wer kennt Instrumente aus einem anderen Land oder aus seiner Familie? Stellt sie euch gegenseitig vor.'), X.tap('Spielt zusammen: Djembe-Bass auf 1 und 3, alle anderen klatschen auf „und“.', 100, [0, 0.5, 1.5, 2, 2.5, 3.5])] }
+  ],
+  quiz: [
+    { q: 'Woher kommt die Djembe?', o: ['Westafrika', 'Indien'], a: 0, w: 'Mali, Guinea.' },
+    { q: 'Womit spielt man die Djembe?', o: ['mit den Händen', 'mit dem Bogen'], a: 0, w: 'Bloße Hände.' },
+    { q: 'Was ist ein Raga?', o: ['indische Tonleiter mit Regeln', 'afrikanische Trommel'], a: 0, w: 'Indien.' },
+    { q: 'Woraus wird die Steelpan gebaut?', o: ['Ölfässern', 'Holz'], a: 0, w: 'Trinidad.' },
+    { q: 'Woher kommt das Didgeridoo?', o: ['Australien', 'Spanien'], a: 0, w: 'Aborigines.' },
+    { q: 'Was ist Weltmusik?', o: ['Mischung aus Klängen vieler Kulturen', 'nur deutsche Lieder'], a: 0, w: 'Mischung.' },
+    { q: 'Was hat die Sitar Besonderes?', o: ['mitschwingende Saiten', 'Tasten'], a: 0, w: 'Schwirrender Klang.' }
+  ],
+  qm: [['Djembe', 'Westafrika'], ['Sitar', 'Indien'], ['Steelpan', 'Karibik']]
+}));
+
+xDef('l37', 'allg', () => ({
+  pages: [
+    { h: 'Volksmusik in Bayern', x: ['<b>Volksmusik</b> ist Musik, die seit Generationen im Volk gesungen, gespielt und getanzt wird. Oft wurde sie nicht aufgeschrieben, sondern vom Zuhören weitergegeben.', 'In Bayern hört man sie bei Festen, auf Hochzeiten, beim Maibaumaufstellen und in der Wirtschaft beim „Musikantenstammtisch“.'],
+      fig: fotos('tuba', 'zither'), snd: [S.seq('Ein Jodler-Motiv', 'voice', [[67, 0.5], [72, 0.5], [76, 1], [74, 0.5], [72, 0.5], [67, 1], [64, 1]], 100)],
+      ex: [X.do('Frag deine Eltern oder Großeltern nach einem Volkslied aus ihrer Kindheit. Lass es dir vorsingen und lern eine Strophe.'), IKX.quiz('Volksmusik', [['Wie wurde Volksmusik oft weitergegeben?', ['durch Zuhören und Nachspielen', 'nur über das Radio'], 0, 'Von Generation zu Generation.'], ['Wo hört man Volksmusik?', ['bei Festen und Hochzeiten', 'nur in der Oper'], 0, 'Feste.']], 2), X.echo(S.seq('Jodler', 'voice', [[67, 0.5], [72, 0.5], [76, 1], [74, 0.5], [72, 0.5], [67, 1]], 100), 'Sing das Jodler-Motiv auf „jo-la-di-ri“ nach.', 'Nachsingen')] },
+    { h: 'Typische Instrumente', x: ['Typisch für die bayerische Volksmusik sind <b>Zither</b>, <b>Hackbrett</b>, <b>Harfe</b>, <b>Gitarre</b> und die <b>Steirische Harmonika</b>, eine Handharmonika mit Knöpfen.', 'In der Blasmusik spielen Klarinette, Flügelhorn, Tenorhorn, Trompete und Tuba. Eine kleine Besetzung mit wenigen Bläsern heißt <b>Tanzlmusi</b>.'],
+      fig: fotos('hackbrett', 'zither', 'harmonika'), snd: [S.seq('Hackbrett', 'cembalo', [[67, 0.33], [71, 0.33], [74, 0.33], [79, 1], [74, 0.5], [71, 0.5], [67, 1]], 100), S.seq('Zither', 'guitar', [[64, 0.5], [67, 0.5], [72, 1], [71, 0.5], [67, 0.5], [64, 1]], 100)],
+      ex: [IKX.foto('Wie heißt dieses Instrument?', ['zither', 'hackbrett', 'harfe', 'tuba']), IKX.hoer('Hackbrett oder Zither?', ['hackbrett', 'zither'], 4), IKX.quiz('Instrumente', [['Was ist eine Steirische Harmonika?', ['eine Handharmonika mit Knöpfen', 'eine Trommel'], 0, 'Knopf-Harmonika.'], ['Was ist eine Tanzlmusi?', ['kleine Besetzung zum Tanzen', 'ein großes Orchester'], 0, 'Klein und fein.']], 2)] },
+    { h: 'Walzer, Polka und Zwiefacher', x: ['Volksmusik ist oft <b>Tanzmusik</b>. Der <b>Walzer</b> und der Ländler stehen im 3/4-Takt, die <b>Polka</b> im schnellen 2/4-Takt.', 'Eine bayerische Besonderheit ist der <b>Zwiefache</b>: Er wechselt zwischen 3/4- und 2/4-Takt hin und her. Man muss die Takte kennen, um richtig zu tanzen.'],
+      snd: [S.seq('Walzer: Bum – tsch – tsch', 'tuba', [[41, 1], [[57, 60, 65], 1, 0.5], [[57, 60, 65], 1, 0.5], [36, 1], [[55, 60, 64], 1, 0.5], [[55, 60, 64], 1, 0.5]], 150), S.seq('Zwiefacher: 3 – 3 – 2 – 2', 'tuba', [[41, 1], [[57, 60, 65], 1, 0.5], [[57, 60, 65], 1, 0.5], [36, 1], [[55, 60, 64], 1, 0.5], [[55, 60, 64], 1, 0.5], [41, 1], [[57, 60, 65], 1, 0.5], [36, 1], [[55, 60, 64], 1, 0.5]], 150)],
+      ex: [X.tap('Walzer: patsch auf 1, klatsch auf 2 und 3.', 150, [0, 1, 2, 3, 4, 5]), X.tap('Zwiefacher: zweimal Dreier, zweimal Zweier: 1-2-3 1-2-3 1-2 1-2.', 150, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]), IKX.quiz('Tänze', [['In welchem Takt steht der Walzer?', ['3/4', '4/4'], 0, 'Bum-tsch-tsch.'], ['Was ist ein Zwiefacher?', ['ein Tanz mit wechselndem Takt', 'ein Doppelbett'], 0, '3/4 und 2/4.'], ['In welchem Takt steht die Polka?', ['2/4', '3/4'], 0, 'Schnell.']], 3)] },
+    { h: 'Volksmusik heute', x: ['Volksmusik ist nicht verstaubt. Viele junge Gruppen mischen sie mit Pop, Rock oder Hip-Hop und spielen auf großen Bühnen; man spricht dann von <b>Neuer Volksmusik</b>.', 'Auch in Musikschulen lernen viele Kinder Zither, Hackbrett oder Steirische und spielen in kleinen Gruppen zusammen.'],
+      box: 'Merke: Volksmusik wird seit Generationen gesungen, gespielt und getanzt, oft ohne Noten. Bayerische Instrumente: Zither, Hackbrett, Harfe, Gitarre, Steirische Harmonika, Blasmusik mit Tuba. Tänze: Walzer und Ländler (3/4), Polka (2/4), Zwiefacher (Wechsel 3/4 und 2/4). Neue Volksmusik mischt mit Pop und Rock.',
+      ex: [X.do('Tanzt in der Klasse einen einfachen Walzerschritt: links – rechts – rechts im 3/4-Takt, dazu „bum-tsch-tsch“ zählen.'), IKX.quiz('Heute', [['Was ist Neue Volksmusik?', ['Volksmusik gemischt mit Pop und Rock', 'Musik aus dem Computer'], 0, 'Mischung.'], ['Wo lernt man Zither oder Hackbrett?', ['in Musikschulen', 'nirgends mehr'], 0, 'Musikschule.']], 2), X.drill('Welcher Takt passt?', () => { const L = [['Walzer', '3/4'], ['Polka', '2/4'], ['Ländler', '3/4']], k = rnd(3); return { q: L[k][0] + ' – welcher Takt?', o: ['3/4', '2/4', '4/4'], a: ['3/4', '2/4', '4/4'].indexOf(L[k][1]), w: L[k][0] + ': ' + L[k][1] + '.' }; }, 3)] }
+  ],
+  quiz: [
+    { q: 'Wie wurde Volksmusik früher weitergegeben?', o: ['durch Zuhören', 'nur durch Noten'], a: 0, w: 'Mündlich.' },
+    { q: 'Welches Instrument gehört zur bayerischen Volksmusik?', o: ['Zither', 'Sitar'], a: 0, w: 'Zither.' },
+    { q: 'Was ist eine Steirische?', o: ['Handharmonika mit Knöpfen', 'Trommel'], a: 0, w: 'Harmonika.' },
+    { q: 'In welchem Takt steht der Walzer?', o: ['3/4', '2/4'], a: 0, w: 'Bum-tsch-tsch.' },
+    { q: 'Was ist besonders am Zwiefachen?', o: ['Takt wechselt zwischen 3/4 und 2/4', 'er ist sehr langsam'], a: 0, w: 'Bayerisch.' },
+    { q: 'In welchem Takt steht die Polka?', o: ['2/4', '3/4'], a: 0, w: 'Schnell.' },
+    { q: 'Was ist Neue Volksmusik?', o: ['Mischung mit Pop und Rock', 'Klassik'], a: 0, w: 'Junge Gruppen.' }
+  ],
+  qm: [['Walzer', '3/4-Takt'], ['Polka', '2/4-Takt'], ['Zwiefacher', 'wechselnder Takt']]
+}));
+
+xDef('l38', 'allg', () => ({
+  pages: [
+    { h: 'Das Tonstudio im Computer', x: ['Früher brauchte man für eine Aufnahme ein teures Tonstudio. Heute reicht ein Computer, ein Tablet oder sogar ein Handy mit einer <b>DAW</b> (Digital Audio Workstation).', 'In einer DAW liegen die Instrumente auf eigenen <b>Spuren</b> übereinander: Schlagzeug, Bass, Akkorde, Gesang. Jede Spur kann man einzeln lauter, leiser oder anders klingen lassen.'],
+      fig: FT('mischpult'),
+      ex: [X.do('Schau dir in der App „Mein Schlagzeug“ oder im Beat-Generator an, wie die Spuren übereinander liegen.'), IKX.quiz('DAW', [['Was ist eine DAW?', ['ein Musikprogramm zum Aufnehmen und Bearbeiten', 'ein Instrument aus Holz'], 0, 'Digital Audio Workstation.'], ['Was liegt auf einer Spur?', ['ein Instrument', 'der ganze Song'], 0, 'Spuren übereinander.']], 2), X.drill('Was gehört auf eine eigene Spur?', () => { const L = ['Schlagzeug', 'Bass', 'Akkorde', 'Gesang'], k = rnd(4); return { q: 'Jedes Instrument bekommt eine Spur. Welche Spur ist die tiefste Melodiestimme?', o: L, a: 1, mix: true, w: 'Der Bass.' }; }, 2)] },
+    { h: 'Loops: Musik im Kreis', x: ['Ein <b>Loop</b> ist ein kurzes Musikstück, meist ein bis vier Takte lang, das sich immer wieder wiederholt. Hip-Hop, Pop und elektronische Musik bestehen oft aus mehreren Loops übereinander.', 'Man baut einen Song, indem man Loops nach und nach dazu- und wieder wegnimmt. So entsteht Spannung.'],
+      snd: [beat('Loop 1: Schlagzeug', { hh: 'x.x.x.x.x.x.x.x.', sn: '....x.......x...', bd: 'x.....x...x.....' }, 92), { l: 'Loop 1 + 2: Schlagzeug und Bass', f: t => { const s = 60 / 92 / 4; for (let r = 0; r < 2; r++) { const o = t + r * 16 * s; ['x.x.x.x.x.x.x.x.'].forEach(p => [...p].forEach((c, i) => c === 'x' && P('hh', o + i * s, 0.5))); [4, 12].forEach(i => P('sn', o + i * s, 0.9)); [0, 6, 10].forEach(i => P('bd', o + i * s, 1)); [[0, 33], [6, 33], [10, 36], [14, 38]].forEach(([i, m]) => I('bass', m, o + i * s, 3 * s, 0.9)); } return 32 * s + 1; } }],
+      ex: [DRX(0, { t: '', g: { hh: 'x.x.x.x.x.x.x.x.', sn: '....x.......x...', bd: 'x.....x...x.....' }, bpm: 80, tip: 'Spiel den Loop 1 mit. Er wiederholt sich immer wieder.' }), X.do('Baut in der Klasse einen „Menschen-Loop“: Gruppe 1 stampft, Gruppe 2 klatscht auf 2 und 4, Gruppe 3 singt „dum dum“. Dann kommt eine Gruppe nach der anderen dazu.'), IKX.quiz('Loops', [['Was ist ein Loop?', ['ein kurzes Stück, das sich wiederholt', 'ein Mikrofon'], 0, 'Im Kreis.'], ['Wie entsteht Spannung?', ['Loops dazu- und wegnehmen', 'alles gleich lassen'], 0, 'Aufbau.']], 2)] },
+    { h: 'Tempo, Raster und Quantisieren', x: ['In der DAW läuft ein fester Takt, angegeben in <b>BPM</b> (beats per minute, Schläge pro Minute). Alle Loops passen sich diesem Tempo an.', 'Spielt man etwas nicht ganz genau ein, kann das Programm die Töne auf das Raster schieben. Das heißt <b>Quantisieren</b>. Zu viel davon klingt allerdings steif und „wie vom Roboter“.'],
+      snd: [{ l: 'Ungenau – dann quantisiert', f: t => { [0, 0.55, 0.95, 1.6].forEach(x => P('sn', t + x, 0.9)); [0, 0.5, 1, 1.5].forEach(x => P('sn', t + 2.4 + x, 0.9)); return 4.6; } }],
+      ex: [X.tap('Klatsch genau im Raster – wie quantisiert!', 92, [0, 1, 2, 3, 4, 5, 6, 7]), IKX.quiz('BPM', [['Was bedeutet BPM?', ['Schläge pro Minute', 'Bass pro Melodie'], 0, 'Beats per Minute.'], ['Was macht Quantisieren?', ['schiebt Töne aufs Raster', 'macht lauter'], 0, 'Genau.'], ['Wie klingt zu viel Quantisieren?', ['steif wie ein Roboter', 'lebendig'], 0, 'Etwas Ungenauigkeit ist menschlich.']], 3), X.do('Miss mit einer Uhr: Wie viele Schritte gehst du in einer Minute? Das ist dein „Geh-BPM“.', { timer: true })] },
+    { h: 'Samples und Urheberrecht', x: ['Ein <b>Sample</b> ist ein kurzer Ausschnitt aus einer Aufnahme, den man in einem neuen Stück wiederverwendet. Hip-Hop hat das Sampling berühmt gemacht.', 'Achtung: Fremde Aufnahmen sind urheberrechtlich geschützt. Wer sie verwendet, braucht eine Erlaubnis. Eigene Aufnahmen oder freie Klänge darfst du dagegen nutzen.'],
+      box: 'Merke: Eine DAW ist ein Tonstudio im Computer, Instrumente liegen auf eigenen Spuren. Loop = kurzes Stück, das sich wiederholt; Songs entstehen durch Dazu- und Wegnehmen von Loops. BPM = Schläge pro Minute, Quantisieren schiebt Töne aufs Raster. Sample = Ausschnitt aus einer Aufnahme; fremde Aufnahmen nur mit Erlaubnis.',
+      ex: [X.do('Nimm mit dem Handy eigene Geräusche auf (Tür, Löffel, Klatschen) – das sind deine eigenen, freien Samples.'), IKX.quiz('Samples', [['Was ist ein Sample?', ['ein Ausschnitt aus einer Aufnahme', 'ein Notenschlüssel'], 0, 'Wiederverwendet.'], ['Darf man fremde Aufnahmen einfach benutzen?', ['nein, nur mit Erlaubnis', 'ja, immer'], 0, 'Urheberrecht.'], ['Welche Klänge darfst du frei nutzen?', ['eigene Aufnahmen', 'jeden Song aus dem Radio'], 0, 'Eigene.']], 3), X.kit('Bau aus deinen „Samples“ einen Beat: Bass Drum, Snare, Hi-Hat, Snare.', ['bd', 'sn', 'hh', 'sn'])] }
+  ],
+  quiz: [
+    { q: 'Was ist eine DAW?', o: ['Tonstudio im Computer', 'Trommel'], a: 0, w: 'Digital Audio Workstation.' },
+    { q: 'Was ist eine Spur?', o: ['Platz für ein Instrument', 'ein Kabel'], a: 0, w: 'Übereinander.' },
+    { q: 'Was ist ein Loop?', o: ['kurzes, wiederholtes Stück', 'Lautsprecher'], a: 0, w: 'Im Kreis.' },
+    { q: 'Was heißt BPM?', o: ['Schläge pro Minute', 'Bass plus Melodie'], a: 0, w: 'Tempo.' },
+    { q: 'Was macht Quantisieren?', o: ['Töne aufs Raster schieben', 'Töne löschen'], a: 0, w: 'Genau.' },
+    { q: 'Was ist ein Sample?', o: ['Ausschnitt aus einer Aufnahme', 'Notenblatt'], a: 0, w: 'Hip-Hop.' },
+    { q: 'Darf man fremde Aufnahmen frei samplen?', o: ['nein, nur mit Erlaubnis', 'ja'], a: 0, w: 'Urheberrecht.' }
+  ],
+  qm: [['Loop', 'wiederholt sich'], ['BPM', 'Schläge pro Minute'], ['Sample', 'Ausschnitt aus einer Aufnahme']]
+}));
+
+xDef('l39', 'allg', () => ({
+  pages: [
+    { h: 'Der Körper als Instrument', x: ['Du hast immer ein Schlaginstrument dabei: deinen Körper! Musik mit Klatschen, Stampfen, Patschen und Schnipsen heißt <b>Bodypercussion</b>.', 'Jeder Klang hat eine andere Höhe: Stampfen ist tief wie eine Bass Drum, Patschen auf die Oberschenkel mittel, Klatschen hell wie eine Snare, Schnipsen ganz hell.'],
+      snd: [{ l: 'Stampfen – Patschen – Klatschen – Schnipsen', f: t => { P('stampfen', t, 1); P('handtrommel', t + 0.6, 0.9); P('klatschen', t + 1.2, 1); P('claves', t + 1.8, 0.6); return 2.8; } }],
+      ex: [X.tap('Stampf – patsch – klatsch – schnips, immer im Kreis.', 88, [0, 1, 2, 3, 4, 5, 6, 7]), X.drill('Wie hoch klingt es?', () => { const L = [['Stampfen', 'tief'], ['Patschen', 'mittel'], ['Klatschen', 'hell'], ['Schnipsen', 'ganz hell']], k = rnd(4); return { q: L[k][0] + ': wie klingt es?', o: ['tief', 'mittel', 'hell', 'ganz hell'], a: k, w: L[k][0] + ' klingt ' + L[k][1] + '.' }; }, 4), X.do('Finde drei weitere Körperklänge (z. B. auf die Brust klopfen, mit der Zunge schnalzen, Backen klopfen).')] },
+    { h: 'Ein Beat mit dem Körper', x: ['Mit Bodypercussion kannst du jeden Schlagzeug-Beat nachspielen. Die Füße übernehmen die Bass Drum, die Hände klatschen die Snare, und Patschen ersetzt die Hi-Hat.', 'Fang langsam an und zähl laut mit. Erst wenn es sicher läuft, wirst du schneller.'],
+      snd: [{ l: 'Körper-Beat', f: t => { const b = 0.6; for (let r = 0; r < 2; r++) { const o = t + r * 4 * b; [0, 2].forEach(x => P('stampfen', o + x * b, 1)); [1, 3].forEach(x => P('klatschen', o + x * b, 1)); [0.5, 1.5, 2.5, 3.5].forEach(x => P('handtrommel', o + x * b, 0.6)); } return 8 * b + 0.8; } }],
+      ex: [X.tap('Spiel den Körper-Beat: stampf (1) – patsch (und) – klatsch (2) – patsch (und) …', 80, [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]), X.do('Spiel den Körper-Beat zu deinem Lieblingssong. Passt er?'), IKX.quiz('Körper-Beat', [['Was ersetzt die Bass Drum?', ['Stampfen', 'Schnipsen'], 0, 'Tief.'], ['Was ersetzt die Snare?', ['Klatschen', 'Stampfen'], 0, 'Hell und knallig.']], 2)] },
+    { h: 'Rhythmus-Bausteine sprechen', x: ['Schwierige Rhythmen lernt man leichter mit Wörtern. Jedes Wort hat seinen eigenen Rhythmus: „Ba-na-ne“ sind drei gleiche Silben, „Mü-sli“ zwei.', 'Sprich die Wörter erst, dann klatsch sie und dann setz sie auf verschiedene Körperklänge.'],
+      ex: [X.tap('Sprich und klatsch: „Kaf-fee – Tee – Ka-ka-o“.', 90, [0, 0.5, 1, 2, 2.33, 2.67]), X.tap('Sprich und patsch: „Ap-fel – Ap-fel – Bir-ne“.', 90, [0, 0.5, 1, 1.5, 2, 2.5]), X.do('Erfinde mit drei Lieblingsessen einen eigenen Sprechrhythmus und spiel ihn mit Körperklängen vor.')] },
+    { h: 'Gemeinsam grooven', x: ['Besonders toll wird Bodypercussion in der Gruppe: Jede Gruppe spielt einen anderen Baustein, und zusammen entsteht ein großer Groove. Gruppen wie <b>Stomp</b> machen daraus ganze Shows mit Besen, Mülltonnen und Kisten.', 'Achte darauf, dass alle im gleichen Tempo bleiben und aufeinander hören.'],
+      box: 'Merke: Bodypercussion = Musik mit Körperklängen: Stampfen (tief, wie Bass Drum), Patschen (mittel), Klatschen (hell, wie Snare), Schnipsen (ganz hell). Wörter helfen beim Lernen von Rhythmen. In der Gruppe spielt jeder einen Baustein, zusammen entsteht ein Groove.',
+      ex: [X.do('Teilt die Klasse in drei Gruppen: Gruppe 1 stampft auf 1 und 3, Gruppe 2 klatscht auf 2 und 4, Gruppe 3 patscht Achtel. Fangt nacheinander an!'), X.tap('Spiel deine Gruppenstimme: klatsch auf 2 und 4.', 92, [1, 3, 5, 7]), IKX.quiz('Gruppe', [['Was ist wichtig beim gemeinsamen Spielen?', ['gleiches Tempo und zuhören', 'jeder so schnell er will'], 0, 'Zusammen!'], ['Womit spielt die Gruppe Stomp?', ['mit Besen und Mülltonnen', 'mit Geigen'], 0, 'Alltagsgegenstände.']], 2)] }
+  ],
+  quiz: [
+    { q: 'Was ist Bodypercussion?', o: ['Musik mit Körperklängen', 'Musik mit Trommeln'], a: 0, w: 'Körper als Instrument.' },
+    { q: 'Welcher Körperklang ist am tiefsten?', o: ['Stampfen', 'Schnipsen'], a: 0, w: 'Wie Bass Drum.' },
+    { q: 'Welcher Körperklang ersetzt die Snare?', o: ['Klatschen', 'Stampfen'], a: 0, w: 'Hell.' },
+    { q: 'Was ist Patschen?', o: ['auf die Oberschenkel schlagen', 'mit den Fingern schnipsen'], a: 0, w: 'Mittel.' },
+    { q: 'Was hilft beim Lernen von Rhythmen?', o: ['Wörter sprechen', 'leise sein'], a: 0, w: 'Ba-na-ne.' },
+    { q: 'Welche Gruppe macht Shows mit Mülltonnen?', o: ['Stomp', 'die Wiener Philharmoniker'], a: 0, w: 'Stomp.' },
+    { q: 'Was ist in der Gruppe am wichtigsten?', o: ['gleiches Tempo', 'Lautstärke'], a: 0, w: 'Zuhören.' }
+  ],
+  qm: [['Stampfen', 'tief wie Bass Drum'], ['Klatschen', 'hell wie Snare'], ['Schnipsen', 'ganz hell']]
+}));
+
+xDef('l40', 'allg', () => ({
+  pages: [
+    { h: 'Rasseln und Regenmacher', x: ['Viele Instrumente kannst du selbst bauen. Eine <b>Rassel</b> entsteht aus einer Dose oder Flasche mit Reis, Linsen oder kleinen Steinen. Je nach Füllung klingt sie anders.', 'Der <b>Regenmacher</b> stammt aus Südamerika: Ein langes Rohr aus Kaktus ist innen mit Dornen gespickt, und Samen rieseln langsam hindurch. Du kannst ihn aus einer Papprolle, Nägeln oder Zahnstochern und Reis nachbauen.'],
+      fig: FT('regenmacher'), snd: [{ l: 'Regenmacher', f: t => { for (let i = 0; i < 60; i++) P('noise', t + i * 0.05 + Math.random() * 0.03, 0.15 + 0.2 * Math.sin(i / 60 * Math.PI)); return 3.6; } }, S.hit('Rassel', 'schellen', 6, 0.25)],
+      ex: [X.do('Bau zwei Rasseln mit verschiedener Füllung (z. B. Reis und Bohnen). Welche klingt heller, welche dunkler?'), X.tap('Spiel mit deiner Rassel: kurz – kurz – lang.', 90, [0, 0.5, 1]), IKX.quiz('Rassel und Regenmacher', [['Woher stammt der Regenmacher?', ['aus Südamerika', 'aus Grönland'], 0, 'Aus Kaktus.'], ['Wovon hängt der Klang einer Rassel ab?', ['von der Füllung', 'von der Farbe'], 0, 'Reis, Linsen, Steine.']], 2)] },
+    { h: 'Saiten aus Gummibändern', x: ['Spann Gummibänder über eine offene Schachtel: Fertig ist eine einfache <b>Zither</b>. Dicke oder lockere Gummis klingen tiefer, dünne oder straffe höher.', 'Genauso funktionieren echte Saiteninstrumente: Länge, Dicke und Spannung bestimmen die Tonhöhe.'],
+      fig: FT('zither'), snd: [S.seq('Gezupfte Saiten: tief – hoch', 'guitar', [[52, 0.6], [57, 0.6], [62, 0.6], [67, 1.2]], 96)],
+      ex: [X.do('Bau eine Gummiband-Zither mit drei Gummis. Spann sie verschieden stark und zupf sie von tief nach hoch.'), X.drill('Höher oder tiefer?', () => { const L = [['dickeres Gummi', 'tiefer'], ['straffer gespannt', 'höher'], ['dünneres Gummi', 'höher'], ['lockerer gespannt', 'tiefer']], k = rnd(4); return { q: L[k][0] + ' – klingt es höher oder tiefer?', o: ['höher', 'tiefer'], a: L[k][1] === 'höher' ? 0 : 1, w: L[k][0] + ' → ' + L[k][1] + '.' }; }, 4), IKX.quiz('Saiten', [['Was bestimmt die Tonhöhe einer Saite?', ['Länge, Dicke und Spannung', 'nur die Farbe'], 0, 'Drei Dinge.']], 1)] },
+    { h: 'Flaschen und Strohhalme', x: ['Stell mehrere Flaschen auf und füll sie verschieden hoch mit Wasser. Bläst du über die Öffnung, klingt die Flasche mit wenig Wasser (lange Luftsäule) tief, die volle hoch.', 'Schlägst du dagegen mit einem Löffel an, ist es umgekehrt: Jetzt schwingt das Glas mit dem Wasser, und die volle Flasche klingt tiefer. Aus einem plattgedrückten Strohhalm, vorne schräg abgeschnitten, wird sogar eine kleine „Oboe“.'],
+      snd: [S.seq('Flaschenorgel: c – d – e – g', 'flute', [[60, 0.8], [62, 0.8], [64, 0.8], [67, 1.6]], 90)],
+      ex: [X.key('Stimm deine Flaschenorgel: Spiel die Töne c – d – e – g zum Vergleich.', [60, 62, 64, 67], 55, 72), X.do('Bau aus einem Strohhalm eine „Oboe“: Ende plattdrücken, an beiden Seiten schräg abschneiden, mit den Lippen fest blasen.'), IKX.quiz('Flaschen', [['Welche Flasche klingt beim Blasen tiefer?', ['die mit wenig Wasser', 'die volle'], 0, 'Lange Luftsäule.'], ['Welche klingt beim Anschlagen tiefer?', ['die volle', 'die leere'], 0, 'Mehr schwingende Masse.']], 2)] },
+    { h: 'Instrumente einteilen', x: ['Alle selbstgebauten Instrumente lassen sich nach ihrer Klangerzeugung einteilen: <b>Selbstklinger</b> (Rassel, Flasche angeschlagen), <b>Fellklinger</b> (Trommel), <b>Saitenklinger</b> (Gummiband-Zither) und <b>Luftklinger</b> (Flasche angeblasen, Strohhalm-Oboe).', 'Mit euren Instrumenten könnt ihr als Klasse ein eigenes „Müll-Orchester“ gründen.'],
+      box: 'Merke: Rassel: Füllung bestimmt den Klang. Regenmacher: Samen rieseln durch ein Rohr mit Dornen. Gummiband-Zither: Länge, Dicke, Spannung bestimmen die Tonhöhe. Flaschen: geblasen – wenig Wasser = tief; angeschlagen – viel Wasser = tief. Einteilung: Selbstklinger, Fellklinger, Saitenklinger, Luftklinger.',
+      ex: [IKX.grp('Wie klingt das selbstgebaute Instrument?', ['Selbstklinger', 'Fellklinger', 'Saitenklinger', 'Luftklinger'], [['Rassel', 'Selbstklinger'], ['Eimer-Trommel mit Folie', 'Fellklinger'], ['Gummiband-Zither', 'Saitenklinger'], ['Strohhalm-Oboe', 'Luftklinger'], ['angeblasene Flasche', 'Luftklinger']], 5), X.do('Gründet ein Müll-Orchester: Jeder bringt ein selbstgebautes Instrument mit, und ihr spielt gemeinsam einen Rhythmus.'), X.tap('Müll-Orchester-Rhythmus: alle zusammen auf 1, dann jeder seinen eigenen Schlag.', 92, [0, 1, 1.5, 2, 3])] }
+  ],
+  quiz: [
+    { q: 'Wovon hängt der Klang einer Rassel ab?', o: ['Füllung', 'Farbe'], a: 0, w: 'Reis, Bohnen, Steine.' },
+    { q: 'Woher stammt der Regenmacher?', o: ['Südamerika', 'Asien'], a: 0, w: 'Kaktus.' },
+    { q: 'Welches Gummiband klingt höher?', o: ['das straffere', 'das lockere'], a: 0, w: 'Spannung.' },
+    { q: 'Welche Flasche klingt beim Blasen tiefer?', o: ['die mit wenig Wasser', 'die volle'], a: 0, w: 'Lange Luftsäule.' },
+    { q: 'Wozu gehört eine Rassel?', o: ['Selbstklinger', 'Saitenklinger'], a: 0, w: 'Der Körper klingt selbst.' },
+    { q: 'Wozu gehört die Strohhalm-Oboe?', o: ['Luftklinger', 'Fellklinger'], a: 0, w: 'Luft schwingt.' },
+    { q: 'Was bestimmt die Tonhöhe einer Saite?', o: ['Länge, Dicke, Spannung', 'nur die Länge'], a: 0, w: 'Drei Dinge.' }
+  ],
+  qm: [['Rassel', 'Selbstklinger'], ['Gummiband-Zither', 'Saitenklinger'], ['Flasche angeblasen', 'Luftklinger']]
+}));
+
+XSUM.allg = () => [['Instrumente der Welt', 'Djembe (Westafrika), Sitar und Raga (Indien), Didgeridoo (Australien), Steelpan (Karibik); Weltmusik mischt Kulturen.'], ['Volksmusik in Bayern', 'Zither, Hackbrett, Harfe, Steirische, Blasmusik. Walzer/Ländler 3/4, Polka 2/4, Zwiefacher wechselt 3/4 und 2/4.'], ['Musik am Computer', 'DAW mit Spuren, Loops, BPM, Quantisieren, Samples (fremde nur mit Erlaubnis).'], ['Körper und Selbstbau', 'Bodypercussion: Stampfen tief, Patschen, Klatschen, Schnipsen hell. Selbstbau: Rassel, Regenmacher, Gummiband-Zither, Flaschen; Selbst-, Fell-, Saiten-, Luftklinger.']];
+
+
 /* Lektionen des Extra-Blocks gibt es nur in den Bereichen, für die sie gebaut sind */
 ['l36', 'l37', 'l38', 'l39', 'l40'].forEach(id => { AREA_ONLY[id] = Object.keys(XDEF[id] || {}); });
 AREA_ONLY.w8 = xAreas();
@@ -4654,6 +5546,275 @@ function gsHome() {
   const el = $('#homeGs'); if (!el) return; const cur = MODE;
   try { setMode('theo'); const ids = TH_BLOCKS.filter(b => b.gs).flatMap(bIds).filter(id => id[0] === 'l' && built(id)), n = ids.filter(isDone).length; el.textContent = n ? `${n} von ${ids.length} Lektionen geschafft` : 'Neu – ' + ids.length + ' Lektionen'; } finally { setMode(cur); }
 }
+
+
+/* ---------- WIEDERHOLUNG 5. KLASSE (Martin 15.12.: Block am Anfang der 6. Klasse, 10 Lektionen + Abschlusstest) ---------- */
+const WN = ['c4', 'd4', 'e4', 'f4', 'g4', 'a4', 'h4', 'c5', 'd5', 'e5', 'f5', 'g5'], WM = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79];
+const wnQ = (hi) => () => { const i = rnd(hi ? 12 : 8), nm = WN[i][0]; return { q: 'Wie heißt diese Note?', fig: staff({ w: 170, clef: 'g', notes: [{ n: WN[i], d: 'w', x: 115 }] }), snd: S.one('Anhören', 'piano', WM[i], 1.2), o: ['c', 'd', 'e', 'f', 'g', 'a', 'h'], a: 'cdefgah'.indexOf(nm), w: 'Das ist ' + nm + '.' }; };
+const wvQ = () => { const L = [['w', 'Ganze', 4], ['h', 'Halbe', 2], ['q', 'Viertel', 1], ['e', 'Achtel', 0.5]], i = rnd(4); return { q: 'Welcher Notenwert ist das?', fig: noteFig(L[i][0]), o: L.map(x => x[1]), a: i, w: L[i][1] + ' = ' + String(L[i][2]).replace('.', ',') + ' Schlag.' }; };
+const wpQ = () => { const L = [['r1', 'Ganze Pause'], ['r2', 'Halbe Pause'], ['r4', 'Viertelpause']], i = rnd(3); return { q: 'Welche Pause ist das?', fig: restFig(L[i][0]), o: L.map(x => x[1]), a: i, w: 'Das ist eine ' + L[i][1] + '.' }; };
+const wtQ = () => { const L = [['q q q q', '4/4'], ['q q q', '3/4'], ['q q', '2/4'], ['h q q', '4/4'], ['h q', '3/4'], ['h.', '3/4'], ['w', '4/4'], ['q e e', '2/4']], i = rnd(L.length); return { q: 'Zu welcher Taktart passt dieser eine Takt?', fig: rStaff(L[i][0], { w: 220 }), o: ['2/4', '3/4', '4/4'], a: ['2/4', '3/4', '4/4'].indexOf(L[i][1]), w: 'Zähl die Schläge: ' + L[i][1] + '.' }; };
+
+ikDef('l85', () => ({
+  pages: [
+    { h: 'Fünf Linien, vier Zwischenräume', x: ['Noten werden in ein <b>Notensystem</b> geschrieben: fünf Linien und vier Zwischenräume. Gezählt wird immer von <b>unten nach oben</b>.', 'Je höher eine Note steht, desto höher klingt sie. Noten können auf einer Linie liegen (die Linie geht mitten durch) oder in einem Zwischenraum hängen.', 'Für Töne über oder unter dem System gibt es kleine <b>Hilfslinien</b>.'],
+      fig: staff({ w: 320, clef: 'g', notes: [{ n: 'e4', d: 'w', lab: '1. Linie' }, { n: 'f4', d: 'w', lab: '1. Zw.' }, { n: 'h4', d: 'w', lab: '3. Linie' }, { n: 'c4', d: 'w', lab: 'Hilfslinie' }] }), snd: [S.seq('Von unten nach oben', 'piano', [[60, 0.6], [64, 0.6], [67, 0.6], [72, 0.6], [76, 1.2]], 96)],
+      ex: [X.drill('Liegt die Note auf einer Linie oder in einem Zwischenraum?', () => { const i = rnd(10), on = i % 2 === 0; return { q: 'Linie oder Zwischenraum?', fig: staff({ w: 170, clef: 'g', notes: [{ n: WN[i + 2] || 'e4', d: 'w', x: 115 }] }), o: ['auf einer Linie', 'im Zwischenraum'], a: on ? 0 : 1, w: on ? 'Die Linie geht mitten durch die Note.' : 'Die Note hängt zwischen zwei Linien.' }; }, 5), X.do('Zeig die fünf Linien mit den fünf Fingern deiner Hand (Daumen = 1. Linie unten). Die Lücken zwischen den Fingern sind die Zwischenräume.'), X.pick('Wie zählt man die Linien?', ['von unten nach oben', 'von oben nach unten'], 0, 'Immer von unten nach oben.')] },
+    { h: 'Der Violinschlüssel', x: ['Am Anfang jeder Zeile steht ein <b>Notenschlüssel</b>. Der <b>Violinschlüssel</b> heißt auch G-Schlüssel, weil sein Bauch die 2. Linie umkreist: Dort liegt das g’.', 'Mit dem Schlüssel sind alle anderen Notennamen festgelegt. Ohne Schlüssel wüsste niemand, wie die Noten heißen.'],
+      fig: staff({ w: 220, clef: 'g', notes: [{ n: 'g4', d: 'w', lab: 'g’' }] }), snd: [S.one('Das g’', 'piano', 67, 1.6)],
+      ex: [X.clef('Zeichne den Violinschlüssel nach. Fang auf der 2. Linie an!', 'g', 3), X.pick('Welchen Ton legt der Violinschlüssel fest?', ['g’ auf der 2. Linie', 'c’ auf der 1. Linie', 'f auf der 4. Linie'], 0, 'G-Schlüssel = g’.'), X.echo(S.seq('g’ – a’ – g’', 'piano', [[67, 1], [69, 1], [67, 2]], 90), 'Sing das g’ und den Nachbarton nach.', 'Nachsingen')] },
+    { h: 'Die Notennamen', x: ['Die Stammtöne heißen <b>c – d – e – f – g – a – h</b>, danach beginnt es wieder mit c. Das c’ liegt auf der ersten Hilfslinie unter dem System.', 'Merkhilfe für die Linien von unten: <b>e – g – h – d – f</b> („Eine Gute Hupe Darf Fehlen“). Die Zwischenräume ergeben <b>f – a – c – e</b>.'],
+      fig: staff({ w: 340, clef: 'g', notes: ['c4', 'd4', 'e4', 'f4', 'g4', 'a4', 'h4', 'c5'].map(n => ({ n, d: 'q', lab: n[0] })) }), snd: [S.seq('c’ bis c’’', 'piano', WM.slice(0, 8).map(m => [m, 0.5]), 100)],
+      ex: [X.drill('Wie heißt diese Note?', wnQ(), 6), X.key('Spiel die Stammtöne c – d – e – f – g – a – h – c auf der Klaviatur.', [60, 62, 64, 65, 67, 69, 71, 72], 60, 72), X.pick('Welche Töne liegen auf den Linien?', ['e – g – h – d – f', 'f – a – c – e', 'c – e – g – h – d'], 0, 'Eine Gute Hupe Darf Fehlen.')] },
+    { h: 'Hoch hinaus: Noten über dem System', x: ['Über der 5. Linie geht es weiter: g’’ hängt über dem System, a’’ braucht schon eine Hilfslinie. Die Töne von c’’ an heißen <b>zweigestrichen</b>.', 'Lies Noten am besten in kleinen Schritten von einer Note, die du sicher kennst. Gute „Anker“ sind g’ (2. Linie) und c’’ (3. Zwischenraum).'],
+      box: 'Merke: 5 Linien, 4 Zwischenräume, von unten gezählt. Violinschlüssel = G-Schlüssel (g’ auf der 2. Linie). Stammtöne c d e f g a h. Linien: e g h d f, Zwischenräume: f a c e. c’ auf der Hilfslinie unten.',
+      fig: staff({ w: 300, clef: 'g', notes: [{ n: 'c5', d: 'w', lab: 'c’’' }, { n: 'e5', d: 'w', lab: 'e’’' }, { n: 'g5', d: 'w', lab: 'g’’' }] }),
+      ex: [X.drill('Notennamen bis zum g’’', wnQ(true), 6), X.do('Schreib in dein Heft fünf Wörter nur aus Notennamen (z. B. „Hecht“ geht nicht, aber „Affe“, „Bach“, „Café“). Zeichne sie als Noten auf.'), X.key('Spiel c’’ – d’’ – e’’ – f’’ – g’’.', [72, 74, 76, 77, 79], 60, 79)] }
+  ],
+  quiz: [
+    { q: 'Wie viele Linien hat das Notensystem?', o: ['5', '4', '6'], a: 0, w: 'Fünf Linien, vier Zwischenräume.' },
+    { q: 'Wie zählt man die Linien?', o: ['von unten nach oben', 'von oben nach unten'], a: 0, w: 'Von unten.' },
+    { q: 'Wo liegt das g’ im Violinschlüssel?', o: ['auf der 2. Linie', 'auf der 4. Linie'], a: 0, w: 'Der Bauch umkreist die 2. Linie.' },
+    { q: 'Wie heißen die Stammtöne?', o: ['c d e f g a h', 'a b c d e f g'], a: 0, w: 'Mit h, nicht b.' },
+    { q: 'Wo liegt das c’?', o: ['auf der Hilfslinie unter dem System', 'auf der 1. Linie'], a: 0, w: 'Hilfslinie.' },
+    { q: 'Welche Töne liegen in den Zwischenräumen?', o: ['f a c e', 'e g h d f'], a: 0, w: 'F-A-C-E.' },
+    { q: 'Wie heißt diese Note?', fig: staff({ w: 170, clef: 'g', notes: [{ n: 'a4', d: 'w', x: 115 }] }), o: ['a', 'g', 'h'], a: 0, w: 'a’ im 2. Zwischenraum.' }
+  ],
+  qm: [['Violinschlüssel', 'G-Schlüssel'], ['Hilfslinie', 'für Töne außerhalb des Systems'], ['c’', 'Hilfslinie unten']]
+}));
+
+ikDef('l86', () => ({
+  pages: [
+    { h: 'Die Notenwerte', x: ['Noten zeigen nicht nur die Tonhöhe, sondern auch die <b>Dauer</b>. Eine <b>Ganze</b> dauert 4 Schläge, eine <b>Halbe</b> 2 Schläge, eine <b>Viertel</b> 1 Schlag und eine <b>Achtel</b> einen halben Schlag.', 'Jeder Notenwert ist halb so lang wie der vorige. Man erkennt sie am Notenkopf (hohl oder gefüllt), am Hals und an der Fahne.'],
+      fig: row(noteFig('w'), noteFig('h'), noteFig('q'), noteFig('e')), snd: [rSnd('Ganze – Halbe – Viertel', 'w | h h | q q q q', 80, null, { inst: 'piano', m: 67 })],
+      ex: [X.drill('Welcher Notenwert ist das?', wvQ, 5), rTap('Klatsch: Ganze (4 Schläge halten), zwei Halbe, vier Viertel.', 'w | h h | q q q q', 76), X.pick('Wie viele Achtel passen in eine Viertel?', ['2', '4', '1'], 0, 'Zwei Achtel = eine Viertel.')] },
+    { h: 'Achtel und Sechzehntel', x: ['Zwei oder mehr Achtel werden oft mit einem <b>Balken</b> verbunden. Man spricht sie gern als „ti-ti“, die Viertel als „ta“.', '<b>Sechzehntel</b> haben zwei Fahnen oder zwei Balken. Vier Sechzehntel passen in eine Viertel: „ti-ri-ti-ri“.'],
+      fig: rStaff('q e e q e e', { w: 280 }), snd: [rSnd('ta ti-ti ta ti-ti', 'q e e q e e', 84)],
+      ex: [rTap('Sprich und klatsch: ta – ti-ti – ta – ti-ti.', 'q e e q e e', 84), X.drill('Welchen Rhythmus hörst du?', rHear(['q q q q', 'q e e q q', 'e e e e q q'], 84), 4), X.pick('Wie viele Sechzehntel passen in eine Viertel?', ['4', '2', '8'], 0, 'ti-ri-ti-ri.')] },
+    { h: 'Die Pausen', x: ['Zu jedem Notenwert gibt es eine <b>Pause</b> gleicher Länge. Die <b>Ganze Pause</b> hängt unter der 4. Linie, die <b>Halbe Pause</b> sitzt auf der 3. Linie.', 'Die <b>Viertelpause</b> sieht aus wie ein Blitz oder ein kleines „Z“. Merkhilfe: Die Ganze ist so schwer, dass sie herunterhängt; die Halbe ist leicht und sitzt oben.'],
+      fig: row(restFig('r1'), restFig('r2'), restFig('r4')), snd: [rSnd('Mit Pausen', 'q rq q rq | h rh', 80)],
+      ex: [X.drill('Welche Pause ist das?', wpQ, 5), rTap('Klatsch und mach in den Pausen eine Geste mit offenen Händen.', 'q rq q rq | h rh', 80), X.do('Hänge-Pause oder Sitz-Pause? Zeig mit der Hand: nach unten hängen (Ganze), oben sitzen (Halbe).')] },
+    { h: 'Punktierte Noten und Haltebogen', x: ['Ein <b>Punkt</b> hinter einer Note verlängert sie um die Hälfte ihres Wertes. Eine punktierte Halbe dauert also 2 + 1 = 3 Schläge.', 'Ein <b>Haltebogen</b> verbindet zwei Noten gleicher Höhe: Die zweite wird nicht neu angeschlagen, sondern einfach weitergehalten.'],
+      box: 'Merke: Ganze 4, Halbe 2, Viertel 1, Achtel ½, Sechzehntel ¼ Schlag. Jede Note hat eine gleich lange Pause. Ganze Pause hängt, Halbe Pause sitzt. Punkt = plus die Hälfte (punktierte Halbe = 3 Schläge). Haltebogen = gleiche Töne verbinden.',
+      fig: rStaff('h. q | q. e h', { w: 280 }), snd: [rSnd('Punktierte Rhythmen', 'h. q | q. e h', 80, null, { inst: 'piano', m: 64 })],
+      ex: [rTap('Klatsch: punktierte Halbe (3 Schläge) – Viertel.', 'h. q | h. q', 80), X.drill('Wie viele Schläge dauert die Note?', () => { const L = [['punktierte Halbe', 3], ['Halbe', 2], ['punktierte Viertel', 1.5], ['Ganze', 4]], i = rnd(4); return { q: L[i][0] + ': wie viele Schläge?', o: ['1,5', '2', '3', '4'], a: ['1,5', '2', '3', '4'].indexOf(String(L[i][1]).replace('.', ',')), w: L[i][0] + ' = ' + String(L[i][1]).replace('.', ',') + ' Schläge.' }; }, 4), X.pick('Was macht ein Haltebogen?', ['verbindet gleiche Töne zu einem langen Ton', 'macht den Ton lauter'], 0, 'Nicht neu anschlagen.')] }
+  ],
+  quiz: [
+    { q: 'Wie viele Schläge dauert eine Ganze?', o: ['4', '2', '1'], a: 0, w: 'Vier Schläge.' },
+    { q: 'Wie viele Viertel passen in eine Halbe?', o: ['2', '4'], a: 0, w: 'Zwei.' },
+    { q: 'Wie viele Achtel passen in eine Viertel?', o: ['2', '3'], a: 0, w: 'ti-ti.' },
+    { q: 'Welche Pause hängt unter der 4. Linie?', o: ['Ganze Pause', 'Halbe Pause'], a: 0, w: 'Die schwere Ganze hängt.' },
+    { q: 'Wie lang ist eine punktierte Halbe?', o: ['3 Schläge', '2 Schläge', '4 Schläge'], a: 0, w: '2 + 1.' },
+    { q: 'Was macht der Punkt hinter einer Note?', o: ['verlängert um die Hälfte', 'verkürzt um die Hälfte'], a: 0, w: 'Plus die Hälfte.' },
+    { q: 'Welcher Notenwert ist das?', fig: noteFig('h'), o: ['Halbe', 'Viertel', 'Ganze'], a: 0, w: 'Hohler Kopf mit Hals.' }
+  ],
+  qm: [['Ganze', '4 Schläge'], ['Viertel', '1 Schlag'], ['Achtel', '½ Schlag']]
+}));
+
+ikDef('l87', () => ({
+  pages: [
+    { h: 'Takt und Taktstrich', x: ['Musik hat einen gleichmäßigen <b>Puls</b>. Fasst man mehrere Schläge zu Gruppen zusammen, entsteht ein <b>Takt</b>. Der erste Schlag jedes Takts ist meist betont.', 'Takte werden durch <b>Taktstriche</b> getrennt. Am Ende des Stücks steht ein <b>Schlussstrich</b> (dünn und dick).'],
+      fig: rStaff('q q q q | q q q q | h h', { w: 360, time: [4, 4], end: true }), snd: [rSnd('Vier Schläge pro Takt', 'q q q q | q q q q', 96, null, { beats: 4 })],
+      ex: [rTap('Klatsch und betone die 1: EINS – zwei – drei – vier.', 'q q q q | q q q q', 96), X.do('Geh im Raum im Takt und stampf auf jede „1“. Zählt laut mit.'), X.pick('Was steht am Ende eines Stücks?', ['ein Schlussstrich', 'ein Violinschlüssel'], 0, 'Dünner und dicker Strich.')] },
+    { h: 'Die Taktangabe', x: ['Am Anfang steht die <b>Taktangabe</b>, ein Bruch ohne Strich. Die <b>untere Zahl</b> sagt, welcher Notenwert gezählt wird (4 = Viertel), die <b>obere</b>, wie viele davon in einen Takt passen.', 'Beim <b>4/4-Takt</b> sind es vier Viertel, beim <b>3/4-Takt</b> drei und beim <b>2/4-Takt</b> zwei Viertel.'],
+      fig: row(staff({ w: 120, clef: 'g', time: [4, 4] }), staff({ w: 120, clef: 'g', time: [3, 4] }), staff({ w: 120, clef: 'g', time: [2, 4] })),
+      ex: [X.drill('Zu welcher Taktart passt der Takt?', wtQ, 6), X.pick('Was bedeutet die untere 4?', ['es werden Viertel gezählt', 'es gibt 4 Takte'], 0, 'Viertel.'), X.pick('Wie viele Viertel hat ein 3/4-Takt?', ['3', '4', '2'], 0, 'Drei.')] },
+    { h: 'Dreier und Zweier hören', x: ['Den <b>3/4-Takt</b> erkennst du am Schwingen: EINS – zwei – drei, wie beim Walzer. Der <b>2/4-Takt</b> klingt wie Marschieren: links – rechts.', 'Der <b>4/4-Takt</b> ist der häufigste Takt in Pop, Rock und vielen Liedern.'],
+      snd: [S.seq('Walzer im 3/4-Takt', 'piano', [[48, 1], [[64, 67], 1, 0.5], [[64, 67], 1, 0.5], [43, 1], [[62, 65], 1, 0.5], [[62, 65], 1, 0.5]], 160), S.seq('Marsch im 2/4-Takt', 'piano', [[48, 1], [[64, 67], 1, 0.5], [43, 1], [[62, 65], 1, 0.5]], 120)],
+      ex: [X.drill('3/4 oder 2/4?', () => { const d = Math.random() < 0.5, r = 48 + rnd(5); return { q: 'Hörst du einen Dreier (3/4) oder Zweier (2/4)?', snd: S.seq('Anhören', 'piano', d ? [[r, 1], [[r + 16, r + 19], 1, 0.5], [[r + 16, r + 19], 1, 0.5], [r - 5, 1], [[r + 14, r + 17], 1, 0.5], [[r + 14, r + 17], 1, 0.5]] : [[r, 1], [[r + 16, r + 19], 1, 0.5], [r - 5, 1], [[r + 14, r + 17], 1, 0.5], [r, 1], [[r + 16, r + 19], 1, 0.5]], 150), o: ['3/4', '2/4'], a: d ? 0 : 1, w: d ? 'Bum-tsch-tsch: 3/4.' : 'Bum-tsch: 2/4.' }; }, 5), X.tap('Patsch auf 1, klatsch auf 2 und 3 (Walzer).', 140, [0, 1, 2, 3, 4, 5]), X.tap('Marsch: patsch auf 1, klatsch auf 2.', 110, [0, 1, 2, 3])] },
+    { h: 'Der Auftakt', x: ['Manche Lieder beginnen nicht auf der „1“, sondern schon davor. Dieser unvollständige erste Takt heißt <b>Auftakt</b>.', 'Der letzte Takt ist dann ebenfalls unvollständig: Auftakt und Schlusstakt ergeben zusammen einen ganzen Takt. „Kommt ein Vogel geflogen“ beginnt zum Beispiel mit einem Auftakt.'],
+      box: 'Merke: Takt = Gruppe von Schlägen, erster Schlag betont. Taktstrich trennt die Takte, Schlussstrich beendet das Stück. Taktangabe: unten der Notenwert, oben die Anzahl. 4/4, 3/4 (Walzer), 2/4 (Marsch). Auftakt = unvollständiger erster Takt.',
+      fig: rStaff('q | h q | h.', { w: 260, time: [3, 4] }), snd: [S.seq('Ein Lied mit Auftakt', 'piano', [[62, 1], [67, 2], [67, 1], [71, 2], [69, 1], [67, 3]], 120)],
+      ex: [rTap('Klatsch den Auftakt: „und | EINS – – drei | EINS“.', 'q | h q | h.', 100), X.pick('Was ist ein Auftakt?', ['ein unvollständiger erster Takt', 'der lauteste Takt'], 0, 'Beginnt vor der 1.'), X.do('Sing „Kommt ein Vogel geflogen“ und klatsch auf jede „1“. Auf welcher Silbe kommt die erste „1“?')] }
+  ],
+  quiz: [
+    { q: 'Was trennt die Takte?', o: ['der Taktstrich', 'der Notenschlüssel'], a: 0, w: 'Taktstrich.' },
+    { q: 'Was bedeutet die obere Zahl der Taktangabe?', o: ['wie viele Schläge im Takt', 'welcher Notenwert'], a: 0, w: 'Anzahl.' },
+    { q: 'Wie viele Viertel hat ein 4/4-Takt?', o: ['4', '3'], a: 0, w: 'Vier.' },
+    { q: 'Welcher Takt passt zum Walzer?', o: ['3/4', '2/4'], a: 0, w: 'Bum-tsch-tsch.' },
+    { q: 'Welcher Takt passt zum Marsch?', o: ['2/4', '3/4'], a: 0, w: 'Links – rechts.' },
+    { q: 'Was ist ein Auftakt?', o: ['unvollständiger erster Takt', 'ein Schlussstrich'], a: 0, w: 'Vor der 1.' },
+    { q: 'Welcher Schlag ist meist betont?', o: ['der erste', 'der letzte'], a: 0, w: 'Die Eins.' }
+  ],
+  qm: [['4/4', 'vier Viertel'], ['3/4', 'Walzer'], ['Auftakt', 'beginnt vor der 1']]
+}));
+
+ikDef('l88', () => ({
+  pages: [
+    { h: 'Weiße und schwarze Tasten', x: ['Auf der Klaviatur wiederholen sich Gruppen aus <b>zwei</b> und <b>drei</b> schwarzen Tasten. Das c liegt immer links neben der Zweiergruppe.', 'Die weißen Tasten tragen die Stammtöne c d e f g a h. Die schwarzen Tasten liegen dazwischen und bekommen ihre Namen durch Vorzeichen.'],
+      fig: keyboard({ from: 60, to: 72, labels: true, mark: { 60: '#6a3fa0', 72: '#6a3fa0' } }), snd: [S.seq('Alle weißen Tasten von c bis c', 'piano', [60, 62, 64, 65, 67, 69, 71, 72].map(m => [m, 0.5]), 110)],
+      ex: [X.key('Finde alle c auf der Klaviatur (links neben zwei schwarzen Tasten).', [{ lab: 'c', ms: [48, 60, 72] }], 48, 72), X.key('Spiel f – g – a – h (links neben drei schwarzen Tasten beginnt f).', [65, 67, 69, 71], 60, 72), X.pick('Wo liegt das c?', ['links neben zwei schwarzen Tasten', 'links neben drei schwarzen Tasten'], 0, 'Zweiergruppe.')] },
+    { h: 'Der Halbton', x: ['Der Abstand von einer Taste zur <b>allernächsten</b> – egal ob weiß oder schwarz – heißt <b>Halbton</b>. Das ist der kleinste Schritt in unserer Musik.', 'Zwischen <b>e und f</b> und zwischen <b>h und c</b> liegt keine schwarze Taste. Diese beiden sind die natürlichen Halbtöne.'],
+      fig: keyboard({ from: 60, to: 72, labels: true, mark: { 64: '#e0457b', 65: '#e0457b', 71: '#e0457b', 72: '#e0457b' } }), snd: [ivSnd('Halbton e – f', 64, 65, ins()), ivSnd('Halbton h – c', 71, 72, ins())],
+      ex: [X.key('Spiel die beiden natürlichen Halbtöne: e – f und h – c.', [64, 65, 71, 72], 60, 72), X.drill('Ganzton oder Halbton?', GG.ganzHalb(ins()), 5), X.pick('Wo liegen die natürlichen Halbtöne?', ['e–f und h–c', 'c–d und g–a', 'd–e und a–h'], 0, 'Keine schwarze Taste dazwischen.')] },
+    { h: 'Der Ganzton', x: ['Zwei Halbtöne ergeben einen <b>Ganzton</b>. Von c nach d ist ein Ganzton, denn dazwischen liegt eine schwarze Taste.', 'Ganztöne klingen etwas weiter auseinander als Halbtöne. Ein Halbton klingt eng, fast „reibend“.'],
+      fig: keyboard({ from: 60, to: 67, labels: true, mark: { 60: '#6a3fa0', 62: '#6a3fa0' } }), snd: [ivSnd('Ganzton c – d', 60, 62, ins())],
+      ex: [X.drill('Ganzton oder Halbton? (Notennamen)', () => { const L = [['c – d', 1], ['e – f', 0], ['g – a', 1], ['h – c', 0], ['f – g', 1], ['a – h', 1], ['d – e', 1]], i = rnd(L.length); return { q: L[i][0] + ': Ganzton oder Halbton?', o: ['Halbton', 'Ganzton'], a: L[i][1], w: L[i][1] ? 'Dazwischen liegt eine schwarze Taste: Ganzton.' : 'Keine Taste dazwischen: Halbton.' }; }, 6), X.key('Spiel lauter Ganztöne aufwärts: c – d – e – fis – gis.', [60, 62, 64, 66, 68], 60, 72), X.echo(ivSnd('Ganzton', 60, 62, ins()), 'Sing den Ganzton c – d nach.', 'Nachsingen')] },
+    { h: 'Halbton und Ganzton im Lied', x: ['In Melodien wechseln sich Ganz- und Halbtöne ab. „Alle meine Entchen“ beginnt mit Ganztönen: c – d – e, dann kommt der Halbton e – f.', 'Wer Halb- und Ganztöne sicher hört, kann später Tonleitern bauen und Intervalle erkennen.'],
+      box: 'Merke: Halbton = Abstand zur allernächsten Taste. Ganzton = zwei Halbtöne. Natürliche Halbtöne: e–f und h–c. Das c liegt links neben zwei schwarzen Tasten.',
+      fig: staff({ w: 300, clef: 'g', notes: [['c4', 'G'], ['d4', 'G'], ['e4', 'H'], ['f4', 'G'], ['g4', '']].map(([n, l]) => ({ n, d: 'q', lab: l })) }), snd: [ente('Alle meine Entchen', 60, ins())],
+      ex: [X.drill('Hör zu: Ganzton oder Halbton?', GG.ganzHalb(ins()), 5), X.do('Sing „Alle meine Entchen“ und mach bei e – f eine kleine Kniebeuge: Hier ist der Halbton!'), X.key('Spiel den Anfang von „Alle meine Entchen“: c d e f g g.', [60, 62, 64, 65, 67, 67], 60, 72)] }
+  ],
+  quiz: [
+    { q: 'Was ist ein Halbton?', o: ['Abstand zur allernächsten Taste', 'Abstand über zwei Tasten'], a: 0, w: 'Kleinster Schritt.' },
+    { q: 'Wie viele Halbtöne hat ein Ganzton?', o: ['2', '1', '3'], a: 0, w: 'Zwei.' },
+    { q: 'Wo liegen die natürlichen Halbtöne?', o: ['e–f und h–c', 'c–d und f–g'], a: 0, w: 'Keine schwarze Taste dazwischen.' },
+    { q: 'Ist c – d ein Ganzton?', o: ['ja', 'nein'], a: 0, w: 'Schwarze Taste dazwischen.' },
+    { q: 'Wo liegt das c auf der Klaviatur?', o: ['links neben zwei schwarzen Tasten', 'rechts neben drei schwarzen Tasten'], a: 0, w: 'Zweiergruppe.' },
+    { q: 'Ist h – c ein Halbton?', o: ['ja', 'nein'], a: 0, w: 'Natürlicher Halbton.' },
+    { q: 'Hör zu: Halbton oder Ganzton?', snd: ivSnd('Anhören', 64, 65, 'piano'), o: ['Halbton', 'Ganzton'], a: 0, w: 'e – f: Halbton.' }
+  ],
+  qm: [['Halbton', 'allernächste Taste'], ['Ganzton', 'zwei Halbtöne'], ['e – f', 'natürlicher Halbton']]
+}));
+
+ikDef('l89', () => ({
+  pages: [
+    { h: 'Das Kreuz ♯', x: ['Das <b>Kreuz ♯</b> erhöht einen Ton um einen <b>Halbton</b>. Auf der Klaviatur gehst du eine Taste nach rechts.', 'Beim Namen wird „<b>is</b>“ angehängt: aus f wird <b>fis</b>, aus c wird <b>cis</b>, aus g wird <b>gis</b>.'],
+      fig: staff({ w: 300, clef: 'g', notes: [{ n: 'f4', d: 'w', lab: 'f' }, { n: 'f4', acc: '#', d: 'w', lab: 'fis' }, { n: 'c5', d: 'w', lab: 'c' }, { n: 'c5', acc: '#', d: 'w', lab: 'cis' }] }), snd: [S.seq('f – fis – c – cis', 'piano', [[65, 1], [66, 1], [72, 1], [73, 1.5]], 80)],
+      ex: [X.key('Spiel f und dann fis (eine Taste nach rechts).', [{ lab: 'f', ms: [65] }, { lab: 'fis', ms: [66] }], 60, 72), X.drill('Wie heißt der Ton mit Kreuz?', () => { const b = 'cdfga'[rnd(5)]; return { q: b + ' mit Kreuz heißt …', o: [b + 'is', b + 'es', b], a: 0, mix: true, w: 'Kreuz = + is: ' + b + 'is.' }; }, 5), X.do('Kreuz-Spiel: Steh auf, wenn ein Tonname mit „is“ endet (fis, gis, cis …). Bleib sitzen bei allen anderen.')] },
+    { h: 'Kreuz auf weißen Tasten', x: ['Meistens führt das Kreuz zu einer schwarzen Taste. Aber Achtung: <b>eis</b> ist die weiße Taste f, und <b>his</b> ist die weiße Taste c.', 'Das liegt an den natürlichen Halbtönen e–f und h–c. Dort gibt es keine schwarze Taste dazwischen.'],
+      fig: keyboard({ from: 60, to: 72, labels: true, mark: { 66: '#e0457b', 61: '#e0457b', 68: '#e0457b', 65: '#f0a000' } }), snd: [S.seq('e – eis (= f)', 'piano', [[64, 1], [65, 1.5]], 80)],
+      ex: [X.key('Finde cis, dis, fis und gis.', [{ lab: 'cis', ms: [61] }, { lab: 'dis', ms: [63] }, { lab: 'fis', ms: [66] }, { lab: 'gis', ms: [68] }], 60, 72), X.pick('Welche Taste ist eis?', ['die weiße Taste f', 'eine schwarze Taste'], 0, 'e–f ist ein Halbton.'), X.drill('Wie heißt dieser Ton?', GG.accName(), 5)] },
+    { h: 'Wie lange gilt ein Kreuz?', x: ['Steht ein Kreuz direkt vor einer Note, heißt es <b>Versetzungszeichen</b>. Es gilt bis zum Ende des Takts, auch für weitere gleiche Noten.', 'Steht das Kreuz am Anfang der Zeile gleich nach dem Schlüssel, ist es eine <b>Vorzeichnung</b>. Sie gilt für das ganze Stück und in jeder Oktave.'],
+      fig: staff({ w: 320, clef: 'g', ks: [[8, '#']], notes: [{ n: 'f5', d: 'q', lab: 'fis' }, { n: 'g4', d: 'q', lab: 'g' }, { n: 'f4', d: 'q', lab: 'fis' }, { n: 'e4', d: 'q', lab: 'e' }] }), snd: [S.seq('Mit Vorzeichnung fis', 'piano', [[78, 1], [67, 1], [66, 1], [64, 1.5]], 90)],
+      ex: [X.pick('Wie lange gilt ein Versetzungszeichen?', ['bis zum Ende des Takts', 'für das ganze Stück', 'nur für eine Note'], 0, 'Bis zum Taktstrich.'), X.pick('Wofür gilt die Vorzeichnung?', ['für das ganze Stück, jede Oktave', 'nur im ersten Takt'], 0, 'Ganzes Stück.'), X.do('Kreise in einem Lied aus deinem Heft alle Noten ein, die wegen der Vorzeichnung erhöht gespielt werden.')] },
+    { h: 'Kreuze in der richtigen Reihenfolge', x: ['Kreuz-Vorzeichnungen stehen immer in derselben Reihenfolge: <b>fis – cis – gis – dis – ais</b>.', 'Ein Merksatz hilft: „<b>F</b>ritz <b>C</b>arl <b>G</b>eht <b>D</b>urch <b>A</b>lle <b>E</b>cken“. Bei einem Kreuz ist es immer fis, bei zwei Kreuzen fis und cis.'],
+      box: 'Merke: Kreuz ♯ erhöht um einen Halbton, Name + „is“ (fis, cis, gis). eis = f, his = c. Versetzungszeichen gilt bis zum Taktende, Vorzeichnung für das ganze Stück. Reihenfolge der Kreuze: fis cis gis dis ais („Fritz Carl Geht Durch Alle Ecken“).',
+      fig: row(ksFig([[8, '#']], '1 Kreuz: fis'), ksFig([[8, '#'], [5, '#']], '2 Kreuze: fis, cis')),
+      ex: [X.drill('Welches Kreuz kommt als nächstes?', () => { const K = ['fis', 'cis', 'gis', 'dis', 'ais'], i = rnd(4); return { q: 'Nach ' + K.slice(0, i + 1).join(', ') + ' kommt …', o: [K[i + 1], 'es', 'b', 'his'], a: 0, mix: true, w: 'Reihenfolge: fis cis gis dis ais.' }; }, 4), X.pick('Wie heißt der Merksatz für die Kreuze?', ['Fritz Carl Geht Durch Alle Ecken', 'Eine Gute Hupe Darf Fehlen'], 0, 'f c g d a e.'), X.key('Spiel die ersten drei Kreuz-Töne: fis – cis – gis.', [{ lab: 'fis', ms: [66, 54] }, { lab: 'cis', ms: [61, 73] }, { lab: 'gis', ms: [68, 56] }], 53, 74)] }
+  ],
+  quiz: [
+    { q: 'Was macht ein Kreuz?', o: ['erhöht um einen Halbton', 'erniedrigt um einen Halbton'], a: 0, w: '+ is.' },
+    { q: 'Wie heißt f mit Kreuz?', o: ['fis', 'fes', 'f'], a: 0, w: 'fis.' },
+    { q: 'Welche Taste ist eis?', o: ['f', 'e'], a: 0, w: 'Natürlicher Halbton.' },
+    { q: 'Wie lange gilt ein Versetzungszeichen?', o: ['bis zum Taktende', 'für immer'], a: 0, w: 'Taktstrich.' },
+    { q: 'Wie heißen die ersten zwei Kreuze?', o: ['fis, cis', 'cis, fis', 'b, es'], a: 0, w: 'Fritz Carl …' },
+    { q: 'Wofür gilt die Vorzeichnung?', o: ['für das ganze Stück', 'nur für einen Takt'], a: 0, w: 'Ganzes Stück.' },
+    { q: 'Wie heißt dieser Ton?', fig: staff({ w: 170, clef: 'g', notes: [{ n: 'g4', acc: '#', d: 'w', x: 115 }] }), o: ['gis', 'ges', 'g'], a: 0, w: 'g + Kreuz = gis.' }
+  ],
+  qm: [['fis', 'f mit Kreuz'], ['cis', 'c mit Kreuz'], ['eis', 'weiße Taste f']]
+}));
+
+ikDef('l90', () => ({
+  pages: [
+    { h: 'Das Be ♭', x: ['Das <b>Be ♭</b> erniedrigt einen Ton um einen <b>Halbton</b>. Auf der Klaviatur gehst du eine Taste nach links.', 'Beim Namen wird „<b>es</b>“ angehängt: aus d wird <b>des</b>, aus g wird <b>ges</b>.'],
+      fig: staff({ w: 300, clef: 'g', notes: [{ n: 'd5', d: 'w', lab: 'd' }, { n: 'd5', acc: 'b', d: 'w', lab: 'des' }, { n: 'g4', d: 'w', lab: 'g' }, { n: 'g4', acc: 'b', d: 'w', lab: 'ges' }] }), snd: [S.seq('d – des – g – ges', 'piano', [[74, 1], [73, 1], [67, 1], [66, 1.5]], 80)],
+      ex: [X.key('Spiel g und dann ges (eine Taste nach links).', [{ lab: 'g', ms: [67] }, { lab: 'ges', ms: [66] }], 60, 72), X.drill('Wie heißt der Ton mit Be?', () => { const b = 'cdfg'[rnd(4)]; return { q: b + ' mit Be heißt …', o: [b + 'es', b + 'is', b], a: 0, mix: true, w: 'Be = + es: ' + b + 'es.' }; }, 4), X.do('Daumen hoch bei Kreuz, Daumen runter bei Be: Dein Partner ruft Tonnamen (fis, des, gis, ges, cis …), du zeigst so schnell du kannst.')] },
+    { h: 'Die Ausnahmen: es, as und b', x: ['Drei Namen sind kürzer: Aus e wird nicht „ees“, sondern <b>es</b>. Aus a wird <b>as</b>. Und aus h wird einfach <b>b</b>.', 'Das ist wichtig: In Deutschland heißt die weiße Taste h, die schwarze Taste links daneben b. Im Englischen heißt das h dagegen „B“ – das sorgt manchmal für Verwirrung.'],
+      fig: keyboard({ from: 60, to: 72, labels: true, mark: { 63: '#2a8f5a', 68: '#2a8f5a', 70: '#2a8f5a' } }), snd: [S.seq('es – as – b', 'piano', [[63, 1], [68, 1], [70, 1.5]], 80)],
+      ex: [X.key('Finde es, as und b.', [{ lab: 'es', ms: [63] }, { lab: 'as', ms: [68] }, { lab: 'b', ms: [70, 58] }], 57, 72), X.drill('Wie heißt der Ton?', GG.accName(), 5), X.pick('Wie heißt h mit Be?', ['b', 'hes', 'his'], 0, 'Ausnahme: b.')] },
+    { h: 'Das Auflösungszeichen ♮', x: ['Das <b>Auflösungszeichen ♮</b> hebt ein Kreuz oder Be wieder auf. Danach gilt wieder der Stammton.', 'Es gilt ebenfalls bis zum Ende des Takts. So kann ein Komponist in einem Stück mit fis-Vorzeichnung auch einmal ein normales f verlangen.'],
+      fig: staff({ w: 300, clef: 'g', notes: [{ n: 'f4', acc: '#', d: 'q', lab: 'fis' }, { n: 'f4', d: 'q', lab: 'fis' }, { n: 'f4', acc: 'n', d: 'q', lab: 'f' }, { n: 'g4', d: 'q', lab: 'g' }], bar: [] }), snd: [S.seq('fis – fis – f – g', 'piano', [[66, 1], [66, 1], [65, 1], [67, 1.5]], 90)],
+      ex: [X.pick('Was macht das Auflösungszeichen?', ['hebt Kreuz oder Be auf', 'erhöht um einen Ganzton'], 0, 'Stammton gilt wieder.'), X.drill('Welches Zeichen ist das?', () => { const L = [['#', 'Kreuz'], ['b', 'Be'], ['n', 'Auflösungszeichen']], i = rnd(3); return { q: 'Wie heißt das Zeichen vor der Note?', fig: staff({ w: 170, clef: 'g', notes: [{ n: 'a4', acc: L[i][0], d: 'w', x: 115 }] }), o: L.map(x => x[1]), a: i, w: 'Das ist ein ' + L[i][1] + '.' }; }, 5), X.key('Spiel fis – fis – f – g wie in den Noten.', [66, 66, 65, 67], 60, 72)] },
+    { h: 'Bes in der richtigen Reihenfolge', x: ['Be-Vorzeichnungen haben ebenfalls eine feste Reihenfolge: <b>b – es – as – des – ges</b>. Das ist genau die Kreuz-Reihenfolge rückwärts.', 'Die ersten vier ergeben fast ein Wort: „<b>B-E-A-D</b>“ (englisch für Perle). Bei einem Be ist es immer b, bei zwei Be b und es.'],
+      box: 'Merke: Be ♭ erniedrigt um einen Halbton, Name + „es“ (des, ges). Ausnahmen: es, as, b (h mit Be!). Auflösungszeichen ♮ hebt Kreuz und Be auf. Reihenfolge der Be: b es as des ges (BEAD).',
+      fig: row(ksFig([[4, 'b']], '1 Be: b'), ksFig([[4, 'b'], [7, 'b']], '2 Be: b, es')),
+      ex: [X.pick('Wie lautet die Reihenfolge der Be?', ['b es as des', 'fis cis gis dis', 'es b des as'], 0, 'BEAD.'), X.drill('Kreuz oder Be?', () => { const L = [['fis', 0], ['es', 1], ['cis', 0], ['b', 1], ['as', 1], ['gis', 0], ['des', 1]], i = rnd(L.length); return { q: L[i][0] + ': Kreuz oder Be?', o: ['Kreuz ♯', 'Be ♭'], a: L[i][1], w: L[i][1] ? 'Be: Endung -es/-s oder b.' : 'Kreuz: Endung -is.' }; }, 6), X.key('Spiel b – es – as.', [{ lab: 'b', ms: [70, 58] }, { lab: 'es', ms: [63, 75] }, { lab: 'as', ms: [68, 56] }], 55, 76)] }
+  ],
+  quiz: [
+    { q: 'Was macht ein Be?', o: ['erniedrigt um einen Halbton', 'erhöht um einen Halbton'], a: 0, w: '+ es.' },
+    { q: 'Wie heißt h mit Be?', o: ['b', 'hes'], a: 0, w: 'Ausnahme.' },
+    { q: 'Wie heißt e mit Be?', o: ['es', 'ees'], a: 0, w: 'Ausnahme.' },
+    { q: 'Wie heißt a mit Be?', o: ['as', 'aes'], a: 0, w: 'Ausnahme.' },
+    { q: 'Was macht das Auflösungszeichen?', o: ['hebt Kreuz oder Be auf', 'verdoppelt das Kreuz'], a: 0, w: 'Stammton.' },
+    { q: 'Wie heißen die ersten zwei Be?', o: ['b, es', 'es, b', 'fis, cis'], a: 0, w: 'BEAD.' },
+    { q: 'Wie heißt dieser Ton?', fig: staff({ w: 170, clef: 'g', notes: [{ n: 'd5', acc: 'b', d: 'w', x: 115 }] }), o: ['des', 'dis', 'd'], a: 0, w: 'd + Be = des.' }
+  ],
+  qm: [['b', 'h mit Be'], ['es', 'e mit Be'], ['♮', 'Auflösungszeichen']]
+}));
+
+ikDef('l91', () => ({
+  pages: [
+    { h: 'Was ist eine Tonleiter?', x: ['Eine <b>Tonleiter</b> ist eine Reihe von Tönen, die Schritt für Schritt aufwärts oder abwärts geht, wie die Sprossen einer Leiter. Sie beginnt und endet auf dem <b>Grundton</b>.', 'Die Töne heißen <b>Stufen</b> und werden mit 1 bis 8 nummeriert. Stufe 8 ist wieder der Grundton, nur eine Oktave höher.'],
+      fig: stairFig(MAJ, [2, 6]), snd: [majSnd('C-Dur aufwärts', 60, ins())],
+      ex: [X.do('Sing die C-Dur-Tonleiter auf Zahlen: 1 – 2 – 3 – 4 – 5 – 6 – 7 – 8. Zeig mit der Hand jede Stufe höher an.'), X.echo(majSnd('Tonleiter', 60, ins()), 'Sing die Tonleiter nach.', 'Nachsingen'), X.pick('Wie viele Stufen hat eine Dur-Tonleiter (mit Oktave)?', ['8', '7', '12'], 0, '8. Stufe = Oktave.')] },
+    { h: 'C-Dur: nur weiße Tasten', x: ['Die <b>C-Dur-Tonleiter</b> heißt c – d – e – f – g – a – h – c. Sie braucht keine Vorzeichen und liegt nur auf den weißen Tasten.', 'Dazwischen gibt es Ganztöne und genau zwei Halbtöne: e–f (Stufe 3–4) und h–c (Stufe 7–8).'],
+      fig: scFig(SCALES.C.ns, [2, 6]) + keyboard({ from: 60, to: 72, labels: true, mark: { 60: '#6a3fa0', 62: '#6a3fa0', 64: '#6a3fa0', 65: '#6a3fa0', 67: '#6a3fa0', 69: '#6a3fa0', 71: '#6a3fa0', 72: '#6a3fa0' } }), snd: [majSnd('C-Dur', 60, 'piano')],
+      ex: [X.key('Spiel die C-Dur-Tonleiter.', TLX.sc(60, MAJ), 60, 72), X.pick('Wo liegen in C-Dur die Halbtöne?', ['e–f und h–c', 'd–e und g–a'], 0, 'Stufen 3–4 und 7–8.'), X.drill('Welche Stufe ist das?', () => { const i = rnd(8), n = ['c', 'd', 'e', 'f', 'g', 'a', 'h', 'c’'][i]; return { q: 'Welche Stufe ist ' + n + ' in C-Dur?', o: ['1', '2', '3', '4', '5', '6', '7', '8'], a: i, w: n + ' ist Stufe ' + (i + 1) + '.' }; }, 5)] },
+    { h: 'Der Bauplan von Dur', x: ['Aus C-Dur leiten wir den <b>Bauplan</b> jeder Dur-Tonleiter ab: <b>Ganz – Ganz – Halb – Ganz – Ganz – Ganz – Halb</b>.', 'Diesen Bauplan kannst du auf jedem Ton beginnen. Damit er stimmt, braucht man auf anderen Grundtönen Kreuze oder Be.'],
+      fig: stairFig(MAJ, [2, 6]), snd: [majSnd('Dur-Bauplan auf c', 60, ins()), majSnd('… und auf g', 67, ins())],
+      ex: [X.drill('Hör zu: Ganzton oder Halbton?', GG.ganzHalb(ins()), 5), X.pick('Wie lautet der Dur-Bauplan?', ['G–G–H–G–G–G–H', 'G–H–G–G–H–G–G', 'H–G–G–G–H–G–G'], 0, 'Halbtöne bei 3–4 und 7–8.'), X.do('Sprich den Bauplan rhythmisch und klatsch dazu: Ganz (2 Klatscher), Halb (1 Klatscher).')] },
+    { h: 'Dur klingt hell', x: ['Dur-Tonleitern klingen hell und fröhlich. Viele Kinderlieder und Hymnen stehen in Dur, zum Beispiel „Alle meine Entchen“ oder die „Ode an die Freude“.', 'Weil alle Dur-Tonleitern denselben Bauplan haben, klingt eine Melodie in jeder Dur-Tonart gleich – nur höher oder tiefer.'],
+      box: 'Merke: Tonleiter = Stufen vom Grundton bis zur Oktave (1–8). C-Dur: c d e f g a h c, nur weiße Tasten, Halbtöne e–f und h–c. Dur-Bauplan: G – G – H – G – G – G – H. Dur klingt hell.',
+      fig: staff({ w: 300, clef: 'g', notes: ['e4', 'e4', 'f4', 'g4', 'g4', 'f4', 'e4', 'd4'].map(n => ({ n, d: 'q' })) }), snd: [S.seq('„Ode an die Freude“ (Anfang)', 'piano', [[64, 1], [64, 1], [65, 1], [67, 1], [67, 1], [65, 1], [64, 1], [62, 1], [60, 1], [60, 1], [62, 1], [64, 1], [64, 1.5], [62, 0.5], [62, 2]], 120)],
+      ex: [X.key('Spiel die „Ode an die Freude“: e e f g g f e d c c d e e d d.', [64, 64, 65, 67, 67, 65, 64, 62, 60, 60, 62, 64, 64, 62, 62], 60, 72), X.drill('Dur oder Moll?', GG.durMoll(ins()), 4), X.do('Erfinde auf den Tönen von C-Dur eine eigene kleine Melodie aus 8 Tönen, die auf c endet. Spiel oder sing sie vor.')] }
+  ],
+  quiz: [
+    { q: 'Wie heißt die C-Dur-Tonleiter?', o: ['c d e f g a h c', 'c d es f g as b c'], a: 0, w: 'Nur weiße Tasten.' },
+    { q: 'Wie viele Vorzeichen hat C-Dur?', o: ['keine', 'eins', 'zwei'], a: 0, w: 'Keine.' },
+    { q: 'Zwischen welchen Stufen liegen in Dur die Halbtöne?', o: ['3–4 und 7–8', '2–3 und 5–6'], a: 0, w: 'e–f, h–c.' },
+    { q: 'Was ist der Grundton?', o: ['erster und letzter Ton der Tonleiter', 'der lauteste Ton'], a: 0, w: 'Stufe 1 und 8.' },
+    { q: 'Wie klingt Dur meist?', o: ['hell, fröhlich', 'dunkel, traurig'], a: 0, w: 'Hell.' },
+    { q: 'Wie lautet der Dur-Bauplan?', o: ['G–G–H–G–G–G–H', 'G–H–G–G–H–G–G'], a: 0, w: 'Dur.' },
+    { q: 'Hör zu: Ist das eine Dur-Tonleiter?', snd: majSnd('Anhören', 60, 'piano'), o: ['ja', 'nein'], a: 0, w: 'C-Dur.' }
+  ],
+  qm: [['Grundton', 'Stufe 1'], ['Oktave', 'Stufe 8'], ['C-Dur', 'keine Vorzeichen']]
+}));
+
+ikDef('l92', () => ({
+  pages: [
+    { h: 'Was ist ein Intervall?', x: ['Ein <b>Intervall</b> ist der Abstand zwischen zwei Tönen. Man zählt beide Töne mit: von c nach e sind es c – d – e, also drei Töne, eine <b>Terz</b>.', 'Die Namen kommen aus dem Lateinischen: Prime (1), Sekunde (2), Terz (3), Quarte (4), Quinte (5), Sexte (6), Septime (7), Oktave (8).'],
+      fig: staff({ w: 360, clef: 'g', notes: ['c4', 'd4', 'e4', 'f4', 'g4', 'a4', 'h4', 'c5'].map((n, i) => ({ n, d: 'w', lab: String(i + 1) })) }), snd: [ivSnd('Terz c – e', 60, 64, ins()), ivSnd('Quinte c – g', 60, 67, ins())],
+      ex: [X.drill('Zähl die Töne: Welches Intervall?', () => { const k = 1 + rnd(7), a = rnd(3), n1 = 'cdefgah'[a], n2 = 'cdefgahcdef'[a + k]; return { q: 'Von ' + n1 + ' aufwärts nach ' + n2 + ' ist eine …', o: IVN.slice(1), a: k - 1, w: 'Beide Töne mitzählen: ' + (k + 1) + ' Töne = ' + IVN[k] + '.' }; }, 5), X.pick('Wie viele Töne zählt man bei einer Quinte?', ['5', '4', '6'], 0, 'Quinte = 5.'), X.do('Zähl auf deinen Fingern: Daumen = c, Zeigefinger = d … Welcher Finger ist die Quinte?')] },
+    { h: 'Intervalle in Noten', x: ['Im Notensystem erkennst du Intervalle am Abstand: Bei einer <b>Terz</b> liegen beide Noten auf benachbarten Linien (oder in benachbarten Zwischenräumen). Bei einer <b>Sekunde</b> liegt eine Note auf der Linie, die andere im Zwischenraum direkt daneben.', 'Bei der <b>Oktave</b> haben beide Töne den gleichen Namen.'],
+      fig: row(staff({ w: 120, clef: 'g', notes: [{ n: 'c4', d: 'w', x: 80 }, { n: 'e4', d: 'w', x: 80 }] }), staff({ w: 120, clef: 'g', notes: [{ n: 'c4', d: 'w', x: 80 }, { n: 'g4', d: 'w', x: 80 }] }), staff({ w: 120, clef: 'g', notes: [{ n: 'c4', d: 'w', x: 80 }, { n: 'c5', d: 'w', x: 80 }] })),
+      ex: [X.drill('Welches Intervall siehst du?', GG.ivRead(), 6), X.pick('Woran erkennt man die Oktave?', ['beide Töne heißen gleich', 'die Noten berühren sich'], 0, 'c – c’.'), X.key('Spiel eine Terz (c – e), eine Quinte (c – g) und eine Oktave (c – c’).', [60, 64, 60, 67, 60, 72], 60, 72)] },
+    { h: 'Intervalle hören', x: ['Jedes Intervall hat seinen eigenen Klang. Bekannte Liedanfänge helfen beim Erkennen: Die <b>Sekunde</b> klingt wie „Alle meine Entchen“, die <b>Quarte</b> wie „O Tannenbaum“.', 'Die <b>Quinte</b> klingt leer und offen, wie bei „Morgen kommt der Weihnachtsmann“ (Mor-gen). Die <b>Oktave</b> klingt fast wie ein Ton, wie bei „Somewhere over the Rainbow“.'],
+      snd: [ivSnd('Sekunde', 60, 62, ins()), ivSnd('Terz', 60, 64, ins()), ivSnd('Quarte', 60, 65, ins()), ivSnd('Quinte', 60, 67, ins()), ivSnd('Oktave', 60, 72, ins())],
+      ex: [X.drill('Welches Intervall hörst du?', GG.ivHear([1, 2, 4, 7], ins()), 6), X.echo(ivSnd('Quinte', 60, 67, ins()), 'Sing die Quinte nach – denk an „O Tan-nen-baum“ oder „Mor-gen kommt“.', 'Nachsingen'), X.do('Sing die Liedanfänge: „Al-le“ (Sekunde), „O Tan-nen“ (Quarte), „Mor-gen“ (Quinte). Kennst du weitere Lieder?')] },
+    { h: 'Intervalle im Lied finden', x: ['In jeder Melodie stecken Intervalle. Kleine Schritte (Sekunden) klingen ruhig, große Sprünge (Quinte, Oktave) klingen kraftvoll und auffällig.', 'In der 6. Klasse lernst du noch, dass es große und kleine Terzen gibt. Sie entscheiden, ob ein Akkord nach Dur oder Moll klingt.'],
+      box: 'Merke: Intervall = Abstand zweier Töne, beide Töne mitzählen. Prime 1, Sekunde 2, Terz 3, Quarte 4, Quinte 5, Sexte 6, Septime 7, Oktave 8. Terz: benachbarte Linien. Oktave: gleicher Tonname. Hörhilfen: Sekunde „Alle meine“, Quarte „O Tannenbaum“, Quinte „Morgen kommt“.',
+      fig: staff({ w: 300, clef: 'g', notes: [['g4', ''], ['c5', 'Quarte'], ['c5', ''], ['c5', ''], ['d5', 'Sekunde']].map(([n, l]) => ({ n, d: 'q', lab: l })) }), snd: [S.seq('„O Tannenbaum“ (Anfang)', 'piano', [[67, 0.75], [72, 0.25], [72, 1], [72, 1.5], [74, 0.5], [76, 0.75], [76, 0.25], [76, 1.5]], 100)],
+      ex: [X.drill('Großer Sprung oder kleiner Schritt?', () => { const k = [1, 2, 5, 7][rnd(4)], a = 60 + rnd(5); return { q: 'Schritt (Sekunde/Terz) oder Sprung (Quinte/Oktave)?', snd: ivSnd('Anhören', a, a + IVS[k], ins()), o: ['kleiner Schritt', 'großer Sprung'], a: k > 2 ? 1 : 0, w: 'Das war eine ' + IVN[k] + '.' }; }, 5), X.pick('Welches Intervall ist der Anfang von „O Tannenbaum“?', ['Quarte', 'Sekunde', 'Oktave'], 0, 'g – c.'), X.key('Spiel den Anfang von „O Tannenbaum“: g – c – c – c – d – e.', [67, 72, 72, 72, 74, 76], 60, 79)] }
+  ],
+  quiz: [
+    { q: 'Was ist ein Intervall?', o: ['Abstand zwischen zwei Tönen', 'eine Pause'], a: 0, w: 'Abstand.' },
+    { q: 'Wie heißt das Intervall c – e?', o: ['Terz', 'Quarte', 'Sekunde'], a: 0, w: 'c d e = 3.' },
+    { q: 'Wie heißt das Intervall c – g?', o: ['Quinte', 'Sexte'], a: 0, w: '5 Töne.' },
+    { q: 'Wie heißt das Intervall c – c’?', o: ['Oktave', 'Septime'], a: 0, w: '8.' },
+    { q: 'Welches Intervall hat 4 Töne?', o: ['Quarte', 'Quinte'], a: 0, w: 'Quarte.' },
+    { q: 'Welches Lied beginnt mit einer Quarte?', o: ['O Tannenbaum', 'Alle meine Entchen'], a: 0, w: 'g – c.' },
+    { q: 'Hör zu: Welches Intervall?', snd: ivSnd('Anhören', 60, 72, 'piano'), o: ['Oktave', 'Sekunde', 'Terz'], a: 0, w: 'Fast wie ein Ton.' }
+  ],
+  qm: [['Sekunde', '2 Töne'], ['Terz', '3 Töne'], ['Quinte', '5 Töne']]
+}));
+
+ikDef('l93', () => ({
+  pages: [
+    { h: 'Laut und leise: Dynamik', x: ['Wie laut oder leise gespielt wird, heißt <b>Dynamik</b>. Die Zeichen kommen aus dem Italienischen: <b>p</b> (piano) = leise, <b>f</b> (forte) = laut.', 'Dazwischen gibt es <b>mp</b> (mezzopiano, halbleise) und <b>mf</b> (mezzoforte, halblaut). Ganz leise ist <b>pp</b> (pianissimo), ganz laut <b>ff</b> (fortissimo).'],
+      snd: [S.seq('pp – p – mf – f – ff', 'piano', [[60, 1, 0.15], [60, 1, 0.3], [60, 1, 0.55], [60, 1, 0.8], [60, 1.5, 1.1]], 80)],
+      ex: [X.drill('Leise oder laut?', () => { const L = [['pp', 'ganz leise'], ['p', 'leise'], ['mf', 'halblaut'], ['f', 'laut'], ['ff', 'ganz laut']], i = rnd(5); return { q: 'Was bedeutet ' + L[i][0] + '?', o: L.map(x => x[1]), a: i, w: L[i][0] + ' = ' + L[i][1] + '.' }; }, 5), X.do('Sprich deinen Namen in fünf Lautstärken: pp, p, mf, f, ff. Wie verändert sich deine Stimme?'), X.tap('Klatsch leise (p) und dann laut (f) im Wechsel.', 90, [0, 1, 2, 3, 4, 5, 6, 7])] },
+    { h: 'Lauter und leiser werden', x: ['Wird die Musik allmählich lauter, heißt das <b>crescendo</b> (Zeichen: eine sich öffnende Gabel &lt;). Wird sie allmählich leiser, heißt es <b>decrescendo</b> oder diminuendo (sich schließende Gabel &gt;).', 'Ein plötzlicher starker Akzent heißt <b>sforzato</b> (sf). Komponisten nutzen Dynamik, um Spannung zu erzeugen.'],
+      snd: [S.seq('crescendo', 'piano', [60, 62, 64, 65, 67, 69, 71, 72].map((m, i) => [m, 0.5, 0.15 + i * 0.12]), 110), S.seq('decrescendo', 'piano', [72, 71, 69, 67, 65, 64, 62, 60].map((m, i) => [m, 0.5, 1.0 - i * 0.12]), 110)],
+      ex: [X.drill('crescendo oder decrescendo?', () => { const c = Math.random() < 0.5; return { q: 'Wird es lauter oder leiser?', snd: S.seq('Anhören', 'piano', [60, 64, 67, 72, 67, 64, 60, 64].map((m, i) => [m, 0.5, c ? 0.15 + i * 0.12 : 1 - i * 0.12]), 110), o: ['crescendo (lauter)', 'decrescendo (leiser)'], a: c ? 0 : 1, w: c ? 'Es wurde lauter.' : 'Es wurde leiser.' }; }, 5), X.do('Sing einen langen Ton auf „u“ und mach ein crescendo von pp bis f – dann ein decrescendo zurück.'), X.pick('Wie sieht das crescendo-Zeichen aus?', ['eine sich öffnende Gabel <', 'eine sich schließende Gabel >'], 0, 'Wird breiter = lauter.')] },
+    { h: 'Schnell und langsam: Tempo', x: ['Das <b>Tempo</b> gibt an, wie schnell Musik gespielt wird. Auch hier benutzt man italienische Wörter: <b>Largo</b> (sehr langsam), <b>Andante</b> (gehend), <b>Allegro</b> (schnell) und <b>Presto</b> (sehr schnell).', 'Genauer ist die Angabe in <b>Schlägen pro Minute</b>, die ein <b>Metronom</b> hörbar macht.'],
+      snd: [S.seq('Andante', 'piano', [[60, 1], [64, 1], [67, 1], [72, 1]], 80), S.seq('Allegro', 'piano', [[60, 1], [64, 1], [67, 1], [72, 1]], 140)],
+      ex: [X.drill('Welches Tempo hörst du?', GG.tempo(), 5), X.do('Geh im Raum: erst Largo (sehr langsam), dann Andante (gehend), Allegro (schnell, aber nicht rennen!) und zum Schluss stehen.'), X.pick('Was bedeutet Andante?', ['gehend', 'sehr schnell', 'sehr langsam'], 0, 'Wie Gehen.')] },
+    { h: 'Ausdruck in der Musik', x: ['Dynamik und Tempo machen aus Noten erst Musik. Dasselbe Lied wirkt leise und langsam ganz anders als laut und schnell.', 'Wenn du ein Stück übst, achte immer auf diese Zeichen. Sie zeigen dir, wie der Komponist sich die Musik vorgestellt hat.'],
+      box: 'Merke: Dynamik = Lautstärke. pp ganz leise, p leise, mp halbleise, mf halblaut, f laut, ff ganz laut. crescendo (<) lauter werden, decrescendo (>) leiser werden, sf plötzlicher Akzent. Tempo: Largo sehr langsam, Andante gehend, Allegro schnell, Presto sehr schnell. Metronom zeigt Schläge pro Minute.',
+      snd: [ente('Leise und langsam', 60, ins())],
+      ex: [X.do('Sing „Alle meine Entchen“ dreimal: pp und Largo, mf und Andante, f und Allegro. Welche Version gefällt dir am besten?'), X.drill('Was passt zusammen?', () => { const L = [['Wiegenlied', 'p und Andante'], ['Marsch', 'f und Allegro'], ['Trauermusik', 'pp und Largo']], i = rnd(3); return { q: 'Welche Zeichen passen zu: ' + L[i][0] + '?', o: L.map(x => x[1]), a: i, w: L[i][0] + ': ' + L[i][1] + '.' }; }, 3), X.tap('Klatsch mit dem Metronom erst bei 60, dann bei 120 Schlägen pro Minute.', 60, [0, 1, 2, 3])] }
+  ],
+  quiz: [
+    { q: 'Was bedeutet p?', o: ['leise', 'laut'], a: 0, w: 'piano.' },
+    { q: 'Was bedeutet f?', o: ['laut', 'leise'], a: 0, w: 'forte.' },
+    { q: 'Was bedeutet crescendo?', o: ['lauter werden', 'leiser werden'], a: 0, w: 'Gabel <.' },
+    { q: 'Was bedeutet mf?', o: ['halblaut', 'ganz leise'], a: 0, w: 'mezzoforte.' },
+    { q: 'Was bedeutet Allegro?', o: ['schnell', 'langsam'], a: 0, w: 'Fröhlich schnell.' },
+    { q: 'Was bedeutet Largo?', o: ['sehr langsam', 'sehr schnell'], a: 0, w: 'Breit.' },
+    { q: 'Was zeigt ein Metronom?', o: ['Schläge pro Minute', 'die Lautstärke'], a: 0, w: 'Tempo.' }
+  ],
+  qm: [['p', 'leise'], ['f', 'laut'], ['Allegro', 'schnell']]
+}));
+
+REVIEW.w16 = { sum: () => [['Noten lesen', 'Violinschlüssel (g’ auf der 2. Linie), Linien e g h d f, Zwischenräume f a c e, c’ auf der Hilfslinie.'], ['Rhythmus und Takt', 'Ganze 4, Halbe 2, Viertel 1, Achtel ½. Pausen gleich lang. Punkt = + Hälfte. Taktangabe: oben Anzahl, unten Notenwert; 4/4, 3/4, 2/4, Auftakt.'], ['Halbton, Kreuz und Be', 'Halbton = nächste Taste, Ganzton = 2 Halbtöne, e–f und h–c. ♯ + is, ♭ + es (es, as, b), ♮ hebt auf. Kreuze fis cis gis, Be b es as.'], ['Tonleitern und Intervalle', 'C-Dur c d e f g a h c, Bauplan G G H G G G H; G-Dur fis, D-Dur fis cis, F-Dur b, B-Dur b es. Intervalle Prime bis Oktave. Dynamik p/f, crescendo; Tempo Largo–Presto.']] };
+
+/* Block ganz vorn in die 6. Klasse; l64 wandert aus „Moll, Bassschlüssel und Quintenzirkel“ hierher */
+(() => {
+  const mb = TH_BLOCKS.find(b => b.n === 'Moll, Bassschlüssel und Quintenzirkel'); if (mb) mb.ids = mb.ids.filter(x => x !== 'l64');
+  const i6 = TH_BLOCKS.findIndex(b => b.g === 6);
+  TH_BLOCKS.splice(i6 < 0 ? TH_BLOCKS.length : i6, 0, { g: 6, n: 'Wiederholung 5. Klasse: Noten, Tonleitern, Intervalle', ids: ['l85', 'l86', 'l87', 'l88', 'l89', 'l90', 'l91', 'l64', 'l92', 'l93', 'w16'] });
+})();
 
 
 /* Höchstzahl Übungen: null = Standard (3–4 je Lektion), sonst Zahl je Seite */
@@ -4704,7 +5865,7 @@ function exHTML(pg) {
 function exBind(v, pg) {
   if (!pg.ex) return;
   v.querySelectorAll('.th-exc').forEach(card => { const e = pg.ex[+card.dataset.ex], b = card.querySelector('.th-exb');
-    if (e.k === 'do') exDo(b, e); else if (e.k === 'drill') exDrill(b, e); else if (e.k === 'tap') exTap(b, e); else if (e.k === 'key') exKey(b, e); else if (e.k === 'kit') exKit(b, e); else if (e.k === 'echo') echoBind(e); else if (e.k === 'draw') exDraw(b, e); else if (e.k === 'clef') exClef(b, e); else if (e.k === 'drx') exDrx(b, e); });
+    if (e.k === 'do') exDo(b, e); else if (e.k === 'drill') exDrill(b, e); else if (e.k === 'tap') exTap(b, e); else if (e.k === 'key') exKey(b, e); else if (e.k === 'kit') exKit(b, e); else if (e.k === 'echo') echoBind(e); else if (e.k === 'vlt') exVlt(b, e); else if (e.k === 'draw') exDraw(b, e); else if (e.k === 'clef') exClef(b, e); else if (e.k === 'drx') exDrx(b, e); });
 }
 const exDone = (b, ok) => { const c = b.closest('.th-exc'); if (c && ok) { c.classList.add('ok'); if (c.dataset.k) { ST.exOk.add(c.dataset.k); exCount(); } } };
 function exCount() { const el = $('#thExCnt'); if (el) el.innerHTML = exCntHTML(); }

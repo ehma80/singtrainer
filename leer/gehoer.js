@@ -4046,6 +4046,11 @@ function stiCss() {
 #v-theo .st-r1,#v-theo .st-r2,#v-theo .st-r3{animation:stR 2.4s ease-in-out infinite;opacity:.55}#v-theo .st-r2{animation-delay:.8s}#v-theo .st-r3{animation-delay:1.6s}@keyframes stR{50%{opacity:1}}
 #v-theo .st-grow{transform-origin:170px 40px;animation:stGrow 3s ease-in-out infinite alternate}@keyframes stGrow{from{transform:scaleX(.7)}}
 #v-theo .th-vok{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}#v-theo .th-vok figure{margin:0;text-align:center;width:70px}#v-theo .th-vok figcaption{font:700 20px Georgia,serif}
+#v-theo .th-vr.st-vrw div{grid-template-columns:118px 1fr}#v-theo .th-vr.st-vrw{max-width:460px}
+#v-theo .st-tab{border-collapse:collapse;margin:10px auto;font-size:15px}#v-theo .st-tab th,#v-theo .st-tab td{padding:4px 12px;border-bottom:1px solid var(--line);text-align:left}#v-theo .st-tab td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+#v-theo .st-vlbtn{display:flex;flex-wrap:wrap;gap:6px}#v-theo .st-vlnow{display:flex;gap:10px;align-items:baseline;font-size:15px;color:var(--mut)}#v-theo .st-vlnow b{font:700 28px Georgia,serif;color:var(--ink,inherit);min-width:64px}
+#v-theo .st-vlad{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}#v-theo .st-vlad span{padding:2px 8px;border-radius:99px;background:var(--line);font:600 14px Georgia,serif}#v-theo .st-vlad .ok{background:#178a4a;color:#fff}#v-theo .st-vlad .bad{background:#c0392b;color:#fff}#v-theo .st-vlad .now{background:#e0457b;color:#fff}
+#v-theo .st-vlres{text-align:center}#v-theo .st-vlres .th-vr{margin:8px auto}#v-theo .st-vlres p{text-align:left}
 #v-theo .st-steps{display:grid;gap:6px;max-width:520px;margin:6px auto}#v-theo .st-step{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,#e0457b 10%,var(--card))}#v-theo .st-step b{flex:0 0 30px;height:30px;border-radius:50%;background:#e0457b;color:#fff;display:grid;place-items:center}
 `;
 }
@@ -4262,34 +4267,213 @@ ikDef('l77', () => ({
 REVIEW.w14 = { sum: () => [['Die Stimme als Instrument', 'Motor (Atem) – Tongeber (Stimmlippen im Kehlkopf) – Verstärker (Rachen, Mund, Nase).'], ['Haltung und Atmung', 'Füße hüftbreit, Knie locker, Becken aufrecht, Schultern locker, Kopf wie am Faden. Tiefatmung: Zwerchfell senkt sich, Bauch wölbt sich, Schultern bleiben ruhig.'], ['Ton und Resonanz', 'Stimmlippen schwingen (a’ = 440-mal pro Sekunde). Gespannt = hoch, locker = tief, mehr Luft = lauter. Resonanzräume geben Klangfarbe.'], ['Einsingen und Chor', 'Lockern – atmen – summen – Lippenflattern – Sirenen – Vokale – Tonfolgen. Im Chor aufeinander hören, gemeinsam einatmen; Kanon = zeitversetzt.']] };
 
 /* ================= 6. Klasse: Die Stimme genauer ================= */
-/* l42 bleibt (Fortschritt!), wird aber neu gebaut: der Stimmbruch hat jetzt eine eigene Lektion (l81) */
+/* l42 bleibt (Fortschritt!), wird aber neu gebaut: der Stimmbruch hat jetzt eine eigene Lektion (l81).
+   13.12.2026 Martin: alle Stimmlagen mit Tonumfang, besondere Stimmen, Chorbesetzungen und ein Stimmlagen-Test mit Mikrofon. */
+/* Stimmlagen mit Tonumfang (MIDI): 60 = c’ */
+const VLAGE = {
+  s: ['Sopran', 60, 84, '#e0457b'], mz: ['Mezzosopran', 57, 81, '#d4677f'], a: ['Alt', 53, 77, '#c98a00'], ka0: ['Kontraalt', 52, 76, '#a8741a'],
+  ct: ['Countertenor', 52, 76, '#7d5bbf'], t: ['Tenor', 48, 72, '#2f6fb5'], br: ['Bariton', 45, 69, '#3f8f9f'], bs: ['Bass', 40, 64, '#178a4a'],
+  kn: ['Knabensopran', 60, 81, '#e57a3c'], ks: ['Sopran (hohe Kinderstimme)', 62, 79, '#e0457b'], ka: ['Alt (tiefe Kinderstimme)', 55, 74, '#c98a00']
+};
+/* deutscher Notenname (Helmholtz): 60 → c’, 48 → c, 36 → C, 84 → c’’’ */
+const vlName = m => { const pc = ((m % 12) + 12) % 12, o = Math.floor(m / 12) - 1, b = ['c', 'cis', 'd', 'es', 'e', 'f', 'fis', 'g', 'as', 'a', 'b', 'h'][pc];
+  return o >= 4 ? b + '’'.repeat(o - 3) : o === 3 ? b : b[0].toUpperCase() + b.slice(1) + '‚'.repeat(Math.max(0, 2 - o)); };
+const vlUmf = k => `${vlName(VLAGE[k][1])} bis ${vlName(VLAGE[k][2])}`;
+const vlFig = (ks, extra) => `<div class="th-vr st-vrw">${ks.map(k => { const [n, lo, hi, c] = VLAGE[k]; return `<div><b>${n}</b><i style="margin-left:${(lo - 36) * 1.6}%;width:${(hi - lo) * 1.6}%;background:${c}" title="${vlUmf(k)}"></i></div>`; }).join('')}${extra || ''}<small>tief ← → hoch</small></div>`;
+const vlTab = ks => `<table class="st-tab"><tr><th>Stimmlage</th><th>Tonumfang</th></tr>${ks.map(k => `<tr><td><i style="background:${VLAGE[k][3]}"></i>${VLAGE[k][0]}</td><td>${vlUmf(k)}</td></tr>`).join('')}</table>`;
+/* kurze Gesangsprobe einer Stimmlage: Dreiklang in der Mitte ihres Umfangs */
+const vlSnd = (k, l, vw) => { const [n, lo, hi] = VLAGE[k], m = Math.round((lo + hi) / 2) - 4; return S.seq(l || n, vw || 'voice', [[m, 1], [m + 4, 1], [m + 7, 1], [m + 4, 1], [m, 2]], 100); };
+/* Chorakkord: Liste [MIDI, Klang] */
+const vlChord = (l, list) => ({ l, f: t => { list.forEach(([m, i], k) => I(i || 'voice', m, t + k * 0.5, 3.2 - k * 0.5, 0.65)); return 3.6; } });
+const VLCH = {
+  satb: vlChord('Gemischter Chor (S – A – T – B)', [[48, 'voice'], [64, 'voice_o'], [67, 'voice_o'], [72, 'voice']]),
+  ssaa: vlChord('Frauenchor (S – S – A – A)', [[60, 'voice_o'], [64, 'voice_o'], [67, 'voice'], [72, 'voice']]),
+  ttbb: vlChord('Männerchor (T – T – B – B)', [[41, 'voice'], [48, 'voice_o'], [53, 'voice_o'], [57, 'voice']]),
+  sab: vlChord('Dreistimmig (S – A – B)', [[48, 'voice'], [64, 'voice_o'], [72, 'voice']])
+};
+const besetzV = (t, n) => X.drill(t, () => { const L = [['gemischter Chor (SATB)', 'satb'], ['Frauenchor (SSAA)', 'ssaa'], ['Männerchor (TTBB)', 'ttbb']], k = rnd(3); return { q: 'Welcher Chor singt hier?', snd: Object.assign({}, VLCH[L[k][1]], { l: 'Anhören' }), o: L.map(x => x[0]), a: k, w: ['Ganz tief ein Bass, ganz oben ein Sopran: alle vier Stimmen.', 'Nur hohe Stimmen: Sopran und Alt, je zweimal.', 'Nur tiefe Stimmen: Tenor und Bass, je zweimal.'][k] }; }, n || 4);
+
 ikDef('l42', () => ({
   pages: [
-    { h: 'Sopran, Alt, Tenor, Bass', x: ['Jeder Mensch hat eine eigene <b>Stimmlage</b>: einen Bereich von Tönen, die er bequem und schön singen kann. Im Chor teilt man die Stimmen in vier Hauptgruppen ein.', '<b>Sopran</b> ist die hohe Frauen- und Kinderstimme, <b>Alt</b> die tiefe Frauenstimme. <b>Tenor</b> ist die hohe Männerstimme, <b>Bass</b> die tiefe Männerstimme.', 'Kinder vor dem Stimmbruch singen meist Sopran oder Alt, auch die Jungen.'],
-      fig: umfFig([['Sopran', 60, 81, '#e0457b'], ['Alt', 53, 74, '#c98a00'], ['Tenor', 48, 69, '#2f6fb5'], ['Bass', 40, 62, '#178a4a']]),
-      snd: [S.seq('Sopran', 'voice', [[72, 1], [76, 1], [79, 1.5]], 90), S.seq('Alt', 'voice', [[60, 1], [64, 1], [67, 1.5]], 90), S.seq('Tenor', 'voice', [[52, 1], [55, 1], [59, 1.5]], 90), S.seq('Bass', 'voice', [[40, 1], [43, 1], [47, 1.5]], 90)],
-      ex: [lageV('Welche Stimmlage hörst du?', 5), IKX.grp('Frauen- oder Männerstimme?', ['Frauen- und Kinderstimme', 'Männerstimme'], [['Sopran', 'Frauen- und Kinderstimme'], ['Alt', 'Frauen- und Kinderstimme'], ['Tenor', 'Männerstimme'], ['Bass', 'Männerstimme']], 4), X.do('Sing einen Ton, der dir ganz bequem ist. Gleite dann so tief und so hoch, wie es angenehm bleibt. Ist deine Stimme eher hoch oder eher tief?')] },
-    { h: 'Die Zwischenlagen', x: ['Zwischen den vier Hauptstimmen gibt es noch Zwischenlagen. Zwischen Sopran und Alt liegt der <b>Mezzosopran</b>, zwischen Tenor und Bass der <b>Bariton</b>.', 'Im Chor singen Mezzosoprane je nach Stück Sopran oder Alt mit. Baritone singen mal Tenor, mal Bass.', 'Die Grenzen sind nicht fest: Ein hoher Alt kann manche Töne des Soprans singen, ein tiefer Tenor manche des Basses.'],
-      fig: umfFig([['Sopran', 60, 81, '#e0457b'], ['Mezzosopran', 57, 77, '#d4677f'], ['Alt', 53, 74, '#c98a00'], ['Tenor', 48, 69, '#2f6fb5'], ['Bariton', 43, 65, '#3f8f9f'], ['Bass', 40, 62, '#178a4a']]),
-      snd: [S.seq('Mezzosopran', 'voice', [[65, 1], [69, 1], [72, 1.5]], 90), S.seq('Bariton', 'voice', [[47, 1], [50, 1], [54, 1.5]], 90)],
-      ex: [IKX.quiz('Zwischenlagen', [['Was liegt zwischen Sopran und Alt?', ['Mezzosopran', 'Bariton', 'Tenor'], 0, 'Mezzo = mittel.'], ['Was liegt zwischen Tenor und Bass?', ['Bariton', 'Mezzosopran', 'Alt'], 0, 'Der Bariton.'], ['Ordne von hoch nach tief: Welche Reihe stimmt?', ['Sopran – Alt – Tenor – Bass', 'Bass – Alt – Sopran – Tenor', 'Tenor – Sopran – Bass – Alt'], 0, 'Sopran ist die höchste, Bass die tiefste Stimme.']], 3), lageV('Hoch, mittel oder tief?', 4, [['Sopran', 72], ['Mezzosopran', 66], ['Bariton', 48], ['Bass', 41]]), X.do('Sucht in einem Chorbuch oder in „Unsere Lieder“ ein Stück mit S, A, T, B über den Notenzeilen. Wie viele Stimmen hat es?')] },
-    { h: 'Stimmen im Chor und in der Oper', x: ['Im gemischten Chor singen alle vier Stimmen. In Chornoten steht oft über jeder Zeile ein Buchstabe: S, A, T oder B.', 'In der Oper bekommen die Stimmlagen oft bestimmte Rollen. Die jungen Heldinnen sind häufig Soprane, die Helden Tenöre. Bösewichte, Väter und Könige singen oft Bariton oder Bass.'],
-      box: 'Merke: Vier Hauptstimmlagen: Sopran (hoch) und Alt (tief) bei Frauen und Kindern, Tenor (hoch) und Bass (tief) bei Männern. Zwischenlagen: Mezzosopran und Bariton. Im Chor: S – A – T – B.',
-      fig: `<div class="th-cmp"><div><b>S</b><span>Sopran</span></div><div><b>A</b><span>Alt</span></div><div><b>T</b><span>Tenor</span></div><div><b>B</b><span>Bass</span></div></div>`,
-      snd: [{ l: 'Vierstimmiger Akkord: S – A – T – B', f: t => { [[72, 'voice'], [67, 'voice_o'], [64, 'voice_o'], [48, 'voice']].forEach(([m, i], k) => I(i, m, t + k * 0.7, 3.4 - k * 0.7, 0.7)); return 4; } }],
-      ex: [X.echo(S.seq('Deine Stimme im Akkord', 'voice', [[60, 1], [64, 1], [67, 2]], 90), 'Sing den Dreiklang nach. Probier aus, ob er dir in dieser Lage bequem ist oder zu hoch oder tief.', '🎤 Dreiklang nachsingen'), IKX.quiz('Chor und Oper', [['Was bedeutet das „T“ über einer Chorzeile?', ['Tenor', 'Takt', 'Tempo'], 0, 'S A T B.'], ['Welche Stimme singt in der Oper oft den Helden?', ['Tenor', 'Bass', 'Alt'], 0, 'Häufig der Tenor.'], ['Wie viele Stimmen hat ein gemischter Chor meistens?', ['vier', 'zwei', 'zehn'], 0, 'S, A, T, B.']], 3)] }
+    { h: 'Sopran, Alt, Tenor, Bass', x: ['Jeder Mensch hat eine eigene <b>Stimmlage</b>. Gemeint ist der Bereich von Tönen, die er gut und schön singen kann. Im Chor teilt man die Stimmen in vier Hauptgruppen ein.', '<b>Sopran</b> ist die höchste Frauenstimme. Er singt im Chor sehr oft die Melodie. <b>Alt</b> ist die tiefe Frauenstimme und singt meist die zweite Stimme darunter.', '<b>Tenor</b> ist die hohe Männerstimme, <b>Bass</b> die tiefste. Der Bass singt die tiefen Töne, auf denen der ganze Chorklang steht wie ein Haus auf seinem Fundament.', 'Kinder vor dem Stimmbruch singen meist Sopran oder Alt, auch die Jungen.'],
+      fig: vlFig(['s', 'a', 't', 'bs']) + vlTab(['s', 'a', 't', 'bs']),
+      snd: [vlSnd('s'), vlSnd('a'), vlSnd('t'), vlSnd('bs')],
+      ex: [lageV('Welche Stimmlage hörst du?', 5), IKX.grp('Frauen- oder Männerstimme?', ['Frauen- und Kinderstimme', 'Männerstimme'], [['Sopran', 'Frauen- und Kinderstimme'], ['Alt', 'Frauen- und Kinderstimme'], ['Tenor', 'Männerstimme'], ['Bass', 'Männerstimme']], 4), X.do('Sing einen Ton, der dir ganz bequem ist. Gleite dann so tief und so hoch, wie es angenehm bleibt. Ist deine Stimme eher hoch oder eher tief? Am Ende der Lektion kannst du es mit dem Stimmlagen-Test genau herausfinden.')] },
+    { h: 'Die Zwischenlagen', x: ['Zwischen den vier Hauptstimmen gibt es noch Zwischenlagen. Zwischen Sopran und Alt liegt der <b>Mezzosopran</b> („mezzo“ heißt auf Italienisch „halb“ oder „mittel“). Er klingt meist voll und warm.', 'Zwischen Tenor und Bass liegt der <b>Bariton</b>. Er ist die häufigste Männerstimme und kann sehr vielseitig eingesetzt werden.', 'Im Chor singen Mezzosoprane je nach Stück Sopran oder Alt mit. Baritone singen mal Tenor, mal Bass. Die Grenzen sind nicht fest: Die Bereiche überschneiden sich.'],
+      fig: vlFig(['s', 'mz', 'a', 't', 'br', 'bs']) + vlTab(['mz', 'br']),
+      snd: [vlSnd('mz'), vlSnd('br')],
+      ex: [IKX.quiz('Zwischenlagen', [['Was liegt zwischen Sopran und Alt?', ['Mezzosopran', 'Bariton', 'Tenor'], 0, 'Mezzo = mittel.'], ['Was liegt zwischen Tenor und Bass?', ['Bariton', 'Mezzosopran', 'Alt'], 0, 'Der Bariton.'], ['Ordne von hoch nach tief: Welche Reihe stimmt?', ['Sopran – Mezzosopran – Alt – Tenor – Bariton – Bass', 'Bass – Alt – Sopran – Tenor – Bariton – Mezzosopran', 'Tenor – Sopran – Bass – Alt – Mezzosopran – Bariton'], 0, 'Sopran ist die höchste, Bass die tiefste Stimme.'], ['Welche Männerstimme ist am häufigsten?', ['Bariton', 'Countertenor', 'Tenor'], 0, 'Die meisten Männer sind Baritone.']], 4), lageV('Hoch, mittel oder tief?', 4, [['Sopran', 72], ['Mezzosopran', 66], ['Bariton', 50], ['Bass', 43]])] },
+    { h: 'Besondere Stimmen', x: ['Der <b>Kontraalt</b> ist die tiefste Frauenstimme. Er ist sehr selten und klingt dunkel und kräftig. Manche Sängerinnen kommen damit fast so tief wie ein Tenor.', 'Ein <b>Countertenor</b> ist ein Mann, der mit seiner Kopfstimme so hoch singt wie eine Altstimme. Im Barock waren solche hohen Männerstimmen sehr beliebt. Heute singen Countertenöre oft Musik von Händel oder Bach.', 'Die <b>Knabenstimme</b> ist die helle, klare Stimme von Jungen vor dem Stimmbruch. In Knabenchören wie den Regensburger Domspatzen, dem Thomanerchor Leipzig oder den Wiener Sängerknaben singen Jungen Sopran und Alt. Ein Knabensopran reicht etwa von c’ bis a’’.'],
+      fig: vlFig(['a', 'ka0', 'ct', 'kn']) + vlTab(['ka0', 'ct', 'kn']) + FT('knabenchor'),
+      snd: [vlSnd('ka0', 'Kontraalt', 'voice_o'), vlSnd('ct', 'Countertenor', 'voice_o'), vlSnd('kn', 'Knabensopran', 'voice_u')],
+      ex: [IKX.quiz('Besondere Stimmen', [['Was ist ein Countertenor?', ['ein Mann, der mit Kopfstimme in der Altlage singt', 'die tiefste Frauenstimme', 'ein Junge vor dem Stimmbruch'], 0, 'Er singt so hoch wie ein Alt.'], ['Was ist ein Kontraalt?', ['die tiefste Frauenstimme', 'die höchste Männerstimme', 'ein Instrument'], 0, 'Sehr tief, dunkel und selten.'], ['Wer singt im Knabenchor Sopran?', ['Jungen vor dem Stimmbruch', 'erwachsene Männer', 'nur Mädchen'], 0, 'Die helle Knabenstimme.'], ['In welcher Zeit waren hohe Männerstimmen besonders beliebt?', ['im Barock', 'im Rock ’n’ Roll', 'in der Steinzeit'], 0, 'Zum Beispiel in Opern von Händel.']], 4), X.do('Sucht im Internet gemeinsam mit eurer Lehrkraft ein Video eines Knabenchors (zum Beispiel der Regensburger Domspatzen) und eines Countertenors. Wie unterscheiden sich die beiden hohen Stimmen?')] },
+    { h: 'Wie viele Stimmen hat ein Chor?', x: ['Je nachdem, wer mitsingt, gibt es verschiedene <b>Chorbesetzungen</b>. In den Noten steht über jeder Zeile ein Buchstabe, damit jeder seine Stimme findet.', '<b>SATB</b> ist der gemischte Chor mit Sopran, Alt, Tenor und Bass. Das ist die häufigste Besetzung. <b>SSAA</b> ist ein Frauen- oder Mädchenchor mit erstem und zweitem Sopran und erstem und zweitem Alt. <b>TTBB</b> ist ein Männerchor mit erstem und zweitem Tenor und erstem und zweitem Bass.', 'In Schulchören gibt es oft wenige Männerstimmen. Dann singt man <b>SAB</b>: Sopran, Alt und Bariton. Kinderchöre singen meist zweistimmig (<b>SA</b>) oder dreistimmig (<b>SSA</b>).'],
+      fig: `<div class="th-cmp"><div><b>SATB</b><span>gemischter Chor</span></div><div><b>SSAA</b><span>Frauenchor</span></div><div><b>TTBB</b><span>Männerchor</span></div><div><b>SAB</b><span>Schulchor</span></div></div>` + FT('chor'),
+      snd: [VLCH.satb, VLCH.ssaa, VLCH.ttbb, VLCH.sab],
+      ex: [besetzV('Hör genau: Welcher Chor singt?'), IKX.quiz('Chorbesetzungen', [['Was bedeutet SSAA?', ['zwei Soprane und zwei Alte', 'Sopran, Sopran, Alt und Akkord', 'ein Männerchor'], 0, 'Frauen- oder Mädchenchor.'], ['Wer singt in einem TTBB-Chor?', ['nur Männer', 'nur Kinder', 'Frauen und Männer'], 0, 'Tenor 1 und 2, Bass 1 und 2.'], ['Wofür steht das B in SAB?', ['Bariton', 'Bratsche', 'Begleitung'], 0, 'Sopran, Alt, Bariton.'], ['Welche Besetzung ist ein gemischter Chor?', ['SATB', 'SSAA', 'TTBB'], 0, 'Alle vier Stimmlagen.']], 4)] },
+    { h: 'Stimmen in der Oper', x: ['In der Oper bekommen die Stimmlagen oft bestimmte Rollen. Junge Heldinnen sind häufig Soprane, die Helden Tenöre.', 'Mütter, Freundinnen oder geheimnisvolle Frauen singen oft Mezzosopran oder Alt. Bösewichte, Väter und Könige singen oft Bariton oder Bass.'],
+      box: 'Merke: Frauenstimmen von hoch nach tief: Sopran – Mezzosopran – Alt (selten: Kontraalt). Männerstimmen: (Countertenor) – Tenor – Bariton – Bass. Kinder singen vor dem Stimmbruch Sopran oder Alt. Chorbesetzungen: SATB (gemischt), SSAA (Frauen), TTBB (Männer), SAB (Schulchor).',
+      fig: `<div class="th-cmp"><div><b>Sopran</b><span>Heldin</span></div><div><b>Tenor</b><span>Held</span></div><div><b>Mezzo / Alt</b><span>Mutter, Freundin</span></div><div><b>Bariton / Bass</b><span>König, Vater, Bösewicht</span></div></div>`,
+      snd: [VLCH.satb],
+      ex: [X.echo(S.seq('Deine Stimme im Akkord', 'voice', [[60, 1], [64, 1], [67, 2]], 90), 'Sing den Dreiklang nach. Probier aus, ob er dir in dieser Lage bequem ist oder zu hoch oder tief.', '🎤 Dreiklang nachsingen'), IKX.quiz('Oper', [['Welche Stimme singt in der Oper oft den Helden?', ['Tenor', 'Bass', 'Alt'], 0, 'Häufig der Tenor.'], ['Wer singt oft den König oder Bösewicht?', ['Bariton oder Bass', 'Sopran', 'Knabensopran'], 0, 'Tiefe Stimmen wirken mächtig.'], ['Was bedeutet das „T“ über einer Chorzeile?', ['Tenor', 'Takt', 'Tempo'], 0, 'S A T B.']], 3)] },
+    { h: 'Finde deine Stimmlage!', x: ['Dein <b>Stimmumfang</b> reicht vom tiefsten bis zum höchsten Ton, den du überhaupt singen kannst. Wichtiger ist aber dein <b>Wohlfühlbereich</b>: die Töne, die du lange, locker und ohne Drücken singen kannst. Nach ihm richtet sich deine Stimmlage.', 'Im Test spielt dir die App Töne vor, erst Schritt für Schritt nach oben, dann nach unten. Du singst jeden Ton auf „la“ nach. Das Mikrofon hört zu und prüft, ob du ihn getroffen hast. Am Ende bekommst du eine Empfehlung.', 'Wichtig: Sing nur, solange es bequem ist. Wenn ein Ton kratzt, drückt oder du schreien müsstest, tipp auf „Wird unbequem“. Im Stimmbruch ändert sich die Stimme oft von Woche zu Woche. Mach den Test dann ruhig öfter.'],
+      box: 'Merke: Der Stimmumfang reicht vom tiefsten bis zum höchsten Ton. Die Stimmlage richtet sich nach dem Wohlfühlbereich, also den Tönen, die du locker und lange singen kannst. Die Stimmlage kann sich mit dem Alter ändern, besonders im Stimmbruch.',
+      fig: vlFig(['ks', 'ka', 's', 'mz', 'a', 't', 'br', 'bs']),
+      ex: [{ k: 'vlt', t: 'Stimmlagen-Test: Sing die Töne nach und finde heraus, in welcher Stimmlage du dich vermutlich am wohlsten fühlst.' }, X.do('Mach vor dem Test kurz Lippenflattern („brrr“) und eine Sirene auf „u“ von tief nach hoch. Mit einer warmen Stimme klappt der Test besser.')] }
   ],
   quiz: [
-    { q: 'Welche Stimme ist die höchste?', o: ['Sopran', 'Alt', 'Bass'], a: 0, w: 'Sopran = hohe Frauen- und Kinderstimme.' },
-    { q: 'Welche Stimme ist die tiefste?', o: ['Bass', 'Tenor', 'Alt'], a: 0, w: 'Bass = tiefe Männerstimme.' },
+    { q: 'Welche Stimme ist die höchste Frauenstimme?', o: ['Sopran', 'Alt', 'Mezzosopran'], a: 0, w: 'Sopran, oft mit der Melodie.' },
+    { q: 'Welche Stimme ist die tiefste Männerstimme?', o: ['Bass', 'Tenor', 'Bariton'], a: 0, w: 'Bass = Fundament des Chorklangs.' },
     { q: 'Was ist der Tenor?', o: ['die hohe Männerstimme', 'die tiefe Frauenstimme', 'ein Instrument'], a: 0, w: 'Tenor = hohe Männerstimme.' },
-    { q: 'Was ist der Alt?', o: ['die tiefe Frauenstimme', 'die hohe Männerstimme', 'die höchste Stimme'], a: 0, w: 'Alt = tiefe Frauen- und Kinderstimme.' },
-    { q: 'Welche Lage liegt zwischen Tenor und Bass?', o: ['Bariton', 'Mezzosopran'], a: 0, w: 'Bariton.' },
+    { q: 'Welche Lage liegt zwischen Tenor und Bass?', o: ['Bariton', 'Mezzosopran', 'Kontraalt'], a: 0, w: 'Bariton.' },
+    { q: 'Was ist ein Countertenor?', o: ['ein Mann, der mit Kopfstimme so hoch singt wie ein Alt', 'eine tiefe Frauenstimme', 'ein Kinderchor'], a: 0, w: 'Countertenor.' },
+    { q: 'Welche Besetzung hat ein Männerchor?', o: ['TTBB', 'SSAA', 'SATB'], a: 0, w: 'Tenor 1 und 2, Bass 1 und 2.' },
+    { q: 'Wie weit reicht ungefähr ein Sopran?', o: ['von c’ bis c’’’', 'von E bis e’', 'von c bis c’’'], a: 0, w: 'Zwei Oktaven ab dem eingestrichenen c.' },
     { q: 'Hör zu: Welche Stimmlage?', snd: S.seq('Anhören', 'voice', [[41, 1], [45, 1], [48, 1.5]], 90), o: ['Bass', 'Sopran', 'Alt'], a: 0, w: 'Tief und männlich: Bass.' },
+    { q: 'Wonach richtet sich deine Stimmlage am meisten?', o: ['nach den Tönen, die du locker und lange singen kannst', 'nach dem allerhöchsten Ton, den du gerade noch schaffst', 'nach deiner Körpergröße'], a: 0, w: 'Nach dem Wohlfühlbereich.' },
     { q: 'Was singen Kinder vor dem Stimmbruch meist?', o: ['Sopran oder Alt', 'Tenor oder Bass'], a: 0, w: 'Auch Jungen singen Sopran oder Alt.' }
   ],
-  qm: [['Sopran', 'hohe Frauenstimme'], ['Alt', 'tiefe Frauenstimme'], ['Tenor', 'hohe Männerstimme']]
+  qm: [['Sopran', 'hohe Frauenstimme'], ['Bariton', 'mittlere Männerstimme'], ['Countertenor', 'Mann in Altlage'], ['SSAA', 'Frauenchor']]
 }));
+
+/* ---------- Stimmlagen-Test: vorgegebene Töne nachsingen, Mikrofon wertet aus, Empfehlung (Martin 13.12.2026) ----------
+   Ablauf: Wer bist du? → bequemen Ton singen (Startton) → Ton für Ton aufwärts (Ganztöne), dann abwärts.
+   Ein Ton gilt als getroffen, wenn die Stimme ihn mindestens 0,4 s lang auf einen Halbton genau hält. Zweimal daneben oder
+   „Wird unbequem“ beendet die Richtung. Wohlfühlbereich = bequeme Grenzen (bei automatischem Ende einen Schritt zurück).
+   Empfehlung: Stimmlage, deren Mitte der Mitte des Wohlfühlbereichs am nächsten liegt. Nichts wird aufgenommen oder gespeichert,
+   nur das Ergebnis (Lage und Töne) im Profil. */
+const VLT_GRP = [
+  ['m', 'Mädchen', ['ks', 'ka'], 62, [55, 74]], ['jh', 'Junge – Stimme noch hell', ['ks', 'ka'], 62, [55, 74]],
+  ['jb', 'Junge – im Stimmbruch (kippt, mal hoch, mal tief)', ['ka', 't', 'br'], 55, [45, 67]], ['jt', 'Junge – Stimme schon tief', ['t', 'br', 'bs'], 50, [43, 62]],
+  ['f', 'Erwachsene Frau', ['s', 'mz', 'a'], 60, [53, 72]], ['h', 'Erwachsener Mann', ['t', 'br', 'bs'], 50, [43, 62]]
+];
+const VLT = { a: null };
+window.addEventListener('mt-hush', () => { if (VLT.a && !VLT.a.own) vltStop(VLT.a, 'Test angehalten. Tipp auf „Nochmal von vorn“, um neu zu starten.'); });
+function vltStop(a, msg) {
+  if (!a) return; a.done = true; if (VLT.a === a) VLT.a = null; try { MT.mic.stop(); } catch (e) {}
+  if (msg && a.b.isConnected) { a.msg(msg); a.q('[data-run]').hidden = true; a.q('[data-again]').hidden = false; }
+}
+function exVlt(b, e) {
+  b.innerHTML = `<div class="st-vlt"><p data-read><b>🎤 ${e.t}</b></p>
+    <div data-grp><p class="th-exsub">Wer singt? (Das hilft bei der Empfehlung, besonders im Stimmbruch.)</p><div class="st-vlbtn">${VLT_GRP.map(g => `<button type="button" class="btn small ghost" data-g="${g[0]}">${g[1]}</button>`).join('')}</div></div>
+    <div data-run hidden><div class="st-vlnow"><span>Ziel</span><b data-tgt>–</b><span>du</span><b data-you>–</b></div><div class="th-meter"><i data-lv></i></div>
+      <div class="st-vlad" data-lad></div><div class="row"><button type="button" class="btn small" data-unb>😣 Wird unbequem</button><button type="button" class="btn small ghost" data-x>Abbrechen</button></div></div>
+    <p class="th-echoMsg" data-msg aria-live="polite"></p><div data-res></div>
+    <div class="row"><button type="button" class="btn small ghost" data-again hidden>↻ Nochmal von vorn</button></div>
+    <small class="th-echoNote">Das Mikrofon hört nur live zu. Es wird nichts aufgenommen oder gespeichert, nur dein Ergebnis.</small></div>`;
+  const q = s => b.querySelector(s), msg = h => { const m = q('[data-msg]'); if (m) m.innerHTML = h; };
+  const pv = MT.P && MT.P(), old = pv && pv.vlt;
+  if (old && VLAGE[old.l]) q('[data-res]').innerHTML = `<p class="th-exsub">Dein letztes Ergebnis: <b>${VLAGE[old.l][0]}</b> (Wohlfühlbereich ${vlName(old.cl)} bis ${vlName(old.ch)}).</p>`;
+  b.querySelectorAll('[data-g]').forEach(x => x.onclick = () => vltGo(b, q, msg, VLT_GRP.find(g => g[0] === x.dataset.g)));
+  q('[data-again]').onclick = () => { if (VLT.a) vltStop(VLT.a); exVlt(b, e); };
+}
+function vltGo(b, q, msg, grp) {
+  if (!MT.mic || !navigator.mediaDevices) { msg('In diesem Browser kann die App leider nicht zuhören. Probier es in Safari oder Chrome.'); return; }
+  if (VLT.a) vltStop(VLT.a);
+  q('[data-grp]').hidden = true; q('[data-res]').innerHTML = ''; msg('Mikrofon wird vorbereitet …');
+  MT.mic.ready(ok => {
+    if (!ok) { msg('Ohne Mikrofon geht der Test leider nicht. Erlaube das Mikrofon und tipp auf „Nochmal von vorn“.'); q('[data-again]').hidden = false; return; }
+    MT.mic.start().then(ok2 => {
+      if (!ok2) { msg('Kein Zugriff aufs Mikrofon – bitte erlauben.'); q('[data-again]').hidden = false; return; }
+      const a = { b, q, msg, grp, ph: 'start', t: 0, tick: 0, frames: [], hits: [], tries: 0, dir: 1, fail: 0, hiOk: null, loOk: null, hiC: null, loC: null, own: false, done: false };
+      VLT.a = a; q('[data-run]').hidden = false; q('[data-again]').hidden = true;
+      q('[data-unb]').onclick = () => vltUnb(a); q('[data-x]').onclick = () => vltStop(a, 'Test abgebrochen.');
+      q('[data-unb]').hidden = true;
+      msg('<b>Schritt 1:</b> Sing gleich 3 Sekunden lang einen ganz bequemen Ton auf „la“ – so, wie du sprichst. Los geht’s …');
+      a.ph = 'wait'; a.t = performance.now() + 1800; a.next = 'start';
+      MT.mic.loop(now => vltFrame(a, now));
+    });
+  });
+}
+/* Ton vorspielen (eigene Stimme der App), danach zuhören */
+function vltPlay(a, m) {
+  a.cur = m; a.frames = []; a.own = true;
+  try { MT.wake && MT.wake(); } catch (e) {}
+  const t = MT.now() + 0.05; I('voice', m, t, 1.1, 0.95); a.own = false;
+  a.q('[data-tgt]').textContent = vlName(m); a.q('[data-you]').textContent = '…';
+  vltLad(a, m, 'now');
+  a.msg(`👂 Hör zu: <b>${vlName(m)}</b>`); a.ph = 'play'; a.t = performance.now() + 1450;
+}
+function vltLad(a, m, cls) {
+  const lad = a.q('[data-lad]'); let c = lad.querySelector(`[data-m="${m}"]`);
+  if (!c) { c = document.createElement('span'); c.dataset.m = m; c.textContent = vlName(m); const after = [...lad.children].find(x => +x.dataset.m > m); lad.insertBefore(c, after || null); }
+  c.className = cls;
+}
+function vltFrame(a, now) {
+  if (a.done) return; if (!a.b.isConnected) { vltStop(a); return; }
+  if (now - a.tick < 35) return; a.tick = now;
+  const m = MT.mic.pitch(), lv = MT.mic.level(), bar = a.q('[data-lv]');
+  if (bar) bar.style.width = Math.min(100, Math.sqrt(lv) * 320) + '%';
+  if (a.ph === 'wait') { if (now >= a.t) { if (a.next === 'start') { a.ph = 'cal'; a.t = now + 3200; a.frames = []; a.msg('🔴 Jetzt: Sing einen bequemen Ton auf „la“ …'); a.q('[data-tgt]').textContent = 'bequem'; } else vltPlay(a, a.next); } return; }
+  if (a.ph === 'cal') { if (m != null) { a.frames.push(m); a.q('[data-you]').textContent = vlName(Math.round(m)); }
+    if (now < a.t) return;
+    const [, , , def, [lo, hi]] = a.grp; let st = def;
+    if (a.frames.length >= 12) { const s = a.frames.slice().sort((x, y) => x - y); st = Math.round(s[s.length >> 1]); }
+    else if (++a.tries < 2) { a.msg('Ich habe dich kaum gehört. Sing noch einmal etwas lauter und näher am Gerät …'); a.ph = 'wait'; a.t = now + 1500; a.next = 'start'; return; }
+    st = Math.max(lo, Math.min(hi, st)); a.start = st; a.tries = 0;
+    a.msg(`Dein bequemer Ton liegt ungefähr bei <b>${vlName(st)}</b>. <b>Schritt 2:</b> Jetzt geht es Ton für Ton nach oben. Sing jeden Ton auf „la“ nach!`);
+    a.q('[data-unb]').hidden = false; a.q('[data-unb]').textContent = '😣 Zu hoch – wird unbequem';
+    a.ph = 'wait'; a.t = now + 2600; a.next = st; return; }
+  if (a.ph === 'play') { if (now >= a.t) { a.ph = 'sing'; a.t = now + 2600; a.frames = []; a.msg(`🔴 Jetzt du: <b>${vlName(a.cur)}</b> auf „la“ …`); } return; }
+  if (a.ph === 'sing') {
+    if (m != null) { a.frames.push(m); a.q('[data-you]').textContent = vlName(Math.round(m)); }
+    const hit = a.frames.filter(x => Math.abs(x - a.cur) <= 1).length;
+    if (hit >= 12) { vltRes(a, true, now); return; } /* ca. 0,4 s sauber gehalten */
+    if (now >= a.t) vltRes(a, false, now, a.frames.length < 6);
+  }
+}
+function vltRes(a, ok, now, quiet) {
+  const m = a.cur;
+  if (ok) { a.fail = 0; a.tries = 0; vltLad(a, m, 'ok'); if (a.dir > 0) a.hiOk = Math.max(a.hiOk == null ? m : a.hiOk, m); else a.loOk = Math.min(a.loOk == null ? m : a.loOk, m);
+    a.msg(`✓ <b>${vlName(m)}</b> getroffen!`); const nx = m + 2 * a.dir, [, , , , [glo, ghi]] = a.grp;
+    if ((a.dir > 0 && nx > ghi + 22) || (a.dir < 0 && nx < glo - 22)) { vltTurn(a, now, true); return; }
+    a.ph = 'wait'; a.t = now + 900; a.next = nx; return; }
+  if (quiet && a.tries < 1) { a.tries++; a.msg('Ich habe dich nicht gehört. Gleich noch einmal – sing ruhig lauter.'); a.ph = 'wait'; a.t = now + 1300; a.next = m; return; }
+  a.fail++; a.tries = 0; vltLad(a, m, 'bad');
+  const near = a.frames.length ? a.frames.slice().sort((x, y) => x - y)[a.frames.length >> 1] : null;
+  if (a.fail < 2) { a.msg(`Nicht ganz${near != null ? ` – du hast ungefähr <b>${vlName(Math.round(near))}</b> gesungen` : ''}. Noch ein Versuch!`); a.ph = 'wait'; a.t = now + 1400; a.next = m; return; }
+  vltTurn(a, now, true);
+}
+/* Richtung beenden: auto = vom Test (zweimal daneben / Grenze), sonst vom Schüler (wird unbequem) */
+function vltTurn(a, now, auto) {
+  a.fail = 0; a.tries = 0;
+  if (a.dir > 0) {
+    if (a.hiOk == null) a.hiOk = a.start; a.hiC = auto ? Math.max(a.start, a.hiOk - 2) : a.hiOk;
+    a.dir = -1; a.q('[data-unb]').textContent = '😣 Zu tief – wird unbequem';
+    a.msg(`Nach oben geschafft bis <b>${vlName(a.hiOk)}</b>. <b>Schritt 3:</b> Jetzt geht es vom bequemen Ton aus nach unten.`);
+    a.ph = 'wait'; a.t = now + 2400; a.next = a.start - 2; return;
+  }
+  if (a.loOk == null) a.loOk = a.start; a.loC = auto ? Math.min(a.start, a.loOk + 2) : a.loOk;
+  vltEnd(a);
+}
+function vltUnb(a) {
+  if (a.done || !['play', 'sing', 'wait'].includes(a.ph) || a.dir === undefined || a.start == null) return;
+  vltTurn(a, performance.now(), false);
+}
+function vltEnd(a) {
+  vltStop(a); a.q('[data-run]').hidden = true; a.q('[data-again]').hidden = false;
+  const [gk, , set] = a.grp; let cl = Math.min(a.loC, a.hiC), ch = Math.max(a.loC, a.hiC);
+  if (ch - cl < 2) { cl = Math.min(cl, a.start - 1); ch = Math.max(ch, a.start + 1); }
+  const mid = (cl + ch) / 2, rank = set.map(k => [k, Math.abs((VLAGE[k][1] + VLAGE[k][2]) / 2 - mid)]).sort((x, y) => x[1] - y[1]), best = rank[0][0], second = rank[1] && rank[1][1] - rank[0][1] < 1.5 ? rank[1][0] : '';
+  const N = VLAGE[best][0], umf = a.hiOk - a.loOk;
+  let why = `Dein Wohlfühlbereich liegt etwa zwischen <b>${vlName(cl)}</b> und <b>${vlName(ch)}</b>. Das passt am besten zur Stimmlage <b>${N}</b> (${vlUmf(best)}).`;
+  if (second) why += ` Du liegst aber nah an <b>${VLAGE[second][0]}</b> – probier im Chor ruhig beide Stimmen aus.`;
+  const tip = { m: 'Mädchenstimmen verändern sich mit 11 bis 15 Jahren ein wenig: Sie werden etwas voller und oft zwei bis drei Töne tiefer.', jh: 'Bei Jungen beginnt der Stimmbruch meist mit 11 bis 15 Jahren. Bis dahin singst du ganz normal Sopran oder Alt – genau wie in einem Knabenchor.',
+    jb: 'Deine Stimme ist gerade im Umbau. Das ist ganz normal! Sing nur, was bequem geht, ohne zu drücken oder zu schreien. Oft passt im Stimmbruch eine tiefe Stimme mit kleinem Umfang am besten. Mach den Test in ein paar Wochen noch einmal.',
+    jt: 'Nach dem Stimmbruch braucht die Stimme etwas Zeit, bis sie stabil ist. Die meisten jungen Männer singen zuerst Bariton, später zeigt sich, ob sie eher Tenor oder Bass sind.', f: '', h: '' }[gk];
+  const ct = (gk === 'h' || gk === 'jt') && a.hiOk >= 72 ? ' Du kommst mit der Kopfstimme sehr hoch – vielleicht ist auch <b>Countertenor</b> etwas für dich.' : '';
+  const W = (lo, hi, c, n) => `<div><b>${n}</b><i style="margin-left:${(lo - 36) * 1.6}%;width:${Math.max(1, hi - lo) * 1.6}%;background:${c}"></i></div>`;
+  const fig = `<div class="th-vr st-vrw">${W(a.loOk, a.hiOk, '#9aa3b2', 'Dein Umfang')}${W(cl, ch, '#6a3fa0', 'Wohlfühlbereich')}${set.map(k => W(VLAGE[k][1], VLAGE[k][2], VLAGE[k][3], VLAGE[k][0].replace(/ \(.*/, '') + (k === best ? ' ✓' : ''))).join('')}<small>tief ← → hoch</small></div>`;
+  const pv = MT.P && MT.P(), vmap = { s: 'hoch', mz: 'hoch', ks: 'hoch', kn: 'hoch', a: 'mittel', ka: 'mittel', ka0: 'mittel', ct: 'mittel', t: 'tief', br: 'tief', bs: 'tief' }, vv = vmap[best];
+  const canTake = pv && (pv.area || 'sing') === 'sing' && vv && pv.voice !== vv;
+  a.q('[data-res]').innerHTML = `<div class="st-vlres"><div class="th-big">🎤</div><h3>Empfehlung: ${N}</h3>${fig}
+    <p data-read>${why}${ct}</p><p data-read>Dein Stimmumfang im Test: ${vlName(a.loOk)} bis ${vlName(a.hiOk)} (${umf} Halbtöne).</p>${tip ? `<p class="th-exsub" data-read>${tip}</p>` : ''}
+    <p class="th-exsub">Das Ergebnis ist eine Empfehlung, keine feste Einteilung. Mit Übung wächst dein Umfang – und deine Chorleiterin oder dein Chorleiter hört am besten, wo deine Stimme hingehört.</p>
+    ${canTake ? `<div class="row"><button type="button" class="btn small primary" data-take>Für meine Sing-Übungen übernehmen</button></div>` : ''}</div>`;
+  if (canTake) a.q('[data-take]').onclick = ev => { pv.voice = vv; try { MT.save(); } catch (e) {} ev.currentTarget.disabled = true; ev.currentTarget.textContent = '✓ Übernommen'; };
+  if (pv) { pv.vlt = { l: best, lo: a.loOk, hi: a.hiOk, cl, ch, g: gk, d: Date.now() }; try { MT.save(); } catch (e) {} }
+  a.msg('✓ Test fertig!'); exDone(a.q('[data-res]'), true);
+}
 
 ikDef('l78', () => ({
   pages: [
@@ -4704,7 +4888,7 @@ function exHTML(pg) {
 function exBind(v, pg) {
   if (!pg.ex) return;
   v.querySelectorAll('.th-exc').forEach(card => { const e = pg.ex[+card.dataset.ex], b = card.querySelector('.th-exb');
-    if (e.k === 'do') exDo(b, e); else if (e.k === 'drill') exDrill(b, e); else if (e.k === 'tap') exTap(b, e); else if (e.k === 'key') exKey(b, e); else if (e.k === 'kit') exKit(b, e); else if (e.k === 'echo') echoBind(e); else if (e.k === 'draw') exDraw(b, e); else if (e.k === 'clef') exClef(b, e); else if (e.k === 'drx') exDrx(b, e); });
+    if (e.k === 'do') exDo(b, e); else if (e.k === 'drill') exDrill(b, e); else if (e.k === 'tap') exTap(b, e); else if (e.k === 'key') exKey(b, e); else if (e.k === 'kit') exKit(b, e); else if (e.k === 'echo') echoBind(e); else if (e.k === 'vlt') exVlt(b, e); else if (e.k === 'draw') exDraw(b, e); else if (e.k === 'clef') exClef(b, e); else if (e.k === 'drx') exDrx(b, e); });
 }
 const exDone = (b, ok) => { const c = b.closest('.th-exc'); if (c && ok) { c.classList.add('ok'); if (c.dataset.k) { ST.exOk.add(c.dataset.k); exCount(); } } };
 function exCount() { const el = $('#thExCnt'); if (el) el.innerHTML = exCntHTML(); }
@@ -5270,6 +5454,8 @@ const MG_BLOCKS = [
   { g: 9, u: 'jh', n: 'Das 20. Jahrhundert: Zeit und Aufbruch', ids: ['lg86','lg31','lg32','lg87','wg9'] },
   { g: 9, u: 'jh', n: 'Klang-Experimente und neue Notation', ids: ['lg33','lg89','lg90','lg91','wg22'] },
   { g: 9, u: 'jh', n: 'Musik für Bühne, Konzert und Film', ids: ['lg88','lg92','lg34','lg93','wg23'] },
+  { g: 9, u: 'rp9', n: 'Pop seit 1990: Jahrzehnte, Stile und Stars', ids: ['lg139','lg140','lg141','lg142','lg143','wg45'] },
+  { g: 9, u: 'rp9', n: 'Der Musikmarkt: Hits, Geld, Stars und Medien', ids: ['lg144','lg145','lg146','lg147','wg46'] },
   { g: 9, u: 'oper', n: 'Die Oper verstehen: Formen, Stimmen, Komponisten', ids: ['lg44', 'lg49', 'lg50', 'lg51', 'lg52', 'lg53', 'wg12'] },
   { g: 9, u: 'oper', n: 'Mozart: Die Hochzeit des Figaro', ids: ['lg45', 'lg46', 'lg54', 'lg55', 'lg56', 'wg13'] },
   { g: 9, u: 'oper', n: 'Bizet: Carmen', ids: ['lg47', 'lg48', 'lg57', 'lg58', 'lg59', 'wg14'] },
@@ -9310,9 +9496,242 @@ REVIEW.wg41 = { sum: () => [['Rock ’n’ Roll', 'Ab 1954: Teenager, Jukebox, R
 REVIEW.wg42 = { sum: () => [['Hard Rock', 'Verzerrung, Riff, Power Chord (Grundton + Quinte), Gitarrensolo. Led Zeppelin, Deep Purple („Smoke on the Water“, Montreux 1971), AC/DC, Scorpions.'], ['Heavy Metal', 'Black Sabbath (Birmingham, Ozzy Osbourne), Tritonus, Doppel-Bass-Drum, Iron Maiden, Metallica, Wacken.'], ['Reggae', 'Jamaika: Ska, Rocksteady, Reggae. Offbeat-Skank, One Drop, Bass. Bob Marley, One Love Peace Concert 1978, UNESCO 2018.'], ['Disco', 'Four-on-the-Floor, ca. 120 BPM, Saturday Night Fever (Bee Gees, Falsett), Munich Sound (Moroder, Donna Summer), Boney M.'], ['ABBA, Queen, Punk', 'ABBA: ESC 1974, Avatar-Show 2022. Queen: Bohemian Rhapsody 1975. Punk: drei Akkorde, Do it yourself, Ramones, Sex Pistols, Toten Hosen.']] };
 REVIEW.wg43 = { sum: () => [['MTV und Popstars', 'MTV ab 1981, Videos und Image. Michael Jackson (Thriller 1982, Moonwalk), Madonna, Prince, Whitney Houston, Tina Turner.'], ['Technik', 'Synthie-Pop (DX7, Drumcomputer), Depeche Mode, a-ha. Walkman 1979, CD 1982 (Langenhagen), MIDI 1983.'], ['Deutschland und Live Aid', 'NDW: Nena, Falco (Platz 1 USA), Spider Murphy Gang (München), Trio. Grönemeyer, Scorpions. Band Aid 1984, Live Aid 13.7.1985 (Queen).']] };
 
+/* ----- Große Einheit Rock und Pop seit 1990 und der Musikmarkt, 9. Klasse (Martin 10.12., Grundlage auch Martins Blätter „Musikgeschichte mal anders“ 2026). Alle Klänge selbst erzeugt „im Stil“, keine fremden Melodien oder Texte. Geprüft 15.12.2026: BTS-Comeback „Arirang“ 2026 mit Konzerten in München; LG München I, 11.11.2025, GEMA gegen OpenAI. ----- */
+Object.assign(MGS, {
+  rptechno: l => ({ l: l || 'Techno: Bass Drum auf jedem Schlag, Hi-Hat dazwischen, ein blubbernder Synthesizer-Bass (im Stil der 1990er)', f: t => { const b = 60 / 136; for (let i = 0; i < 32; i++) { const x = t + i * b; P('bd', x, 1.1); P('hh', x + b / 2, i > 7 ? 0.45 : 0); if (i > 15 && i % 2) P('klatschen', x, 0.5); for (let j = 0; j < 4; j++) I('sine', [36, 36, 48, 39, 36, 43, 36, 46][(i * 4 + j) % 8] + (i > 23 ? 3 : 0), x + j * b / 4, b / 4 * 0.6, 0.35); } return 32 * b + 0.5; } }),
+  rpeuro: l => ({ l: l || 'Eurodance: schneller Beat, Synthesizer-Akkorde, gesungener Refrain und Rap-Teil (im Stil der 1990er, eigene Melodie)', f: t => { const b = 60 / 132; const R = [45, 41, 48, 43]; for (let k = 0; k < 8; k++) { const x = t + k * 4 * b, r = R[k % 4]; [0, 1, 2, 3].forEach(o => { P('bd', x + o * b, 1); P('hh', x + (o + 0.5) * b, 0.4); I('bass', r - 12, x + (o + 0.5) * b, b * 0.4, 0.8); }); [1, 3].forEach(o => P('sn', x + o * b, 0.6)); [0, 1.5, 3].forEach(o => [r + 12, r + 16, r + 19].forEach(m => I('keys', m + (r === 45 || r === 48 ? -1 : 0) + 12, x + o * b, b * 0.8, 0.18))); }
+    SQ('', 'voice', '69:1 72:1 76:2 74:1 72:1 69:2 72:1 74:1 76:1 79:1 76:4', 132).f(t + 16 * b); return 32 * b + 0.5; } }),
+  rpgrunge: l => ({ l: l || 'Grunge: leise Strophe mit klarer Gitarre, dann ein lauter, verzerrter Refrain (im Stil der 1990er, eigene Akkorde)', f: t => { const b = 60 / 116; const R = [40, 45, 43, 48]; R.forEach((r, k) => { for (let i = 0; i < 4; i++) { I('guitar', r + 12 + [0, 7, 12, 7][i], t + (k * 4 + i) * b, b * 0.9, 0.3); } P('hh', t + k * 4 * b, 0.15); });
+    const t2 = t + 16 * b; R.forEach((r, k) => { for (let i = 0; i < 8; i++) { PC(r).forEach(n => I('egit', n, t2 + (k * 4 + i / 2) * b, b / 2 * 0.85, 0.42)); I('bass', r - 12, t2 + (k * 4 + i / 2) * b, b / 2 * 0.8, 0.8); } P('cr', t2 + k * 4 * b, 0.5); [0, 2].forEach(o => P('bd', t2 + (k * 4 + o) * b, 1)); [1, 3].forEach(o => P('sn', t2 + (k * 4 + o) * b, 1)); }); return 32 * b + 0.6; } }),
+  rpbritpop: l => ({ l: l || 'Britpop: Akustikgitarre, Schellenkranz-Gefühl und ein Refrain zum Mitsingen (im Stil der 1990er, eigene Melodie)', f: t => { const R = [[43, 47, 50], [38, 42, 45], [40, 43, 47], [36, 40, 43]]; return RK(t, 88, 8, { k: 'x...x.x.', s: '..x...x.', h: 'xxxxxxxx', gi: 'guitar', bass: [...R, ...R].map(c => [[0, c[0] - 12, 2], [2, c[0] - 12, 2]]), gtr: [...R, ...R].map(c => [[0, c.map(m => m + 12), 1], [1, c.map(m => m + 12), 0.5], [1.5, c.map(m => m + 12), 1], [2.5, c.map(m => m + 12), 0.5], [3, c.map(m => m + 12), 1]]) }); } }),
+  rpboy: l => ({ l: l || 'Boyband-Ballade: Klavier, mehrstimmiger Gesang und Tonartwechsel zum Schluss (im Stil der 1990er, eigene Melodie)', f: t => { const b = 60 / 72; const R = [[48, 52, 55], [43, 47, 50], [45, 48, 52], [41, 45, 48]]; R.concat(R).forEach((c, k) => { const up = k > 3 ? 2 : 0; c.forEach(m => I('piano', m + 12 + up, t + k * 4 * b, b * 3.8, 0.2)); I('bass', c[0] - 12 + up, t + k * 4 * b, b * 3.8, 0.6); });
+    ENS('', [['choir', '67:2 69:2 67:2 64:2 65:2 64:2 62:4'], ['choir', '64:2 65:2 64:2 60:2 60:2 60:2 59:4', 0.6]], 72).f(t); ENS('', [['choir', '69:2 71:2 69:2 66:2 67:2 66:2 64:4'], ['choir', '66:2 67:2 66:2 62:2 62:2 62:2 61:4', 0.6]], 72).f(t + 16 * b); return 32 * b + 0.6; } }),
+  rp2000: l => ({ l: l || 'Pop und Rap der 2000er: Drumcomputer, Synthesizer-Riff und Sprechgesang (im Stil, eigener Beat)', f: t => { const d = HHB(t, 96, 4, { k: 'x.....x...x.....', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' }); const b = 60 / 96; for (let k = 0; k < 4; k++) [[0, 72], [0.75, 75], [1.5, 72], [2.5, 70], [3, 67]].forEach(([o, m]) => I('keys', m - (k === 3 ? 2 : 0), t + (k * 4 + o) * b, b * 0.5, 0.25)); return d; } }),
+  rpedm: l => ({ l: l || 'EDM: Aufbau mit immer schnellerer Snare (Build-up), dann der „Drop“ (im Stil der 2010er)', f: t => { const b = 60 / 128; let x = t; for (let i = 0; i < 16; i++) { [0, 2, 4, 6, 8, 10, 12, 14].forEach(() => {}); } for (let i = 0; i < 8; i++) [48, 52, 55, 59].forEach(m => I('keys', m + 12, t + i * b, b * 0.5, 0.15 + i * 0.01));
+    for (let i = 0; i < 8; i++) P('sn', t + 8 * b + i * b, 0.5); for (let i = 0; i < 8; i++) P('sn', t + 16 * b + i * b / 2, 0.6); for (let i = 0; i < 16; i++) P('sn', t + 20 * b + i * b / 4, 0.7); for (let i = 0; i < 16; i++) I('sine', 48 + i, t + 20 * b + i * b / 4, b / 4, 0.25);
+    x = t + 24 * b; for (let i = 0; i < 16; i++) { P('bd', x + i * b, 1.2); P('hh', x + (i + 0.5) * b, 0.45); if (i % 2) P('klatschen', x + i * b, 0.7); [45, 45, 41, 43][Math.floor(i / 4)] && [0, 7, 12].forEach(d => I('keys', [45, 45, 41, 43][Math.floor(i / 4)] + 12 + d, x + (i + 0.5) * b, b * 0.4, 0.3)); I('bass', [33, 33, 29, 31][Math.floor(i / 4)], x + (i + 0.5) * b, b * 0.4, 0.9); } return 40 * b + 0.6; } }),
+  rpstream: l => ({ l: l || 'Moderner Streaming-Pop: kein langes Intro, der Hook kommt sofort (im Stil der 2020er, eigene Melodie)', f: t => { const d = HHB(t, 104, 4, { k: 'x..x..x...x.....', s: '....x.......x...', clap: true, h: 'x.xxx.x.x.xxx.x.', sub: true }); SQ('', 'voice', '72:.5 72:.5 74:.5 76:1 74:.5 72:1 r:1 72:.5 72:.5 74:.5 76:1 79:.5 76:2 r:1 72:.5 72:.5 74:.5 76:1 74:.5 72:1 r:1 69:.5 72:.5 74:.5 72:3', 104).f(t); return d; } }),
+  rp4chords: l => ({ l: l || 'Vier Akkorde, unzählige Hits: C – G – a – F (I – V – vi – IV)', f: t => { const b = 60 / 96; [[48, 52, 55], [43, 47, 50], [45, 48, 52], [41, 45, 48]].concat([[48, 52, 55], [43, 47, 50], [45, 48, 52], [41, 45, 48]]).forEach((c, k) => { [0, 1, 2, 3].forEach(o => c.forEach(m => I('piano', m + 12, t + (k * 4 + o) * b, b * 0.8, 0.22))); I('bass', c[0] - 12, t + k * 4 * b, b * 3.8, 0.7); }); return 32 * b + 0.6; } }),
+  rphook: l => ({ l: l || 'Ein Hook: kurz, eingängig, oft wiederholt (eigene Melodie)', f: t => { SQ('', 'voice', '76:.5 76:.5 74:.5 72:1 r:.5 76:.5 76:.5 74:.5 72:1 r:.5 76:.5 79:.5 76:.5 74:.5 72:2', 112).f(t); HHB(t, 112, 4, { k: 'x.......x.......', s: '....x.......x...', clap: true, h: 'x.x.x.x.x.x.x.x.' }); return 4 * 4 * 60 / 112 + 0.5; } })
+});
+Object.assign(MG_T, {
+  lg139: 'Die 1990er: Techno, Love Parade und Eurodance', lg140: 'Grunge, Britpop und Boybands', lg141: 'Die 2000er: iPod, Castingshows und Rap', lg142: 'Die 2010er: Streaming-Stars, EDM und Welthits', lg143: 'Pop heute: TikTok, K-Pop und Deutschrap',
+  lg144: 'Wie ein Hit entsteht', lg145: 'Von der Schallplatte zum Stream: wer verdient woran?', lg146: 'Stars werden gemacht: Plattenfirma, Image und Castingshow', lg147: 'Musik, Social Media und KI'
+});
+
+ML('lg139', () => [
+  { h: 'Musik nach dem Mauerfall', x: p('Am 9. November 1989 fiel die Berliner Mauer. In Ost-Berlin standen plötzlich viele Keller, Fabrikhallen und Bunker leer.', 'Junge Leute aus Ost und West feierten dort wilde Partys zu einer neuen Musik: <b>Techno</b>. Legendäre Clubs wie der <b>Tresor</b> (1991) entstanden in alten Tresorräumen eines Kaufhauses.', 'Berlin wurde so zur Welthauptstadt des Techno. 2024 wurde die Berliner Technokultur sogar ins bundesweite Verzeichnis des immateriellen Kulturerbes aufgenommen.'), fig: PH('mg-tresor', 'klein') + life([['1989', 'Mauerfall, erste Love Parade'], ['1991', 'Club Tresor in Berlin'], ['1990er', 'Techno-Boom'], ['2024', 'Technokultur wird Kulturerbe']]) },
+  { h: 'Was ist Techno?', x: p('Techno entstand Mitte der 1980er in <b>Detroit</b>, der Autostadt der USA. Musiker wie Juan Atkins und Derrick May machten Musik nur aus Drumcomputern und Synthesizern.', 'Typisch ist die <b>Bass Drum auf jedem Schlag</b> („four on the floor“), ein Tempo von etwa 120 bis 150 Schlägen pro Minute und kurze, immer wiederholte Muster (<b>Loops</b>).', 'Gesang gibt es kaum. Die Spannung entsteht, weil der DJ Klänge langsam dazunimmt, wegnimmt und verändert.'), fig: works([['Bass Drum', 'auf jedem Schlag', '„four on the floor“'], ['Tempo', '120–150 BPM', 'schnell'], ['Klänge', 'Drumcomputer, Synthesizer', 'elektronisch'], ['Form', 'Loops, langsame Veränderung', 'kaum Gesang']]), snd: [MGS.rptechno()] },
+  { h: 'Die Love Parade', x: p('1989 zog der Berliner DJ <b>Dr. Motte</b> mit etwa 150 Freunden und einem Lautsprecherwagen über den Kurfürstendamm. Das Motto war „Friede, Freude, Eierkuchen“.', 'Daraus wurde die <b>Love Parade</b>: Ende der 1990er tanzten nach Angaben der Veranstalter über eine Million Menschen hinter Wagen mit riesigen Boxen durch Berlin.', 'Später zog die Parade ins Ruhrgebiet. 2010 kamen in Duisburg bei einem Gedränge 21 Menschen ums Leben. Danach wurde die Love Parade nie wieder veranstaltet.'), fig: PH('mg-loveparade', 'klein') + tiles([['🚚', 'Wagen mit Lautsprechern'], ['🕺', 'über 1 Mio. Tänzer'], ['☮️', '„Friede, Freude, Eierkuchen“'], ['🕯️', '2010: Unglück in Duisburg']]) },
+  { h: 'Eurodance und Rave', x: p('Aus Techno und Pop entstand der <b>Eurodance</b>: schneller Beat, Synthesizer, ein gesungener Refrain einer Sängerin und dazu ein kurzer Rap-Teil.', 'Hits wie „What Is Love“ von Haddaway (1993), „Barbie Girl“ von Aqua (1997) oder „Blue (Da Ba Dee)“ von Eiffel 65 (1999) liefen in jeder Disco. Die deutsche Band <b>Scooter</b> wurde 1994 mit „Hyper Hyper“ bekannt und ist bis heute auf Tour.', 'Gleichzeitig begann in Deutschland der Musiksender <b>VIVA</b> (1993), der neben MTV viele deutsche Stars bekannt machte.'), fig: works([['Haddaway', '1993', '„What Is Love“'], ['Scooter', '1994', '„Hyper Hyper“'], ['Aqua', '1997', '„Barbie Girl“'], ['Eiffel 65', '1999', '„Blue (Da Ba Dee)“']]), snd: [MGS.rpeuro()], yt: [ytx('Scooter – Hyper Hyper', 'Scooter Hyper Hyper official')] },
+  { h: 'Elektronische Musik heute', x: p('Techno ist heute weltweit verbreitet. Große Festivals wie <b>Time Warp</b> in Mannheim oder <b>Tomorrowland</b> in Belgien ziehen Zehntausende Menschen an.', 'DJs sind zu Stars geworden. Sie mischen live Stücke ineinander und reagieren dabei auf die Stimmung der Tanzenden.', 'Viele Klänge aus dem Techno findest du heute auch im Pop, im Hip-Hop und in der Werbung.') + box('Mauerfall 1989 → Partys in leeren Kellern, Club Tresor 1991, Berlin Techno-Hauptstadt, 2024 Kulturerbe · Techno aus Detroit (Mitte 1980er): Bass Drum auf jedem Schlag, 120–150 BPM, Loops, Synthesizer · Love Parade ab 1989 (Dr. Motte), bis über 1 Mio. Menschen, Ende nach Duisburg 2010 · Eurodance: Beat + Refrain + Rap (Haddaway, Scooter, Aqua) · VIVA ab 1993'), fig: tiles([['🎧', 'DJs als Stars'], ['🎪', 'Time Warp, Tomorrowland'], ['🎤', 'Techno-Klänge im Pop']]) }
+], [
+  ['Welches Ereignis machte Berlin zur Techno-Hauptstadt?', ['der Mauerfall 1989', 'die Olympischen Spiele 1936', 'die Fußball-WM 2006']],
+  ['Wo entstand der Techno?', ['in Detroit', 'in Wien', 'in Liverpool']],
+  ['Was bedeutet „four on the floor“?', ['Bass Drum auf jedem Schlag', 'vier Gitarren', 'vier Strophen']],
+  ['Wer startete 1989 die erste Love Parade?', ['Dr. Motte', 'Scooter', 'Nena']],
+  ['Was ist typisch für Eurodance?', ['schneller Beat, gesungener Refrain und Rap-Teil', 'Streichquartett', 'nur Akustikgitarre']],
+  ['Welcher deutsche Musiksender startete 1993?', ['VIVA', 'MTV', 'Spotify']],
+  ['Was geschah 2024 mit der Berliner Technokultur?', ['Sie wurde immaterielles Kulturerbe.', 'Sie wurde verboten.', 'Sie zog nach Detroit.']]
+], [['Tresor', 'Techno-Club in Berlin'], ['Love Parade', 'Tanz-Umzug ab 1989'], ['Eurodance', 'Beat, Refrain und Rap']]);
+EXF.lg139 = () => [
+  [X.do('Zeitreise: Fragt Eltern oder Großeltern, wo sie am 9. November 1989 waren und welche Musik sie damals gehört haben.')],
+  [X.tap('Four on the floor: Stampf auf jeden Schlag!', 128, [0, 1, 2, 3, 4, 5, 6, 7], { snd: 'stampfen' }), X.tap('Und jetzt die Hi-Hat: Klatsch genau dazwischen!', 128, [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5], { snd: 'klatschen' })],
+  [X.do('Techno mit der Stimme: Eine Gruppe macht „bum“ auf jeden Schlag, die zweite „tss“ dazwischen, die dritte erfindet ein kurzes Synthesizer-Muster. Nehmt nach und nach Gruppen dazu und wieder weg.')],
+  [X.pick('Was ist typisch für Eurodance?', ['gesungener Refrain und Rap-Teil', 'Orgel und Kirchenchor', 'nur Gitarre'], 0)],
+  [X.do('Gestaltet ein Plakat für eine Schul-Party im Stil der 90er: Welche Farben, Kleidung und Musik gehören dazu?')]
+];
+
+ML('lg140', () => [
+  { h: 'Grunge aus Seattle', x: p('Anfang der 1990er kam aus <b>Seattle</b> im Nordwesten der USA eine neue Rockmusik: der <b>Grunge</b> (englisch für „Dreck“). Die Musiker trugen Flanellhemden und zerrissene Jeans statt glitzernder Bühnenkostüme.', 'Typisch ist der Wechsel zwischen <b>leiser Strophe</b> und <b>lautem, verzerrtem Refrain</b>. Die Texte erzählen von Wut, Langeweile und Unsicherheit.', 'Die wichtigste Band war <b>Nirvana</b>. Ihr Album „Nevermind“ (1991) mit „Smells Like Teen Spirit“ verdrängte sogar Michael Jackson von Platz 1 der US-Charts. Sänger Kurt Cobain starb 1994 mit nur 27 Jahren.'), fig: PH('mg-cobain', 'klein') + parts([['Strophe', 'leise, klare Gitarre'], ['Refrain', 'laut, verzerrt, geschrien']], ['#2f6fb5', '#8a5a2b']), snd: [MGS.rpgrunge()] },
+  { h: 'Britpop: Oasis gegen Blur', x: p('In England antworteten junge Bands mit fröhlicherem, gitarrenlastigem Pop: dem <b>Britpop</b>. Sie knüpften an die Beatles an.', '1995 lieferten sich die Bands <b>Oasis</b> und <b>Blur</b> ein Wettrennen um Platz 1, über das sogar die Nachrichten berichteten. Oasis aus Manchester mit den streitlustigen Brüdern Noel und Liam Gallagher wurden mit „Wonderwall“ weltberühmt.', '1996 spielten Oasis an zwei Abenden vor zusammen rund 250 000 Menschen in Knebworth. 2009 trennte sich die Band im Streit – 2025 versöhnten sich die Brüder und gingen wieder gemeinsam auf Tour.'), fig: PH('mg-oasis', 'klein') + works([['Oasis', 'Manchester', '„Wonderwall“ 1995'], ['Blur', 'London', '„Country House“ 1995'], ['Knebworth', '1996', 'rund 250 000 Fans'], ['Reunion', '2025', 'Oasis wieder vereint']]), snd: [MGS.rpbritpop()] },
+  { h: 'Die Zeit der Boybands', x: p('Die 1990er waren das Jahrzehnt der <b>Boybands</b>: Gruppen aus vier oder fünf jungen Sängern, die perfekt tanzten und mehrstimmig sangen. Viele wurden von Managern gezielt zusammengestellt.', '<b>Take That</b> aus England begeisterten ab 1990 vor allem Mädchen; als Robbie Williams 1995 ausstieg, richteten Fans Sorgentelefone ein. Später lieferten sich die <b>Backstreet Boys</b> und <b>NSYNC</b> mit Justin Timberlake ein Wettrennen um die Spitze der Charts.', 'Typisch für Boyband-Balladen ist der <b>Tonartwechsel</b> kurz vor Schluss: Der letzte Refrain wird einen Ton höher gesungen und wirkt dadurch noch gefühlvoller.'), fig: tiles([['🕺', 'Choreografie'], ['🎤', 'mehrstimmiger Gesang'], ['💘', 'Fans und Poster'], ['⬆️', 'Tonartwechsel am Schluss']]), snd: [MGS.rpboy()] },
+  { h: 'Girl Power: die Spice Girls', x: p('1996 kamen die <b>Spice Girls</b> mit „Wannabe“ heraus und wurden zur erfolgreichsten Girlgroup aller Zeiten. Jede der fünf hatte einen Spitznamen: Sporty, Scary, Baby, Ginger und Posh.', 'Ihr Motto <b>„Girl Power“</b> stand für Selbstbewusstsein und Freundschaft unter Mädchen. Auch sie waren bei einem Casting zusammengestellt worden.', 'Ende des Jahrzehnts startete <b>Britney Spears</b> mit „…Baby One More Time“ (1998) ihre Weltkarriere – geschrieben vom schwedischen Hitproduzenten Max Martin.'), fig: facts(['Spice Girls: „Wannabe“ 1996', '„Girl Power“', 'Britney Spears 1998', 'Hitproduzent Max Martin']) },
+  { h: 'Rock und Pop in Deutschland', x: p('In Deutschland wurde 1991 der Song „Wind of Change“ der <b>Scorpions</b> aus Hannover zur Hymne der Wendezeit. Er handelt vom Ende des Kalten Krieges.', 'Die Band <b>Rammstein</b> aus Berlin wurde ab Mitte der 1990er mit hartem Rock, deutschen Texten und spektakulären Feuershows weltweit bekannt.', 'Und die Fantastischen Vier aus Stuttgart machten deutschen Rap populär – das kennst du schon aus der Hip-Hop-Einheit.') + box('Grunge (Seattle, ab 1991): leise Strophe – lauter Refrain, Flanellhemd, Nirvana („Nevermind“, Kurt Cobain † 1994) · Britpop: Oasis gegen Blur 1995, Knebworth 1996, Reunion 2025 · Boybands: Take That, Backstreet Boys, NSYNC, Tonartwechsel · Spice Girls („Girl Power“), Britney Spears · Deutschland: Scorpions („Wind of Change“), Rammstein'), fig: works([['Scorpions', '1991', '„Wind of Change“'], ['Rammstein', 'ab 1995', 'deutscher Hartrock'], ['Fantastische Vier', '1992', 'deutscher Rap']]) }
+], [
+  ['Woher kommt der Grunge?', ['aus Seattle', 'aus Liverpool', 'aus Hamburg']],
+  ['Was ist typisch für Grunge?', ['leise Strophe, lauter verzerrter Refrain', 'Walzertakt', 'Synthesizer und Drumcomputer']],
+  ['Welche Band wurde mit „Nevermind“ weltberühmt?', ['Nirvana', 'ABBA', 'Take That']],
+  ['Welche zwei Bands lieferten sich 1995 das Britpop-Wettrennen?', ['Oasis und Blur', 'Beatles und Stones', 'Nirvana und Metallica']],
+  ['Was ist typisch für eine Boyband-Ballade?', ['ein Tonartwechsel vor dem letzten Refrain', 'ein Gitarrensolo von 10 Minuten', 'kein Gesang']],
+  ['Wofür stand das Motto der Spice Girls?', ['Girl Power: Selbstbewusstsein und Freundschaft', 'Heavy Metal', 'Umweltschutz']],
+  ['Welcher Song wurde zur Hymne der Wendezeit?', ['„Wind of Change“', '„Barbie Girl“', '„Wonderwall“']]
+], [['Nirvana', 'Grunge'], ['Oasis', 'Britpop'], ['Backstreet Boys', 'Boyband']]);
+EXF.lg140 = () => [
+  [X.do('Leise – laut: Singt eine Zeile ganz leise und gefühlvoll, dann denselben Text laut und kraftvoll. Wechselt dreimal ab, wie im Grunge.')],
+  [X.drill('Hör zu: Grunge, Britpop oder Boyband?', G.which('Was hörst du?', [['Grunge', MGS.rpgrunge('')], ['Britpop', MGS.rpbritpop('')], ['Boyband', MGS.rpboy('')]]), 3)],
+  [X.do('Tonartwechsel: Singt die Tonleiter bis zur Fünf, dann dasselbe einen Ton höher. Wie wirkt die Wiederholung jetzt?'), X.echo(S.seq('Nachsingen', 'voice', [[67, 2], [69, 2], [67, 2], [64, 2]], 72), 'Sing die Boyband-Melodie nach.')],
+  [X.do('Erfindet zu fünft eine Fantasie-Band mit Spitznamen wie bei den Spice Girls. Welches Image soll jede Person haben?')],
+  [X.pick('Wer schrieb „…Baby One More Time“ für Britney Spears?', ['Max Martin', 'Kurt Cobain', 'Noel Gallagher'], 0)]
+];
+
+ML('lg141', () => [
+  { h: 'Musik wird digital', x: p('Ende der 1990er konnte man Musik als <b>MP3-Datei</b> stark verkleinern. 1999 startete die Tauschbörse <b>Napster</b>: Millionen Menschen luden sich Songs kostenlos und meist illegal aus dem Internet.', 'Die Plattenfirmen verloren viel Geld und klagten Napster 2001 aus dem Netz. Doch die Idee, Musik digital zu hören, war nicht mehr aufzuhalten.', '2001 brachte Apple den <b>iPod</b> heraus, 2003 den Online-Laden <b>iTunes</b>, wo man einzelne Songs legal für etwa einen Euro kaufen konnte.'), fig: life([['1999', 'Napster'], ['2001', 'iPod'], ['2003', 'iTunes Store'], ['2005', 'YouTube'], ['2007', 'iPhone']]) },
+  { h: 'Castingshows', x: p('Ab 2000 suchten Fernsehsender in <b>Castingshows</b> nach neuen Stars. In „Popstars“ entstand 2000 die Girlgroup <b>No Angels</b>, die mit „Daylight in Your Eyes“ sofort auf Platz 1 kam.', '2002 startete in Deutschland „<b>Deutschland sucht den Superstar</b>“ (DSDS), in den USA „American Idol“. Millionen Zuschauer stimmten per Telefon ab.', 'Kritiker bemängelten, dass Kandidaten oft vorgeführt wurden und viele Gewinner schnell wieder vergessen waren. Andere Stars wie Kelly Clarkson in den USA starteten dort eine lange Karriere.'), fig: parts([['dafür', 'Chance für Unbekannte, Spannung, Mitbestimmen'], ['dagegen', 'Bloßstellung, schneller Ruhm, kurze Karrieren']], ['#2f6fb5', '#8a5a2b']) },
+  { h: 'Rap wird Mainstream', x: p('In den 2000ern wurde Hip-Hop zur meistgehörten Musik der USA. <b>Eminem</b> aus Detroit wurde mit dem Film „8 Mile“ (2002) und dem Song „Lose Yourself“ weltbekannt; der Song gewann als erster Rap-Song einen Oscar.', 'Rapper und Produzenten wie Jay-Z, 50 Cent und Kanye West prägten den Sound. Die Beats kamen aus dem Computer, oft mit tiefem Bass und Synthesizer-Riffs.', 'Pop und Rap mischten sich immer stärker: Sängerinnen wie Beyoncé und Rihanna arbeiteten mit Rappern zusammen.'), fig: tiles([['🎤', 'Eminem, Jay-Z'], ['🎬', '„8 Mile“ 2002'], ['🏆', 'erster Oscar für Rap'], ['🤝', 'Pop + Rap']]), snd: [MGS.rp2000()] },
+  { h: 'Die Stimmen der 2000er', x: p('<b>Amy Winehouse</b> aus London begeisterte mit ihrer tiefen Soulstimme und dem Album „Back to Black“ (2006). 2008 gewann sie fünf Grammys. Sie starb 2011 mit nur 27 Jahren.', '<b>Beyoncé</b> wurde nach ihrer Zeit in der Girlgroup Destiny’s Child zum Solo-Weltstar, <b>Lady Gaga</b> sorgte ab 2008 mit „Poker Face“ und verrückten Kostümen für Aufsehen.', 'Bei den Bands waren <b>Coldplay</b> aus London („Clocks“, „Viva la Vida“) und <b>Linkin Park</b> aus den USA, die Rock und Rap verbanden, besonders erfolgreich.'), fig: PH('mg-amy', 'klein') + works([['Amy Winehouse', '2006', '„Back to Black“'], ['Beyoncé', '2008', '„Halo“'], ['Lady Gaga', '2008', '„Poker Face“'], ['Coldplay', '2008', '„Viva la Vida“']]) },
+  { h: 'Deutschland in den 2000ern', x: p('In Deutschland feierten Bands mit deutschen Texten große Erfolge: <b>Silbermond</b>, <b>Juli</b> und <b>Wir sind Helden</b>. Die Magdeburger Band <b>Tokio Hotel</b> wurde 2005 mit „Durch den Monsun“ zum Teenie-Phänomen, auch im Ausland.', 'Die Toten Hosen und Die Ärzte blieben die großen deutschen Rockbands. Rammstein füllte weltweit Stadien.', 'Deutscher Rap wurde härter und erfolgreicher, etwa mit Sido und Bushido aus Berlin.') + box('MP3 und Napster (1999), iPod (2001), iTunes (2003), YouTube (2005), iPhone (2007) · Castingshows: Popstars 2000 (No Angels), DSDS 2002, American Idol · Rap wird Mainstream: Eminem („Lose Yourself“, Oscar), Jay-Z · Amy Winehouse, Beyoncé, Lady Gaga, Coldplay, Linkin Park · Deutschland: Silbermond, Juli, Tokio Hotel, Toten Hosen, Ärzte, Rammstein'), fig: tiles([['🎸', 'Silbermond, Juli'], ['⛈️', 'Tokio Hotel 2005'], ['🔥', 'Rammstein'], ['🎤', 'Deutschrap']]) }
+], [
+  ['Was war Napster?', ['eine Tauschbörse für Musik im Internet', 'ein Plattenspieler', 'eine Boyband']],
+  ['Wann kam der iPod heraus?', ['2001', '1979', '2015']],
+  ['Was konnte man ab 2003 bei iTunes tun?', ['einzelne Songs legal kaufen', 'Konzerte besuchen', 'Instrumente leihen']],
+  ['Welche Castingshow startete 2002 in Deutschland?', ['Deutschland sucht den Superstar', 'Wetten, dass..?', 'Tagesschau']],
+  ['Welcher Rapper gewann mit „Lose Yourself“ einen Oscar?', ['Eminem', 'Sido', 'Drake']],
+  ['Wer sang „Back to Black“?', ['Amy Winehouse', 'Lady Gaga', 'Madonna']],
+  ['Welche Band wurde 2005 mit „Durch den Monsun“ bekannt?', ['Tokio Hotel', 'Rammstein', 'Scorpions']]
+], [['Napster', '1999'], ['iPod', '2001'], ['DSDS', '2002']]);
+EXF.lg141 = () => [
+  [X.do('Zeitstrahl der Technik: Ordnet Schallplatte, Kassette, CD, MP3-Player, Smartphone in die richtige Reihenfolge und schreibt die Jahre dazu.')],
+  [X.do('Mini-Castingshow: Drei Freiwillige singen eine Zeile ihres Lieblingslieds. Die „Jury“ darf nur sagen, was gut war. Sprecht danach: Wie fühlt es sich an, bewertet zu werden?')],
+  [X.tap('Klatsch den Snare-Schlag des Rap-Beats auf 2 und 4!', 96, [1, 3, 5, 7], { snd: 'klatschen' }), X.do('Rappt über den Beat einen selbst erfundenen Vierzeiler über euren Schulweg.')],
+  [X.pick('Welche Sängerin gewann 2008 fünf Grammys?', ['Amy Winehouse', 'Nena', 'ABBA'], 0)],
+  [X.do('Umfrage: Wer in der Klasse hat schon einmal eine Castingshow geschaut? Sammelt Gründe dafür und dagegen.')]
+];
+
+ML('lg142', () => [
+  { h: 'Streaming verändert alles', x: p('2008 startete in Schweden der Streamingdienst <b>Spotify</b>, 2012 auch in Deutschland. Statt Songs zu kaufen, zahlt man ein Abo – oder hört mit Werbung kostenlos.', 'Seit 2014 zählen in Deutschland auch Streams für die offiziellen Charts. Musik wird nicht mehr besessen, sondern <b>gemietet</b>.', 'Auf <b>YouTube</b> konnten Talente ohne Plattenfirma entdeckt werden: Justin Bieber wurde so als Jugendlicher berühmt.'), fig: life([['2008', 'Spotify in Schweden'], ['2012', 'Spotify in Deutschland'], ['2014', 'Streams zählen für die Charts'], ['2015', 'Apple Music']]) },
+  { h: 'Die Superstars der 2010er', x: p('<b>Adele</b> aus London wurde mit dem Album „21“ (2011) und „Rolling in the Deep“ zum Weltstar; ihr Bond-Song „Skyfall“ gewann einen Oscar.', '<b>Ed Sheeran</b> begann als Straßenmusiker mit Gitarre und <b>Loop-Station</b>, mit der er live Schicht für Schicht eine ganze Band erzeugt. „Shape of You“ (2017) gehört zu den meistgestreamten Songs der Welt.', '<b>Taylor Swift</b> wechselte 2014 mit dem Album „1989“ vom Country zum Pop, <b>Rihanna</b> und <b>Bruno Mars</b> füllten die Charts. „Uptown Funk“ von Mark Ronson und Bruno Mars war der erfolgreichste Song des Jahrzehnts in den USA.'), fig: PH('mg-sheeran', 'klein') + works([['Adele', '2011', '„Rolling in the Deep“'], ['Taylor Swift', '2014', '„Shake It Off“'], ['Mark Ronson & Bruno Mars', '2014', '„Uptown Funk“'], ['Ed Sheeran', '2017', '„Shape of You“']]) },
+  { h: 'EDM: DJs als Popstars', x: p('Elektronische Tanzmusik, kurz <b>EDM</b>, eroberte in den 2010ern die Festivals. DJs wie David Guetta aus Frankreich und Calvin Harris aus Schottland wurden zu Popstars.', 'Typisch ist der <b>Build-up</b>: Die Snare wird immer schneller, ein Ton steigt nach oben, die Spannung wächst. Dann kommt der <b>Drop</b> – Bass und Beat setzen mit voller Wucht ein.', 'Der Schwede <b>Avicii</b> verband EDM mit Folk und Country („Wake Me Up“, 2013). Er starb 2018 mit nur 28 Jahren.'), fig: parts([['Build-up', 'Spannung steigt, Snare wird schneller'], ['Drop', 'Bass und Beat setzen voll ein']], ['#c77406', '#2f6fb5']), snd: [MGS.rpedm()] },
+  { h: 'Welthits aus aller Welt', x: p('Das Internet machte Musik aus anderen Ländern zu Welthits. 2012 war „<b>Gangnam Style</b>“ von PSY aus Südkorea das erste Video mit über einer Milliarde Aufrufen auf YouTube.', '2017 wurde „<b>Despacito</b>“ von Luis Fonsi und Daddy Yankee zum riesigen Hit – auf Spanisch. Shakira sang 2010 „Waka Waka“ zur Fußball-WM in Südafrika.', '2019 hielt sich „Old Town Road“ von Lil Nas X, eine Mischung aus Country und Rap, 19 Wochen auf Platz 1 der US-Charts – so lange wie kein Song zuvor.'), fig: works([['PSY', '2012', '„Gangnam Style“'], ['Shakira', '2010', '„Waka Waka“'], ['Luis Fonsi', '2017', '„Despacito“'], ['Lil Nas X', '2019', '„Old Town Road“']]) },
+  { h: 'Deutschland in den 2010ern', x: p('2010 gewann <b>Lena</b> mit „Satellite“ den Eurovision Song Contest in Oslo. Helene Fischer machte 2013 mit „Atemlos durch die Nacht“ den Schlager wieder populär.', 'Der Rapper <b>Cro</b> mit Panda-Maske, Mark Forster und Andreas Bourani („Auf uns“, Hymne der Fußball-WM 2014) prägten den Deutschpop.', '2019 gelang Apache 207 mit „Roller“ der Durchbruch – ein Zeichen dafür, dass Deutschrap die Streaming-Charts übernahm.') + box('Spotify 2008 (Deutschland 2012), Streams zählen ab 2014 für die Charts, YouTube-Entdeckungen (Justin Bieber) · Adele, Ed Sheeran (Loop-Station), Taylor Swift, Bruno Mars („Uptown Funk“) · EDM: Build-up und Drop, David Guetta, Avicii · Welthits: Gangnam Style 2012, Despacito 2017, Old Town Road 2019 · Deutschland: Lena (ESC 2010), Helene Fischer, Cro, Apache 207'), fig: tiles([['🛰️', 'Lena 2010'], ['🐼', 'Cro'], ['🏆', '„Auf uns“ 2014'], ['🛴', 'Apache 207']]) }
+], [
+  ['Wann startete Spotify in Deutschland?', ['2012', '1999', '2022']],
+  ['Was zählt seit 2014 in Deutschland für die Charts?', ['auch Streams', 'nur Schallplatten', 'nur Konzerte']],
+  ['Was ist eine Loop-Station?', ['ein Gerät, das gespielte Teile wiederholt und übereinanderlegt', 'eine Bahnstation', 'ein Mikrofon']],
+  ['Was passiert beim „Drop“?', ['Bass und Beat setzen mit voller Wucht ein', 'die Musik hört auf', 'der DJ geht nach Hause']],
+  ['Welches Video hatte als erstes über eine Milliarde YouTube-Aufrufe?', ['„Gangnam Style“', '„Despacito“', '„Thriller“']],
+  ['Welche Sängerin gewann 2010 den Eurovision Song Contest für Deutschland?', ['Lena', 'Nena', 'Helene Fischer']],
+  ['Was verband Avicii in „Wake Me Up“?', ['EDM mit Folk und Country', 'Oper mit Jazz', 'Techno mit Gregorianik']]
+], [['Adele', '„Rolling in the Deep“'], ['Ed Sheeran', 'Loop-Station'], ['Avicii', '„Wake Me Up“']]);
+EXF.lg142 = () => [
+  [X.do('Loop-Station mit der Klasse: Gruppe 1 klatscht einen Rhythmus, Gruppe 2 legt einen gesummten Bass darüber, Gruppe 3 singt eine kurze Melodie. Jede Schicht wird wiederholt, bis alle zusammen klingen.')],
+  [X.do('Build-up und Drop: Klatscht immer schneller, werdet lauter und hebt die Arme – beim Zeichen der Lehrkraft springen alle gleichzeitig zum „Drop“.'), X.tap('Drop: Stampf auf jeden Schlag!', 128, [0, 1, 2, 3, 4, 5, 6, 7], { snd: 'stampfen' })],
+  [X.do('Weltkarte: Markiert die Herkunftsländer der Welthits aus dieser Lektion (Südkorea, Puerto Rico, Kolumbien, USA, Schweden).')],
+  [X.pick('Welcher Song war der erfolgreichste der 2010er in den USA?', ['„Uptown Funk“', '„Satellite“', '„Waka Waka“'], 0)],
+  [X.do('Diskutiert: Musik kaufen oder streamen? Schreibt je zwei Vorteile und Nachteile auf.')]
+];
+
+ML('lg143', () => [
+  { h: 'Hits aus 15 Sekunden', x: p('Seit etwa 2018 entscheidet die App <b>TikTok</b> mit, welche Songs Hits werden. Ein kurzer Ausschnitt, zu dem viele Menschen tanzen oder Videos drehen, kann einen Song über Nacht berühmt machen.', 'Manchmal werden so auch alte Lieder wiederentdeckt: „Running Up That Hill“ von Kate Bush aus dem Jahr 1985 kam 2022 durch die Serie „Stranger Things“ und TikTok wieder in die Charts.', 'Deshalb komponieren viele Musiker heute bewusst einen Teil, der sich als Kurzvideo eignet.'), fig: tiles([['📱', 'TikTok-Trends'], ['💃', 'Tanz-Challenges'], ['🔁', 'alte Songs wiederentdeckt'], ['⏱️', 'kurze Ausschnitte']]), snd: [MGS.rpstream()] },
+  { h: 'Taylor Swift und die neuen Popstars', x: p('<b>Taylor Swift</b> (geboren 1989) ist die erfolgreichste Popkünstlerin der Gegenwart. Ihre „Eras Tour“ (2023–2024) war die umsatzstärkste Konzerttournee aller Zeiten; 2024 spielte sie auch in Gelsenkirchen, Hamburg und München.', 'Eine junge Generation prägt die Charts: <b>Billie Eilish</b> nahm ihre ersten Songs mit ihrem Bruder im Kinderzimmer auf, <b>Olivia Rodrigo</b> („drivers license“, 2021) und <b>Sabrina Carpenter</b> („Espresso“, 2024) wurden weltweit gestreamt.', 'Viele Stars schreiben ihre Songs selbst und sprechen über Social Media direkt mit ihren Fans.'), fig: PH('mg-swift', 'klein') + works([['Taylor Swift', '2023/24', 'Eras Tour'], ['Billie Eilish', 'ab 2019', 'Songs aus dem Kinderzimmer'], ['Olivia Rodrigo', '2021', '„drivers license“'], ['Sabrina Carpenter', '2024', '„Espresso“']]) },
+  { h: 'K-Pop aus Südkorea', x: p('Eine eigene Welle kommt aus Südkorea: der <b>K-Pop</b>. Junge Sängerinnen und Sänger trainieren dort jahrelang in Agenturen Gesang, Tanz und Fremdsprachen, bevor sie in Gruppen debütieren.', 'Die Boyband <b>BTS</b> schaffte 2020 mit „Dynamite“ als erste südkoreanische Band Platz 1 der US-Single-Charts. Nach dem Militärdienst der Mitglieder meldete sie sich 2026 mit dem Album „Arirang“ und einer Welttournee zurück – mit zwei Konzerten in München.', 'Die Girlgroup <b>BLACKPINK</b> war 2023 als erste K-Pop-Gruppe Hauptact beim US-Festival Coachella; Rosés Song „APT.“ mit Bruno Mars wurde 2024 ein Welthit.'), fig: PH('mg-bts', 'klein') + tiles([['🏫', 'jahrelanges Training'], ['💃', 'perfekte Choreografien'], ['🌏', 'weltweite Fans'], ['🎤', 'BTS, BLACKPINK']]) },
+  { h: 'Deutschrap und Deutschpop', x: p('In Deutschland bestimmen <b>Deutschrap</b> und <b>Deutschpop</b> die Streaming-Charts. Künstler wie Apache 207, Shirin David und Nina Chuba („Wildberry Lillet“, 2022) erreichen Millionen Streams.', 'Viele Rapperinnen und Rapper haben ihre Karriere selbst über Social Media aufgebaut, ganz ohne Castingshow.', 'Daneben bleiben Bands und Liedermacher beliebt, und große Festivals wie <b>Rock am Ring</b> und <b>Rock im Park</b> in Nürnberg sind jedes Jahr ausverkauft.'), fig: works([['Apache 207', 'ab 2019', 'Deutschrap'], ['Nina Chuba', '2022', '„Wildberry Lillet“'], ['Shirin David', 'ab 2019', 'Rap und Pop'], ['Rock im Park', 'Nürnberg', 'Festival']]) },
+  { h: 'Comebacks und Abschiede', x: p('Auch alte Bekannte sind zurück: <b>Linkin Park</b> kehrten 2024 nach dem Tod ihres Sängers Chester Bennington (2017) mit der neuen Sängerin Emily Armstrong zurück. Oasis gingen 2025 nach 16 Jahren Streit wieder auf Tour.', 'Ein Abschied war der Tod von <b>Ozzy Osbourne</b> im Juli 2025, dem Sänger von Black Sabbath, nur wenige Wochen nach dem Abschiedskonzert seiner Band in Birmingham.', 'Pop ist heute vielfältiger denn je: Jeder kann über Streaming Musik aus allen Jahrzehnten und allen Ländern hören.') + box('TikTok (ab 2018): Hits aus kurzen Ausschnitten, alte Songs wiederentdeckt (Kate Bush) · Taylor Swift: Eras Tour 2023/24 (umsatzstärkste Tour aller Zeiten) · Billie Eilish, Olivia Rodrigo, Sabrina Carpenter · K-Pop: Training in Agenturen, BTS („Dynamite“ 2020, Comeback 2026 mit „Arirang“), BLACKPINK (Coachella 2023) · Deutschrap/Deutschpop: Apache 207, Nina Chuba · Comebacks: Linkin Park 2024, Oasis 2025 · Ozzy Osbourne † 2025'), fig: tiles([['🔁', 'Linkin Park 2024'], ['🤝', 'Oasis 2025'], ['🦇', 'Ozzy Osbourne † 2025']]) }
+], [
+  ['Wie entstehen heute oft Hits?', ['durch kurze Ausschnitte auf TikTok', 'nur durch Radio', 'durch Zeitungsanzeigen']],
+  ['Welcher alte Song kam 2022 durch „Stranger Things“ wieder in die Charts?', ['„Running Up That Hill“ von Kate Bush', '„Thriller“', '„Yesterday“']],
+  ['Was war die Eras Tour?', ['die umsatzstärkste Konzerttournee aller Zeiten, von Taylor Swift', 'eine Radtour', 'ein Film über Mozart']],
+  ['Woher kommt der K-Pop?', ['aus Südkorea', 'aus Japan', 'aus Kanada']],
+  ['Welche Band erreichte 2020 mit „Dynamite“ Platz 1 der US-Charts?', ['BTS', 'Linkin Park', 'Coldplay']],
+  ['Was prägt die deutschen Streaming-Charts heute besonders?', ['Deutschrap und Deutschpop', 'Gregorianik', 'Barockmusik']],
+  ['Welche Band kehrte 2024 mit einer neuen Sängerin zurück?', ['Linkin Park', 'ABBA', 'Nirvana']]
+], [['Taylor Swift', 'Eras Tour'], ['BTS', 'K-Pop'], ['Nina Chuba', 'Deutschpop']]);
+EXF.lg143 = () => [
+  [X.do('Erfindet zu einem 15-Sekunden-Ausschnitt des Hörbeispiels eine kurze Tanz-Challenge mit drei Bewegungen und bringt sie der Klasse bei.')],
+  [X.do('Charts-Check: Schaut euch die aktuellen Top 10 der Offiziellen Deutschen Charts an. Wie viele Songs sind Deutschrap oder Deutschpop?')],
+  [X.do('K-Pop-Training: Übt in Gruppen eine Viertakt-Choreografie, bis alle genau gleichzeitig sind. Wie lange braucht ihr?'), X.tap('Klatscht den Beat des Streaming-Pops auf 2 und 4!', 104, [1, 3, 5, 7], { snd: 'klatschen' })],
+  [X.pick('Welche Künstlerin spielte 2024 auch in München Konzerte der Eras Tour?', ['Taylor Swift', 'Madonna', 'Amy Winehouse'], 0)],
+  [X.do('Schreibe auf, welchen Song du in den letzten Tagen am meisten gehört hast und über welchen Weg (App, Radio, Video) du ihn entdeckt hast. Vergleicht in der Klasse.')]
+];
+
+ML('lg144', () => [
+  { h: 'Wer macht einen Hit?', x: p('Hinter einem Popsong stehen meist viele Menschen. <b>Songwriter</b> schreiben Melodie und Text, oft zu dritt oder zu viert in sogenannten Writing Camps.', 'Der <b>Produzent</b> entscheidet über den Klang: welche Instrumente, welcher Beat, welche Effekte. Toningenieure nehmen auf, mischen und „mastern“ den Song, damit er überall gut klingt.', 'Der Sänger oder die Sängerin auf dem Plakat ist also nur ein Teil des Teams. Der Schwede <b>Max Martin</b> hat als Songwriter und Produzent mehr als 25 Nummer-1-Hits in den USA mitgeschrieben – von Britney Spears bis The Weeknd.'), fig: works([['Songwriter', 'Melodie und Text', ''], ['Produzent', 'Klang und Arrangement', ''], ['Toningenieur', 'Aufnahme, Mischung, Mastering', ''], ['Interpret', 'singt und präsentiert', '']]) },
+  { h: 'Der Aufbau eines Popsongs', x: p('Die meisten Popsongs folgen einem ähnlichen <b>Bauplan</b>: Intro – Strophe – Pre-Chorus – Refrain (Chorus) – Strophe – Pre-Chorus – Refrain – Bridge – Refrain.', 'Die <b>Strophe</b> erzählt die Geschichte, der <b>Pre-Chorus</b> baut Spannung auf, der <b>Refrain</b> bringt die Hauptaussage und die eingängigste Melodie. Die <b>Bridge</b> sorgt kurz vor Schluss für Abwechslung.', 'Weil man beim Streaming schnell weiterklicken kann, sind die Intros heute oft sehr kurz oder fehlen ganz. Viele Songs dauern nur noch zweieinhalb bis drei Minuten.'), fig: parts([['Strophe', 'Geschichte'], ['Pre-Chorus', 'Spannung'], ['Refrain', 'Hauptaussage, Hook'], ['Bridge', 'Abwechslung']], ['#2f6fb5', '#c77406', '#8a5a2b', '#2f6fb5']) },
+  { h: 'Der Hook', x: p('Das wichtigste Element eines Hits ist der <b>Hook</b> (englisch für „Haken“): eine kurze, eingängige Stelle, die sich im Ohr festhakt. Das kann eine Melodie, ein Wort, ein Rhythmus oder ein besonderer Klang sein.', 'Ein guter Hook ist <b>einfach</b>, wird <b>oft wiederholt</b> und lässt sich leicht mitsingen. Wenn ein Lied dir den ganzen Tag nicht aus dem Kopf geht, spricht man von einem <b>Ohrwurm</b>.', 'Heute versuchen Produzenten, den Hook schon in den ersten Sekunden zu bringen.'), fig: tiles([['🪝', 'kurz und eingängig'], ['🔁', 'oft wiederholt'], ['🎤', 'leicht mitzusingen'], ['🐛', 'Ohrwurm']]), snd: [MGS.rphook()] },
+  { h: 'Vier Akkorde für tausend Hits', x: p('Unzählige Popsongs verwenden dieselben <b>vier Akkorde</b>: die Stufen I – V – vi – IV, in C-Dur also C – G – a-Moll – F.', 'Diese Folge klingt vertraut und zugleich ein wenig sehnsüchtig, weil der Moll-Akkord dazwischenliegt. Man findet sie in Hits aus allen Jahrzehnten.', 'Der Unterschied zwischen den Songs entsteht durch Melodie, Rhythmus, Text, Klang und Stimme – nicht durch die Akkorde.'), fig: works([['I', 'C-Dur', 'Grundton'], ['V', 'G-Dur', 'Spannung'], ['vi', 'a-Moll', 'Sehnsucht'], ['IV', 'F-Dur', 'Öffnung']]), snd: [MGS.rp4chords()] },
+  { h: 'Im Studio', x: p('Früher nahm eine Band einen Song gemeinsam im großen Tonstudio auf. Heute entstehen viele Hits am <b>Laptop</b> mit einer Musiksoftware (DAW), Kopfhörern und einem Mikrofon.', 'Effekte wie <b>Autotune</b> korrigieren die Tonhöhe oder verfremden die Stimme ganz bewusst. Der Beat wird aus Samples oder virtuellen Instrumenten zusammengesetzt.', 'Billie Eilish und ihr Bruder Finneas haben ihre ersten Erfolge im Kinderzimmer produziert – ein Beispiel dafür, dass man heute mit wenig Geld professionell klingende Musik machen kann.') + box('Team: Songwriter, Produzent, Toningenieur, Interpret (Max Martin: über 25 US-Nummer-1-Hits) · Bauplan: Intro – Strophe – Pre-Chorus – Refrain – Bridge, heute kurze Intros, 2,5–3 Minuten · Hook: kurz, eingängig, oft wiederholt → Ohrwurm · vier Akkorde I – V – vi – IV (C – G – a – F) · Studio heute: Laptop, DAW, Autotune, Samples'), fig: PH('mg-studio', 'klein') + tiles([['💻', 'Laptop und DAW'], ['🎧', 'Kopfhörer'], ['🎙️', 'Mikrofon'], ['🎚️', 'Autotune']]) }
+], [
+  ['Was macht ein Produzent?', ['Er entscheidet über Klang und Arrangement eines Songs.', 'Er verkauft Eintrittskarten.', 'Er baut Instrumente.']],
+  ['Welcher Teil eines Popsongs bringt die Hauptaussage und die eingängigste Melodie?', ['der Refrain', 'die Strophe', 'das Intro']],
+  ['Wozu dient die Bridge?', ['für Abwechslung kurz vor Schluss', 'als Pause für das Publikum', 'zum Stimmen der Gitarre']],
+  ['Was ist ein Hook?', ['eine kurze, eingängige Stelle, die im Ohr hängen bleibt', 'ein Instrument', 'ein Konzertsaal']],
+  ['Welche vier Akkorde stecken in unzähligen Hits?', ['I – V – vi – IV', 'I – II – III – IV', 'nur Moll-Akkorde']],
+  ['Warum sind Intros heute oft sehr kurz?', ['weil man beim Streaming schnell weiterklicken kann', 'weil Musiker faul sind', 'weil es verboten ist']],
+  ['Wer schrieb mehr als 25 US-Nummer-1-Hits mit?', ['Max Martin', 'Ed Sheeran', 'Nena']]
+], [['Strophe', 'erzählt die Geschichte'], ['Pre-Chorus', 'baut Spannung auf'], ['Hook', 'Ohrwurm-Stelle']]);
+EXF.lg144 = () => [
+  [X.do('Songform-Detektive: Hört euren Lieblingssong und notiert in Sekunden, wann Strophe, Refrain und Bridge beginnen.')],
+  [X.do('Bauplan legen: Schreibt die Teile Intro, Strophe, Pre-Chorus, Refrain und Bridge auf Karten und legt einen eigenen Song-Bauplan.')],
+  [X.echo(S.seq('Nachsingen', 'voice', [[76, 0.5], [76, 0.5], [74, 0.5], [72, 1]], 112), 'Sing den Hook nach!'), X.do('Erfindet einen eigenen Hook aus höchstens fünf Tönen und einem Wort. Welcher Hook bleibt der Klasse am besten im Kopf?')],
+  [X.key('Spiel die Grundtöne der vier Akkorde: C – G – A – F.', [60, 67, 69, 65], 60, 72)],
+  [X.pick('Welche Akkordfolge ist I – V – vi – IV in C-Dur?', ['C – G – a – F', 'C – D – E – F', 'a – d – e – a'], 0)]
+];
+
+ML('lg145', () => [
+  { h: 'Wie Musik zu uns kam', x: p('Über 100 Jahre lang verdienten Musiker und Plattenfirmen ihr Geld mit <b>Tonträgern</b>: zuerst mit der Schallplatte, ab den 1960ern auch mit der Kassette und ab 1982 mit der CD.', 'Ende der 1990er brach dieses Geschäft durch MP3-Tauschbörsen fast zusammen. Erst Downloads und dann das <b>Streaming</b> brachten wieder Geld.', 'Heute macht Streaming weltweit den größten Teil der Einnahmen mit Musikaufnahmen aus. Gleichzeitig ist die <b>Schallplatte</b> wieder beliebt: Ihr Verkauf steigt seit Jahren.'), fig: life([['1948', 'Langspielplatte'], ['1963', 'Kassette'], ['1982', 'CD'], ['1999', 'MP3, Napster'], ['ab 2008', 'Streaming']]) },
+  { h: 'Wie viel bringt ein Stream?', x: p('Streamingdienste geben einen großen Teil ihrer Einnahmen an die <b>Rechteinhaber</b> weiter: Plattenfirmen, Musikverlage, Songwriter und Interpreten.', 'Pro Stream kommt dabei nur ein <b>Bruchteil eines Cents</b> zusammen. Damit ein Künstler davon leben kann, braucht er Millionen von Streams.', 'Deshalb verdienen viele Musiker ihr Geld heute vor allem mit <b>Konzerten</b>, <b>Merchandising</b> (T-Shirts, Poster) und Werbeverträgen.'), fig: works([['Streams', 'Bruchteil eines Cents', 'pro Abruf'], ['Konzerte', 'Eintrittskarten', 'oft Haupteinnahme'], ['Merchandising', 'T-Shirts, Poster', ''], ['Werbung', 'Sponsoren', '']]) },
+  { h: 'Wer bekommt das Geld?', x: p('Das Geld aus einem Song wird aufgeteilt. Die <b>Plattenfirma</b> bezahlt oft Aufnahme, Videos und Werbung und bekommt dafür einen großen Anteil.', 'Die <b>Songwriter</b> und ihre Verlage bekommen Geld für die Komposition. In Deutschland sammelt die <b>GEMA</b> dieses Geld ein, wenn Musik im Radio, im Konzert oder im Internet gespielt wird, und verteilt es an die Urheber.', 'Die drei größten Plattenfirmen der Welt, die sogenannten <b>Majors</b>, sind Universal, Sony und Warner.'), fig: parts([['Plattenfirma', 'Aufnahme, Werbung, Vertrieb'], ['Songwriter / Verlag', 'Komposition und Text (GEMA)'], ['Interpret', 'Gesang und Auftritt']], ['#2f6fb5', '#c77406', '#8a5a2b']) },
+  { h: 'Die Charts', x: p('Die <b>Charts</b> (Hitparaden) zeigen jede Woche, welche Songs und Alben am erfolgreichsten sind. In Deutschland sind das die <b>Offiziellen Deutschen Charts</b>.', 'Früher zählten nur verkaufte Platten. Heute fließen Käufe, Downloads und Streams zusammen ein. Kostenlose Streams mit Werbung zählen dabei weniger als Streams aus bezahlten Abos.', 'Weil Streams zählen, können Fans ihren Lieblingskünstlern durch häufiges Hören helfen. Manche Alben stellen dadurch Rekorde auf, etwa wenn alle Songs gleichzeitig in den Top 10 stehen.'), fig: tiles([['📊', 'wöchentliche Hitparade'], ['💿', 'Verkäufe'], ['⬇️', 'Downloads'], ['▶️', 'Streams']]) },
+  { h: 'Musik live erleben', x: p('Konzerte sind heute ein riesiges Geschäft. Stadiontourneen von Stars wie Taylor Swift oder Coldplay bringen Hunderte Millionen Euro ein.', 'Die Eintrittspreise sind deshalb stark gestiegen. Manche Tickets werden mit <b>dynamischen Preisen</b> verkauft: Je größer die Nachfrage, desto teurer.', 'Gleichzeitig spielen viele kleine Bands in Clubs, Jugendzentren und auf Stadtfesten – oft für wenig Geld, aus Liebe zur Musik.') + box('Tonträger: Schallplatte, Kassette, CD (1982) → MP3/Napster (1999) → Streaming (heute größter Anteil); Schallplatte wieder beliebt · pro Stream nur Bruchteil eines Cents → Geld vor allem aus Konzerten und Merchandising · Aufteilung: Plattenfirma, Songwriter/Verlag (GEMA), Interpret · Majors: Universal, Sony, Warner · Charts: Verkäufe + Downloads + Streams · Live-Geschäft, dynamische Preise'), fig: tiles([['🏟️', 'Stadiontourneen'], ['🎟️', 'dynamische Preise'], ['🎸', 'kleine Clubs']]) }
+], [
+  ['Was macht heute den größten Teil der Einnahmen mit Musikaufnahmen aus?', ['Streaming', 'Kassetten', 'Notenhefte']],
+  ['Wie viel bringt ein einzelner Stream etwa?', ['einen Bruchteil eines Cents', 'einen Euro', 'zehn Euro']],
+  ['Womit verdienen viele Musiker heute vor allem ihr Geld?', ['mit Konzerten und Merchandising', 'mit CDs', 'mit Radio-Interviews']],
+  ['Was macht die GEMA?', ['Sie sammelt Geld für Urheber ein und verteilt es.', 'Sie produziert Songs.', 'Sie verkauft Instrumente.']],
+  ['Welche drei Plattenfirmen sind die „Majors“?', ['Universal, Sony und Warner', 'Spotify, Apple und YouTube', 'Adidas, Nike und Puma']],
+  ['Was zählt heute für die Charts?', ['Verkäufe, Downloads und Streams', 'nur Konzertbesucher', 'nur Radioeinsätze']],
+  ['Was sind dynamische Ticketpreise?', ['Preise, die mit der Nachfrage steigen', 'Preise nur für Kinder', 'kostenlose Tickets']]
+], [['GEMA', 'Geld für Urheber'], ['Majors', 'Universal, Sony, Warner'], ['Charts', 'wöchentliche Hitparade']]);
+EXF.lg145 = () => [
+  [X.do('Rechenaufgabe: Angenommen, ein Stream bringt dem Künstler 0,3 Cent. Wie viele Streams braucht er für 1000 Euro? Rechnet im Heft.')],
+  [X.do('Tortendiagramm: Zeichnet, wie das Geld eines Songs zwischen Plattenfirma, Songwriter und Interpret verteilt sein könnte, und begründet eure Aufteilung.')],
+  [X.do('Charts-Spiel: Jede Person nennt ihren Lieblingssong. Macht eine Klassen-Hitparade der Top 5 per Handzeichen.')],
+  [X.pick('Wer sammelt in Deutschland das Geld für Songwriter ein?', ['die GEMA', 'die Polizei', 'die Schule'], 0)],
+  [X.do('Diskutiert: Sind sehr teure Konzerttickets gerecht? Sammelt Argumente von Fans, Künstlern und Veranstaltern.')]
+];
+
+ML('lg146', () => [
+  { h: 'Die Plattenfirma', x: p('Eine <b>Plattenfirma</b> (englisch Label) nimmt Künstler unter Vertrag. Sie bezahlt Aufnahmen, Musikvideos und Werbung und sorgt dafür, dass die Musik auf allen Plattformen erscheint.', 'Die Abteilung <b>A&R</b> (Artists and Repertoire) sucht neue Talente – heute oft auf TikTok, YouTube oder Instagram.', 'Viele Musiker gründen inzwischen eigene kleine Labels oder veröffentlichen ganz ohne Plattenfirma. Dann behalten sie mehr Rechte, müssen aber alles selbst organisieren.'), fig: parts([['mit Label', 'Geld, Werbung, Kontakte – aber weniger Rechte'], ['ohne Label', 'mehr Rechte und Freiheit – aber alles selbst machen']], ['#2f6fb5', '#c77406']) },
+  { h: 'Management und Team', x: p('Ein Star hat ein ganzes <b>Team</b>: Das <b>Management</b> plant die Karriere und verhandelt Verträge, eine <b>Booking-Agentur</b> organisiert die Konzerte.', 'Dazu kommen Pressesprecher, Stylisten, Fotografen, Social-Media-Manager, Tänzer und Bühnentechniker. Bei großen Tourneen arbeiten Hunderte Menschen mit.', 'Alle verdienen mit, deshalb muss ein Star sehr viel Geld einspielen, damit die Rechnung aufgeht.'), fig: works([['Management', 'Karriere, Verträge', ''], ['Booking', 'Konzerte', ''], ['Presse', 'Interviews', ''], ['Styling', 'Aussehen, Kleidung', ''], ['Social Media', 'Posts, Videos', '']]) },
+  { h: 'Das Image', x: p('Jeder Star hat ein <b>Image</b>: ein Bild, das die Öffentlichkeit von ihm hat. Dazu gehören Aussehen, Kleidung, Sprache, Musikstil und die Themen, über die er spricht.', 'Manchmal entsteht das Image ganz natürlich, oft wird es aber bewusst geplant. Die Spice Girls hatten zum Beispiel feste Rollen, der Rapper Cro versteckte sein Gesicht hinter einer Pandamaske.', 'Ein Image kann einem Star helfen, aber auch zur Last werden, wenn er sich verändern möchte.'), fig: tiles([['👗', 'Aussehen und Kleidung'], ['🗣️', 'Sprache'], ['🎭', 'Rolle oder Maske'], ['📸', 'Fotos und Videos']]) },
+  { h: 'Castingshows: Stars aus dem Fernsehen', x: p('In <b>Castingshows</b> wie „Deutschland sucht den Superstar“ oder „The Voice of Germany“ werden Stars vor laufender Kamera gesucht. Das Publikum stimmt mit ab.', 'Für die Sender sind die Shows ein gutes Geschäft: hohe Einschaltquoten, Werbung und Telefonanrufe bringen Geld. Die Gewinner bekommen oft einen Plattenvertrag.', 'Viele Kandidaten erleben aber auch Druck, Spott und Enttäuschung. Nur wenige Gewinner bleiben lange erfolgreich.'), fig: parts([['Chancen', 'Bekanntheit, Plattenvertrag, Erfahrung'], ['Risiken', 'Bloßstellung, Druck, schneller Absturz']], ['#2f6fb5', '#8a5a2b']) },
+  { h: 'Der Druck auf Stars', x: p('Ruhm hat eine Schattenseite. Viele Stars berichten von <b>Stress</b>, Einsamkeit auf Tournee und dem Gefühl, ständig beobachtet zu werden.', 'Einige junge Musiker starben viel zu früh, zum Beispiel Amy Winehouse und Avicii. Heute sprechen Stars wie Billie Eilish oder Lewis Capaldi offen über psychische Gesundheit und sagen auch einmal Konzerte ab.', 'Das hilft Fans zu verstehen: Auch Stars sind Menschen.') + box('Plattenfirma (Label): bezahlt Aufnahme, Video, Werbung; A&R sucht Talente; auch ohne Label möglich · Team: Management, Booking, Presse, Styling, Social Media · Image: Aussehen, Sprache, Rolle (Spice Girls, Cro mit Maske) · Castingshows: DSDS, The Voice; Chancen und Risiken · Druck und psychische Gesundheit'), fig: tiles([['😓', 'Stress'], ['🧳', 'Einsamkeit auf Tour'], ['💬', 'offen darüber reden']]) }
+], [
+  ['Was ist eine Plattenfirma?', ['eine Firma, die Künstler unter Vertrag nimmt und ihre Musik veröffentlicht', 'ein Geschäft für Teller', 'ein Tonstudio im Keller']],
+  ['Was macht die Abteilung A&R?', ['Sie sucht neue Talente.', 'Sie baut die Bühne auf.', 'Sie verkauft T-Shirts.']],
+  ['Was macht das Management?', ['Es plant die Karriere und verhandelt Verträge.', 'Es spielt Schlagzeug.', 'Es putzt die Bühne.']],
+  ['Was ist ein Image?', ['das Bild, das die Öffentlichkeit von einem Star hat', 'ein Musikinstrument', 'eine Tonart']],
+  ['Welcher Rapper versteckte sich hinter einer Pandamaske?', ['Cro', 'Eminem', 'Sido']],
+  ['Was ist ein Risiko von Castingshows?', ['Bloßstellung und schneller Absturz', 'zu viel Ruhe', 'zu wenig Zuschauer']],
+  ['Worüber sprechen viele Stars heute offen?', ['über psychische Gesundheit', 'über Bankdaten', 'über Hausaufgaben']]
+], [['A&R', 'Talentsuche'], ['Booking', 'Konzerte organisieren'], ['Image', 'öffentliches Bild']]);
+EXF.lg146 = () => [
+  [X.do('Gründet in Gruppen ein Fantasie-Label: Name, Logo und ein erster Künstler. Welche Abteilungen braucht ihr?')],
+  [X.do('Image-Analyse: Wählt einen Star und beschreibt in Stichpunkten sein Image (Aussehen, Sprache, Themen, Musik).')],
+  [X.do('Rollenspiel: Eine Person ist ein junger Musiker, eine ist die Managerin, eine von der Plattenfirma. Verhandelt einen Vertrag!')],
+  [X.pick('Wer organisiert die Konzerte eines Stars?', ['die Booking-Agentur', 'der Bäcker', 'die GEMA'], 0)],
+  [X.do('Schreibe einem Star einen kurzen, respektvollen Fan-Brief, in dem du ihm sagst, was dir an seiner Musik gefällt.')]
+];
+
+ML('lg147', () => [
+  { h: 'Das Musikvideo', x: p('Seit MTV (1981) gehört zu einem Hit ein <b>Musikvideo</b>. Heute laufen Videos vor allem auf YouTube und in Ausschnitten auf TikTok und Instagram.', 'Ein Video erzählt eine Geschichte, zeigt eine Choreografie oder baut das Image des Stars auf. Manche Videos werden zu Kunstwerken, andere zu Internet-Witzen.', 'Viele Fans sehen einen Song zuerst – und hören ihn erst danach.'), fig: tiles([['📺', 'MTV 1981'], ['▶️', 'YouTube'], ['📱', 'TikTok, Instagram'], ['🎬', 'Geschichte, Tanz, Image']]) },
+  { h: 'Fans und Social Media', x: p('Über <b>Social Media</b> sprechen Stars direkt mit ihren Fans: Sie posten Fotos aus dem Studio, beantworten Fragen und kündigen neue Songs an.', 'Fans organisieren sich in großen Online-Gemeinschaften, sogenannten <b>Fandoms</b>. Sie sorgen gemeinsam dafür, dass Songs viel gestreamt werden und Videos Rekorde aufstellen.', 'Social Media hat aber auch Schattenseiten: Hasskommentare, gefälschte Profile und der Druck, ständig etwas posten zu müssen.'), fig: parts([['Chancen', 'Nähe zu Fans, schnelle Verbreitung'], ['Risiken', 'Hass, Fakes, ständiger Druck']], ['#2f6fb5', '#8a5a2b']) },
+  { h: 'Algorithmen: Wer entscheidet, was du hörst?', x: p('Streamingdienste schlagen dir Songs vor, die zu deinem bisherigen Hören passen. Das berechnet ein <b>Algorithmus</b>, also ein Computerprogramm.', 'Das ist praktisch, weil man schnell Neues findet. Es kann aber auch dazu führen, dass man immer nur ähnliche Musik hört und andere Stile gar nicht kennenlernt.', 'Auch Plattenfirmen achten heute genau auf Zahlen: Wie oft wird ein Song übersprungen? Nach wie vielen Sekunden? Diese Daten beeinflussen, wie neue Songs gemacht werden.'), fig: tiles([['🤖', 'Algorithmus'], ['🎯', 'passende Vorschläge'], ['🫧', 'Gefahr: immer das Gleiche'], ['📈', 'Daten für Plattenfirmen']]) },
+  { h: 'Musik aus der künstlichen Intelligenz', x: p('Seit einigen Jahren kann <b>künstliche Intelligenz</b> (KI) Songs mit Gesang, Text und Begleitung in Sekunden erzeugen. Auf Streamingdiensten tauchen immer mehr KI-Songs auf.', 'Das wirft Fragen auf: Wem gehört ein KI-Song? Und dürfen KI-Firmen ihre Programme mit Liedern echter Musiker trainieren, ohne zu fragen?', 'Im November 2025 entschied das Landgericht München I in einem Streit zwischen der <b>GEMA</b> und dem KI-Unternehmen <b>OpenAI</b>: Die KI darf geschützte Liedtexte nicht ohne Lizenz verwenden. Das Urteil gilt als wichtige Grundsatzentscheidung.'), fig: parts([['Chancen', 'neue Klänge, Hilfe beim Komponieren'], ['Probleme', 'Urheberrecht, Fälschungen, weniger Geld für Musiker']], ['#2f6fb5', '#8a5a2b']) },
+  { h: 'Urheberrecht im Alltag', x: p('Musik ist <b>geistiges Eigentum</b>. Wer einen Song komponiert oder aufnimmt, entscheidet, wer ihn nutzen darf. In Deutschland ist ein Werk bis 70 Jahre nach dem Tod des Urhebers geschützt.', 'Wenn du ein Video mit fremder Musik hochlädst, haben Plattformen wie YouTube und TikTok dafür meist Lizenzen. Für Schulfeste, Videos auf der Schul-Homepage oder eigene Veröffentlichungen gelten aber eigene Regeln.', 'Am sichersten ist es, eigene Musik zu machen oder freie Musik mit passender Lizenz zu verwenden.') + box('Musikvideo: seit MTV 1981, heute YouTube/TikTok · Social Media: direkter Kontakt, Fandoms; Risiken Hass, Fakes, Druck · Algorithmen schlagen Musik vor (Gefahr: immer das Gleiche), Daten beeinflussen Songs · KI-Musik: Chancen und Probleme, LG München I (Nov. 2025): GEMA gegen OpenAI – Liedtexte nicht ohne Lizenz · Urheberrecht: Schutz bis 70 Jahre nach dem Tod, eigene oder freie Musik verwenden'), fig: tiles([['©️', 'geistiges Eigentum'], ['⏳', '70 Jahre nach dem Tod'], ['🎵', 'eigene oder freie Musik']]) }
+], [
+  ['Seit wann gehört zu einem Hit ein Musikvideo?', ['seit MTV 1981', 'seit 1700', 'seit 2024']],
+  ['Was ist ein Fandom?', ['eine Gemeinschaft von Fans', 'eine Kirche', 'ein Tonstudio']],
+  ['Was macht ein Algorithmus beim Streaming?', ['Er schlägt passende Songs vor.', 'Er singt die Songs.', 'Er druckt Noten.']],
+  ['Was ist eine Gefahr von Algorithmen?', ['Man hört immer nur ähnliche Musik.', 'Die Musik wird zu laut.', 'Das Handy geht kaputt.']],
+  ['Was entschied das Landgericht München I im November 2025?', ['Die KI darf geschützte Liedtexte nicht ohne Lizenz verwenden.', 'KI-Musik ist verboten.', 'Die GEMA wird abgeschafft.']],
+  ['Wie lange ist Musik in Deutschland urheberrechtlich geschützt?', ['bis 70 Jahre nach dem Tod des Urhebers', 'nur 1 Jahr', 'für immer']],
+  ['Was ist am sichersten für eigene Videos?', ['eigene Musik oder freie Musik mit passender Lizenz', 'beliebige Hits aus dem Radio', 'Musik von Freunden ohne Frage']]
+], [['Fandom', 'Fan-Gemeinschaft'], ['Algorithmus', 'Computer-Vorschläge'], ['GEMA gegen OpenAI', 'Urteil 2025']]);
+EXF.lg147 = () => [
+  [X.do('Video-Analyse: Schaut ein Musikvideo eurer Wahl ohne Ton. Was erzählt das Video, welches Image zeigt es?')],
+  [X.do('Algorithmus-Experiment: Vergleicht zu zweit die Startseiten eurer Musik-Apps. Wie unterschiedlich sind die Vorschläge?')],
+  [X.do('Pro und Contra KI-Musik: Teilt die Klasse in zwei Gruppen und führt eine kurze Debatte. Am Ende stimmt die Klasse ab.')],
+  [X.pick('Wie lange ist ein Musikwerk in Deutschland geschützt?', ['bis 70 Jahre nach dem Tod des Urhebers', '10 Jahre', 'gar nicht'], 0)],
+  [X.do('Plant ein kurzes Klassenvideo mit eigener Musik: Wer macht den Beat, wer singt, wer filmt? Schreibt einen Ablaufplan.')]
+];
+
+REVIEW.wg45 = { sum: () => [['1990er', 'Mauerfall → Techno in Berlin (Tresor 1991, Kulturerbe 2024), Love Parade ab 1989 (Dr. Motte), Eurodance (Scooter), VIVA 1993. Grunge (Nirvana, leise – laut), Britpop (Oasis gegen Blur), Boybands (Take That, Backstreet Boys), Spice Girls, Scorpions, Rammstein.'], ['2000er', 'Napster 1999, iPod 2001, iTunes 2003, YouTube 2005. Castingshows (No Angels 2000, DSDS 2002). Eminem (Oscar), Amy Winehouse, Beyoncé, Lady Gaga, Coldplay, Linkin Park, Tokio Hotel.'], ['2010er', 'Spotify (Deutschland 2012), Streams zählen ab 2014. Adele, Ed Sheeran (Loop-Station), Taylor Swift, Uptown Funk. EDM: Build-up und Drop, Avicii. Gangnam Style, Despacito, Old Town Road. Lena, Cro, Apache 207.'], ['Heute', 'TikTok-Hits, Taylor Swift (Eras Tour), Billie Eilish, K-Pop (BTS, BLACKPINK), Deutschrap/Deutschpop, Comebacks (Linkin Park, Oasis).']] };
+REVIEW.wg46 = { sum: () => [['Hit-Produktion', 'Songwriter, Produzent, Toningenieur, Interpret (Max Martin). Bauplan Strophe – Pre-Chorus – Refrain – Bridge, kurze Intros. Hook/Ohrwurm. Vier Akkorde I – V – vi – IV. Laptop, DAW, Autotune.'], ['Geld', 'Streaming größter Anteil, pro Stream Bruchteil eines Cents, Geld vor allem aus Konzerten und Merchandising. GEMA, Majors (Universal, Sony, Warner), Charts aus Verkäufen + Streams.'], ['Stars', 'Label, A&R, Management, Booking, Image, Castingshows, Druck und psychische Gesundheit.'], ['Medien', 'Musikvideo, Social Media, Fandoms, Algorithmen, KI-Musik (LG München I 2025: GEMA gegen OpenAI), Urheberrecht 70 Jahre.']] };
+
 /* Abschlusstests am Ende jeder großen Einheit (Martin 10.12.): Blöcke mit u (Einheit) bekommen danach einen Block { test: true } mit 20 Fragen aus allen Lektionen. */
 (function () {
-  const TESTS = { ma: ['wg30', 'Mittelalter und Renaissance'], moz: ['wg31', 'Mozart'], bar: ['wg32', 'Barock'], kla: ['wg33', 'Wiener Klassik und Beethoven'], rom: ['wg34', 'Romantik'], jh: ['wg35', 'Das 20. Jahrhundert'], oper: ['wg36', 'Die Oper'], hip: ['wg37', 'Hip-Hop'], jazz: ['wg40', 'Jazz'], rp8: ['wg44', 'Rock und Pop von 1950 bis 1989'] };
+  const TESTS = { ma: ['wg30', 'Mittelalter und Renaissance'], moz: ['wg31', 'Mozart'], bar: ['wg32', 'Barock'], kla: ['wg33', 'Wiener Klassik und Beethoven'], rom: ['wg34', 'Romantik'], jh: ['wg35', 'Das 20. Jahrhundert'], oper: ['wg36', 'Die Oper'], hip: ['wg37', 'Hip-Hop'], jazz: ['wg40', 'Jazz'], rp8: ['wg44', 'Rock und Pop von 1950 bis 1989'], rp9: ['wg47', 'Pop seit 1990 und der Musikmarkt'] };
   const src = MG_BLOCKS.filter(b => !b.test), out = [];
   src.forEach((b, i) => { out.push(b); const nx = src[i + 1], T = b.u && TESTS[b.u]; if (!T || (nx && nx.u === b.u)) return;
     const mine = () => src.filter(x => x.u === b.u);

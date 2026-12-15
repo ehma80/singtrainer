@@ -1,0 +1,38 @@
+# Lädt jede neue Version (Push auf main) automatisch auf den eigenen Webspace (z. B. Alfahosting).
+# Zugangsdaten stehen NUR als Secrets im Repo (Settings → Secrets and variables → Actions):
+#   WEBSPACE_SERVER, WEBSPACE_BENUTZER, WEBSPACE_PASSWORT, WEBSPACE_ORDNER, optional WEBSPACE_PROTOKOLL (ftps/sftp)
+# Solange sie fehlen, macht der Workflow nichts. Von Hand starten: Actions → „Webspace“ → Run workflow
+# (mit „alles“ = komplett neu hochladen). Details: webspace/hochladen.py
+name: Webspace
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      alles:
+        description: 'Alles neu hochladen (nicht nur Änderungen)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: webspace
+  cancel-in-progress: false
+jobs:
+  hochladen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: lftp installieren
+        run: sudo apt-get update -q && sudo apt-get install -y -q lftp
+      - name: Auf den Webspace hochladen
+        env:
+          WEBSPACE_SERVER: ${{ secrets.WEBSPACE_SERVER }}
+          WEBSPACE_BENUTZER: ${{ secrets.WEBSPACE_BENUTZER }}
+          WEBSPACE_PASSWORT: ${{ secrets.WEBSPACE_PASSWORT }}
+          WEBSPACE_ORDNER: ${{ secrets.WEBSPACE_ORDNER }}
+          WEBSPACE_PROTOKOLL: ${{ secrets.WEBSPACE_PROTOKOLL }}
+        run: python3 webspace/hochladen.py ${{ inputs.alles && '--alles' || '' }}

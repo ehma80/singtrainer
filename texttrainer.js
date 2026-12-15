@@ -171,15 +171,62 @@ const ORIGC = {};
 function origHTML(L, head) {
   return `<div class="panel" style="margin-top:10px">${head ? `<b>${head}</b>` : ''}<p class="meta" style="margin:4px 0 8px">Mit zwei Fingern vergrößern.</p>${L.schul.orig.map((o, i) => `<div data-tlorig="${esc(o.id)}" data-tltyp="${esc(o.typ || 'image/jpeg')}" data-tlpg="${i + 1}" style="min-height:120px;background:#f3f4f6;border:1px solid var(--line);border-radius:8px;margin:0 0 8px;display:flex;align-items:center;justify-content:center"><span class="meta">Seite ${i + 1} wird geladen …</span></div>`).join('')}</div>`;
 }
-function origFill(v) {
-  v.querySelectorAll('div[data-tlorig]').forEach(async box => {
-    const id = box.dataset.tlorig, fail = msg => { box.style.display = 'block'; box.style.minHeight = '0'; box.style.padding = '10px'; box.innerHTML = ''; box.appendChild(Object.assign(document.createElement('p'), { className: 'ferr', textContent: msg || 'Das Notenblatt konnte nicht geladen werden.' })); };
+// Seiten nacheinander laden (spart Speicher am iPhone). Das Format wird an den Bytes erkannt, nicht am gespeicherten Typ.
+// Klappt das Bild nicht direkt, wird es neu gezeichnet (kleiner, als JPEG); eine PDF wird mit dem PDF-Leser in Bilder umgewandelt.
+const ORIGF = {};
+function sniff(u8) {
+  const h = (i, s) => s.split('').every((c, k) => u8[i + k] === c.charCodeAt(0));
+  if (u8[0] === 0xFF && u8[1] === 0xD8) return 'image/jpeg';
+  if (u8[0] === 0x89 && h(1, 'PNG')) return 'image/png';
+  if (h(0, '%PDF')) return 'application/pdf';
+  if (h(0, 'GIF8')) return 'image/gif';
+  if (h(0, 'RIFF') && h(8, 'WEBP')) return 'image/webp';
+  if (h(4, 'ftyp')) return /^(heic|heix|hevc|mif1|msf1)$/.test(String.fromCharCode.apply(null, u8.subarray(8, 12))) ? 'image/heic' : 'image/avif';
+  return '';
+}
+const imgOk = url => new Promise(ok => { const im = new Image(); im.onload = () => ok(im.naturalWidth > 0 ? im : null); im.onerror = () => ok(null); im.src = url; });
+async function redraw(blob) {
+  let bm = null; try { bm = await createImageBitmap(blob); } catch (e) {}
+  let src = bm, url = '';
+  if (!bm) { url = URL.createObjectURL(blob); src = await imgOk(url); if (!src) { URL.revokeObjectURL(url); return null; } }
+  const w = src.width || src.naturalWidth, hh = src.height || src.naturalHeight, sc = Math.min(1, 1800 / Math.max(w, hh)), c = document.createElement('canvas');
+  c.width = Math.round(w * sc); c.height = Math.round(hh * sc);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
+  if (bm && bm.close) bm.close(); if (url) URL.revokeObjectURL(url);
+  const out = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.85)); c.width = c.height = 0;
+  return out;
+}
+async function origUrls(id, typ) {
+  if (ORIGC[id]) return ORIGC[id];
+  const raw = await SC().getAudio('lieder', id, typ), u8 = new Uint8Array(await raw.arrayBuffer()), kind = sniff(u8);
+  if (kind === 'application/pdf') { // PDF: Seiten als Bilder
+    await new Promise((ok, no) => { if (window.Notenleser) return ok(); const sc = document.createElement('script'); sc.src = 'notenleser.js'; sc.onload = ok; sc.onerror = () => no(new Error('Der PDF-Leser konnte nicht geladen werden. Bitte Internet prüfen.')); document.head.appendChild(sc); });
+    const r = await window.Notenleser.renderPages(u8, { base: new URL('lib/mupdf/', location.href).href, max: 12 }), urls = [];
+    for (const pg of r.pages) { const b = await redraw(new Blob([pg], { type: 'image/jpeg' })) || new Blob([pg], { type: 'image/jpeg' }); urls.push(URL.createObjectURL(b)); }
+    return (ORIGC[id] = urls);
+  }
+  const blob = new Blob([u8], { type: kind || typ || 'image/jpeg' });
+  let url = URL.createObjectURL(blob);
+  if (!(await imgOk(url))) { // z. B. sehr große Seite oder Format, das Safari so nicht öffnet: neu zeichnen
+    URL.revokeObjectURL(url); url = '';
+    const b = await redraw(blob).catch(() => null);
+    if (b) { url = URL.createObjectURL(b); if (!(await imgOk(url))) { URL.revokeObjectURL(url); url = ''; } }
+  }
+  if (!u8.length) { ORIGF[id] = 'leer'; throw new Error('leer'); }
+  if (!url) { ORIGF[id] = (kind ? kind.split('/')[1].toUpperCase() : 'unbekannt') + ', ' + Math.round(u8.length / 1024) + ' KB'; throw new Error('show'); }
+  return (ORIGC[id] = [url]);
+}
+async function origFill(v) {
+  const boxes = [...v.querySelectorAll('div[data-tlorig]')];
+  for (const box of boxes) {
+    const id = box.dataset.tlorig, pg = box.dataset.tlpg, fail = msg => { box.style.display = 'block'; box.style.minHeight = '0'; box.style.padding = '10px'; box.innerHTML = ''; box.appendChild(Object.assign(document.createElement('p'), { className: 'ferr', textContent: msg || 'Das Notenblatt konnte nicht geladen werden.' })); };
     try {
-      if (!ORIGC[id]) ORIGC[id] = URL.createObjectURL(await SC().getAudio('lieder', id, box.dataset.tltyp));
-      const im = new Image(); im.alt = 'Notenblatt Seite ' + box.dataset.tlpg; im.style.cssText = 'display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;margin:0 0 8px;background:#fff';
-      im.onload = () => box.replaceWith(im); im.onerror = () => fail('Seite ' + box.dataset.tlpg + ' lässt sich auf diesem Gerät nicht anzeigen.'); im.src = ORIGC[id];
-    } catch (e) { fail(e.message); }
-  });
+      const urls = await origUrls(id, box.dataset.tltyp);
+      if (!box.isConnected) return; // Seite inzwischen verlassen
+      const ims = urls.map((u, k) => { const im = new Image(); im.alt = 'Notenblatt Seite ' + pg + (urls.length > 1 ? '.' + (k + 1) : ''); im.src = u; im.style.cssText = 'display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;margin:0 0 8px;background:#fff'; return im; });
+      box.replaceWith(...ims);
+    } catch (e) { console.warn(e); if (box.isConnected) fail(e.message === 'leer' ? 'Seite ' + pg + ' wurde leer gespeichert. Bitte die Lehrkraft, das Notenblatt im Lehrkräfte-Bereich noch einmal zu scannen und in „Singen“ zu übernehmen.' : e.message === 'show' ? 'Seite ' + pg + ' lässt sich auf diesem Gerät nicht anzeigen (' + ORIGF[id] + ').' : e.message); }
+  }
 }
 /* Anhören & Mitsingen (Martin 11.12.): sobald es Noten gibt, immer beides anbieten.
    Chor-Seite: #<lied> öffnet die Stimmwahl („🎤 Ich singe“), &modus=hoeren gleich „Nur zuhören“. Ohne Chor-Seite: in der App üben. */

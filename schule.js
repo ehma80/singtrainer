@@ -196,7 +196,8 @@ async function removeLied(id, part) {
 }
 // Originalnoten (Foto/Scan, Martin 9.12.): die Seiten als Bilder verschlüsselt beim Lied ablegen – Schüler sehen sie zum Mitsingen
 async function setOrig(titel, pages, onp) {
-  if (!rawKey('lieder') || !SYNC || !pages || !pages.length) return false;
+  pages = (pages || []).filter(b => b && b.size > 0);
+  if (!rawKey('lieder') || !SYNC || !pages.length) return false;
   const neu = [];
   for (let i = 0; i < pages.length; i++) { const b = pages[i]; neu.push({ id: await putAudio('lieder', b, onp ? x => onp(i, pages.length, x) : null), typ: b.type || 'image/jpeg', mb: +(b.size / 1e6).toFixed(2) }); }
   let drop = [];

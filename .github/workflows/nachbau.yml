@@ -2,10 +2,10 @@
 # Außerdem: leere Fassung zum Ausprobieren im Ordner leer/ (online unter <Adresse>/leer/), siehe nachbau/leer.sh
 # und stellt es als Download bereit (immer gleicher Link):
 #   https://github.com/<konto>/<repo>/releases/latest/download/musiktrainer-nachbau.zip
+# ANGEHALTEN (15.12.2026, Martin): läuft nicht mehr automatisch bei jedem Push. Paket und leer/ bleiben beim jetzigen Stand.
+# Wieder einschalten: die zwei Zeilen „push: / branches: [main]“ unter „on:“ zurückholen. Von Hand: Actions → Run workflow.
 name: Nachbau-Paket
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: write
