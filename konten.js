@@ -1127,7 +1127,34 @@ function sheetHTML(list, titel) {
   return `<div class="kts"><h1>${esc(titel)} – Zugänge</h1>
     <table><thead><tr><th></th><th>Kennung</th><th>Passwort</th><th>Name</th>${mix ? '<th>Klasse / Gruppe</th>' : ''}</tr></thead><tbody>${list.map((x, i) => `<tr><td>${i + 1}</td><td class="m">${esc(x.user)}</td><td class="m">${esc(pwOf(x))}</td><td>${esc(x.name)}</td>${mix ? `<td>${esc(kl(x))}</td>` : ''}</tr>`).join('')}</tbody></table>
     <p class="foot">Anmeldung unter ${esc(host())} · Dieses Blatt gehört nicht in Schülerhände.</p>
-    <div class="cuts">${list.map(x => `<div class="slip"><div class="k">${esc(x.r === 'l' ? 'Lehrkraft' : (V.kf && V.kf[0] !== '_' && (x.kl || []).includes(V.kf) ? V.kf : (x.kl || []).find(k => ((V.print && V.print.gr) || []).includes(k)) || (x.kl || [])[0] || titel))}</div><h3>Deine Anmeldung für den Musiktrainer</h3><div class="nm">${esc(x.name)}</div><div class="r2"><span>Kennung</span><b class="m">${esc(x.user)}</b></div><div class="r2"><span>Passwort</span><b class="m">${esc(pwOf(x))}</b></div><small>Anmelden auf <b>${esc(host())}</b><br>Bitte gut aufbewahren und niemandem weitergeben.</small></div>`).join('')}</div></div>`;
+    <div class="cuts">${list.map(x => slipHTML(x, titel)).join('')}</div></div>`;
+}
+/* Kärtchen zum Ausschneiden (Martin 15.12.): schöner Rahmen, passt ins Mäppchen (etwa Visitenkarten-Größe, 10 pro Seite),
+   mit Name, Kennung, Passwort und Anleitung „Gehe auf musik-trainer.de und wähle Chorklasse“ – je nach Zuordnung. */
+const KLNAME = { chor: 'Chorklasse', band: 'Bandklasse', bigband: 'Bläserklasse', klavier: 'Klavierklasse', schlagzeug: 'Schlagzeugklasse', allg: 'Musik Allgemein' };
+function klassenWahl(x) {
+  if (!x || x.r === 'l') return [];
+  const ks = [...(x.g || [])];
+  (x.kl || []).forEach(k => { const n = lc(k);
+    if (n === lc(ALLG) || /allgemein/.test(n)) ks.push('allg');
+    else ks.push(/bigband|bläser|blaeser/.test(n) ? 'bigband' : /band/.test(n) ? 'band' : /chor/.test(n) ? 'chor' : /klavier|piano|keyboard/.test(n) ? 'klavier' : /schlagzeug|drum|percussion/.test(n) ? 'schlagzeug' : ''); });
+  return ['chor', 'band', 'bigband', 'klavier', 'schlagzeug', 'allg'].filter(k => ks.includes(k)).map(k => KLNAME[k]);
+}
+const slipLabel = (x, titel) => x.r === 'l' ? 'Lehrkraft' : (V.kf && V.kf[0] !== '_' && (x.kl || []).includes(V.kf) ? V.kf : (x.kl || []).find(k => ((V.print && V.print.gr) || []).includes(k)) || (x.kl || [])[0] || titel);
+const site = () => host().replace(/\/+$/, '');
+// Anleitung als Teile [Text, fett?] – gleich für Drucken (HTML) und PDF
+function slipSteps(x) {
+  const w = klassenWahl(x), q = n => [['„', 0], [n, 1], ['“', 0]];
+  const wahl = x.r === 'l' ? [['tippe oben auf ', 0], ['„Anmeldung“', 1]]
+    : !w.length ? [['wähle deine Klasse', 0]]
+    : [['wähle ', 0], ...w.flatMap((n, i) => [...(i ? [[i === w.length - 1 ? ' oder ' : ', ', 0]] : []), ...q(n)])];
+  return [['Gehe auf ', 0], [site(), 1], [' und ', 0], ...wahl, ['. Melde dich dann mit Kennung und Passwort an.', 0]];
+}
+function slipHTML(x, titel) {
+  const st = slipSteps(x).map(([t, b]) => b ? `<b>${esc(t)}</b>` : esc(t)).join('');
+  return `<div class="slip"><div class="in"><div class="hd"><span class="lg">♫</span><span class="tt">Musiktrainer</span><span class="k">${esc(slipLabel(x, titel))}</span></div>
+    <div class="nm">${esc(x.name)}</div><div class="cr"><div><span>Kennung</span><b class="m">${esc(x.user)}</b></div><div><span>Passwort</span><b class="m">${esc(pwOf(x))}</b></div></div>
+    <p class="st">${st}</p><small>Gut aufbewahren und niemandem weitergeben.</small></div></div>`;
 }
 function printCss() {
   if ($('#ktPrintCss')) return;
@@ -1137,9 +1164,14 @@ function printCss() {
 .kts table{border-collapse:collapse;width:100%}.kts th{font-size:11px;letter-spacing:.12em;text-transform:uppercase;text-align:left;padding:6px;border-bottom:1px solid #bbb}.kts td{padding:6px;border-bottom:1px solid #e5e5e5}
 .kts .m{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px}.kts .foot{font-size:12px;color:#444;margin:8px 0 0}
 .kts .cuts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px;break-before:page;page-break-before:always}
-.kts .slip{border:1.5px dashed #555;padding:12px 14px;break-inside:avoid;page-break-inside:avoid}.kts .slip .k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#444;font-weight:700}
-.kts .slip h3{margin:2px 0 4px;font-size:16px}.kts .slip .nm{font-size:12px;color:#555;margin:0 0 6px}.kts .slip .r2{display:flex;gap:12px;align-items:baseline;margin:3px 0}.kts .slip .r2 span{width:72px;color:#444}
-.kts .slip .m{font-size:18px;font-weight:700}.kts .slip small{display:block;color:#444;margin-top:8px}
+.kts .slip{border:1px dashed #9aa3b2;padding:5px;break-inside:avoid;page-break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.kts .slip .in{border:2.5px solid #16325c;border-radius:10px;box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 3.5px #f2b632;overflow:hidden;background:#fff;padding:0 12px 8px}
+.kts .slip .hd{display:flex;align-items:center;gap:6px;background:#16325c;color:#fff;margin:0 -12px 6px;padding:5px 12px}.kts .slip .lg{color:#f2b632;font-size:16px;line-height:1}.kts .slip .tt{font-weight:700;font-size:14px}
+.kts .slip .k{margin-left:auto;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#f2b632;font-weight:700;text-align:right}
+.kts .slip .nm{font-size:16px;font-weight:700;color:#111;margin:0 0 5px}.kts .slip .cr{display:flex;gap:8px;background:#eef3fb;border-radius:6px;padding:5px 8px}.kts .slip .cr>div{flex:1}
+.kts .slip .cr span{display:block;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#555}.kts .slip .m{font-size:17px;font-weight:700;color:#16325c}
+.kts .slip .st{font-size:11.5px;line-height:1.35;margin:6px 0 3px;color:#222}.kts .slip small{display:block;color:#666;font-size:9px}
+@media print{.kts .cuts{gap:0}@page{margin:10mm}}
 .ktc table{table-layout:auto}.ktc th,.ktc td{border:1px solid #888;padding:4px 6px}.ktc th{letter-spacing:0;text-transform:none;font-size:11px}.ktc td.nm{white-space:nowrap}.ktc .bx{width:30px;min-width:30px}.ktc tbody tr{height:26px}.ktc tr{break-inside:avoid;page-break-inside:avoid}
 @media print{.ktc{padding:0}.ktc thead{display:table-header-group}@page{margin:12mm}}`;
   document.head.appendChild(st);
@@ -1179,14 +1211,112 @@ function printSheet(list, titel) {
 }
 function printViewHTML(list, titel) {
   printCss();
-  return `<div class="panel"><h2>Zugänge für ${esc(titel)}</h2><p class="lead" style="margin:0 0 10px">Oben die Übersicht für dich, auf der zweiten Seite je ein Zettel pro Kind zum Ausschneiden.</p>
-    <div class="panel" style="background:#fdf6e3;border-color:#e9a514;margin:0 0 10px"><p class="lead" style="margin:0"><b>Bitte jetzt drucken oder als PDF sichern.</b> Die Passwörter gelten ab sofort. Du findest sie später jederzeit wieder über „Passwortzettel drucken“ in deiner Liste.</p></div>
-    <div class="row"><button class="btn primary" type="button" data-ktpdo>🖨️ Drucken</button><button class="btn" type="button" data-ktpcsv>💾 Als Datei sichern</button><button class="btn ghost" type="button" data-ktpback>Zurück zur Klasse</button></div></div>${sheetHTML(list, titel)}`;
+  return `<div class="panel"><h2>Zugänge für ${esc(titel)}</h2><p class="lead" style="margin:0 0 10px">Oben die Übersicht für dich, danach je ein Kärtchen pro Kind zum Ausschneiden (passt ins Mäppchen).</p>
+    <div class="panel" style="background:#fdf6e3;border-color:#e9a514;margin:0 0 10px"><p class="lead" style="margin:0"><b>Bitte jetzt drucken oder als PDF speichern.</b> Die Passwörter gelten ab sofort. Du findest sie später jederzeit wieder über „Passwortzettel drucken“ in deiner Liste.</p></div>
+    <div class="row"><button class="btn primary" type="button" data-ktpdo>🖨️ Drucken</button><button class="btn" type="button" data-ktppdf>📄 Als PDF speichern</button><button class="btn" type="button" data-ktpcsv>💾 Als Datei sichern</button><button class="btn ghost" type="button" data-ktpback>Zurück zur Klasse</button></div></div>${sheetHTML(list, titel)}`;
 }
 function saveCsv(list) {
   const q = s => '"' + String(s).replace(/"/g, '""') + '"';
   const csv = '﻿Name;Kennung;Passwort;Klassen und Gruppen;Zugang\n' + list.map(x => [x.name, x.user, pwOf(x), (x.kl || []).join(', '), x.r === 'l' ? 'Lehrkraft' : gNames(x.g)].map(q).join(';')).join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Musiktrainer-Zugaenge.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+
+/* ---------- Als PDF speichern (Martin 15.12.): echtes PDF, direkt im Browser gebaut – ohne Fremd-Server, ohne Zusatz-Datei.
+   Seite 1 (ff.) Übersicht für die Lehrkraft, danach 10 Kärtchen pro A4-Seite mit Schnittlinien. Schriften: Helvetica/Courier (in jedem PDF-Leser). */
+const HW = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+const HB = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
+const WIN = { '€': 128, '‚': 130, '„': 132, '…': 133, '‘': 145, '’': 146, '“': 147, '”': 148, '•': 149, '–': 150, '—': 151 };
+const pdfTxt = t => [...String(t)].map(c => { const n = c.charCodeAt(0); return n >= 32 && n < 127 ? c : n >= 160 && n < 256 ? c : WIN[c] ? String.fromCharCode(WIN[c]) : c === '­' ? '' : '?'; }).join('');
+const pdfEsc = t => pdfTxt(t).replace(/[\\()]/g, m => '\\' + m);
+const BASE = { 'ä': 'a', 'ö': 'o', 'ü': 'u', 'Ä': 'A', 'Ö': 'O', 'Ü': 'U', 'ß': 'B', 'é': 'e', 'è': 'e', 'á': 'a', 'à': 'a', '„': ',', '“': '"', '–': '-' };
+function tw(t, size, f) {   // Breite in pt
+  if (f === 'C') return [...String(t)].length * 0.6 * size;
+  const tb = f === 'B' ? HB : HW, Q = { '„': f === 'B' ? 500 : 333, '“': f === 'B' ? 500 : 333, '–': 556, '…': 1000 };
+  let w = 0; for (const c of String(t)) { const b = BASE[c] || c, n = b.charCodeAt(0); w += Q[c] || (n >= 32 && n < 127 ? tb[n - 32] : 556); }
+  return w / 1000 * size;
+}
+function fit(t, size, f, max) { t = String(t); if (tw(t, size, f) <= max) return t; while (t.length > 1 && tw(t + '…', size, f) > max) t = t.slice(0, -1); return t + '…'; }
+// Wörter mit fett/normal umbrechen → Zeilen aus Teilen [text, fett]
+function wrapParts(parts, size, max) {
+  const toks = []; parts.forEach(([t, b]) => String(t).split(/(\s+)/).forEach(w => { if (w) toks.push([w, b]); }));
+  const grp = []; toks.forEach(k => { const sp = /^\s+$/.test(k[0]), last = grp[grp.length - 1];   // „Chorklasse“ bleibt zusammen
+    if (!sp && last && !last.sp) last.t.push(k); else grp.push({ sp, t: [k] }); });
+  const lines = [[]]; let x = 0;
+  grp.forEach(g => { const ww = g.t.reduce((a, [w, b]) => a + tw(w, size, b ? 'B' : 'H'), 0);
+    if (!g.sp && x + ww > max && lines[lines.length - 1].length) { lines.push([]); x = 0; }
+    if (g.sp && !x) return; lines[lines.length - 1].push(...g.t); x += ww; });
+  return lines;
+}
+function makePdf(list, titel) {
+  const W = 595.28, H = 841.89, pages = [], col = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255].map(v => v.toFixed(3)).join(' '); };
+  let c = [];
+  const F = { H: '/F1', B: '/F2', C: '/F3' };
+  const T = (x, y, t, size, f, rgb) => c.push(`BT ${F[f || 'H']} ${size} Tf ${rgb ? col(rgb) : '0 0 0'} rg ${x.toFixed(2)} ${(H - y).toFixed(2)} Td (${pdfEsc(t)}) Tj ET`);
+  const rr = (x, y, w, h, r) => { const k = 0.5523 * r, Y = H - y - h; return `${x + r} ${Y} m ${x + w - r} ${Y} l ${x + w - r + k} ${Y} ${x + w} ${Y + r - k} ${x + w} ${Y + r} c ${x + w} ${Y + h - r} l ${x + w} ${Y + h - r + k} ${x + w - r + k} ${Y + h} ${x + w - r} ${Y + h} c ${x + r} ${Y + h} l ${x + r - k} ${Y + h} ${x} ${Y + h - r + k} ${x} ${Y + h - r} c ${x} ${Y + r} l ${x} ${Y + r - k} ${x + r - k} ${Y} ${x + r} ${Y} c h`; };
+  const page = () => { if (c.length) pages.push(c.join('\n')); c = []; };
+  // Übersicht
+  const mix = list.some(x => x.r === 'l') || new Set(list.map(x => (x.kl || []).join(', '))).size > 1, M = 40;
+  const cols = [[M, 'Nr.'], [M + 26, 'KENNUNG'], [M + 140, 'PASSWORT'], [M + 240, 'NAME']].concat(mix ? [[M + 400, 'KLASSE / GRUPPE']] : []);
+  let y = 0;
+  const head = first => { y = M + 10; if (first) { T(M, y + 10, titel + ' – Zugänge', 18, 'B'); y += 22; c.push(`0 0 0 RG 1.5 w ${M} ${H - y} m ${W - M} ${H - y} l S`); y += 18; } else y += 4;
+    cols.forEach(([x, t]) => T(x, y, t, 8, 'B', '#444444')); y += 6; c.push(`0.7 0.7 0.7 RG 0.6 w ${M} ${H - y} m ${W - M} ${H - y} l S`); y += 15; };
+  head(true);
+  list.forEach((x, i) => {
+    if (y > H - M - 30) { page(); head(false); }
+    T(M, y, String(i + 1), 10); T(M + 26, y, x.user, 11, 'C'); T(M + 140, y, pwOf(x), 11, 'C');
+    T(M + 240, y, fit(x.name, 10, 'H', mix ? 152 : 270), 10); if (mix) T(M + 400, y, fit(x.r === 'l' ? 'Lehrkraft' : (x.kl || []).join(', '), 10, 'H', W - M - (M + 400)), 10);
+    c.push(`0.9 0.9 0.9 RG 0.5 w ${M} ${H - y - 6} m ${W - M} ${H - y - 6} l S`); y += 19;
+  });
+  T(M, y + 8, 'Anmeldung unter ' + site() + ' · Dieses Blatt gehört nicht in Schülerhände.', 9, 'H', '#444444');
+  page();
+  // Kärtchen: 2 × 5 pro Seite, gestrichelte Schnittlinien
+  const MX = 28, MY = 34, CW = (W - 2 * MX) / 2, CH = (H - 2 * MY) / 5;
+  list.forEach((x, i) => {
+    const j = i % 10; if (!j) { if (i) page(); T(MX, MY - 12, 'Entlang der gestrichelten Linien ausschneiden – passt ins Mäppchen.', 8, 'H', '#777777'); }
+    const X = MX + (j % 2) * CW, Y = MY + Math.floor(j / 2) * CH, p = 6, ix = X + p, iy = Y + p, iw = CW - 2 * p, ih = CH - 2 * p;
+    c.push(`q [3 3] 0 d 0.6 0.64 0.7 RG 0.5 w ${X} ${H - Y - CH} ${CW} ${CH} re S Q`);
+    c.push(`q 1 1 1 rg ${rr(ix, iy, iw, ih, 9)} f Q`);
+    c.push(`q ${col('#16325c')} rg ${rr(ix, iy, iw, 24, 9)} f ${ix} ${H - iy - 24} ${iw} 12 re f Q`);
+    c.push(`q ${col('#16325c')} RG 2.2 w ${rr(ix, iy, iw, ih, 9)} S ${col('#f2b632')} RG 0.9 w ${rr(ix + 3.2, iy + 3.2, iw - 6.4, ih - 6.4, 6.5)} S Q`);
+    // kleine goldene Achtelnoten im Kopf
+    const nx = ix + 12, ny = H - iy - 18;
+    c.push(`q ${col('#f2b632')} rg ${col('#f2b632')} RG 1.1 w ${nx + 3.2} ${ny + 1} m ${nx + 3.2} ${ny + 13} l S ${nx + 11.2} ${ny + 2.5} m ${nx + 11.2} ${ny + 14.5} l S ${nx + 2.6} ${ny + 12} m ${nx + 11.8} ${ny + 13.5} l ${nx + 11.8} ${ny + 16} l ${nx + 2.6} ${ny + 14.5} l h f`
+      + ` ${nx + 3.4} ${ny + 1} m ${nx + 3.4} ${ny + 2.6} ${nx + 1.6} ${ny + 3.6} ${nx} ${ny + 3} c ${nx - 1.6} ${ny + 2.4} ${nx - 1.8} ${ny + 0.4} ${nx - 0.4} ${ny - 0.3} c ${nx + 1.2} ${ny - 1} ${nx + 3.4} ${ny - 0.4} ${nx + 3.4} ${ny + 1} c f`
+      + ` ${nx + 11.4} ${ny + 2.5} m ${nx + 11.4} ${ny + 4.1} ${nx + 9.6} ${ny + 5.1} ${nx + 8} ${ny + 4.5} c ${nx + 6.4} ${ny + 3.9} ${nx + 6.2} ${ny + 1.9} ${nx + 7.6} ${ny + 1.2} c ${nx + 9.2} ${ny + 0.5} ${nx + 11.4} ${ny + 1.1} ${nx + 11.4} ${ny + 2.5} c f Q`);
+    T(ix + 30, iy + 16.5, 'Musiktrainer', 11.5, 'B', '#ffffff');
+    const lab = fit(String(slipLabel(x, titel)).toUpperCase(), 7.5, 'B', iw - 120); T(ix + iw - 10 - tw(lab, 7.5, 'B'), iy + 15.5, lab, 7.5, 'B', '#f2b632');
+    T(ix + 11, iy + 40, fit(x.name, 13, 'B', iw - 22), 13, 'B', '#111111');
+    c.push(`q ${col('#eef3fb')} rg ${rr(ix + 9, iy + 47, iw - 18, 33, 5)} f Q`);
+    T(ix + 16, iy + 57, 'KENNUNG', 6.5, 'B', '#555555'); T(ix + 16 + (iw - 18) / 2, iy + 57, 'PASSWORT', 6.5, 'B', '#555555');
+    T(ix + 16, iy + 73, x.user, 12.5, 'C', '#16325c'); T(ix + 16 + (iw - 18) / 2, iy + 73, pwOf(x), 12.5, 'C', '#16325c');
+    T(ix + 16.3, iy + 73, x.user, 12.5, 'C', '#16325c'); T(ix + 16.3 + (iw - 18) / 2, iy + 73, pwOf(x), 12.5, 'C', '#16325c');   // etwas kräftiger
+    const fs = 9, lines = wrapParts(slipSteps(x), fs, iw - 22).slice(0, 3);
+    lines.forEach((ln, k) => { let lx = ix + 11; ln.forEach(([t, b]) => { T(lx, iy + 93 + k * 11, t, fs, b ? 'B' : 'H', '#222222'); lx += tw(t, fs, b ? 'B' : 'H'); }); });
+    T(ix + 11, iy + ih - 7, 'Gut aufbewahren und niemandem weitergeben.', 6.5, 'H', '#666666');
+  });
+  page();
+  // PDF zusammenbauen
+  const obj = [], add = s => { obj.push(s); return obj.length; };
+  add('<< /Type /Catalog /Pages 2 0 R >>'); add('');
+  const fonts = ['Helvetica', 'Helvetica-Bold', 'Courier-Bold'].map(n => add(`<< /Type /Font /Subtype /Type1 /BaseFont /${n} /Encoding /WinAnsiEncoding >>`));
+  const res = `<< /Font << /F1 ${fonts[0]} 0 R /F2 ${fonts[1]} 0 R /F3 ${fonts[2]} 0 R >> >>`;
+  const kids = pages.map(pc => { const sc = add(`<< /Length ${pc.length} >>\nstream\n${pc}\nendstream`); return add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources ${res} /Contents ${sc} 0 R >>`); });
+  obj[1] = `<< /Type /Pages /Kids [${kids.map(k => k + ' 0 R').join(' ')}] /Count ${kids.length} >>`;
+  const info = add(`<< /Title (${pdfEsc(titel + ' – Zugänge')}) /Producer (Musiktrainer) >>`);
+  let out = '%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'; const off = [];
+  obj.forEach((s, i) => { off.push(out.length); out += `${i + 1} 0 obj\n${s}\nendobj\n`; });
+  const xr = out.length;
+  out += `xref\n0 ${obj.length + 1}\n0000000000 65535 f \n${off.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size ${obj.length + 1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xr}\n%%EOF`;
+  const bytes = new Uint8Array(out.length); for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 255;
+  return new Blob([bytes], { type: 'application/pdf' });
+}
+async function savePdf(list, titel) {
+  const blob = makePdf(list, titel), name = ('Passwortzettel ' + titel).replace(/[^\wäöüÄÖÜß -]+/g, '').trim().replace(/\s+/g, '-') + '.pdf';
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  try { const f = new File([blob], name, { type: 'application/pdf' });   // iPad/iPhone: Teilen-Menü → „In Dateien sichern“
+    if (ios && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  MT.toast('PDF gespeichert: ' + name);
 }
 
 /* ---------- Liste mit Gruppen einlesen (Martin 8.12.) ---------- */
@@ -1439,6 +1569,7 @@ function bindAdmin(root, rerender) {
   root.querySelectorAll('[data-ktfp]').forEach(btn => btn.onclick = () => { keep(); V.fort = true; if (window.FORT && FORT.openKid) FORT.openKid(btn.dataset.ktfp); rerender(); window.scrollTo(0, 0); });   // Martin 9.12.: Schüler antippen → Fortschritt
   if (V.fort && window.FORT) FORT.bindTeacher(root, rerender, () => { V.fort = false; rerender(); });
   on('[data-ktpdo]', () => printSheet(V.print.list, V.print.titel));
+  on('[data-ktppdf]', () => savePdf(V.print.list, V.print.titel).catch(e => MT.toast('PDF ging nicht: ' + e.message)));
   on('[data-ktpcsv]', () => saveCsv(V.print.list));
   on('[data-ktpback]', () => { V.print = null; V.neu = null; rerender(); });
   on('#ktDemo', async () => { const b = root.querySelector('#ktDemo'); b.disabled = true; try { await demoOnOff(!!db().demoAus); MT.toast(db().demoAus ? 'Demo-Zugang ausgeschaltet.' : 'Demo-Zugang ist eingeschaltet.'); } catch (x) { MT.toast(x.message); } rerender(); });
