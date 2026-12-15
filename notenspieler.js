@@ -395,7 +395,8 @@ async function take(ziel) {
     const score = window.Notenleser.readMusicXML(S.xml);
     if (!score.voices.length) throw new Error('In diesen Noten wurde keine Stimme gefunden.');
     if (S.src === 'scan' && S.inst2 && S.srcWritten) shiftScore(score, -blasTr());
-    const orig = ziel === 'sing' && S.src === 'scan' && S.origPages ? await origBlobs(S.origPages) : null;
+    let orig = ziel === 'sing' && S.src === 'scan' && S.origPages ? await origBlobs(S.origPages) : null;
+    if (ziel === 'sing' && S.src === 'pdf' && S.pdfBytes) try { orig = await origBlobs((await window.Notenleser.renderPages(S.pdfBytes.slice(), { base: new URL('lib/mupdf/', location.href).href, max: 12 })).pages); } catch (e) { console.warn(e); orig = null; }
     const r = window.LK.addToModule(score, S.title || 'Noten', ziel, orig);
     S.taken = ziel; S.takenRef = r.ref; render(); MT.toast(`„${r.titel}“ steht jetzt unter „Von meiner Lehrkraft“ (${ZIELN[ziel]}).`);
     if (r.orig) r.orig.then(ok => { if (ok) MT.toast(`Das Original-Notenblatt von „${r.titel}“ ist jetzt in „Unsere Lieder“.`); }).catch(e => { console.warn(e); MT.toast('Original-Notenblatt: ' + (e.message || e)); });
@@ -563,6 +564,7 @@ async function open(xml, title, src) {
   S.busy = 'Notenansicht wird vorbereitet … (beim ersten Mal etwas Geduld)'; S.err = ''; render();
   try {
     const tk = S.tk || (S.tk = await verovio());
+    S.pdfBytes = null;
     if (src !== 'scan') { S.inst2 = null; S.srcWritten = false; S.verses = []; S.origPages = null; (S.origUrls || []).forEach(u => URL.revokeObjectURL(u)); S.origUrls = null; }
     S.src = src; tk.setOptions({ breaks: 'none', transpose: ivOf(dispShift()), svgAdditionalAttribute: ['staff@n'] });
     if (!tk.loadData(xml)) throw new Error('Diese Noten konnten nicht gelesen werden.');
@@ -616,10 +618,13 @@ async function openFile(f) {
     if (name.endsWith('.pdf')) {
       await loadScript('notenleser.js');
       let score = null;
-      try { score = await window.Notenleser.read(new Uint8Array(await f.arrayBuffer()), { base: new URL('lib/mupdf/', location.href).href }); } catch (e) { console.warn(e); }
+      const pdfBuf = await f.arrayBuffer();
+      try { score = await window.Notenleser.read(new Uint8Array(pdfBuf.slice(0)), { base: new URL('lib/mupdf/', location.href).href }); } catch (e) { console.warn(e); }
       if (!score || score.voices.reduce((a, v) => a + v.notes.length, 0) < 4) { S.busy = ''; MT.toast('Das ist wohl eine gescannte PDF – die Noten werden jetzt per Foto-Erkennung gelesen.'); return scanFile(f); }
       xml = toMusicXML({ ...score, title: score.title || title });
-      return open(xml, score.title || title, 'pdf');
+      await open(xml, score.title || title, 'pdf');
+      S.pdfBytes = new Uint8Array(pdfBuf); // Original-PDF: beim Übernehmen in „Singen“ als Original-Noten nach „Unsere Lieder“ (Martin 15.12.)
+      return;
     }
     if (/\.(musicxml|xml|mxl)$/.test(name)) {
       xml = name.endsWith('.mxl') ? await MT.unzipMxl(await f.arrayBuffer()) : await f.text();

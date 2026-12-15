@@ -291,7 +291,7 @@ async function aufLoad(L) {
 function renderAufnahme(v) {
   const L = lieder().find(x => x.id === LV.play);
   if (!L || !L.aufnahme) { LV.play = ''; return renderLieder(); }
-  let h = '<button class="btn small ghost back" id="tlAufBack" type="button">← Unsere Lieder</button><h1>🎧 ' + esc(L.title) + '</h1><p class="lead">Die Aufnahme zum Anhören. Du kannst sie auch langsamer stellen – die Tonhöhe bleibt gleich.</p>';
+  let h = '<button class="btn small ghost back" id="tlAufBack" type="button">← ' + esc(L.title) + '</button><h1>🎧 ' + esc(L.title) + '</h1><p class="lead">Hör die Aufnahme und lies in den Noten mit. Langsamer geht auch – die Tonhöhe bleibt gleich.</p>';
   if (AUF.id !== L.aufnahme || AUF.busy) h += '<div class="panel"><p class="meta" style="margin:0">Lade Aufnahme …</p></div>';
   else if (AUF.err) h += '<div class="panel"><p class="ferr" style="margin:0">' + esc(AUF.err) + '</p></div>';
   else h += `<div class="panel"><div id="tlAudioBox"></div>
@@ -302,28 +302,20 @@ function renderAufnahme(v) {
   const PIANO = /piano|klavier|pno\b|keyboard|begleitung|orgel|organ|gitarre|guitar/i;
   const vs = mit ? [...new Set((L.noten && Array.isArray(L.voices) ? L.voices : schulNoten(L) ? L.schul.melodien.map(m => m.stimme || String(m.t || '').split(' – ').slice(1).join(' – ')) : []).map(x => String(x || '').trim()).filter(x => x && !PIANO.test(x)))] : [];
   if (AUF.hl && !vs.includes(AUF.hl)) AUF.hl = '';
-  if (mit) {
-    const go = `<a class="btn small primary" id="tlMitGo" style="flex-shrink:0;text-decoration:none" href="${esc(CU() + '#' + mit + '&modus=orig' + (AUF.hl ? '&stimme=' + encodeURIComponent(AUF.hl) : '') + '&k=' + keyU())}">Öffnen</a>`;
-    h += `<div class="tt-sec" style="border-color:#0e9f6e;margin-top:10px;display:block"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><b>📖 Zuhören und in den Noten mitlesen</b><div class="tt-dots">Die Aufnahme läuft, die Noten blättern automatisch mit.</div></div>${vs.length > 1 ? '' : go}</div>`
-      + (vs.length > 1 ? `<div style="margin-top:10px"><span class="meta">🖍️ Soll eine Stimme in den Noten farbig mitlaufen? Wenn ja, welche?</span><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"><button class="btn small${AUF.hl ? '' : ' primary'}" data-tlhl="" type="button">Keine</button>${vs.map(x => `<button class="btn small${AUF.hl === x ? ' primary' : ''}" data-tlhl="${esc(x)}" type="button">${esc(x)}</button>`).join('')}</div><div class="row" style="justify-content:flex-end;margin-top:10px">${go}</div></div>` : '') + '</div>';
-  }
-  if (L.noten || schulNoten(L)) h += '<div style="margin-top:10px">' + singRow(L, false) + '</div>';
-  if (schulOrig(L)) h += origHTML(L, '📄 Original-Notenblatt zum Mitlesen');
-  if (L.noten || L.text || schulNoten(L) || schulText(L)) h += '<p style="margin-top:14px"><a href="#" id="tlAufSong">Mehr zu „' + esc(L.title) + '“: Noten und Texttrainer</a></p>';
+  const mlink = hl => esc(CU() + '#' + mit + '&modus=orig' + (hl ? '&stimme=' + encodeURIComponent(hl) : '') + '&k=' + keyU());
+  // Martin 15.12.: Mitlesen im ORIGINAL-Notenblatt (Chor-Seite markiert die Stimmzeile und blättert mit); die App-Noten nur noch beim Üben
+  const og = schulOrig(L);
+  if (mit) h += `<div class="panel" style="margin-top:10px;border:2px solid #0e9f6e"><b>🖍️ Mitlesen${og ? ' im Original-Notenblatt' : ''}</b><p class="meta" style="margin:4px 0 8px">Tippe auf deine Stimme: Die Aufnahme läuft, ${og ? 'das Original-Notenblatt blättert automatisch mit und deine Stimme ist farbig markiert' : 'die Noten blättern automatisch mit und deine Stimme ist farbig'}.</p>`
+    + `<div class="row" style="flex-wrap:wrap;gap:8px">${vs.map(x => `<a class="btn primary" style="text-decoration:none" href="${mlink(x)}">${esc(x)}</a>`).join('')}<a class="btn" style="text-decoration:none" href="${mlink('')}">${vs.length ? 'Ohne Farbe' : '📖 Mitlesen'}</a></div></div>`;
+  if (schulOrig(L) && !mit) h += origHTML(L, '📄 Original-Noten zum Mitlesen');
   v.innerHTML = h;
-  $('#tlAufBack').onclick = () => { aufStop(); LV.play = ''; renderLieder(); window.scrollTo(0, 0); };
-  const sg = $('#tlAufSong'); if (sg) sg.onclick = e => { e.preventDefault(); aufStop(); LV.song = L.id; LV.play = ''; renderLieder(); window.scrollTo(0, 0); };
+  $('#tlAufBack').onclick = () => { aufStop(); LV.song = L.id; LV.play = ''; renderLieder(); window.scrollTo(0, 0); };
   let a = null; const box = $('#tlAudioBox');
   if (box) {
     if (!AUF.el) { AUF.el = document.createElement('audio'); AUF.el.controls = true; AUF.el.preload = 'auto'; AUF.el.style.width = '100%'; }
     a = AUF.el; if (a.src !== AUF.url) a.src = AUF.url;
     a.preservesPitch = true; a.webkitPreservesPitch = true; a.playbackRate = AUF.rate; box.appendChild(a);
   }
-  v.querySelectorAll('[data-tlhl]').forEach(b => b.onclick = () => {
-    AUF.hl = b.dataset.tlhl; v.querySelectorAll('[data-tlhl]').forEach(x => x.classList.toggle('primary', x.dataset.tlhl === AUF.hl));
-    const go = $('#tlMitGo'); if (go) go.href = CU() + '#' + mit + '&modus=orig' + (AUF.hl ? '&stimme=' + encodeURIComponent(AUF.hl) : '') + '&k=' + keyU();
-  });
-  singBind(v, L, () => renderAufnahme(v));
   v.querySelectorAll('[data-tlrate]').forEach(b => b.onclick = () => { AUF.rate = +b.dataset.tlrate; if (a) a.playbackRate = AUF.rate; v.querySelectorAll('[data-tlrate]').forEach(x => x.classList.toggle('primary', +x.dataset.tlrate === AUF.rate)); });
   if (AUF.id !== L.aufnahme || (!AUF.url && !AUF.err && !AUF.busy)) aufLoad(L);
   origFill(v);
@@ -342,34 +334,33 @@ function renderLieder() {
   }
   if (LV.play && loadKey()) return renderAufnahme(v);
   if (LV.orig && loadKey()) return renderOrig(v);
-  let h = '<button class="btn small ghost back" id="tlBack" type="button">← Menü</button><h1>🎵 ' + (L ? esc(L.title) : 'Unsere Lieder') + '</h1>';
+  let h = '<button class="btn small ghost back" id="tlBack" type="button">' + (L && loadKey() ? '← Alle Lieder' : '← Menü') + '</button><h1>🎵 ' + (L ? esc(L.title) : 'Unsere Lieder') + '</h1>';
   if (!loadKey()) {
     h += `<p class="lead">Unsere Chorstücke sind mit einem Passwort geschützt. Gib es einmal ein – danach wählst du, ob du mit Noten übst oder im Texttrainer den Liedtext lernst.</p>
       <div class="panel"><form class="row" id="tlForm" style="align-items:center"><input type="text" id="tlPw" name="mt-chor-zugang" data-lpignore="true" data-1p-ignore class="pwdots" placeholder="Passwort von „Unsere Lieder“" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" style="flex:1;min-width:160px;max-width:280px"><button class="btn primary" id="tlGo" type="submit">Öffnen</button></form>${LV.err ? `<p class="ferr">${esc(LV.err)}</p>` : ''}${MT.school() ? '' : '<p class="meta" style="margin:8px 0 0">Das Passwort wird auf diesem Gerät gemerkt.</p>'}<details class="help" style="margin-top:8px"><summary>Passwort vergessen?</summary><p class="meta" style="margin:6px 0 0">Schreibe deiner Lehrkraft. Lehrkräfte finden das Passwort im Lehrkräfte-Bereich.</p></details></div>`;
   } else {
     const k = keyU(), tile = (id, color, title, text, href) => (href ? `<a class="tt-sec" style="text-decoration:none;color:inherit;border-color:${color}" href="${esc(href)}">` : `<button class="tt-sec" id="${id}" type="button" style="text-align:left;background:transparent;color:inherit;font:inherit;border-color:${color};width:100%">`) + `<div><b>${title}</b><div class="tt-dots">${text}</div></div><span class="btn small primary" style="flex-shrink:0">Öffnen</span>` + (href ? '</a>' : '</button>');
     const noten = '🎵 Üben mit Noten', ntxt = 'Jede Stimme mit Text vorgesungen, „Ich singe“ zum Mitsingen, Tempo langsamer stellen.', ttxt = 'Den Liedtext deiner Stimme auswendig lernen: Zeile für Zeile, Strophe für Strophe.';
-    const mitAuf = lieder().filter(x => x.aufnahme);
-    const auf = (L ? L.aufnahme : mitAuf.length) ? tile('tlAuf', '#c2410c', '🎧 Aufnahme anhören', L ? 'Das Lied so hören, wie wir es singen – auch langsamer.' : 'Unsere Lieder so hören, wie wir sie singen – auch langsamer.') : '';
-    h += '<p class="lead">Wähle, wie du üben möchtest.</p><div class="plist">';
+    // Martin 15.12.: zuerst das Lied wählen, dann die Übungsarten – einfach und übersichtlich für Schüler
     if (L) {
+      h += '<p class="lead">Was möchtest du machen?</p><div class="plist">';
       if (L.noten) h += tile('', '#0e9f6e', noten, ntxt, CU() + '#' + encodeURIComponent(L.id) + '&k=' + k);
       else if (schulNoten(L)) h += CU() ? tile('', '#0e9f6e', noten, ntxt, CU() + '#schul_' + encodeURIComponent(L.schul.id) + '&k=' + k) : tile('tlSNoten', '#0e9f6e', noten, 'Die Melodie hören, mitsingen und dich aufnehmen.');
-      if (schulOrig(L)) h += tile('tlOrig', '#b45309', '📄 Original-Notenblatt', 'Die Noten so, wie sie auf dem Blatt stehen – zum Mitlesen und Mitsingen.');
+      if (L.aufnahme) h += tile('tlAuf', '#c2410c', '🎧 Aufnahme anhören und mitlesen', 'Die Original-Aufnahme hören und dabei in den Noten mitlesen – auf Wunsch mit deiner Stimme in Farbe.');
+      else if (schulOrig(L)) h += tile('tlOrig', '#b45309', '📄 Original-Noten', 'Die Noten so, wie sie auf dem Blatt stehen – zum Anhören und Mitsingen.');
       if (L.text || schulText(L)) h += tile('tlText', '#7c3aed', '📝 Texttrainer', ttxt);
-      h += auf;
       h += '</div>';
       if (LV.voices && schulNoten(L) && L.schul.melodien.length > 1) h += '<div class="panel" id="tlSnPick" style="margin-top:10px"><b>Welche Stimme?</b><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">' + L.schul.melodien.map((m, i) => `<button class="btn small" data-tlsn="${i}" type="button">${esc(m.stimme || m.t || 'Stimme ' + (i + 1))}</button>`).join('') + '</div></div>';
-      h += '<p style="margin-top:14px"><a href="#" id="tlAll">Alle Lieder</a></p>';
     } else {
       const ls = lieder();
-      h += tile('', '#0e9f6e', noten, ntxt, CU() + '#k=' + k) + tile('tlText', '#7c3aed', '📝 Texttrainer', ttxt) + auf + '</div>';
-      if (LV.pick && mitAuf.length > 1) h += '<div class="panel" id="tlAufPick" style="margin-top:10px"><b>Welche Aufnahme?</b><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">' + mitAuf.map(x => `<button class="btn small" data-tlauf="${esc(x.id)}" type="button">🎧 ${esc(x.title)}</button>`).join('') + '</div></div>';
-      if (ls.length) h += '<h2 style="margin-top:16px">Lieder</h2><div class="row" style="flex-wrap:wrap;gap:6px">' + ls.map(x => `<button class="btn small" data-tllied="${esc(x.id)}" type="button">${esc(x.title)}</button>`).join('') + '</div>';
+      const what = x => [(x.noten || schulNoten(x)) && '🎵 Noten', x.aufnahme && '🎧 Aufnahme', (x.text || schulText(x)) && '📝 Text'].filter(Boolean).join(' · ');
+      h += '<p class="lead">Wähle ein Lied.</p>';
+      h += ls.length ? '<div class="plist">' + ls.map(x => `<button class="tt-sec" data-tllied="${esc(x.id)}" type="button" style="text-align:left;background:transparent;color:inherit;font:inherit;border-color:#1e3a8a;width:100%"><div><b style="font-size:1.1em">${esc(x.title)}</b><div class="tt-dots">${what(x)}</div></div><span class="btn small primary" style="flex-shrink:0">Öffnen</span></button>`).join('') + '</div>'
+        : '<div class="panel"><p class="meta" style="margin:0">Die Lieder werden geladen …</p></div>';
     }
   }
   v.innerHTML = h;
-  $('#tlBack').onclick = () => { MT.show('home'); window.scrollTo(0, 0); };
+  $('#tlBack').onclick = () => { if (L && loadKey()) { LV.song = ''; LV.voices = false; renderLieder(); } else MT.show('home'); window.scrollTo(0, 0); };
   const f = $('#tlForm'); if (f) f.onsubmit = async e => {
     e.preventDefault(); const b = $('#tlGo'), pw = $('#tlPw').value; if (!pw) return;
     b.disabled = true; b.textContent = 'Prüfe …';
@@ -380,19 +371,15 @@ function renderLieder() {
   v.querySelectorAll('[data-tlsn]').forEach(b => b.onclick = () => { LV.voices = false; MT.practice('schul_' + L.schul.id + '_' + b.dataset.tlsn); });
   const t = $('#tlText'); if (t) t.onclick = () => { if (L && L.text) openChorText(L.text); else if (schulText(L)) openChorText('', 'schul_' + L.schul.id); else { TT.preview = null; TT.view = 'list'; MT.show('text'); window.scrollTo(0, 0); } };
   const og = $('#tlOrig'); if (og) og.onclick = () => { LV.orig = L.id; renderLieder(); window.scrollTo(0, 0); };
-  const au = $('#tlAuf'); if (au) au.onclick = () => {
-    const ls = lieder().filter(x => x.aufnahme);
-    if (L || ls.length === 1) { LV.sgPick = false; LV.play = (L || ls[0]).id; renderLieder(); window.scrollTo(0, 0); return; }
-    LV.pick = !LV.pick; renderLieder();
-  };
-  const pk = $('#tlAufPick'); if (pk) pk.querySelectorAll('[data-tlauf]').forEach(b => b.onclick = () => { LV.play = b.dataset.tlauf; LV.pick = false; renderLieder(); window.scrollTo(0, 0); });
-  const a = $('#tlAll'); if (a) a.onclick = e => { e.preventDefault(); LV.song = ''; renderLieder(); };
+  const au = $('#tlAuf'); if (au) au.onclick = () => { LV.sgPick = false; LV.play = L.id; renderLieder(); window.scrollTo(0, 0); };
   v.querySelectorAll('[data-tllied]').forEach(b => b.onclick = () => { LV.song = b.dataset.tllied; renderLieder(); window.scrollTo(0, 0); });
 }
 // Von der Chor-Seite: Musiktrainer-Adresse/#chorkey=… (Schlüssel nur im Fragment) → kein zweites Passwort im Texttrainer
 async function takeHashKey() {
   // #ziel=lieder (Zurück-Knopf der Chor-Seite): gleich zu „Unsere Lieder“
-  const zl = location.hash.match(/(?:^#|&)ziel=lieder\b/), goLieder = () => { if (MT.P()) { LV.song = ''; LV.play = ''; LV.orig = ''; MT.show('lieder'); window.scrollTo(0, 0); } };
+  // &lied=<id> (Chor-Seite): gleich wieder beim selben Lied landen
+  const zl = location.hash.match(/(?:^#|&)ziel=lieder\b/), lm = location.hash.match(/&lied=([^&]+)/), liedId = lm ? decodeURIComponent(lm[1]) : '';
+  const goLieder = () => { if (MT.P()) { const ls = lieder(), hit = liedId && (ls.find(x => x.id === liedId) || ls.find(x => liedId.startsWith('schul_') && x.id === 's_' + liedId.slice(6))); LV.song = hit ? hit.id : liedId.startsWith('schul_') ? 's_' + liedId.slice(6) : liedId; LV.play = ''; LV.orig = ''; MT.show('lieder'); window.scrollTo(0, 0); } };
   const m = location.hash.match(/^#chorkey=([A-Za-z0-9_-]{20,})(?:&|$)/);
   if (!m) { if (zl) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} goLieder(); } return; }
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
