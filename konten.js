@@ -763,6 +763,284 @@ function meinBereichHTML(L) {
     ${master ? `<label class="meta" style="display:block;font-weight:600;margin:0 0 8px">Lehrkraft<select id="ktLk" style="display:block;margin-top:4px;min-width:220px;font-size:16px;padding:6px 8px;border-radius:10px;border:1px solid #c7cfdb;background:#fff"><option value="">Alle Lehrkräfte</option>${tl.map(x => `<option value="${esc(normUser(x.user))}"${normUser(x.user) === V.lk ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : '<p class="meta" style="margin:0 0 8px">Hier siehst du nur deine eigenen Klassen und Gruppen. Tippe darauf: Dann siehst du die Schülerinnen und Schüler mit ihrem Fortschritt, ihren Übungszeiten und den Noten der Leistungsnachweise. Dort kannst du auch die zweite Chance freischalten.</p>'}
     ${tiles.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px">${tiles.map(t => `<button type="button" class="btn" data-ktmb="${t.typ}|${esc(t.k)}" style="flex:0 1 auto;text-align:left;padding:8px 12px"><b>${t.typ === 'c' ? '🎒' : '👥'} ${esc(t.lab)}</b><span class="meta" style="display:block;font-weight:400">${t.n} ${t.n === 1 ? 'Kind' : 'Kinder'} · 📈 Fortschritt &amp; Noten</span></button>`).join('')}</div>` : '<p class="meta" style="margin:0">Noch keine Klassen oder Gruppen.</p>'}</div>`;
 }
+/* ================= Meine Planung von Leistungsnachweisen (Martin 15.12.) =================
+   Die Lehrkraft lädt ihren Stundenplan hoch (PDF, Foto oder Scan). Die App liest ihn im Browser (Text der PDF über MuPDF,
+   sonst Texterkennung mit Tesseract aus lib/ocr – nichts geht an fremde Server) und findet Wochentage, Stunden, Uhrzeiten
+   und Klassen. Danach lässt sich alles von Hand nachbessern. Gespeichert wird nur die Tabelle (Tag × Stunde → Klasse/Gruppe)
+   mit den Uhrzeiten und Ferien – verschlüsselt wie die Namensliste (p.plaene, nur für Lehrkräfte lesbar).
+   Damit plant sie je Klasse und Block: „Lektionen geschafft bis“ (lz) + Test in einer echten Musikstunde → p.ln. */
+const PL_TAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
+const PL_Z = [['08:00', '08:45'], ['08:45', '09:30'], ['09:50', '10:35'], ['10:35', '11:20'], ['11:35', '12:20'], ['12:20', '13:05'], ['13:15', '14:00'], ['14:00', '14:45'], ['14:45', '15:30'], ['15:30', '16:15']];
+const PV = { open: false, edit: false, g: null, img: '', busy: '', msg: '', tg: '', m: 'theo', jg: null, rows: {}, start: '', wo: 3 };
+const plDb = () => { const k = db(); if (!k.plaene || typeof k.plaene !== 'object' || Array.isArray(k.plaene)) k.plaene = {}; return k.plaene; };
+const plMine = () => { const x = plDb()[meU()]; return x && !x.del && x.s ? x : null; };
+function plSave(pl) { plDb()[meU()] = { z: pl.z, s: pl.s, f: pl.f || '', upd: Date.now() }; MT.save(); syncListe(); }
+const plYmd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const plAdd = (ymd, n) => { const d = new Date(ymd + 'T12:00'); d.setDate(d.getDate() + n); return plYmd(d); };
+const plWd = ymd => (new Date(ymd + 'T12:00').getDay() + 6) % 7;
+const plDE = ymd => { const [, m, d] = ymd.split('-'); return ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][plWd(ymd)] + ' ' + +d + '.' + +m + '.'; };
+const plHM = s => { const m = /(\d{1,2})[:.](\d{2})/.exec(String(s || '')); return m ? m[1].padStart(2, '0') + ':' + m[2] : ''; };
+const plPlus = (hm, min) => { const [h, m] = hm.split(':').map(Number), t = h * 60 + m + min; return String(Math.floor(t / 60) % 24).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+// Ferien und freie Tage: je Zeile „23.12.2026–09.01.2027“ oder ein Datum („06.01.2027“); Jahr darf fehlen
+function plFerien(txt) {
+  const out = [], yr = new Date().getFullYear(), dt = (d, m, y) => { y = y ? (+y < 100 ? 2000 + +y : +y) : (+m >= 8 ? yr : yr + 1); if (!y) return ''; return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'); };
+  String(txt || '').split(/\n|;/).forEach(l => { const ds = [...l.matchAll(/(\d{1,2})\.(\d{1,2})\.(\d{2,4})?/g)].map(m => dt(m[1], m[2], m[3])).filter(Boolean); if (ds.length) out.push([ds[0], ds[1] || ds[0]]); });
+  return out;
+}
+const plFrei = (pl, ymd) => plFerien(pl.f).some(([a, b]) => ymd >= a && ymd <= b);
+// Lernfrist: letzter Schultag vor dem Test (kein Wochenende, keine Ferien)
+const plVorher = (pl, ymd) => { let d = plAdd(ymd, -1); for (let i = 0; i < 30 && (plWd(d) > 4 || (pl && plFrei(pl, d))); i++) d = plAdd(d, -1); return d; };
+// Ziel (Klasse '7b' oder Gruppe '@chor') aus dem Text einer Zelle
+const PL_GRP = MODG.filter(m => m[0] !== 'allg');
+function plKey(txt) {
+  const t = ' ' + String(txt || '').toLowerCase().replace(/ä/g, 'ae') + ' ';
+  const m = /(?:^|[^0-9a-z])(\d{1,2})\s?([a-h])[a-h\/]*(?![a-z])/.exec(t); if (m && +m[1] >= 5 && +m[1] <= 13) return +m[1] + m[2];
+  for (const [g, , n] of PL_GRP) if (new RegExp('(^|[^a-z])(' + g + '|' + lc(n) + ')([^a-z]|$)').test(t)) return '@' + g;
+  return '';
+}
+const plMusik = txt => /(^|[^a-zäöü])(mu|mus|musik|chor|band|bigband|bläser|blaeser|klavier|schlagzeug|instr\w*)([^a-zäöü]|$)/i.test(String(txt || ''));
+function plTargets() {
+  const K = window.KONTO || {}; let ks = [], gs = []; try { ks = K.klassen ? K.klassen() : []; } catch (e) {} try { gs = K.lnGruppen ? K.lnGruppen() : []; } catch (e) {}
+  return ks.map(x => ({ key: x.key, label: lc(x.label) === x.key ? 'Klasse ' + x.key : x.label, j: x.j || jgOf([x.key]) })).concat(gs.map(x => ({ key: x.key, label: String(x.label).replace(/^Gruppe: /, ''), j: 0 })));
+}
+const plLabel = k => { const t = plTargets().find(x => x.key === k); return t ? t.label : k[0] === '@' ? (modLabel(k.slice(1)) || k.slice(1)) : 'Klasse ' + k; };
+const plShort = k => k[0] === '@' ? (modLabel(k.slice(1)) || k.slice(1)) : k;
+// Alle Musikstunden einer Klasse/Gruppe ab einem Tag (ohne Ferien)
+function plStunden(pl, tg, from, weeks) {
+  const out = []; let ymd = from;
+  for (let i = 0; i < weeks * 7; i++, ymd = plAdd(ymd, 1)) { const wd = plWd(ymd); if (wd > 4 || plFrei(pl, ymd)) continue;
+    for (let h = 0; h < pl.z.length; h++) if (pl.s[wd + '-' + h] === tg && pl.z[h][0] && pl.z[h][1]) out.push({ ymd, h, von: ymd + 'T' + pl.z[h][0], bis: ymd + 'T' + pl.z[h][1] }); }
+  return out;
+}
+const plStLab = x => `${plDE(x.ymd)}, ${x.h + 1}. Std. (${x.von.slice(11)}–${x.bis.slice(11)})`;
+/* ---------- Stundenplan erkennen ---------- */
+let PLW = null;
+async function plOcr(cv, onProg) {
+  if (!PLW) {
+    if (!window.Tesseract) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'lib/ocr/tesseract.min.js'; s.onload = ok; s.onerror = () => no(new Error('Texterkennung nicht geladen')); document.head.appendChild(s); });
+    const base = new URL('lib/ocr/', location.href).href;
+    PLW = await window.Tesseract.createWorker('deu', 1, { workerPath: base + 'worker.min.js', corePath: base, langPath: base, gzip: true, cacheMethod: 'none', workerBlobURL: false,
+      logger: m => { if (onProg && m && m.progress != null && /recogn/i.test(m.status || '')) onProg(Math.round(m.progress * 100)); } });
+    await PLW.setParameters({ tessedit_pageseg_mode: '11' });
+  }
+  const pc = plPrep(cv), k = cv.width / pc.width, r = await PLW.recognize(pc, {}, { blocks: true }), out = [];
+  (r.data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => (l.words || []).forEach(w => { if (w.text && w.text.trim() && (w.confidence == null || w.confidence > 20)) out.push({ t: w.text.trim(), x0: w.bbox.x0 * k, y0: w.bbox.y0 * k, x1: w.bbox.x1 * k, y1: w.bbox.y1 * k }); }))));
+  return out;
+}
+// Für die Texterkennung: gerade gedreht, groß genug, grau, Tabellenlinien weiß (sonst liest Tesseract „|8:40“ als „18:40“)
+function plSkew(src) {
+  const k = Math.min(1, 700 / src.width), w = Math.round(src.width * k), h = Math.round(src.height * k), c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.drawImage(src, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data, pts = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 < 130) pts.push(x - w / 2, y - h / 2); }
+  if (pts.length < 200) return 0; let best = 0, bv = -1;
+  for (let deg = -4; deg <= 4.001; deg += 0.25) { const r = deg * Math.PI / 180, sn = Math.sin(r), cs = Math.cos(r), bins = new Float64Array(h * 2 + 4);
+    for (let i = 0; i < pts.length; i += 2) { const yy = Math.round(-pts[i] * sn + pts[i + 1] * cs + h); if (yy >= 0 && yy < bins.length) bins[yy]++; }
+    let v = 0; for (let i = 0; i < bins.length; i++) v += bins[i] * bins[i]; if (v > bv) { bv = v; best = r; } }
+  return Math.abs(best) < 0.002 ? 0 : best;
+}
+function plPrep(src) {
+  const sc = Math.min(3, Math.max(1, 2400 / src.width)), cv = document.createElement('canvas'); cv.width = Math.round(src.width * sc); cv.height = Math.round(src.height * sc);
+  const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+  // schief fotografiert? Winkel suchen, bei dem die Tabellenlinien am geradesten liegen (Zeilensummen am „spitzesten“)
+  const a = plSkew(src); if (a) { g.translate(cv.width / 2, cv.height / 2); g.rotate(-a); g.translate(-cv.width / 2, -cv.height / 2); }
+  g.drawImage(src, 0, 0, cv.width, cv.height); g.setTransform(1, 0, 0, 1, 0, 0);
+  const W = cv.width, H = cv.height, id = g.getImageData(0, 0, W, H), d = id.data, y8 = new Uint8ClampedArray(W * H);
+  for (let i = 0; i < W * H; i++) { const v = (d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11) | 0; y8[i] = v; }
+  const dark = v => v < 150, rowD = new Array(H).fill(0), colD = new Array(W).fill(0);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (dark(y8[y * W + x])) { rowD[y]++; colD[x]++; }
+  for (let y = 0; y < H; y++) if (rowD[y] > W * 0.45) for (let x = 0; x < W; x++) y8[y * W + x] = 255;
+  for (let x = 0; x < W; x++) if (colD[x] > H * 0.45) for (let y = 0; y < H; y++) y8[y * W + x] = 255;
+  for (let i = 0; i < W * H; i++) { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = y8[i]; d[i * 4 + 3] = 255; } g.putImageData(id, 0, 0); return cv;
+}
+function plCanvas(img, maxW) { const sc = Math.min(1, maxW / Math.max(img.width, img.height)), cv = document.createElement('canvas'); cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc); const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height); return cv; }
+const plPrev = cv => { const c = plCanvas(cv, 1400); return c.toDataURL('image/jpeg', 0.75); };
+async function plWords(file, onProg) {
+  if (/pdf/i.test(file.type) || /\.pdf$/i.test(file.name)) {
+    const mupdf = await import(new URL('lib/mupdf/mupdf.js', location.href).href), doc = mupdf.Document.openDocument(new Uint8Array(await file.arrayBuffer()), 'application/pdf');
+    const page = doc.loadPage(0), b = page.getBounds(), W = [];
+    let cur = null; const flush = () => { if (cur && cur.t.trim()) W.push(cur); cur = null; };
+    page.toStructuredText('preserve-whitespace').walk({
+      beginLine() { flush(); },
+      onChar(c, o, font, size, q) { const x0 = Math.min(q[0], q[2], q[4], q[6]), x1 = Math.max(q[0], q[2], q[4], q[6]), y0 = Math.min(q[1], q[3], q[5], q[7]), y1 = Math.max(q[1], q[3], q[5], q[7]);
+        if (!c.trim()) { flush(); return; } if (cur && x0 - cur.x1 > Math.max(2, size * 0.35)) flush();
+        if (!cur) cur = { t: '', x0, y0, x1, y1 }; cur.t += c; cur.x1 = Math.max(cur.x1, x1); cur.y0 = Math.min(cur.y0, y0); cur.y1 = Math.max(cur.y1, y1); },
+      endLine() { flush(); }
+    });
+    const z = 2.5, pix = page.toPixmap(mupdf.Matrix.scale(z, z), mupdf.ColorSpace.DeviceRGB, false), png = pix.asPNG().slice();
+    const img = await createImageBitmap(new Blob([png], { type: 'image/png' })), cv = plCanvas(img, 3000), k = cv.width / Math.max(1, b[2] - b[0]);
+    if (W.reduce((a, w) => a + w.t.length, 0) > 25) return { words: W.map(w => ({ t: w.t, x0: (w.x0 - b[0]) * k, x1: (w.x1 - b[0]) * k, y0: (w.y0 - b[1]) * k, y1: (w.y1 - b[1]) * k })), img: plPrev(cv), ocr: false };
+    return { words: await plOcr(cv, onProg), img: plPrev(cv), ocr: true };
+  }
+  const img = await createImageBitmap(file), cv = plCanvas(img, 2600);
+  return { words: await plOcr(cv, onProg), img: plPrev(cv), ocr: true };
+}
+const PL_WD = [/^mo(ntag)?\.?$/i, /^di(enstag)?\.?$/i, /^mi(ttwoch)?\.?$/i, /^do(nnerstag)?\.?$/i, /^fr(eitag)?\.?$/i];
+const plMed = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
+// Wörter mit Lage → { s: {'Tag-Stunde': Ziel}, n: {'Tag-Stunde': Text}, z: [[von, bis]] } oder null
+function plParse(words) {
+  const W = words.map(w => ({ t: String(w.t).trim().replace(/^[|([]+|[|)\],;:]+$/g, ''), x0: w.x0, x1: w.x1, y0: w.y0, y1: w.y1 })).filter(w => w.t).map(w => Object.assign(w, { cx: (w.x0 + w.x1) / 2, cy: (w.y0 + w.y1) / 2 }));
+  const hg = plMed(W.map(w => w.y1 - w.y0)) || 10, cand = PL_WD.map(re => W.filter(w => re.test(w.t)));
+  let best = null;
+  cand.flat().forEach(c => { const pick = cand.map(cs => cs.filter(w => Math.abs(w.cy - c.cy) < hg * 1.5).sort((a, b) => Math.abs(a.cy - c.cy) - Math.abs(b.cy - c.cy))[0] || null);
+    const xs = pick.filter(Boolean).map(w => w.cx); if (xs.some((x, i) => i && x <= xs[i - 1])) return; const n = xs.length; if (!best || n > best.n) best = { n, pick }; });
+  if (!best || best.n < 3) return null;
+  // fehlende Tage aus dem Abstand der gefundenen ergänzen
+  const known = best.pick.map((w, i) => w ? [i, w.cx] : null).filter(Boolean), [i0, x0] = known[0], [i1, x1] = known[known.length - 1], step = (x1 - x0) / Math.max(1, i1 - i0);
+  const xs = best.pick.map((w, i) => w ? w.cx : x0 + (i - i0) * step), hy = Math.max(...best.pick.filter(Boolean).map(w => w.y1));
+  const bnd = d => [d ? (xs[d - 1] + xs[d]) / 2 : xs[0] - step / 2, d < 4 ? (xs[d] + xs[d + 1]) / 2 : xs[4] + step / 2], left = bnd(0)[0];
+  const body = W.filter(w => w.cy > hy + hg * 0.3), L = body.filter(w => w.cx < left);
+  // Stunden: Nummern 1–12 links, sonst Uhrzeiten links
+  const times = []; L.forEach(w => [...w.t.matchAll(/(\d{1,2})[:.,](\d{2})/g)].forEach((m, k, all) => { let hh = +m[1]; if (hh > 17 && hh % 10 >= 6) hh = hh % 10; if (hh >= 6 && hh <= 18 && +m[2] < 60) times.push({ hm: String(hh).padStart(2, '0') + ':' + m[2], cx: w.x0 + (w.x1 - w.x0) * (k + 0.5) / all.length, cy: w.cy }); }));
+  let rows = [];
+  const nums = L.filter(w => /^\d{1,2}\.?$/.test(w.t) && +w.t.replace('.', '') >= 1 && +w.t.replace('.', '') <= 12 && !times.some(t => Math.abs(t.cy - w.cy) < hg * 0.3 && Math.abs(t.cx - w.cx) < hg * 2));
+  nums.sort((a, b) => a.cy - b.cy).forEach(w => { const n = +w.t.replace('.', ''); if (!rows.some(r => r.n === n) && (!rows.length || n > rows[rows.length - 1].n)) rows.push({ n, cy: w.cy }); });
+  // Mitte jeder Zeile: Nummer und die Uhrzeiten darunter zusammen (die Nummer steht oft oben in der Zelle)
+  rows.forEach((r, i) => { const nx = rows[i + 1], tm = times.filter(t => t.cy > r.cy - hg * 0.6 && (nx ? t.cy < nx.cy - hg * 0.6 : t.cy < r.cy + hg * 4)); if (tm.length) { r.tm = tm; r.cy = (r.cy + Math.max(...tm.map(t => t.cy))) / 2; } });
+  if (rows.length < 3 && times.length >= 3) { // keine Nummern: Uhrzeiten zu Zeilen bündeln
+    rows = []; const ts = times.slice().sort((a, b) => a.cy - b.cy); let grp = [];
+    const done = () => { if (grp.length) rows.push({ n: rows.length + 1, cy: grp.reduce((a, t) => a + t.cy, 0) / grp.length, tm: grp }); grp = []; };
+    ts.forEach(t => { if (grp.length && t.cy - grp[grp.length - 1].cy > hg * 1.6) done(); grp.push(t); }); done();
+    if (rows.length && rows.every(r => r.tm.length === 1) && rows.length % 2 === 0) rows = rows.filter((r, i) => i % 2 === 0).map((r, i) => ({ n: i + 1, cy: (r.cy + rows[i * 2 + 1].cy) / 2, tm: [r.tm[0], rows[i * 2 + 1].tm[0]] }));
+  }
+  if (rows.length < 2) return null;
+  const rb = i => { const c = rows[i].cy, up = i ? (rows[i - 1].cy + c) / 2 : hy, dn = i < rows.length - 1 ? (c + rows[i + 1].cy) / 2 : c + (c - rows[i - 1].cy) / 2; return [up, dn]; };
+  const rowOf = y => rows.findIndex((r, i) => { const [a, b] = rb(i); return y >= a && y < b; });
+  const nMax = rows.some(r => r.tm && r.tm.length) ? rows[rows.length - 1].n : Math.max(PL_Z.length, rows[rows.length - 1].n), z = PL_Z.slice(0, nMax).map(x => x.slice()); while (z.length < nMax) z.push(['', '']);
+  rows.forEach((r, i) => { const tm = (r.tm || times.filter(t => rowOf(t.cy) === i)).slice().sort((a, b) => a.cy - b.cy || a.cx - b.cx).map(t => t.hm);
+    if (tm[0]) z[r.n - 1] = [tm[0], tm[1] && tm[1] > tm[0] ? tm[1] : plPlus(tm[0], 45)]; });
+  const n = {};
+  body.filter(w => w.cx >= left).sort((a, b) => a.cy - b.cy || a.cx - b.cx).forEach(w => { const d = [0, 1, 2, 3, 4].find(d => { const [a, b] = bnd(d); return w.cx >= a && w.cx < b; }), i = rowOf(w.cy);
+    if (d == null || i < 0) return; const k = d + '-' + (rows[i].n - 1); n[k] = (n[k] ? n[k] + ' ' : '') + w.t; });
+  const keyed = Object.entries(n).map(([k, t]) => [k, plKey(t), plMusik(t)]).filter(x => x[1]), mu = keyed.some(x => x[2]), s = {};
+  keyed.forEach(([k, tg, m]) => { if (!mu || m || tg[0] === '@') s[k] = tg; });
+  return { s, n, z, days: best.n, rows: rows.length };
+}
+/* ---------- Ansicht ---------- */
+function planHTML() {
+  if (!ME || VIEW || !ADMIN || !window.THEO || !THEO.lnBlocks) return '';
+  const pl = plMine(), G = PV.g, tgs = plTargets(), all = (window.KONTO && KONTO.lnAll ? KONTO.lnAll() : {}) || {};
+  const sel = 'font-size:16px;padding:5px 8px;border-radius:10px;border:1px solid #c7cfdb;background:#fff';
+  let h = `<details class="panel" id="plD" style="border-color:#0e7a4f"${PV.open || PV.edit ? ' open' : ''}><summary style="cursor:pointer"><h2 style="display:inline">📅 Meine Planung von Leistungsnachweisen</h2></summary>
+  <p class="meta" style="margin:6px 0 10px">Lade deinen Stundenplan hoch (PDF, Foto oder Scan). Die App sucht darin deine Musikstunden mit Tag, Uhrzeit und Klasse – alles bleibt auf deinem Gerät, nichts geht an fremde Server. Danach legst du je Klasse fest, <b>bis wann ein Block geschafft sein muss</b> und <b>in welcher Stunde</b> der Leistungsnachweis geschrieben wird. Die Schüler sehen die Frist für die Lektionen sofort, den Test selbst erst in der Stunde.</p>
+  <h3 style="margin:8px 0 6px">1. Mein Stundenplan</h3>`;
+  if (PV.busy) h += `<p class="lead">⏳ ${esc(PV.busy)}</p>`;
+  if (G) {
+    const dl = tgs.map(t => `<option value="${esc(plShort(t.key))}">`).join('');
+    h += `${PV.msg ? `<p class="lead" style="margin:0 0 8px">${PV.msg}</p>` : ''}${PV.img ? `<details style="margin:0 0 8px" open><summary class="meta" style="cursor:pointer">Hochgeladener Stundenplan zum Vergleichen</summary><img src="${PV.img}" alt="Stundenplan" style="display:block;max-width:100%;max-height:460px;border:1px solid #c7cfdb;border-radius:8px;margin-top:6px"></details>` : ''}
+    <p class="meta" style="margin:0 0 6px">Trage in jede Zelle mit Musik die Klasse (z. B. <b>7b</b>) oder Gruppe (z. B. <b>Chor</b>) ein. Leere Zellen sind keine Musikstunden. Grau steht, was die App sonst noch gelesen hat.</p>
+    <div style="overflow-x:auto"><table class="pl-tab" style="border-collapse:collapse;font-size:14px"><tr><th>Std.</th><th>von</th><th>bis</th>${PL_TAGE.map(t => `<th>${t}</th>`).join('')}</tr>
+    ${G.z.map((z, i) => `<tr><td style="text-align:center"><b>${i + 1}.</b></td><td><input type="time" data-plz="${i}|0" value="${esc(z[0])}" style="width:6.6em"></td><td><input type="time" data-plz="${i}|1" value="${esc(z[1])}" style="width:6.6em"></td>${PL_TAGE.map((t, d) => { const k = d + '-' + i, v = G.s[k] ? plShort(G.s[k]) : '';
+      return `<td><input type="text" list="plTgL" data-pls="${k}" value="${esc(v)}" placeholder="${esc(!v && G.n && G.n[k] ? G.n[k].slice(0, 14) : '')}" title="${esc(G.n && G.n[k] || '')}" autocomplete="off" style="width:6.4em${v ? ';background:#e8f5ee;font-weight:700' : ''}"></td>`; }).join('')}</tr>`).join('')}
+    </table></div><datalist id="plTgL">${dl}</datalist>
+    <div class="row" style="gap:6px;margin:6px 0"><button type="button" class="btn small ghost" id="plRowAdd">➕ Stunde</button>${G.z.length > 6 ? '<button type="button" class="btn small ghost" id="plRowDel">➖ letzte Stunde</button>' : ''}</div>
+    <label class="meta" style="display:block;font-weight:600;margin:8px 0 4px">Ferien und freie Tage – eine Zeile je Zeitraum, z. B. „23.12.2026–09.01.2027“ oder „06.01.2027“<textarea id="plF" class="tt-ed" style="min-height:80px;margin-top:4px" placeholder="23.12.2026–09.01.2027&#10;15.02.2027–19.02.2027">${esc(G.f || '')}</textarea></label>
+    <div class="row" style="gap:6px;margin-top:8px"><button type="button" class="btn primary" id="plOk">💾 Stundenplan speichern</button><button type="button" class="btn ghost" id="plX">Abbrechen</button></div>`;
+  } else if (pl) {
+    const by = {}; Object.entries(pl.s).forEach(([k, tg]) => { const [d, i] = k.split('-').map(Number); (by[tg] = by[tg] || []).push([d, i]); });
+    const ks = Object.keys(by).sort((a, b) => (a[0] === '@') - (b[0] === '@') || a.localeCompare(b, 'de', { numeric: true }));
+    h += ks.length ? `<div style="display:grid;gap:4px;margin:0 0 8px">${ks.map(tg => `<div><b>${esc(plLabel(tg))}:</b> ${by[tg].sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([d, i]) => `${PL_TAGE[d]} ${i + 1}. Std. (${esc(pl.z[i] ? pl.z[i][0] : '')}–${esc(pl.z[i] ? pl.z[i][1] : '')})`).join(', ')}</div>`).join('')}</div>` : '<p class="meta">Im Stundenplan sind noch keine Musikstunden eingetragen.</p>';
+    if (plFerien(pl.f).length) h += `<p class="meta" style="margin:0 0 8px">Ferien/freie Tage: ${plFerien(pl.f).map(([a, b]) => a === b ? plDE(a) : plDE(a) + '–' + plDE(b)).join(' · ')}</p>`;
+    h += `<div class="row" style="gap:6px"><button type="button" class="btn small" id="plEd">✏️ Stundenplan bearbeiten</button><label class="btn small ghost" style="cursor:pointer">📄 Neuen Stundenplan hochladen<input type="file" id="plFile" accept="application/pdf,.pdf,image/*" hidden></label></div>`;
+  } else h += `<p class="meta" style="margin:0 0 8px">Noch kein Stundenplan hinterlegt. Am besten klappt eine PDF aus dem Stundenplan-Programm. Ein Foto bitte gerade von oben, hell und so nah, dass der Plan das ganze Bild füllt.</p><div class="row" style="gap:6px"><label class="btn small primary" style="cursor:pointer">📄 Stundenplan hochladen (PDF, Foto oder Scan)<input type="file" id="plFile" accept="application/pdf,.pdf,image/*" hidden></label><button type="button" class="btn small ghost" id="plEd">✏️ Von Hand eintragen</button></div>`;
+  // 2. Planung je Klasse/Gruppe
+  const ptg = pl && !G ? [...new Set(Object.values(pl.s))].sort((a, b) => (a[0] === '@') - (b[0] === '@') || a.localeCompare(b, 'de', { numeric: true })) : [];
+  if (ptg.length) {
+    if (!ptg.includes(PV.tg)) { PV.tg = ptg[0]; PV.jg = null; }
+    const tg = PV.tg, t = tgs.find(x => x.key === tg), jgDef = (t && t.j) || jgOf([tg]) || 0, jg = PV.jg != null ? PV.jg : jgDef;
+    const today = plYmd(new Date()), st = plStunden(pl, tg, today, 44), cur = all[tg] || {};
+    const blocks = THEO.lnBlocks(PV.m, jg || 0);
+    h += `<h3 style="margin:16px 0 6px">2. Leistungsnachweise planen</h3>
+    <div class="row" style="gap:10px;align-items:flex-end;margin:0 0 8px">
+      <label class="meta" style="display:block;font-weight:600">Klasse oder Gruppe<select id="plTg" style="display:block;margin-top:4px;${sel}">${ptg.map(k => `<option value="${esc(k)}"${k === tg ? ' selected' : ''}>${esc(plLabel(k))}</option>`).join('')}</select></label>
+      <label class="meta" style="display:block;font-weight:600">Modul<select id="plM" style="display:block;margin-top:4px;${sel}"><option value="theo"${PV.m === 'theo' ? ' selected' : ''}>Theorie</option><option value="mg"${PV.m === 'mg' ? ' selected' : ''}>Musik – Mensch – Zeit</option></select></label>
+      <label class="meta" style="display:block;font-weight:600">Blöcke der<select id="plJg" style="display:block;margin-top:4px;${sel}"><option value="0"${!jg ? ' selected' : ''}>alle Jahrgangsstufen</option>${[5, 6, 7, 8, 9, 10].map(j => `<option value="${j}"${jg === j ? ' selected' : ''}>${j}. Klasse</option>`).join('')}</select></label>
+    </div>`;
+    if (!st.length) h += '<p class="meta">Für diese Klasse findet die App in den nächsten Wochen keine Musikstunde – bitte den Stundenplan prüfen.</p>';
+    else if (!blocks.length) h += '<p class="meta">Für diese Jahrgangsstufe gibt es in diesem Modul noch keine Blöcke.</p>';
+    else {
+      const opt = (v, cv) => `<option value="${esc(v)}"${v === cv ? ' selected' : ''}>`;
+      h += `<div class="cust" style="display:block;margin:0 0 8px;border-color:#c7cfdb"><b>⚡ Vorschlag für alle noch nicht geplanten Blöcke</b><div class="row" style="gap:8px;align-items:flex-end;margin-top:6px"><label class="meta" style="display:block">ab<input type="date" id="plS" value="${esc(PV.start || today)}" style="display:block;margin-top:4px;${sel}"></label><label class="meta" style="display:block">je Block<select id="plW" style="display:block;margin-top:4px;${sel}">${[1, 2, 3, 4, 5, 6, 8].map(n => `<option value="${n}"${+PV.wo === n ? ' selected' : ''}>${n} ${n === 1 ? 'Woche' : 'Wochen'}</option>`).join('')}</select></label><button type="button" class="btn small" id="plAuto">Vorschlag eintragen</button></div><p class="meta" style="margin:6px 0 0">Der Test kommt in die erste Musikstunde nach der Lernzeit (Ferien werden übersprungen). Die Lektionen müssen bis zum Schultag davor geschafft sein. Alles lässt sich danach noch ändern.</p></div>
+      <div style="overflow-x:auto"><table class="pl-tab" style="border-collapse:collapse;font-size:14px;width:100%"><tr><th style="text-align:left">Block</th><th>Lektionen geschafft bis</th><th>Leistungsnachweis in der Stunde</th><th></th></tr>
+      ${blocks.map(b => { const sv = cur[b.key], d = PV.rows[tg + '|' + b.key], lz = d ? d.lz : sv && sv.lz || '', sl = d ? d.st : sv ? sv.von + '|' + sv.bis : '';
+        const past = sv && sl === sv.von + '|' + sv.bis && !st.some(x => x.von + '|' + x.bis === sl);
+        return `<tr${d ? ' style="background:#fff8e1"' : ''}><td style="text-align:left"><b>${esc(b.name)}</b><span class="meta" style="display:block">${b.n} Lektionen${b.g ? ' · ' + esc(String(b.g)) + '. Kl.' : ''}${sv ? ' · ✅ geplant' : ''}${d ? ' · ✏️ noch nicht gespeichert' : ''}</span></td>
+          <td><input type="date" data-pllz="${esc(b.key)}" value="${esc(lz)}" style="${sel}"></td>
+          <td><select data-plst="${esc(b.key)}" style="${sel};max-width:280px"><option value="">– noch nicht –</option>${past ? opt(sl, sl) + esc(lnFmtK(sv.von, sv.bis)) + ' (vorbei)</option>' : ''}${st.map(x => opt(x.von + '|' + x.bis, sl) + esc(plStLab(x)) + '</option>').join('')}</select></td>
+          <td>${sv || d ? `<button type="button" class="btn small ghost" data-plx="${esc(b.key)}" title="Planung für diesen Block entfernen">✕</button>` : ''}</td></tr>`; }).join('')}
+      </table></div>
+      <div class="row" style="gap:6px;margin-top:8px"><button type="button" class="btn primary" id="plSave"${Object.keys(PV.rows).some(k => k.startsWith(tg + '|')) ? '' : ' disabled'}>💾 Planung speichern</button>${Object.keys(PV.rows).some(k => k.startsWith(tg + '|')) ? '<button type="button" class="btn ghost" id="plUndo">Änderungen verwerfen</button>' : ''}</div>
+      <p class="meta" style="margin:6px 0 0">Beim Speichern wird der Block für die Klasse auch freigegeben, falls du dort nur bestimmte Blöcke freigegeben hast (beim Chor: Theorie bzw. „Musik – Mensch – Zeit“).</p>`;
+    }
+  }
+  // 3. Übersicht
+  const me = meU(), mine = []; Object.entries(all).forEach(([t, o]) => Object.entries(o || {}).forEach(([k, x]) => { if (x && x.von && (normUser(x.by || '') === me || ptg.includes(t))) mine.push([t, k, x]); }));
+  if (mine.length) { const now = Date.now(); mine.sort((a, b) => String(a[2].von).localeCompare(String(b[2].von)));
+    h += `<h3 style="margin:16px 0 6px">Alle geplanten Leistungsnachweise</h3><div style="display:grid;gap:4px">${mine.map(([t, k, x]) => { const vb = new Date(String(x.bis).includes('T') ? x.bis : x.bis + 'T23:59').getTime() < now;
+      return `<div class="cust" style="display:block;padding:6px 10px${vb ? ';opacity:.6' : ''}"><b>${esc(lnFmtK(x.von, x.bis))}</b> · ${esc(plLabel(t))} · ${esc(window.THEO.lnModeName(k))}: ${esc(window.THEO.lnName(k))}${x.lz ? `<span class="meta" style="display:block">📚 Lektionen bis ${esc(plDE(x.lz))}${vb ? ' · vorbei' : ''}</span>` : vb ? '<span class="meta" style="display:block">vorbei</span>' : ''}</div>`; }).join('')}</div>`; }
+  return h + '</details>';
+}
+const lnFmtK = (a, b) => { try { return window.THEO.lnFmt(a, b); } catch (e) { return a + ' – ' + b; } };
+function planBind(root, rerender) {
+  const D = root.querySelector('#plD'); if (!D) return; D.ontoggle = () => { PV.open = D.open; };
+  const q = s => root.querySelector(s), on = (s, f) => { const e = q(s); if (e) e.onclick = f; };
+  const blank = () => ({ z: PL_Z.map(x => x.slice()), s: {}, n: {}, f: '' });
+  on('#plEd', () => { const pl = plMine(); PV.g = pl ? { z: pl.z.map(x => x.slice()), s: Object.assign({}, pl.s), n: {}, f: pl.f || '' } : blank(); PV.img = ''; PV.msg = ''; rerender(); });
+  const f = q('#plFile'); if (f) f.onchange = async () => { const file = f.files && f.files[0]; if (!file) return; PV.open = true; PV.busy = 'Stundenplan wird gelesen …'; rerender();
+    try { const r = await plWords(file, p => { PV.busy = 'Texterkennung läuft … ' + p + ' %'; const b = document.querySelector('#plD .lead'); if (b) b.textContent = '⏳ ' + PV.busy; });
+      const P = plParse(r.words), old = plMine();
+      PV.img = r.img;
+      if (P) { PV.g = { z: P.z, s: P.s, n: P.n, f: old ? old.f || '' : '' }; const c = Object.keys(P.s).length;
+        PV.msg = c ? `✅ Erkannt: ${P.days} Tage, ${P.rows} Stunden und <b>${c} Musikstunde${c === 1 ? '' : 'n'}</b> (grün). Bitte vergleiche mit dem Bild und bessere aus, was nicht stimmt.` : `Die App hat Tage und Stunden erkannt, aber keine Klassen mit Musik. Bitte trage deine Musikstunden selbst ein.`; }
+      else { PV.g = old ? { z: old.z.map(x => x.slice()), s: Object.assign({}, old.s), n: {}, f: old.f || '' } : blank(); PV.msg = '⚠️ Die App konnte in der Datei keine Tabelle mit Wochentagen finden. Bitte trage deine Musikstunden selbst ein – das Bild siehst du zum Vergleichen darüber.'; }
+    } catch (e) { console.warn(e); MT.toast('Die Datei ließ sich nicht lesen. Bitte eine PDF oder ein Foto (JPEG/PNG) nehmen.'); }
+    PV.busy = ''; rerender(); };
+  // Editor
+  const keepG = () => { const G = PV.g; if (!G) return;
+    root.querySelectorAll('[data-plz]').forEach(i => { const [r, c] = i.dataset.plz.split('|').map(Number); if (G.z[r]) G.z[r][c] = i.value; });
+    const bad = [], T = plTargets();
+    root.querySelectorAll('[data-pls]').forEach(i => { const v = i.value.trim(), t = v && T.find(x => lc(plShort(x.key)) === lc(v) || lc(x.label) === lc(v)), k = t ? t.key : plKey(v); if (k) G.s[i.dataset.pls] = k; else { delete G.s[i.dataset.pls]; if (v) bad.push(v); } });
+    const fe = q('#plF'); if (fe) G.f = fe.value; return bad; };
+  root.querySelectorAll('[data-pls]').forEach(i => i.onchange = () => { i.style.background = i.value.trim() ? '#e8f5ee' : ''; i.style.fontWeight = i.value.trim() ? '700' : ''; });
+  on('#plRowAdd', () => { keepG(); const z = PV.g.z, l = z[z.length - 1]; z.push(l && l[1] ? [l[1], plPlus(l[1], 45)] : ['', '']); rerender(); });
+  on('#plRowDel', () => { keepG(); const n = PV.g.z.length - 1; PV.g.z.pop(); PL_TAGE.forEach((t, d) => delete PV.g.s[d + '-' + n]); rerender(); });
+  on('#plX', () => { PV.g = null; PV.img = ''; PV.msg = ''; rerender(); });
+  on('#plOk', () => { const unk = keepG(); if (unk.length) { MT.toast(`„${unk[0]}“ ist keine Klasse oder Gruppe – bitte z. B. 7b oder Chor eintragen (oder die Zelle leeren).`); return; } const G = PV.g, bad = G.z.findIndex((z, i) => Object.keys(G.s).some(k => +k.split('-')[1] === i) && !(z[0] && z[1] && z[1] > z[0]));
+    if (bad >= 0) { MT.toast(`Bitte für die ${bad + 1}. Stunde Uhrzeit von und bis eintragen.`); return; }
+    plSave(G); PV.g = null; PV.img = ''; PV.msg = ''; PV.open = true; MT.toast('📅 Stundenplan gespeichert.'); rerender(); });
+  // Planung
+  const sTg = q('#plTg'); if (sTg) sTg.onchange = () => { PV.tg = sTg.value; PV.jg = null; rerender(); };
+  const sM = q('#plM'); if (sM) sM.onchange = () => { PV.m = sM.value; rerender(); };
+  const sJ = q('#plJg'); if (sJ) sJ.onchange = () => { PV.jg = +sJ.value; rerender(); };
+  const pl = plMine(), tg = PV.tg, all = (window.KONTO && KONTO.lnAll ? KONTO.lnAll() : {}) || {};
+  const rowOf = key => { const k = tg + '|' + key; if (!PV.rows[k]) { const sv = (all[tg] || {})[key]; PV.rows[k] = { lz: sv && sv.lz || '', st: sv ? sv.von + '|' + sv.bis : '' }; } return PV.rows[k]; };
+  const today = plYmd(new Date()), st = pl ? plStunden(pl, tg, today, 44) : [];
+  root.querySelectorAll('[data-pllz]').forEach(i => i.onchange = () => { const r = rowOf(i.dataset.pllz); r.lz = i.value; if (i.value && (!r.st || r.st.slice(0, 10) <= i.value)) { const x = st.find(x => x.ymd > i.value); if (x) r.st = x.von + '|' + x.bis; } rerender(); });
+  root.querySelectorAll('[data-plst]').forEach(s => s.onchange = () => { const r = rowOf(s.dataset.plst); r.st = s.value; if (s.value && (!r.lz || r.lz >= s.value.slice(0, 10))) r.lz = plVorher(pl, s.value.slice(0, 10)); rerender(); });
+  root.querySelectorAll('[data-plx]').forEach(b => b.onclick = () => { const r = rowOf(b.dataset.plx); r.lz = ''; r.st = ''; rerender(); });
+  const sS = q('#plS'), sW = q('#plW'); if (sS) sS.onchange = () => { PV.start = sS.value; }; if (sW) sW.onchange = () => { PV.wo = +sW.value; };
+  on('#plAuto', () => { const from = (sS && sS.value) || today, wo = +((sW && sW.value) || 3); PV.start = from; PV.wo = wo;
+    const t = plTargets().find(x => x.key === tg), jg = PV.jg != null ? PV.jg : (t && t.j) || jgOf([tg]) || 0, cur = all[tg] || {}; let c = from, n = 0;
+    THEO.lnBlocks(PV.m, jg).forEach(b => { const d = PV.rows[tg + '|' + b.key]; if (d ? d.st : cur[b.key]) { if (d && d.st) c = d.st.slice(0, 10) > c ? d.st.slice(0, 10) : c; else if (cur[b.key] && String(cur[b.key].von).slice(0, 10) > c) c = String(cur[b.key].von).slice(0, 10); return; }
+      const x = plStunden(pl, tg, plAdd(c, wo * 7), 30)[0]; if (!x) return; PV.rows[tg + '|' + b.key] = { lz: plVorher(pl, x.ymd), st: x.von + '|' + x.bis }; c = x.ymd; n++; });
+    MT.toast(n ? `⚡ ${n} ${n === 1 ? 'Block' : 'Blöcke'} vorgeschlagen – prüfen und speichern.` : 'Alle Blöcke sind schon geplant.'); rerender(); });
+  on('#plUndo', () => { Object.keys(PV.rows).filter(k => k.startsWith(tg + '|')).forEach(k => delete PV.rows[k]); rerender(); });
+  on('#plSave', async () => { const b = q('#plSave'); const list = Object.entries(PV.rows).filter(([k]) => k.startsWith(tg + '|')).map(([k, r]) => { const key = k.slice(tg.length + 1); if (!r.st) return { key, del: true }; const [von, bis] = r.st.split('|'); return { key, von, bis, lz: r.lz || '' }; });
+    if (list.some(x => !x.del && x.lz && x.lz >= x.von.slice(0, 10))) { MT.toast('Die Lektionen müssen vor dem Tag des Leistungsnachweises geschafft sein.'); return; }
+    b.disabled = true; try { await setLnMany(tg, list); Object.keys(PV.rows).filter(k => k.startsWith(tg + '|')).forEach(k => delete PV.rows[k]); MT.toast('📅 Planung gespeichert – die Schüler sehen die Fristen beim nächsten Öffnen.'); } catch (e) { MT.toast(e.message || 'Speichern hat nicht geklappt.'); } rerender(); });
+}
+// Mehrere Leistungsnachweise einer Klasse/Gruppe auf einmal speichern (mit Lernfrist lz) und die Blöcke dabei freigeben
+async function setLnMany(tg, list) {
+  tg = String(tg || '').toLowerCase(); if (!tg) throw new Error('Bitte eine Klasse oder Gruppe wählen.');
+  await saveKonten(() => {}, p => { const f = p.ln || {}, fr = p.frei || {}; f[tg] = f[tg] || {};
+    list.forEach(x => { if (x.del) { delete f[tg][x.key]; return; } const o = { von: x.von, bis: x.bis, by: meU(), t: Date.now() }; if (x.lz) o.lz = x.lz; f[tg][x.key] = o;
+      const md = x.key.slice(0, x.key.indexOf(':')) === 'mg' ? 'mg' : 'theo', bid = x.key.slice(x.key.indexOf(':') + 1);
+      if (tg === '@chor') { fr['@chor'] = fr['@chor'] || {}; fr['@chor'][md] = 1; }
+      else if (fr[tg] && Array.isArray(fr[tg][md]) && !fr[tg][md].includes(bid)) fr[tg][md].push(bid); });
+    if (!Object.keys(f[tg]).length) delete f[tg]; if (Object.keys(f).length) p.ln = f; else delete p.ln; LN = JSON.parse(JSON.stringify(f)); lsSet('mtLn', JSON.stringify(LN));
+    if (Object.keys(fr).length) { p.frei = fr; FREI = JSON.parse(JSON.stringify(fr)); lsSet('mtFrei', JSON.stringify(FREI)); } });
+  try { window.dispatchEvent(new Event('mt-frei')); } catch (e) {}
+}
+
 /* ================= Benutzerverwaltung (Lehrkräfte) ================= */
 const V = { gEdit: null, eigen: false, tab: 'list', gruppe: '', mods: [], rolle: 's', kl: '', kf: '', kc: '', all: false, print: null, text: '', busy: '', err: '', neu: null, filter: '' };
 const db = () => { const d = MT.db(); if (!d.konten || !Array.isArray(d.konten.liste)) d.konten = { liste: [] }; return d.konten; };
@@ -822,11 +1100,16 @@ async function syncListe() {
     for (const k of new Set([...Object.keys(rg), ...Object.keys(lg)])) { const a = rg[k], b = lg[k]; mg[k] = !a ? b : !b ? a : (b.upd || 0) >= (a.upd || 0) ? b : a; }
     const gs = o => JSON.stringify(Object.keys(o).sort().map(k => [k, o[k].upd || 0]));
     const gLocal = gs(mg) !== gs(lg); if (gLocal) { db().gruppen = mg; MT.save(); }
-    if (sig(merged) !== sig(remote) || gs(mg) !== gs(rg)) {
-      p.liste = await encList(merged); if (Object.keys(mg).length) p.gruppen = await encList(mg);
+    // Stundenpläne der Lehrkräfte (Planung von Leistungsnachweisen): je Lehrkraft, neuere Fassung gewinnt
+    let rpl = {}; if (p.plaene) { try { rpl = await decList(p.plaene) || {}; } catch (e) { rpl = {}; } }
+    const lpl = plDb(), mpl = {};
+    for (const k of new Set([...Object.keys(rpl), ...Object.keys(lpl)])) { const a = rpl[k], b = lpl[k]; mpl[k] = !a ? b : !b ? a : (b.upd || 0) >= (a.upd || 0) ? b : a; }
+    const plLocal = gs(mpl) !== gs(lpl); if (plLocal) { db().plaene = mpl; MT.save(); }
+    if (sig(merged) !== sig(remote) || gs(mg) !== gs(rg) || gs(mpl) !== gs(rpl)) {
+      p.liste = await encList(merged); if (Object.keys(mg).length) p.gruppen = await encList(mg); if (Object.keys(mpl).length) p.plaene = await encList(mpl);
       await fetch(SYNC, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ code: CODE, key: await adminWrite(CODE), paket: p }) });
     }
-    if ((localChanged || gLocal) && MT.view() === 'lkt' && window.LK && window.LK.rerender) window.LK.rerender();
+    if ((localChanged || gLocal || plLocal) && MT.view() === 'lkt' && window.LK && window.LK.rerender) window.LK.rerender();
   } catch (e) { console.warn(e); } finally { listing = false; if (listAgain) setTimeout(syncListe, 50); }
 }
 async function makeEntryRaw(secret, data) {
@@ -1549,7 +1832,7 @@ function adminHTML() {
   const pwCell = x => x.m || x.pwSet ? '🔒 eigenes Passwort' : !x.code ? 'Passwort unbekannt – „Neues Passwort“ geben' : `Passwort <span class="ktcode" data-ktshow="${esc(x.id)}" style="${mono};cursor:pointer;font-weight:700" title="Antippen zum Anzeigen">••••-••••</span>`;
   const tag = t => `<span style="display:inline-block;border:1px solid #c7cfdb;border-radius:999px;padding:0 8px;margin:2px 2px 0 0;font-size:12px">${esc(t)}</span>`;
   let h = `<div class="panel" style="border-color:#1f4580"><h2>👥 Benutzerverwaltung</h2>${intro}<p class="meta" style="margin:0">Angemeldet als <b>${esc(ME ? ME.anz || ME.user : '')}</b> (${ME && ME.m ? '👑 Master – du siehst alle Zugänge' : 'Lehrkraft – du siehst deinen Zugang und deine Schüler'}) · ${L.length} ${L.length === 1 ? 'Zugang' : 'Zugänge'} · ${KONTEN ? Object.keys(KONTEN).length : '…'} insgesamt auf dem Webspace</p></div>`;
-  if (!VIEW) h += meinBereichHTML(L);
+  if (!VIEW) h += meinBereichHTML(L) + planHTML();
   if (!own || (ME && ME.m)) h += fremdHTML();
   if (VIEW) h += `<div class="panel" style="border-color:#7c3aed"><p class="lead" style="margin:0 0 8px">📂 Du bist gerade im Bereich von <b>${esc(VIEW.name)}</b>. Was du jetzt hochlädst oder anlegst, landet dort.</p><button class="btn primary" type="button" id="ktSpBack">↩ Zurück zu meinem Bereich</button></div>`;
   // Neue Zugänge
@@ -1661,6 +1944,7 @@ function bindAdmin(root, rerender) {
   on('#ktDupX', () => { V.dup = null; rerender(); });
   // Klassen-Filter, Drucken
   kopfBind(root, rerender);
+  planBind(root, rerender);
   root.querySelectorAll('[data-ktlf]').forEach(b => b.onclick = async () => { const m = b.dataset.ktlf, on = !(FREI['@chor'] || {})[m]; b.disabled = true;
     try { await saveKonten(() => {}, p => { const f = p.frei || {}, c = f['@chor'] || {}; if (on) c[m] = 1; else delete c[m]; if (Object.keys(c).length) f['@chor'] = c; else delete f['@chor']; if (Object.keys(f).length) p.frei = f; else delete p.frei; FREI = JSON.parse(JSON.stringify(f)); lsSet('mtFrei', JSON.stringify(FREI)); });
       MT.toast(on ? '🔓 Freigegeben – der Chor sieht das Modul beim nächsten Öffnen der App.' : '🔒 Für den Chor wieder ausgeblendet.'); } catch (e) { MT.toast(e.message || 'Speichern hat nicht geklappt.'); } rerender(); });
@@ -1755,7 +2039,7 @@ window.KONTO = {
   setLn: async (tg, key, x) => { tg = String(tg || '').toLowerCase(); if (!tg) throw new Error('Bitte eine Klasse oder Gruppe wählen.');
     await saveKonten(() => {}, p => { const f = p.ln || {}; f[tg] = f[tg] || {}; if (x) f[tg][key] = { von: x.von, bis: x.bis, by: meU(), t: Date.now() }; else delete f[tg][key]; if (!Object.keys(f[tg]).length) delete f[tg];
       if (Object.keys(f).length) p.ln = f; else delete p.ln; LN = JSON.parse(JSON.stringify(f)); lsSet('mtLn', JSON.stringify(LN)); }); },
-  _mb: L => meinBereichHTML(L), ln2Of: (id, key) => (LN2[id] || {})[key] || null,
+  _mb: L => meinBereichHTML(L), _pl: { parse: plParse, words: plWords, prep: plPrep, ocr: plOcr, key: plKey, st: plStunden, html: planHTML }, ln2Of: (id, key) => (LN2[id] || {})[key] || null,
   setLn2: async (id, key, x) => { if (!id) throw new Error('Kein Zugang gewählt.');
     await saveKonten(() => {}, p => { const f = p.ln2 || {}; f[id] = f[id] || {}; if (x) f[id][key] = { von: x.von, bis: x.bis, by: meU(), t: Date.now() }; else delete f[id][key]; if (!Object.keys(f[id]).length) delete f[id];
       if (Object.keys(f).length) p.ln2 = f; else delete p.ln2; LN2 = JSON.parse(JSON.stringify(f)); lsSet('mtLn2', JSON.stringify(LN2)); }); },
