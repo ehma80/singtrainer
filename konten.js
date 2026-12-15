@@ -793,11 +793,12 @@ const plVorher = (pl, ymd) => { let d = plAdd(ymd, -1); for (let i = 0; i < 30 &
 // Ziel (Klasse '7b' oder Gruppe '@chor') aus dem Text einer Zelle
 const PL_GRP = MODG.filter(m => m[0] !== 'allg');
 function plKey(txt) {
-  const t = ' ' + String(txt || '').toLowerCase().replace(/ä/g, 'ae') + ' ';
-  const m = /(?:^|[^0-9a-z])(\d{1,2})\s?([a-h])[a-h\/]*(?![a-z])/.exec(t); if (m && +m[1] >= 5 && +m[1] <= 13) return +m[1] + m[2];
-  for (const [g, , n] of PL_GRP) if (new RegExp('(^|[^a-z])(' + g + '|' + lc(n) + ')([^a-z]|$)').test(t)) return '@' + g;
-  return '';
+  const t = ' ' + String(txt || '').toLowerCase().replace(/ä/g, 'ae') + ' ', out = [];
+  for (const m of t.matchAll(/(?:^|[^0-9a-z])(\d{1,2})\s?([a-h])[a-h\/]*(?![a-z])/g)) { const k = +m[1] + m[2]; if (+m[1] >= 5 && +m[1] <= 13 && !out.includes(k)) out.push(k); }
+  if (!out.length) for (const [g, , n] of PL_GRP) if (new RegExp('(^|[^a-z])(' + g + '|' + lc(n) + (g === 'chor' ? '|cho' : '') + ')([^a-z]|$)').test(t)) { out.push('@' + g); break; }
+  return out.join(',');
 }
+const plTgs = v => String(v || '').split(',').filter(Boolean);
 const plMusik = txt => /(^|[^a-zäöü])(mu|mus|musik|chor|band|bigband|bläser|blaeser|klavier|schlagzeug|instr\w*)([^a-zäöü]|$)/i.test(String(txt || ''));
 function plTargets() {
   const K = window.KONTO || {}; let ks = [], gs = []; try { ks = K.klassen ? K.klassen() : []; } catch (e) {} try { gs = K.lnGruppen ? K.lnGruppen() : []; } catch (e) {}
@@ -809,21 +810,24 @@ const plShort = k => k[0] === '@' ? (modLabel(k.slice(1)) || k.slice(1)) : k;
 function plStunden(pl, tg, from, weeks) {
   const out = []; let ymd = from;
   for (let i = 0; i < weeks * 7; i++, ymd = plAdd(ymd, 1)) { const wd = plWd(ymd); if (wd > 4 || plFrei(pl, ymd)) continue;
-    for (let h = 0; h < pl.z.length; h++) if (pl.s[wd + '-' + h] === tg && pl.z[h][0] && pl.z[h][1]) out.push({ ymd, h, von: ymd + 'T' + pl.z[h][0], bis: ymd + 'T' + pl.z[h][1] }); }
+    for (let h = 0; h < pl.z.length; h++) if (plTgs(pl.s[wd + '-' + h]).includes(tg) && pl.z[h][0] && pl.z[h][1]) out.push({ ymd, h, von: ymd + 'T' + pl.z[h][0], bis: ymd + 'T' + pl.z[h][1] }); }
   return out;
 }
 const plStLab = x => `${plDE(x.ymd)}, ${x.h + 1}. Std. (${x.von.slice(11)}–${x.bis.slice(11)})`;
 /* ---------- Stundenplan erkennen ---------- */
-let PLW = null;
-async function plOcr(cv, onProg) {
+let PLW = null, PLP = null;
+async function plInit() {
   if (!PLW) {
     if (!window.Tesseract) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'lib/ocr/tesseract.min.js'; s.onload = ok; s.onerror = () => no(new Error('Texterkennung nicht geladen')); document.head.appendChild(s); });
     const base = new URL('lib/ocr/', location.href).href;
     PLW = await window.Tesseract.createWorker('deu', 1, { workerPath: base + 'worker.min.js', corePath: base, langPath: base, gzip: true, cacheMethod: 'none', workerBlobURL: false,
-      logger: m => { if (onProg && m && m.progress != null && /recogn/i.test(m.status || '')) onProg(Math.round(m.progress * 100)); } });
+      logger: m => { if (PLP && m && m.progress != null && /recogn/i.test(m.status || '')) PLP(Math.round(m.progress * 100)); } });
     await PLW.setParameters({ tessedit_pageseg_mode: '11' });
   }
-  const pc = plPrep(cv), k = cv.width / pc.width, r = await PLW.recognize(pc, {}, { blocks: true }), out = [];
+}
+async function plOcr(cv, onProg, raw) {
+  await plInit(); PLP = onProg || null;
+  const pc = raw ? plCanvas(cv, raw) : plPrep(cv), k = cv.width / pc.width, r = await PLW.recognize(pc, {}, { blocks: true }), out = [];
   (r.data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => (l.words || []).forEach(w => { if (w.text && w.text.trim() && (w.confidence == null || w.confidence > 20)) out.push({ t: w.text.trim(), x0: w.bbox.x0 * k, y0: w.bbox.y0 * k, x1: w.bbox.x1 * k, y1: w.bbox.y1 * k }); }))));
   return out;
 }
@@ -869,15 +873,34 @@ async function plWords(file, onProg) {
     const z = 2.5, pix = page.toPixmap(mupdf.Matrix.scale(z, z), mupdf.ColorSpace.DeviceRGB, false), png = pix.asPNG().slice();
     const img = await createImageBitmap(new Blob([png], { type: 'image/png' })), cv = plCanvas(img, 3000), k = cv.width / Math.max(1, b[2] - b[0]);
     if (W.reduce((a, w) => a + w.t.length, 0) > 25) return { words: W.map(w => ({ t: w.t, x0: (w.x0 - b[0]) * k, x1: (w.x1 - b[0]) * k, y0: (w.y0 - b[1]) * k, y1: (w.y1 - b[1]) * k })), img: plPrev(cv), ocr: false };
-    return { words: await plOcr(cv, onProg), img: plPrev(cv), ocr: true };
+    return Object.assign(await plOcrBest(cv, onProg), { img: plPrev(cv), ocr: true });
   }
   const img = await createImageBitmap(file), cv = plCanvas(img, 2600);
-  return { words: await plOcr(cv, onProg), img: plPrev(cv), ocr: true };
+  return Object.assign(await plOcrBest(cv, onProg), { img: plPrev(cv), ocr: true });
+}
+/* Mehrere Versuche, das beste Ergebnis zählt: Bildschirmfotos mit großer Schrift lesen sich verkleinert am besten,
+   Fotos und kleine Schrift vergrößert, gerade gedreht und ohne Tabellenlinien */
+const plScore = (w, ln) => { const P = plParse(w, ln); return P ? P.days * 10 + P.rows * 8 + Object.keys(P.s).length * 3 : w.length / 100; };
+// Waagrechte Tabellenlinien (für Pläne ohne lesbare Stunden-Nummern, z. B. Bildschirmfotos aus dem Stundenplan-Programm)
+function plLines(cv) {
+  const W = cv.width, H = cv.height, d = cv.getContext('2d').getImageData(0, 0, W, H).data, out = []; let run = null;
+  for (let y = 0; y < H; y++) { let n = 0; for (let x = 0; x < W; x += 2) { const i = (y * W + x) * 4; if (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 < 200) n++; }
+    if (n > W / 2 * 0.6) { if (run && y - run[1] <= 2) run[1] = y; else { if (run) out.push((run[0] + run[1]) / 2); run = [y, y]; } } }
+  if (run) out.push((run[0] + run[1]) / 2); return out;
+}
+async function plOcrBest(cv, onProg) {
+  const ln = plLines(cv);
+  const tries = [0, cv.width > 900 ? 820 : -1, cv.width > 1600 ? 1300 : -1].filter(x => x >= 0); let best = null, bs = -1;
+  for (let i = 0; i < tries.length; i++) { const w = await plOcr(cv, onProg && (p => onProg(Math.round((i + p / 100) / tries.length * 100))), tries[i]), sc = plScore(w, ln);
+    if (sc > bs) { bs = sc; best = w; } }
+  const P = best && plParse(best, ln); let cells = null;
+  if (P && P.grid) { try { cells = await plZellen(cv, P.grid, onProg && (p => onProg('Zellen ' + p))); } catch (e) { console.warn(e); } }
+  return { words: best || [], lines: ln, cells };
 }
 const PL_WD = [/^mo(ntag)?\.?$/i, /^di(enstag)?\.?$/i, /^mi(ttwoch)?\.?$/i, /^do(nnerstag)?\.?$/i, /^fr(eitag)?\.?$/i];
 const plMed = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
 // Wörter mit Lage → { s: {'Tag-Stunde': Ziel}, n: {'Tag-Stunde': Text}, z: [[von, bis]] } oder null
-function plParse(words) {
+function plParse(words, lines) {
   const W = words.map(w => ({ t: String(w.t).trim().replace(/^[|([]+|[|)\],;:]+$/g, ''), x0: w.x0, x1: w.x1, y0: w.y0, y1: w.y1 })).filter(w => w.t).map(w => Object.assign(w, { cx: (w.x0 + w.x1) / 2, cy: (w.y0 + w.y1) / 2 }));
   const hg = plMed(W.map(w => w.y1 - w.y0)) || 10, cand = PL_WD.map(re => W.filter(w => re.test(w.t)));
   let best = null;
@@ -902,8 +925,17 @@ function plParse(words) {
     ts.forEach(t => { if (grp.length && t.cy - grp[grp.length - 1].cy > hg * 1.6) done(); grp.push(t); }); done();
     if (rows.length && rows.every(r => r.tm.length === 1) && rows.length % 2 === 0) rows = rows.filter((r, i) => i % 2 === 0).map((r, i) => ({ n: i + 1, cy: (r.cy + rows[i * 2 + 1].cy) / 2, tm: [r.tm[0], rows[i * 2 + 1].tm[0]] }));
   }
+  if (rows.length < 3 && lines && lines.length > 3) { // Stunden aus den Tabellenlinien (Nummern nicht gelesen)
+    const hs = lines.filter(y => y > hy - hg * 0.2).sort((a, b) => a - b), iv = [];
+    for (let i = 1; i < hs.length; i++) if (hs[i] - hs[i - 1] > hg * 1.3) iv.push([hs[i - 1], hs[i]]);
+    // erster Streifen unter der Kopfzeile kann noch Datum o. Ä. enthalten: nur Streifen, in denen links eine Nummer steht oder die so hoch sind wie die übrigen
+    const med = plMed(iv.map(x => x[1] - x[0])), use = iv.filter(x => x[1] - x[0] > med * 0.45);
+    if (use.length >= 3) rows = use.map((x, i) => { const nm = nums.find(w => w.cy > x[0] && w.cy < x[1]); return { n: nm ? +nm.t.replace('.', '') : i + 1, cy: (x[0] + x[1]) / 2, b: x }; });
+    // Datumszeile unter den Tagen gehört nicht zu den Stunden
+    if (rows.length > 1 && !nums.some(w => w.cy > rows[0].b[0] && w.cy < rows[0].b[1]) && W.some(w => w.cy > rows[0].b[0] && w.cy < rows[0].b[1] && /^\d{1,2}\.\d{1,2}\.?$/.test(w.t))) rows = rows.slice(1).map((r, i) => Object.assign(r, { n: nums.find(w => w.cy > r.b[0] && w.cy < r.b[1]) ? r.n : i + 1 }));
+  }
   if (rows.length < 2) return null;
-  const rb = i => { const c = rows[i].cy, up = i ? (rows[i - 1].cy + c) / 2 : hy, dn = i < rows.length - 1 ? (c + rows[i + 1].cy) / 2 : c + (c - rows[i - 1].cy) / 2; return [up, dn]; };
+  const rb = i => { if (rows[i].b) return rows[i].b; const c = rows[i].cy, up = i ? (rows[i - 1].cy + c) / 2 : hy, dn = i < rows.length - 1 ? (c + rows[i + 1].cy) / 2 : c + (c - rows[i - 1].cy) / 2; return [up, dn]; };
   const rowOf = y => rows.findIndex((r, i) => { const [a, b] = rb(i); return y >= a && y < b; });
   const nMax = rows.some(r => r.tm && r.tm.length) ? rows[rows.length - 1].n : Math.max(PL_Z.length, rows[rows.length - 1].n), z = PL_Z.slice(0, nMax).map(x => x.slice()); while (z.length < nMax) z.push(['', '']);
   rows.forEach((r, i) => { const tm = (r.tm || times.filter(t => rowOf(t.cy) === i)).slice().sort((a, b) => a.cy - b.cy || a.cx - b.cx).map(t => t.hm);
@@ -911,9 +943,30 @@ function plParse(words) {
   const n = {};
   body.filter(w => w.cx >= left).sort((a, b) => a.cy - b.cy || a.cx - b.cx).forEach(w => { const d = [0, 1, 2, 3, 4].find(d => { const [a, b] = bnd(d); return w.cx >= a && w.cx < b; }), i = rowOf(w.cy);
     if (d == null || i < 0) return; const k = d + '-' + (rows[i].n - 1); n[k] = (n[k] ? n[k] + ' ' : '') + w.t; });
+  const zt = rows.some(r => r.tm && r.tm.length), grid = { cols: [0, 1, 2, 3, 4].map(bnd), rows: rows.map((r, i) => [r.n - 1, ...rb(i)]) };
+  return { s: plMusikZellen(n), n, z, zt, days: best.n, rows: rows.length, grid };
+}
+// Zellen-Text → Musikstunden: gibt es Zellen mit „Mu“, zählen nur diese (dazu Chor/Band …), sonst alle mit Klasse
+function plMusikZellen(n) {
   const keyed = Object.entries(n).map(([k, t]) => [k, plKey(t), plMusik(t)]).filter(x => x[1]), mu = keyed.some(x => x[2]), s = {};
-  keyed.forEach(([k, tg, m]) => { if (!mu || m || tg[0] === '@') s[k] = tg; });
-  return { s, n, z, days: best.n, rows: rows.length };
+  keyed.forEach(([k, tg, m]) => { if (!mu || m || tg[0] === '@') s[k] = tg; }); return s;
+}
+// beide Lesungen einer Zelle zusammen (was die eine verschluckt, hat oft die andere)
+const plMix = (a, b) => { const o = {}; new Set([...Object.keys(a), ...Object.keys(b)]).forEach(k => { const x = b[k] || '', y = a[k] || ''; o[k] = x && y && x !== y ? x + ' · ' + y : x || y; }); return o; };
+// Zweiter Durchgang bei Bildern: jede Zelle einzeln lesen (deutlich genauer als die ganze Seite auf einmal)
+async function plZellen(cv, grid, onProg) {
+  const n = {}, cells = []; grid.rows.forEach(([h, a, b]) => grid.cols.forEach(([x0, x1], d) => cells.push([d + '-' + h, x0, a, x1, b])));
+  await plInit(); PLP = null; await PLW.setParameters({ tessedit_pageseg_mode: '6' });
+  try {
+    for (let i = 0; i < cells.length; i++) { const [k, x0, y0, x1, y1] = cells[i], pad = 3, w = Math.max(4, x1 - x0 - 2 * pad), h = Math.max(4, y1 - y0 - 2 * pad);
+      const sc = Math.min(3, Math.max(1, 360 / w)), c = document.createElement('canvas'); c.width = Math.round(w * sc) + 40; c.height = Math.round(h * sc) + 40;
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high'; g.drawImage(cv, x0 + pad, y0 + pad, w, h, 20, 20, w * sc, h * sc);
+      // fast leere Zellen überspringen
+      const d = g.getImageData(0, 0, c.width, c.height).data; let ink = 0; for (let j = 0; j < d.length; j += 16) if (d[j] * 0.3 + d[j + 1] * 0.59 + d[j + 2] * 0.11 < 160) ink++;
+      if (ink > 8) { const r = await PLW.recognize(c); const t = String(r.data.text || '').replace(/\s+/g, ' ').trim(); if (t) n[k] = t; }
+      onProg && onProg(Math.round((i + 1) / cells.length * 100)); }
+  } finally { await PLW.setParameters({ tessedit_pageseg_mode: '11' }); }
+  return n;
 }
 /* ---------- Ansicht ---------- */
 function planHTML() {
@@ -929,21 +982,21 @@ function planHTML() {
     h += `${PV.msg ? `<p class="lead" style="margin:0 0 8px">${PV.msg}</p>` : ''}${PV.img ? `<details style="margin:0 0 8px" open><summary class="meta" style="cursor:pointer">Hochgeladener Stundenplan zum Vergleichen</summary><img src="${PV.img}" alt="Stundenplan" style="display:block;max-width:100%;max-height:460px;border:1px solid #c7cfdb;border-radius:8px;margin-top:6px"></details>` : ''}
     <p class="meta" style="margin:0 0 6px">Trage in jede Zelle mit Musik die Klasse (z. B. <b>7b</b>) oder Gruppe (z. B. <b>Chor</b>) ein. Leere Zellen sind keine Musikstunden. Grau steht, was die App sonst noch gelesen hat.</p>
     <div style="overflow-x:auto"><table class="pl-tab" style="border-collapse:collapse;font-size:14px"><tr><th>Std.</th><th>von</th><th>bis</th>${PL_TAGE.map(t => `<th>${t}</th>`).join('')}</tr>
-    ${G.z.map((z, i) => `<tr><td style="text-align:center"><b>${i + 1}.</b></td><td><input type="time" data-plz="${i}|0" value="${esc(z[0])}" style="width:6.6em"></td><td><input type="time" data-plz="${i}|1" value="${esc(z[1])}" style="width:6.6em"></td>${PL_TAGE.map((t, d) => { const k = d + '-' + i, v = G.s[k] ? plShort(G.s[k]) : '';
-      return `<td><input type="text" list="plTgL" data-pls="${k}" value="${esc(v)}" placeholder="${esc(!v && G.n && G.n[k] ? G.n[k].slice(0, 14) : '')}" title="${esc(G.n && G.n[k] || '')}" autocomplete="off" style="width:6.4em${v ? ';background:#e8f5ee;font-weight:700' : ''}"></td>`; }).join('')}</tr>`).join('')}
+    ${G.z.map((z, i) => `<tr><td style="text-align:center"><b>${i + 1}.</b></td><td><input type="time" data-plz="${i}|0" value="${esc(z[0])}" style="width:6.6em"></td><td><input type="time" data-plz="${i}|1" value="${esc(z[1])}" style="width:6.6em"></td>${PL_TAGE.map((t, d) => { const k = d + '-' + i, v = G.s[k] ? plTgs(G.s[k]).map(plShort).join(', ') : '';
+      return `<td><input type="text" list="plTgL" data-pls="${k}" value="${esc(v)}" placeholder="${esc(!v && G.n && G.n[k] ? G.n[k].slice(0, 14) : '')}" title="${esc(G.n && G.n[k] || '')}" autocomplete="off" style="width:7.6em${v ? ';background:#e8f5ee;font-weight:700' : ''}"></td>`; }).join('')}</tr>`).join('')}
     </table></div><datalist id="plTgL">${dl}</datalist>
     <div class="row" style="gap:6px;margin:6px 0"><button type="button" class="btn small ghost" id="plRowAdd">➕ Stunde</button>${G.z.length > 6 ? '<button type="button" class="btn small ghost" id="plRowDel">➖ letzte Stunde</button>' : ''}</div>
     <label class="meta" style="display:block;font-weight:600;margin:8px 0 4px">Ferien und freie Tage – eine Zeile je Zeitraum, z. B. „23.12.2026–09.01.2027“ oder „06.01.2027“<textarea id="plF" class="tt-ed" style="min-height:80px;margin-top:4px" placeholder="23.12.2026–09.01.2027&#10;15.02.2027–19.02.2027">${esc(G.f || '')}</textarea></label>
     <div class="row" style="gap:6px;margin-top:8px"><button type="button" class="btn primary" id="plOk">💾 Stundenplan speichern</button><button type="button" class="btn ghost" id="plX">Abbrechen</button></div>`;
   } else if (pl) {
-    const by = {}; Object.entries(pl.s).forEach(([k, tg]) => { const [d, i] = k.split('-').map(Number); (by[tg] = by[tg] || []).push([d, i]); });
+    const by = {}; Object.entries(pl.s).forEach(([k, v]) => { const [d, i] = k.split('-').map(Number); plTgs(v).forEach(tg => (by[tg] = by[tg] || []).push([d, i])); });
     const ks = Object.keys(by).sort((a, b) => (a[0] === '@') - (b[0] === '@') || a.localeCompare(b, 'de', { numeric: true }));
     h += ks.length ? `<div style="display:grid;gap:4px;margin:0 0 8px">${ks.map(tg => `<div><b>${esc(plLabel(tg))}:</b> ${by[tg].sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([d, i]) => `${PL_TAGE[d]} ${i + 1}. Std. (${esc(pl.z[i] ? pl.z[i][0] : '')}–${esc(pl.z[i] ? pl.z[i][1] : '')})`).join(', ')}</div>`).join('')}</div>` : '<p class="meta">Im Stundenplan sind noch keine Musikstunden eingetragen.</p>';
     if (plFerien(pl.f).length) h += `<p class="meta" style="margin:0 0 8px">Ferien/freie Tage: ${plFerien(pl.f).map(([a, b]) => a === b ? plDE(a) : plDE(a) + '–' + plDE(b)).join(' · ')}</p>`;
     h += `<div class="row" style="gap:6px"><button type="button" class="btn small" id="plEd">✏️ Stundenplan bearbeiten</button><label class="btn small ghost" style="cursor:pointer">📄 Neuen Stundenplan hochladen<input type="file" id="plFile" accept="application/pdf,.pdf,image/*" hidden></label></div>`;
   } else h += `<p class="meta" style="margin:0 0 8px">Noch kein Stundenplan hinterlegt. Am besten klappt eine PDF aus dem Stundenplan-Programm. Ein Foto bitte gerade von oben, hell und so nah, dass der Plan das ganze Bild füllt.</p><div class="row" style="gap:6px"><label class="btn small primary" style="cursor:pointer">📄 Stundenplan hochladen (PDF, Foto oder Scan)<input type="file" id="plFile" accept="application/pdf,.pdf,image/*" hidden></label><button type="button" class="btn small ghost" id="plEd">✏️ Von Hand eintragen</button></div>`;
   // 2. Planung je Klasse/Gruppe
-  const ptg = pl && !G ? [...new Set(Object.values(pl.s))].sort((a, b) => (a[0] === '@') - (b[0] === '@') || a.localeCompare(b, 'de', { numeric: true })) : [];
+  const ptg = pl && !G ? [...new Set(Object.values(pl.s).flatMap(plTgs))].sort((a, b) => (a[0] === '@') - (b[0] === '@') || a.localeCompare(b, 'de', { numeric: true })) : [];
   if (ptg.length) {
     if (!ptg.includes(PV.tg)) { PV.tg = ptg[0]; PV.jg = null; }
     const tg = PV.tg, t = tgs.find(x => x.key === tg), jgDef = (t && t.j) || jgOf([tg]) || 0, jg = PV.jg != null ? PV.jg : jgDef;
@@ -986,11 +1039,11 @@ function planBind(root, rerender) {
   const blank = () => ({ z: PL_Z.map(x => x.slice()), s: {}, n: {}, f: '' });
   on('#plEd', () => { const pl = plMine(); PV.g = pl ? { z: pl.z.map(x => x.slice()), s: Object.assign({}, pl.s), n: {}, f: pl.f || '' } : blank(); PV.img = ''; PV.msg = ''; rerender(); });
   const f = q('#plFile'); if (f) f.onchange = async () => { const file = f.files && f.files[0]; if (!file) return; PV.open = true; PV.busy = 'Stundenplan wird gelesen …'; rerender();
-    try { const r = await plWords(file, p => { PV.busy = 'Texterkennung läuft … ' + p + ' %'; const b = document.querySelector('#plD .lead'); if (b) b.textContent = '⏳ ' + PV.busy; });
-      const P = plParse(r.words), old = plMine();
+    try { const r = await plWords(file, p => { PV.busy = String(p).startsWith('Zellen') ? 'Jede Zelle genau lesen … ' + p.slice(7) + ' %' : 'Texterkennung läuft … ' + p + ' %'; const b = document.querySelector('#plD .lead'); if (b) b.textContent = '⏳ ' + PV.busy; });
+      const P = plParse(r.words, r.lines), old = plMine(); if (P && r.cells) { P.n = plMix(P.n, r.cells); P.s = plMusikZellen(P.n); }
       PV.img = r.img;
       if (P) { PV.g = { z: P.z, s: P.s, n: P.n, f: old ? old.f || '' : '' }; const c = Object.keys(P.s).length;
-        PV.msg = c ? `✅ Erkannt: ${P.days} Tage, ${P.rows} Stunden und <b>${c} Musikstunde${c === 1 ? '' : 'n'}</b> (grün). Bitte vergleiche mit dem Bild und bessere aus, was nicht stimmt.` : `Die App hat Tage und Stunden erkannt, aber keine Klassen mit Musik. Bitte trage deine Musikstunden selbst ein.`; }
+        PV.msg = c ? `✅ Erkannt: ${P.days} Tage, ${P.rows} Stunden und <b>${c} Musikstunde${c === 1 ? '' : 'n'}</b> (grün). Bitte vergleiche mit dem Bild und bessere aus, was nicht stimmt.${P.zt ? '' : ' <b>Uhrzeiten stehen nicht im Plan – bitte die Zeiten deiner Stunden links eintragen.</b>'}` : `Die App hat Tage und Stunden erkannt, aber keine Klassen mit Musik. Bitte trage deine Musikstunden selbst ein.`; }
       else { PV.g = old ? { z: old.z.map(x => x.slice()), s: Object.assign({}, old.s), n: {}, f: old.f || '' } : blank(); PV.msg = '⚠️ Die App konnte in der Datei keine Tabelle mit Wochentagen finden. Bitte trage deine Musikstunden selbst ein – das Bild siehst du zum Vergleichen darüber.'; }
     } catch (e) { console.warn(e); MT.toast('Die Datei ließ sich nicht lesen. Bitte eine PDF oder ein Foto (JPEG/PNG) nehmen.'); }
     PV.busy = ''; rerender(); };
@@ -998,7 +1051,7 @@ function planBind(root, rerender) {
   const keepG = () => { const G = PV.g; if (!G) return;
     root.querySelectorAll('[data-plz]').forEach(i => { const [r, c] = i.dataset.plz.split('|').map(Number); if (G.z[r]) G.z[r][c] = i.value; });
     const bad = [], T = plTargets();
-    root.querySelectorAll('[data-pls]').forEach(i => { const v = i.value.trim(), t = v && T.find(x => lc(plShort(x.key)) === lc(v) || lc(x.label) === lc(v)), k = t ? t.key : plKey(v); if (k) G.s[i.dataset.pls] = k; else { delete G.s[i.dataset.pls]; if (v) bad.push(v); } });
+    root.querySelectorAll('[data-pls]').forEach(i => { const ks = []; i.value.split(/[,;+&]| und /).map(x => x.trim()).filter(Boolean).forEach(v => { const t = T.find(x => lc(plShort(x.key)) === lc(v) || lc(x.label) === lc(v)), k = t ? t.key : plKey(v); if (k) plTgs(k).forEach(x => { if (!ks.includes(x)) ks.push(x); }); else bad.push(v); }); if (ks.length) G.s[i.dataset.pls] = ks.join(','); else delete G.s[i.dataset.pls]; });
     const fe = q('#plF'); if (fe) G.f = fe.value; return bad; };
   root.querySelectorAll('[data-pls]').forEach(i => i.onchange = () => { i.style.background = i.value.trim() ? '#e8f5ee' : ''; i.style.fontWeight = i.value.trim() ? '700' : ''; });
   on('#plRowAdd', () => { keepG(); const z = PV.g.z, l = z[z.length - 1]; z.push(l && l[1] ? [l[1], plPlus(l[1], 45)] : ['', '']); rerender(); });
@@ -2039,7 +2092,7 @@ window.KONTO = {
   setLn: async (tg, key, x) => { tg = String(tg || '').toLowerCase(); if (!tg) throw new Error('Bitte eine Klasse oder Gruppe wählen.');
     await saveKonten(() => {}, p => { const f = p.ln || {}; f[tg] = f[tg] || {}; if (x) f[tg][key] = { von: x.von, bis: x.bis, by: meU(), t: Date.now() }; else delete f[tg][key]; if (!Object.keys(f[tg]).length) delete f[tg];
       if (Object.keys(f).length) p.ln = f; else delete p.ln; LN = JSON.parse(JSON.stringify(f)); lsSet('mtLn', JSON.stringify(LN)); }); },
-  _mb: L => meinBereichHTML(L), _pl: { parse: plParse, words: plWords, prep: plPrep, ocr: plOcr, key: plKey, st: plStunden, html: planHTML }, ln2Of: (id, key) => (LN2[id] || {})[key] || null,
+  _mb: L => meinBereichHTML(L), _pl: { mz: plMusikZellen, mix: plMix, parse: plParse, words: plWords, lines: plLines, prep: plPrep, ocr: plOcr, key: plKey, st: plStunden, html: planHTML }, ln2Of: (id, key) => (LN2[id] || {})[key] || null,
   setLn2: async (id, key, x) => { if (!id) throw new Error('Kein Zugang gewählt.');
     await saveKonten(() => {}, p => { const f = p.ln2 || {}; f[id] = f[id] || {}; if (x) f[id][key] = { von: x.von, bis: x.bis, by: meU(), t: Date.now() }; else delete f[id][key]; if (!Object.keys(f[id]).length) delete f[id];
       if (Object.keys(f).length) p.ln2 = f; else delete p.ln2; LN2 = JSON.parse(JSON.stringify(f)); lsSet('mtLn2', JSON.stringify(LN2)); }); },
