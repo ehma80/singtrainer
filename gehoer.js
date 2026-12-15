@@ -11566,6 +11566,15 @@ const LN_WORD = ['', 'sehr gut', 'gut', 'befriedigend', 'ausreichend', 'mangelha
 const lnYmd = d => { d = d ? new Date(d) : new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const lnDE = k => { if (!k) return ''; const [y, m, d] = String(k).slice(0, 10).split('-'); return d + '.' + m + '.' + y; };
 const lnDEs = k => lnDE(k).slice(0, 6);
+/* Freigabe für eine Unterrichtsstunde (Martin 15.12.): von/bis als '2026-12-16T08:00'; ältere Freigaben nur mit Datum = ganzer Tag */
+const lnT0 = x => new Date(String(x).includes('T') ? x : x + 'T00:00').getTime();
+const lnT1 = x => String(x).includes('T') ? new Date(x).getTime() : new Date(x + 'T00:00').getTime() + 864e5;
+const lnHM = x => { const d = new Date(x); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const lnWT = x => ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][new Date(lnT0(x)).getDay()];
+const lnFmt = (von, bis) => { const t = String(von).includes('T') && String(bis).includes('T');
+  if (t && von.slice(0, 10) === bis.slice(0, 10)) return lnWT(von) + ' ' + lnDEs(von) + ', ' + lnHM(von) + '–' + lnHM(bis) + ' Uhr';
+  return lnDEs(von) + (String(von).includes('T') ? ' ' + lnHM(von) : '') + ' bis ' + lnDEs(bis) + (String(bis).includes('T') ? ' ' + lnHM(bis) + ' Uhr' : ''); };
+const lnUntil = bis => String(bis).includes('T') ? (lnYmd() === bis.slice(0, 10) ? 'heute ' : lnDEs(bis) + ' ') + lnHM(bis) + ' Uhr' : lnDEs(bis);
 const lnDay0 = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 const lnPlain = s => String(s == null ? '' : s).replace(/<svg[\s\S]*?<\/svg>/gi, ' (Bild) ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
 function lnRand(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -11805,8 +11814,8 @@ function lnState(key, as) {
   const best = lnBest(rec), di = lnDoneInfo(key);
   if (rec.cur) return { st: 'laeuft', rec, best, di, v: rec.cur.v };
   if (!A) {
-    if (as && today < as.von) return { st: 'bald', rec, di };
-    if (as && today > as.bis) return { st: 'verpasst', rec, di };
+    if (as && as.von && now < lnT0(as.von)) return { st: 'bald', rec, di };
+    if (as && as.bis && now >= lnT1(as.bis)) return { st: 'verpasst', rec, di };
     return { st: di.d < di.n ? 'lernen' : 'offen', rec, di, v: 'A' };
   }
   if (A.n >= 4 && !B) { let b0 = lnDay0(A.e) + 14 * LN_DAY, b1 = b0 + 3 * LN_DAY;
@@ -11821,9 +11830,9 @@ function lnState(key, as) {
 function lnHome() {
   if (isTeacher() || ST.gs) return ''; const md = MODE === 'mg' ? 'mg' : 'theo', all = lnAssigns();
   for (const k of Object.keys(all)) { if (lnSplit(k).mode !== md) continue; const s = lnState(k, all[k]);
-    if (s.st === 'offen' || s.st === 'laeuft') return '📝 Leistungsnachweis offen – bis ' + lnDEs(all[k].bis);
+    if (s.st === 'offen' || s.st === 'laeuft') return '📝 Leistungsnachweis offen – bis ' + lnUntil(all[k].bis);
     if (s.st === 'offen2') return '📝 Zweite Chance offen – bis ' + lnDEs(lnYmd(s.b1 - 1));
-    if (s.st === 'lernen') return '📝 Leistungsnachweis bis ' + lnDEs(all[k].bis) + ' – erst die Lektionen schaffen'; }
+    if (s.st === 'lernen') return '📝 Leistungsnachweis bis ' + lnUntil(all[k].bis) + ' – erst die Lektionen schaffen'; }
   return '';
 }
 const lnWin = (t0, t1) => lnDEs(lnYmd(t0)) + ' bis ' + lnDEs(lnYmd(t1 - 1));
@@ -11833,12 +11842,14 @@ function lnStudentHTML() {
   const md = MODE === 'mg' ? 'mg' : 'theo', all = lnAssigns(), keys = Object.keys(all).filter(k => lnSplit(k).mode === md);
   const P = MT.P(); Object.keys((P && P.ln) || {}).forEach(k => { if (lnSplit(k).mode === md && !keys.includes(k)) keys.push(k); });
   if (!keys.length) return '';
-  const rows = keys.map(k => { const as = all[k], s = lnState(k, as), nm = lnName(k), best = s.best;
-    const st = { laeuft: '✏️ Angefangen – mach weiter!', bald: `📅 Ab ${lnDEs(as.von)} schreiben (bis ${lnDEs(as.bis)})`, verpasst: '⌛ Zeitraum vorbei – nicht geschrieben. Sprich mit deiner Lehrkraft.', lernen: `📚 Erst alle Lektionen schaffen: ${s.di.d} von ${s.di.n} geschafft. Schreiben bis <b>${lnDEs(as.bis)}</b>`, offen: `✅ Jetzt freigeschaltet – schreiben bis <b>${lnDE(as.bis)}</b>`,
+  // Vor Beginn der freigegebenen Stunde sieht der Schüler den Leistungsnachweis gar nicht (Martin 15.12.)
+  const rows = keys.map(k => { const as = all[k], s = lnState(k, as), nm = lnName(k), best = s.best; if (s.st === 'bald') return '';
+    const st = { laeuft: '✏️ Angefangen – mach weiter!', bald: `📅 Ab ${lnDEs(as.von)} schreiben (bis ${lnDEs(as.bis)})`, verpasst: '⌛ Die Stunde ist vorbei – nicht geschrieben. Sprich mit deiner Lehrkraft.', lernen: `📚 Erst alle Lektionen schaffen: ${s.di.d} von ${s.di.n} geschafft. Schreiben bis <b>${lnUntil(as.bis)}</b>`, offen: `✅ Jetzt freigeschaltet – schreiben bis <b>${lnUntil(as.bis)}</b>`,
       warten2: `🔁 Zweite Chance vom ${s.b0 ? lnWin(s.b0, s.b1) : ''} – bis dahin die Lektionen wiederholen!`, offen2: `🔁 Deine zweite Chance ist offen – bis <b>${s.b1 ? lnDEs(lnYmd(s.b1 - 1)) : ''}</b>`, vorbei2: 'Zweite Chance vorbei.', warten2l: '🔁 Deine Lehrkraft schaltet dir eine zweite Chance frei – bis dahin die Lektionen wiederholen!', fertig: '' }[s.st] || '';
     const can = s.st === 'offen' || s.st === 'offen2' || s.st === 'laeuft';
-    return `<div class="th-lnrow${can ? ' on' : ''}"><div><b>${esc(nm)}</b><small>${st}${best ? `${st ? ' · ' : ''}Note <b>${best.n}</b> (${best.pt} von ${LN_MAX} Punkten)` : ''}</small></div>${can ? `<button type="button" class="btn primary small" data-lngo="${esc(k)}">${s.st === 'laeuft' ? 'Weiterschreiben' : 'Jetzt schreiben'} ✏️</button>` : s.st === 'lernen' && s.di.open && s.di.open[0] ? `<button type="button" class="btn small ghost" data-lnles="${esc(s.di.open[0])}">Weiterlernen</button>` : best ? `<button type="button" class="btn small ghost" data-lnsee="${esc(k)}">Ansehen</button>` : ''}</div>`; }).join('');
-  return `<div class="panel th-ln"><h2>📝 Deine Leistungsnachweise</h2>${rows}<p class="th-exsub" style="margin:8px 0 0">30 Punkte · Note 1 ab 27, 2 ab 23, 3 ab 19, 4 ab 15, 5 ab 10 Punkten. Bei Note 4, 5 oder 6 bekommst du eine zweite Chance.</p></div>`;
+    return `<div class="th-lnrow${can ? ' on' : ''}"><div><b>${esc(nm)}</b><small>${st}${best ? `${st ? ' · ' : ''}Note <b>${best.n}</b> (${best.pt} von ${LN_MAX} Punkten)` : ''}</small></div>${can ? `<button type="button" class="btn primary small" data-lngo="${esc(k)}">${s.st === 'laeuft' ? 'Weiterschreiben' : 'Jetzt schreiben'} ✏️</button>` : s.st === 'lernen' && s.di.open && s.di.open[0] ? `<button type="button" class="btn small ghost" data-lnles="${esc(s.di.open[0])}">Weiterlernen</button>` : best ? `<button type="button" class="btn small ghost" data-lnsee="${esc(k)}">Ansehen</button>` : ''}</div>`; });
+  if (!rows.join('')) return '';
+  return `<div class="panel th-ln"><h2>📝 Deine Leistungsnachweise</h2>${rows.join('')}<p class="th-exsub" style="margin:8px 0 0">30 Punkte · Note 1 ab 27, 2 ab 23, 3 ab 19, 4 ab 15, 5 ab 10 Punkten. Bei Note 4, 5 oder 6 bekommst du eine zweite Chance.</p></div>`;
 }
 function lnStudentBind(v) {
   v.querySelectorAll('[data-lngo]').forEach(b => b.onclick = () => lnStart(b.dataset.lngo));
@@ -11851,7 +11862,7 @@ function lnStart(key, probe) {
   let cur;
   if (probe) cur = { v: 'A', s: Math.floor(Math.random() * 2 ** 31), ar: AR(), z: Date.now(), ans: [] };
   else { const s = lnState(key, lnAssigns()[key]); if (!['offen', 'offen2', 'laeuft'].includes(s.st)) { MT.toast('Dieser Leistungsnachweis ist gerade nicht offen.'); render(); return; }
-    const rec = lnRec(key, true); if (!rec.cur) { rec.cur = { v: s.v, s: Math.floor(Math.random() * 2 ** 31), ar: AR(), z: Date.now(), ans: [] }; try { MT.save(); } catch (e) {} } cur = rec.cur; }
+    const rec = lnRec(key, true); if (!rec.cur) { const as = lnAssigns()[key] || {}; rec.cur = { v: s.v, s: Math.floor(Math.random() * 2 ** 31), ar: AR(), z: Date.now(), ans: [], w: s.v === 'B' ? (as.z2 ? [as.z2.von, as.z2.bis] : s.b0 ? [lnYmd(s.b0), lnYmd(s.b1 - 1)] : null) : as.von ? [as.von, as.bis] : null }; try { MT.save(); } catch (e) {} } cur = rec.cur; }
   const T = lnBuild(key, cur.ar, cur.s, cur.v);
   if (!T.qs.length) { MT.toast('Für diesen Block gibt es noch keine Fragen.'); return; }
   ST.ln = { key, cur, T, probe: !!probe }; ST.mode = 'ln'; render(); window.scrollTo(0, 0);
@@ -11891,7 +11902,7 @@ function lnRender(v) {
     lnFinish(); };
 }
 function lnFinish() {
-  const L = ST.ln, sc = lnScore(L.T.qs, L.cur.ans), att = { v: L.cur.v, s: L.cur.s, ar: L.cur.ar, z: L.cur.z, e: Date.now(), ans: L.cur.ans, pt: sc.pt, n: sc.n, r: sc.r, t: L.T.t, m: lnSplit(L.key).mode };
+  const L = ST.ln, sc = lnScore(L.T.qs, L.cur.ans), att = { v: L.cur.v, s: L.cur.s, ar: L.cur.ar, z: L.cur.z, w: L.cur.w || null, e: Date.now(), ans: L.cur.ans, pt: sc.pt, n: sc.n, r: sc.r, t: L.T.t, m: lnSplit(L.key).mode };
   if (!L.probe) { const rec = lnRec(L.key, true); rec.a = (rec.a || []).filter(x => x.v !== att.v).concat([att]); delete rec.cur; try { MT.save(); } catch (e) {}
     try { if (MT.fortLog) MT.fortLog(lnSplit(L.key).mode, 'Leistungsnachweis' + (att.v === 'B' ? ' (2. Versuch)' : '') + ': ' + L.T.t + ' – Note ' + att.n + ' (' + att.pt + '/' + LN_MAX + ' P.)', att.n <= 4); } catch (e) {}
     try { if (window.FORT && FORT.push) FORT.push(true); } catch (e) {} }
@@ -11905,7 +11916,7 @@ function lnResult(v) {
   v.innerHTML = `<div class="row" style="justify-content:space-between"><button class="btn small ghost back" id="lnOut">← Inhaltsverzeichnis</button><span class="th-crumb">Leistungsnachweis · Ergebnis</span></div>
   <h1 class="th-h1">📝 ${esc(T.t)}</h1>
   <div class="panel th-res th-lnres"><div class="th-lnnote" style="color:${col};border-color:${col}">${x.n}</div>
-    <h2>Note ${x.n} – ${LN_WORD[x.n]}</h2><p><b>${x.pt} von ${LN_MAX} Punkten</b>${x.v === 'B' ? ' · zweiter Versuch' : ''} · geschrieben am ${lnDE(lnYmd(x.e))}</p>
+    <h2>Note ${x.n} – ${LN_WORD[x.n]}</h2><p><b>${x.pt} von ${LN_MAX} Punkten</b>${x.v === 'B' ? ' · zweiter Versuch' : ''} · geschrieben am ${lnDE(lnYmd(x.e))}${x.w ? ' (Stunde: ' + esc(lnFmt(x.w[0], x.w[1])) + ')' : ''}</p>
     ${rec && best && best !== x ? `<p>Es zählt deine bessere Note: <b>${best.n}</b> (${best.pt} Punkte).</p>` : ''}
     <table class="th-lnscale"><tr>${LN_SCALE.map(([n, r]) => `<td${n === x.n ? ' class="on"' : ''}><b>${n}</b><small>${r}</small></td>`).join('')}</tr></table>
     ${again ? `<div class="th-box" style="text-align:left"><b>Du bekommst eine zweite Chance!</b> Schau dir die Lektionen dieses Blocks noch einmal genau an – lies die Merksätze, mach die Übungen und die große Abfrage. ${LN_AUTO2 || z2 ? `Vom <b>${lnDE(lnYmd(b0))}</b> bis ${lnDE(lnYmd(b2))} ist ein neuer Test mit anderen Aufgaben für dich freigeschaltet.` : 'Deine Lehrkraft schaltet dir dafür einen neuen Test mit anderen Aufgaben frei.'} Die bessere Note zählt.</div>
@@ -11927,19 +11938,19 @@ function lnTargets() {
 function lnTeachHTML() {
   const md = MODE === 'mg' ? 'mg' : 'theo', tg = lnTargets(), all = (window.KONTO && KONTO.lnAll ? KONTO.lnAll() : {}) || {};
   const act = []; Object.entries(all).forEach(([t, o]) => Object.entries(o || {}).forEach(([k, x]) => { if (lnSplit(k).mode === md) act.push([t, k, x]); }));
-  act.sort((a, b) => String(a[2].bis).localeCompare(String(b[2].bis)));
+  act.sort((a, b) => lnT0(a[2].von) - lnT0(b[2].von));
   const tl = t => (tg.find(x => x.key === t) || { label: t[0] === '@' ? t.slice(1) : t }).label;
   const vis = BLOCKS.filter(b => gfOk(b, GF()) && lnLess(b).length);
-  const today = lnYmd(), in7 = lnYmd(Date.now() + 7 * LN_DAY), sel = ST.lnB && vis.some(b => b.ids[0] === ST.lnB) ? ST.lnB : (vis[0] || {}).ids?.[0];
+  const today = lnYmd(), now = Date.now(), sel = ST.lnB && vis.some(b => b.ids[0] === ST.lnB) ? ST.lnB : (vis[0] || {}).ids?.[0];
   return `<details class="panel th-fr th-lnt"${ST.lnOpen ? ' open' : ''}><summary><b>📝 Leistungsnachweise</b></summary>
-  <p class="lead">Am Ende jedes Blocks gibt es einen schriftlichen Leistungsnachweis mit 30 Punkten. Du schaltest ihn für eine Klasse oder Gruppe frei und legst fest, in welchem Zeitraum er geschrieben wird. Schreiben kann ein Kind erst, wenn es alle Lektionen des Blocks geschafft hat. Die Note sieht es sofort. Bei Note 4, 5 oder 6 gibt es 14 Tage später für 3 Tage einen zweiten Test mit anderen Fragen – die bessere Note zählt. Ergebnisse und Ausdrucke findest du in der Benutzerverwaltung unter „📈 Statistik &amp; Fortschritt“.</p>
-  ${act.length ? `<h3>Freigeschaltet</h3><div class="th-lnact">${act.map(([t, k, x]) => `<div class="th-lnrow"><div><b>${esc(tl(t))}</b> · ${esc(lnName(k))}<small>${lnDE(x.von)} bis ${lnDE(x.bis)}${x.bis < today ? ' · abgelaufen' : x.von > today ? ' · startet bald' : ' · läuft'}</small></div><button type="button" class="btn small ghost" data-lndel="${esc(t)}|${esc(k)}">Zurücknehmen</button></div>`).join('')}</div>` : ''}
+  <p class="lead">Am Ende jedes Blocks gibt es einen schriftlichen Leistungsnachweis mit 30 Punkten. Du schaltest ihn für eine Klasse oder Gruppe für eine bestimmte Unterrichtsstunde frei (Tag, Uhrzeit von–bis). Vorher sehen die Schüler ihn nicht; die Stunde steht auch auf jedem Ausdruck. Schreiben kann ein Kind erst, wenn es alle Lektionen des Blocks geschafft hat. Die Note sieht es sofort. Bei Note 4, 5 oder 6 gibt es 14 Tage später für 3 Tage einen zweiten Test mit anderen Fragen – die bessere Note zählt. Ergebnisse und Ausdrucke findest du in der Benutzerverwaltung unter „📈 Statistik &amp; Fortschritt“.</p>
+  ${act.length ? `<h3>Freigeschaltet</h3><div class="th-lnact">${act.map(([t, k, x]) => `<div class="th-lnrow"><div><b>${esc(tl(t))}</b> · ${esc(lnName(k))}<small>${lnFmt(x.von, x.bis)}${lnT1(x.bis) <= now ? ' · vorbei' : lnT0(x.von) > now ? ' · noch nicht begonnen (für Schüler unsichtbar)' : ' · läuft gerade'}</small></div><button type="button" class="btn small ghost" data-lndel="${esc(t)}|${esc(k)}">Zurücknehmen</button></div>`).join('')}</div>` : ''}
   ${!vis.length ? '<p class="th-exsub">In der gewählten Jahrgangsstufe gibt es noch keine Blöcke.</p>' : `
   <h3>Neu freischalten</h3>
   <div class="th-lnform">
     <label>Block<select id="lnB">${vis.map(b => `<option value="${esc(b.ids[0])}"${b.ids[0] === sel ? ' selected' : ''}>${esc(gName(b.jg ? b.jg.join('./') : b.g))}: ${esc(bName(b))}</option>`).join('')}</select></label>
     ${tg.length ? `<label>Klasse oder Gruppe<select id="lnK">${tg.map(x => `<option value="${esc(x.key)}">${esc(x.label)}</option>`).join('')}</select></label>
-    <label>von<input type="date" id="lnVon" value="${today}"></label><label>bis<input type="date" id="lnBis" value="${in7}"></label>` : ''}
+    <label>Tag der Stunde<input type="date" id="lnTag" value="${ST.lnTag || today}"></label><label>von<input type="time" id="lnVon" value="${ST.lnVon || '08:00'}"></label><label>bis<input type="time" id="lnBis" value="${ST.lnBis || '08:45'}"></label>` : ''}
   </div>
   ${tg.length ? '<div class="row"><button type="button" class="btn primary small" id="lnSave">📝 Freischalten</button></div>' : '<p class="th-exsub">Melde dich als Lehrkraft an und lege in der Benutzerverwaltung Zugänge mit Klasse oder Gruppe an – dann kannst du hier freischalten.</p>'}
   <div class="row"><button type="button" class="btn small ghost" id="lnProbe">👀 Probe ansehen</button><button type="button" class="btn small ghost" id="lnPrint">🖨 Druckvorlage mit Lösungen</button></div>`}</details>`;
@@ -11948,8 +11959,10 @@ function lnTeachBind(v) {
   const d = v.querySelector('.th-lnt'); if (!d) return; d.ontoggle = () => { ST.lnOpen = d.open; };
   const md = MODE === 'mg' ? 'mg' : 'theo', bs = $('#lnB'); if (bs) bs.onchange = () => { ST.lnB = bs.value; };
   const key = () => md + ':' + (bs ? bs.value : '');
-  const sv = $('#lnSave'); if (sv) sv.onclick = async () => { const von = $('#lnVon').value, bis = $('#lnBis').value;
-    if (!von || !bis || bis < von) { MT.toast('Bitte einen gültigen Zeitraum wählen (bis nach von).'); return; }
+  const sv = $('#lnSave'); if (sv) sv.onclick = async () => { const tag = $('#lnTag').value, hv = $('#lnVon').value, hb = $('#lnBis').value, von = tag + 'T' + hv, bis = tag + 'T' + hb;
+    if (!tag || !hv || !hb || hb <= hv) { MT.toast('Bitte Tag und Uhrzeit wählen – „bis“ muss nach „von“ liegen.'); return; }
+    if (lnT1(bis) < Date.now()) { MT.toast('Diese Stunde ist schon vorbei.'); return; }
+    ST.lnTag = tag; ST.lnVon = hv; ST.lnBis = hb;
     sv.disabled = true; try { await KONTO.setLn($('#lnK').value, key(), { von, bis }); MT.toast('📝 Freigeschaltet – deine Schüler sehen den Leistungsnachweis und die Frist.'); ST.lnOpen = true; render(); } catch (e) { MT.toast(e.message || 'Speichern hat nicht geklappt.'); sv.disabled = false; } };
   v.querySelectorAll('[data-lndel]').forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich zurücknehmen?'; return; } const [t, k] = b.dataset.lndel.split('|'); b.disabled = true;
     try { await KONTO.setLn(t, k, null); MT.toast('Freigabe zurückgenommen.'); ST.lnOpen = true; render(); } catch (e) { MT.toast(e.message || 'Speichern hat nicht geklappt.'); b.disabled = false; } });
@@ -11968,7 +11981,7 @@ async function lnPrint(o) {
     const line = (l, val) => `<div><span>${l}:</span> ${val ? `<b>${esc(val)}</b>` : '<span class="lnp-line"></span>'}</div>`;
     return `<section class="lnp-page">${kopf ? `<img class="lnp-kopf" src="${kopf}" alt="">` : ''}
       <h1>${sol && !filled ? 'Lösung: ' : ''}Leistungsnachweis ${lnSplit(o.key).mode === 'mg' ? 'Musik – Mensch – Zeit' : 'Musik – Theorie'}</h1><h2>${esc(T.t)}${o.v === 'B' ? ' (zweiter Versuch)' : ''}</h2>
-      <div class="lnp-who">${line('Name', o.name)}${line('Klasse', o.klasse)}${line('Datum', filled && o.e ? lnDE(lnYmd(o.e)) : '')}</div>
+      <div class="lnp-who">${line('Name', o.name)}${line('Klasse', o.klasse)}${line('Datum', filled && o.e ? lnDE(lnYmd(o.e)) : '')}</div>${filled && o.w ? `<div class="lnp-std">Unterrichtsstunde: <b>${esc(lnFmt(o.w[0], o.w[1]))}</b> · abgegeben um ${lnHM(o.e)} Uhr</div>` : ''}
       <div class="lnp-sum"><div>Punkte: ${filled ? `<b>${o.pt}</b>` : '<span class="lnp-line s"></span>'} von ${LN_MAX}</div><div>Note: ${filled ? `<b>${o.n}</b> (${LN_WORD[o.n]})` : '<span class="lnp-line s"></span>'}</div>
       <table class="lnp-scale"><tr><th>Note</th>${LN_SCALE.map(([n]) => `<td>${n}</td>`).join('')}</tr><tr><th>Punkte</th>${LN_SCALE.map(([, r]) => `<td>${r}</td>`).join('')}</tr></table></div>
       ${qh}
@@ -11988,7 +12001,7 @@ const LN_PRINT_CSS = `body.ln-printing>*:not(#lnPrintRoot){display:none!importan
 #lnPrintRoot .lnp-kopf{display:block;width:100%;max-height:45mm;object-fit:contain;object-position:left top;margin:0 0 6px}
 #lnPrintRoot h1{font-size:18px;margin:4px 0 0}#lnPrintRoot h2{font-size:15px;margin:0 0 8px;font-weight:600}
 #lnPrintRoot .lnp-who{display:flex;gap:14px;margin:6px 0}#lnPrintRoot .lnp-who>div{flex:1 1 0;display:flex;gap:4px;align-items:flex-end}#lnPrintRoot .lnp-who>div:first-child{flex:2 1 0}
-#lnPrintRoot .lnp-line{display:inline-block;flex:1;min-width:40mm;border-bottom:1px solid #000;height:1.1em}#lnPrintRoot .lnp-line.s{min-width:14mm}
+#lnPrintRoot .lnp-std{margin:0 0 6px;font-size:13px}#lnPrintRoot .lnp-line{display:inline-block;flex:1;min-width:40mm;border-bottom:1px solid #000;height:1.1em}#lnPrintRoot .lnp-line.s{min-width:14mm}
 #lnPrintRoot .lnp-sum{display:flex;flex-wrap:wrap;gap:16px;align-items:center;border:1px solid #000;padding:6px 8px;margin:0 0 10px}#lnPrintRoot .lnp-sum>div{display:flex;gap:4px;align-items:flex-end}
 #lnPrintRoot .lnp-scale{border-collapse:collapse;margin-left:auto;font-size:11px}#lnPrintRoot .lnp-scale td,#lnPrintRoot .lnp-scale th{border:1px solid #888;padding:1px 5px;text-align:center}
 #lnPrintRoot .lnp-q{break-inside:avoid;page-break-inside:avoid;margin:0 0 10px}#lnPrintRoot .lnp-qh{margin:0 0 3px}#lnPrintRoot .lnp-pt{float:right;font-size:12px;border:1px solid #888;border-radius:4px;padding:0 5px;margin-left:8px}
@@ -12023,7 +12036,7 @@ window.addEventListener('mt-frei', () => { try { homeText(); if (ST.mode === 'li
 window.THEO = {
   show(v) { if ((v === 'mg' || (v === 'theo' && !ST.gsNext)) && window.KONTO && KONTO.lernFrei && !KONTO.lernFrei(v)) { setTimeout(() => { MT.toast('🔒 Dieses Modul schaltet dir deine Lehrkraft frei.'); MT.show('home'); }, 0); return; }
     if (v === 'theo' || v === 'mg') ST.ask = true; if (v === 'theo') { const gs = !!ST.gsNext; ST.gsNext = false; if (gs !== !!ST.gs) { ST.gf = null; ST.id = null; } ST.gs = gs; } else ST.gs = false; if (v !== 'theo' && v !== 'mg') { if (SP.on) speakStop(); echoClear(); if (v === 'home') homeText(); return; } if (v !== MODE) { ST.gf = null; ST.id = null; } setMode(v); ST.mode = 'list'; ST.L = null; render(); },
-  open, lnPrint, lnSummary, LN_AUTO2, lnName, lnModeName, lnNote, LN_MAX, _lnBuild: lnBuild, _lnKeys: m => lnCtx(m, null, null, () => BLOCKS.map(b => m + ':' + b.ids[0])), _lnScore: lnScore, _lnStart: lnStart, _L: LESSONS, _R: REVIEW, _ST: ST, _T: TITLES, _B: BLOCKS, _clefPts: k => clefPts(k), _build: id => { const c = MODE; setMode(/^[lw]g\d/.test(id) ? 'mg' : 'theo'); try { return id[0] === 'w' ? buildReview(id) : LESSONS[id] && LESSONS[id](); } finally { setMode(c); } }, _EX: EXF
+  open, lnPrint, lnSummary, LN_AUTO2, lnFmt, lnName, lnModeName, lnNote, LN_MAX, _lnBuild: lnBuild, _lnKeys: m => lnCtx(m, null, null, () => BLOCKS.map(b => m + ':' + b.ids[0])), _lnScore: lnScore, _lnStart: lnStart, _L: LESSONS, _R: REVIEW, _ST: ST, _T: TITLES, _B: BLOCKS, _clefPts: k => clefPts(k), _build: id => { const c = MODE; setMode(/^[lw]g\d/.test(id) ? 'mg' : 'theo'); try { return id[0] === 'w' ? buildReview(id) : LESSONS[id] && LESSONS[id](); } finally { setMode(c); } }, _EX: EXF
 };
 setTimeout(homeText, 0);
 })();

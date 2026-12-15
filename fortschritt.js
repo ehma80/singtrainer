@@ -484,7 +484,7 @@ function lnKidHTML(d, x) {
   const T = TH(); if (!T || !d.p) return ''; const L = T.lnSummary(d.p); if (!L.length) return '';
   return `<div style="margin-top:10px"><b>📝 Leistungsnachweise</b>${L.map(o => `<div style="border:1px solid #dbe3ee;border-radius:10px;padding:6px 10px;margin:6px 0;background:#fff">
     <div><b>${esc(o.modus)}: ${esc(o.name)}</b>${o.best ? ` · zählt: <b style="color:${lnCol(o.best.n)}">Note ${o.best.n}</b> (${o.best.pt}/${T.LN_MAX} P.)` : ''}${o.cur ? ' · <i>schreibt gerade</i>' : ''}</div>
-    ${o.a.map(a => `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;font-size:14px"><span>${a.v === 'B' ? '2. Versuch' : '1. Versuch'} am ${lnD(a.e)}, ${new Date(a.e).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr: <b style="color:${lnCol(a.n)}">Note ${a.n}</b> (${a.pt}/${T.LN_MAX} P.)</span>
+    ${o.a.map(a => `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;font-size:14px"><span>${a.v === 'B' ? '2. Versuch' : '1. Versuch'}${a.w && T.lnFmt ? ' (Stunde ' + esc(T.lnFmt(a.w[0], a.w[1])) + ')' : ''} am ${lnD(a.e)}, ${new Date(a.e).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr: <b style="color:${lnCol(a.n)}">Note ${a.n}</b> (${a.pt}/${T.LN_MAX} P.)</span>
       <button type="button" class="btn small ghost" data-lnp="${esc(x.id)}|${esc(o.key)}|${a.v}|0">🖨 Ausdruck</button><button type="button" class="btn small ghost" data-lnp="${esc(x.id)}|${esc(o.key)}|${a.v}|1">🖨 mit Lösungen</button></div>${a.v === 'A' && a.n >= 4 && !o.a.some(z => z.v === 'B') ? ln2Box(x, o, a) : ''}
       <details style="font-size:13px"><summary>Antworten ansehen</summary>${(a.r || []).map((r, i) => `<div style="padding:2px 0;border-top:1px solid #eef1f5"><b>${i + 1}.</b> ${esc(r[0])}<br><span style="color:${r[3] >= r[4] ? '#0e7a4f' : r[3] ? '#a15c00' : '#b42318'}">Antwort: ${esc(r[1])} · ${r[3]}/${r[4]} P.</span>${r[3] < r[4] ? `<br><span class="meta">Lösung: ${esc(r[2])}</span>` : ''}</div>`).join('')}</details>`).join('')}</div>`).join('')}</div>`;
 }
@@ -582,7 +582,7 @@ function bindTeacher(root, rerender, back) {
   root.querySelectorAll('[data-ln2von],[data-ln2bis]').forEach(i => i.onclick = e => e.stopPropagation());
   root.querySelectorAll('[data-lnp]').forEach(b => b.onclick = e => { e.stopPropagation(); const [id, key, v, sol] = b.dataset.lnp.split('|'), d = FV.data[id], T = TH(); if (!d || !d.p || !T) return;
     const a = ((d.p.ln || {})[key] || { a: [] }).a.find(z => z.v === v), r = (FV.last ? FV.last.rows : []).find(z => z.x.id === id); if (!a) return; const x = r ? r.x : {};
-    T.lnPrint({ key, ar: a.ar, s: a.s, v: a.v, ans: a.ans, pt: a.pt, n: a.n, e: a.e, name: x.name || '', klasse: (x.kl || []).join(', '), loes: sol === '1' }); });
+    T.lnPrint({ key, ar: a.ar, s: a.s, v: a.v, ans: a.ans, pt: a.pt, n: a.n, e: a.e, w: a.w, name: x.name || '', klasse: (x.kl || []).join(', '), loes: sol === '1' }); });
   const bk = root.querySelector('[data-fpback]'); if (bk) bk.onclick = () => { FV.open = ''; back(); };
 }
 
