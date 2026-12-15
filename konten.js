@@ -204,6 +204,10 @@ const normReg = s => String(s || '').trim().toLowerCase().replace(/\s+/g, '');
 /* Freigaben (Martin 15.12.): Lehrkraft gibt für eine Klasse (Kürzel wie 7b) Blöcke in Theorie und Musik – Mensch – Zeit frei.
    Liegt offen im Paket (p.frei = { '7b': { theo: [...], mg: [...] } }), enthält nur Kürzel und Lektions-IDs, keine Namen. */
 let FREI = {}; try { FREI = JSON.parse(lsGet('mtFrei') || '{}') || {}; } catch (e) { FREI = {}; }
+// Chor (Martin 15.12.): Theorie und „Musik – Mensch – Zeit“ sehen Schüler im Chor erst, wenn eine Lehrkraft sie freigibt
+// (in der Benutzerverwaltung für den ganzen Chor oder in der Lektionsliste Blöcke für ihre Klasse)
+const lernFrei = mode => { if (!ME || ME.rolle !== 's' || !(ME.g || []).includes('chor')) return true; const c = FREI['@chor'];
+  if (c && c[mode]) return true; const k = freiKey(), f = k && FREI[k] && FREI[k][mode]; return Array.isArray(f) && f.length > 0; };
 const freiKey = () => { if (!ME || ME.rolle !== 's') return ''; const u = normUser(ME.user), i = u.search(/\d/); if (i < 0) return ''; const r = u.slice(i);
   return Object.keys(FREI).filter(k => r === k || (/[a-z]$/.test(k) && r.startsWith(k) && /^\d+$/.test(r.slice(k.length)))).sort((a, b) => b.length - a.length)[0] || ''; };
 let REG = null, REGNUR = false, NEWUSER = ''; // ist ein Kollegiums-Code festgelegt? REGNUR: nur vorab angelegte Lehrkräfte (Martin 6.12.)
@@ -636,6 +640,8 @@ function fillBoxes() {
 function refresh() {
   fillBoxes(); try { demoStyle(); } catch (e) {}
   const hide = (sel, on) => document.querySelectorAll(sel).forEach(el => { if (on) el.dataset.ktHidden = '1'; else delete el.dataset.ktHidden; });
+  hide('#v-home [data-go="theo"]:not([data-gs]), [data-lgo="theo"]', !lernFrei('theo'));
+  hide('#v-home [data-go="mg"], [data-lgo="mg"]', !lernFrei('mg'));
   hide('#homeSongs', !sichtbar('lieder'));
   hide('#v-home [data-go="band"]', !sichtbar('band'));
   hide('#v-home [data-go="bigband"]', !sichtbar('bigband'));
@@ -1329,6 +1335,8 @@ function adminHTML() {
       <label class="meta" style="display:block;font-weight:600;flex:1;min-width:200px">Suchen<input type="search" id="ktQ" placeholder="🔍 Name oder Kennung" value="${esc(V.filter)}" style="${selSt};width:100%;max-width:320px;box-sizing:border-box"></label>
     </div>
     ${tKey() ? grpTeacherHTML(tKey()) : ''}
+    ${!VIEW && L.some(x => x.r !== 'l' && (x.g || []).includes('chor')) ? (() => { const c = FREI['@chor'] || {}, b = (m, t) => `<button type="button" class="btn small${c[m] ? ' primary' : ' ghost'}" data-ktlf="${m}" aria-pressed="${!!c[m]}">${c[m] ? '🔓' : '🔒'} ${t}</button>`;
+      return `<div class="cust" style="display:block;margin:0 0 10px;border-color:#1f4580"><b>🎵 Chor: Theorie-Module freigeben</b><p class="meta" style="margin:4px 0 8px">Schülerinnen und Schüler im Chor sehen zuerst nur die Praxis-Module. Theorie und „Musik – Mensch – Zeit“ erscheinen erst, wenn du sie hier freigibst (oder in der Lektionsliste Blöcke für ihre Klasse freigibst).</p><div class="row" style="gap:6px">${b('theo', 'Theorie')}${b('mg', 'Musik – Mensch – Zeit')}</div></div>`; })() : ''}
     ${!fActive() ? `<div class="row" style="gap:8px;align-items:center;margin:0 0 6px"><p class="meta" style="margin:0">Wähle eine Gruppe oder Klasse oder suche einen Namen. Insgesamt ${L.length} ${L.length === 1 ? 'Zugang' : 'Zugänge'}.</p>${L.length ? `<button class="btn small ghost" type="button" id="ktAll">Alle anzeigen</button>` : ''}</div>` : `<p class="meta" style="margin:0 0 6px">${shown.length} ${shown.length === 1 ? 'Zugang' : 'Zugänge'} – ${esc(kfTitel)}${V.kf || V.kc || V.filter || V.all ? ' · <a href="#" id="ktFx">Filter zurücksetzen</a>' : ''}</p>`}
     ${seeAll && shown.length ? `<div class="row" style="margin:0 0 8px;gap:6px;align-items:center">${V.sel ? `<button class="btn small ghost" type="button" id="ktSelAll">Alle ${shown.filter(x => !x.m && normUser(x.user) !== me).length} auswählen</button><button class="btn small" type="button" id="ktSelDel" style="border-color:#c62828;color:#c62828"${V.sel.length ? '' : ' disabled'}>🗑️ ${V.sel.length} ausgewählte löschen</button><button class="btn small ghost" type="button" id="ktSelX">Abbrechen</button>` : `<button class="btn small ghost" type="button" id="ktSel">☑️ Mehrere auswählen und löschen</button>`}</div>` : ''}
     ${shown.length ? `<div class="row" style="margin:0 0 8px"><button class="btn small primary" id="ktPrintKf" type="button">🖨️ Passwortzettel drucken – ${esc(kfTitel)}</button><button class="btn small" id="ktChkKf" type="button">📝 Liste mit Kästchen</button><button class="btn small" id="ktCsvKf" type="button">💾 Als Datei sichern</button>${window.FORT ? `<button class="btn small" id="ktFort" type="button">📈 Fortschritt ansehen</button>` : ''}</div>` : ''}
@@ -1408,6 +1416,9 @@ function bindAdmin(root, rerender) {
   on('#ktDupAll', () => runAdd('all'));
   on('#ktDupX', () => { V.dup = null; rerender(); });
   // Klassen-Filter, Drucken
+  root.querySelectorAll('[data-ktlf]').forEach(b => b.onclick = async () => { const m = b.dataset.ktlf, on = !(FREI['@chor'] || {})[m]; b.disabled = true;
+    try { await saveKonten(() => {}, p => { const f = p.frei || {}, c = f['@chor'] || {}; if (on) c[m] = 1; else delete c[m]; if (Object.keys(c).length) f['@chor'] = c; else delete f['@chor']; if (Object.keys(f).length) p.frei = f; else delete p.frei; FREI = JSON.parse(JSON.stringify(f)); lsSet('mtFrei', JSON.stringify(FREI)); });
+      MT.toast(on ? '🔓 Freigegeben – der Chor sieht das Modul beim nächsten Öffnen der App.' : '🔒 Für den Chor wieder ausgeblendet.'); } catch (e) { MT.toast(e.message || 'Speichern hat nicht geklappt.'); } rerender(); });
   const fg = root.querySelector('#ktFg'), fc = root.querySelector('#ktFc');
   if (fg) fg.onchange = () => { keep(); V.kf = fg.value; V.gEdit = null; V.gl = null; rerender(); };
   if (fc) fc.onchange = () => { keep(); V.kc = fc.value; V.gEdit = null; V.gl = null; rerender(); };
@@ -1484,6 +1495,7 @@ window.KONTO = {
   jg: () => { if (!ME || ME.rolle !== 's') return 0; if (ME.j) return ME.j; const m = /[a-zäöü](\d{1,2})[a-zäöü]\d{0,2}$/i.exec(ME.anz || ME.user || ''); return m && +m[1] >= 5 && +m[1] <= 13 ? +m[1] : 0; },
   lehrkraft: () => !!(ME && (ME.rolle === 'l' || ME.rolle === 'd')) || teacherSession(),
   // Freigaben: Schüler bekommen die freigegebenen Blöcke ihrer Klasse (null = keine Freigabe, dann gilt die Jahrgangsstufe)
+  lernFrei: mode => lernFrei(mode),
   frei: mode => { const k = freiKey(), f = k && FREI[k] && FREI[k][mode]; return Array.isArray(f) && f.length ? f : null; },
   freiOf: (key, mode) => { const f = FREI[key] && FREI[key][mode]; return Array.isArray(f) ? f : null; },
   // Klassen der angemeldeten Lehrkraft (Master: alle) als Kürzel aus den Klassen-Namen
