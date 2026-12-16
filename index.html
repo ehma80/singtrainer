@@ -495,6 +495,10 @@ figure.foto{margin:10px auto;max-width:520px;text-align:center}figure.foto img{d
   </div>
   <div class="panel" id="movePanel" hidden>
     <h2>📲 Auf mehreren Geräten üben</h2>
+    <div id="moveAuto" hidden>
+      <p class="lead" style="margin-bottom:8px">☁️ <b>Dein Fortschritt wird automatisch gesichert.</b> Weil du angemeldet bist, werden Flammen, Punkte, geschaffte Übungen und wo du zuletzt warst verschlüsselt auf dem Webspace der Schule gespeichert. Melde dich auf einem anderen Gerät mit demselben Zugang an – dort geht es automatisch weiter. QR-Code oder Datei brauchst du nicht mehr.</p>
+      <div class="row" style="align-items:center;gap:10px"><button type="button" class="btn ghost small" id="moveAutoGo">Jetzt abgleichen</button><span class="meta" id="moveAutoT" aria-live="polite"></span></div>
+    </div>
     <div id="moveOut">
       <p class="lead" style="margin-bottom:12px">Dein Fortschritt liegt nur auf diesem Gerät. So nimmst du ihn auf ein anderes Gerät mit, z. B. vom iPad aufs Handy: Code zeigen und auf dem anderen Gerät mit der Kamera scannen. Das geht in beide Richtungen – geschaffte Übungen, Punkte und Flammen werden zusammengeführt. Wiederhole es einfach, wenn du auf dem anderen Gerät weiterüben willst.</p>
       <div class="row"><button type="button" class="btn primary" id="moveQR">QR-Code zeigen</button><button type="button" class="btn ghost" id="moveCopy">Link kopieren</button><button type="button" class="btn ghost" id="moveFile">Als Datei sichern</button></div>
@@ -1311,7 +1315,7 @@ function renderStart(){const has=DB.profiles.length>0,ed=editing&&P;brand();cons
   $('#formTitle').textContent=ed?'Dein Profil bearbeiten':has?'Oder ein neues Profil anlegen':'Erzähl uns kurz etwas über dich';
   $('#fSubmit').textContent=ed?'Speichern':!fArea?'Weiter':bl?'Weiter zur Instrumentwahl':'Weiter zur Stimmlage';$('#fSkip').hidden=!!ed||!(SCHOOL||DB.device);$('#fSkipNote').hidden=!!ed||!(SCHOOL||DB.device);
   if(ed){$('#fName').value=DEFNAMES.includes((P.name||'').trim())?'':P.name;$('#fAge').value=P.age?String(P.age):'';setGender(P.gender)}else{$('#fName').value='';$('#fAge').value='';setGender('')}
-  $('#movePanel').hidden=SCHOOL||!DB.device||(!ed&&!asked);$('#moveOut').hidden=!ed;if(!ed)$('#moveIn').open=false;$('#moveBox').hidden=true;$('#dangerPanel').hidden=!ed||SCHOOL;$('#teachPanel').hidden=!ed||SCHOOL;$('#progPanel').hidden=!ed||SCHOOL;if(ed){$('#pUnlock').checked=!!P.unlockAll;$('#pProg').checked=progPref()!==false}dangerClose();$('#v-start .hero').hidden=!!ed;$('#whoT').hidden=!!ed;const fp=$('#formPanel'),pl=$('#profList');if(ed)pl.before(fp);else fp.before(pl);fp.parentNode.insertBefore(pl,ed?fp.nextSibling:fp);
+  const mAuto=!!(ed&&P.acct&&window.FORT&&FORT.auto&&FORT.auto());$('#movePanel').hidden=(SCHOOL&&!mAuto)||(!DB.device&&!mAuto)||(!ed&&!asked);$('#moveAuto').hidden=!mAuto;$('#moveOut').hidden=!ed||mAuto;$('#moveIn').hidden=mAuto;if(!ed||mAuto)$('#moveIn').open=false;if(mAuto&&FORT.status)FORT.status();$('#moveBox').hidden=true;$('#dangerPanel').hidden=!ed||SCHOOL;$('#teachPanel').hidden=!ed||SCHOOL;$('#progPanel').hidden=!ed||SCHOOL;if(ed){$('#pUnlock').checked=!!P.unlockAll;$('#pProg').checked=progPref()!==false}dangerClose();$('#v-start .hero').hidden=!!ed;$('#whoT').hidden=!!ed;const fp=$('#formPanel'),pl=$('#profList');if(ed)pl.before(fp);else fp.before(pl);fp.parentNode.insertBefore(pl,ed?fp.nextSibling:fp);
   $('#plist').innerHTML=DB.profiles.map(p=>`<div class="prof"><div><b>${esc(DEFNAMES.includes((p.name||'').trim())?DEFNAME[p.area||'sing']:p.name)}</b><br><span>${p.age?(p.age>=18?'18+':esc(p.age))+' Jahre · ':''}${AREAS[p.area||'sing']} · ${(p.area||'sing')==='blas'?(p.inst?BL.INST[p.inst].name:'Instrument offen'):(p.voice?VOICES[p.voice].name:'Stimmlage offen')} · ${p.flames} Flammen</span></div><button class="btn small primary" data-pid="${esc(p.id)}">${editing&&P?(p.id===P.id?'Aktiv':'Wechseln'):"Los geht's"}</button></div>`).join('');
   $$('[data-pid]').forEach(b=>b.onclick=()=>{useProfile(b.dataset.pid);if(fPicked&&fArea){P.area=fArea;save();fPicked=false;header();show(area()==='blas'?(P.inst?'home':'inst'):P.voice?'home':'voice');return}header();show('area')})}
 let fPicked=false;
@@ -1376,6 +1380,9 @@ function mergeProfiles(a,b){if(!b||!b.done)return a;if(!a||!a.done)return JSON.p
   const base=(b.solved||0)>(a.solved||0)?b:a,other=base===a?b:a,r=mergeProfile(a,b);
   MOD_KEYS.forEach(k=>{if(other[k]&&typeof other[k]==='object'){if(!r[k]||typeof r[k]!=='object')r[k]={};deepMax(r[k],other[k])}});
   const pos={};[a.pos,b.pos].forEach(o=>Object.entries(o||{}).forEach(([k,v])=>{if(v&&(!pos[k]||(v.t||0)>(pos[k].t||0)))pos[k]=v}));r.pos=pos;
+  // Leistungsnachweise (Martin 15.12.): je Versuch zählt die zuerst abgegebene Fassung; ein angefangener Versuch nur, solange er nicht abgegeben ist
+  const ln={};[a.ln,b.ln].forEach(o=>Object.entries(o||{}).forEach(([k,v])=>{if(!v)return;const x=ln[k]=ln[k]||{a:[]};(v.a||[]).forEach(t=>{const i=x.a.findIndex(y=>y.v===t.v);if(i<0)x.a.push(JSON.parse(JSON.stringify(t)));else if((t.e||0)<(x.a[i].e||0))x.a[i]=JSON.parse(JSON.stringify(t))});if(v.cur&&(!x.cur||(v.cur.z||0)>(x.cur.z||0)))x.cur=JSON.parse(JSON.stringify(v.cur))}));
+  Object.values(ln).forEach(x=>{if(x.cur&&x.a.some(t=>t.v===x.cur.v))delete x.cur});if(Object.keys(ln).length)r.ln=ln;
   if(other.testDone)r.testDone=true;return r}
 // Werte, die zum Gerät gehören (Mikrofon) bzw. gerade gewählt sind (Klasse, Instrument), bleiben lokal
 const LOCAL_KEYS=['area','inst','micSens','sensBy','unlockAll'];
@@ -1398,7 +1405,7 @@ async function acctEnter(){if(ACCT_BUSY)return;ACCT_BUSY=true;
   try{klBox(false);document.body.classList.remove('asklogin');
     if(SCHOOL)setDevice(false);else if(!DB.device){DB.device='private';save()}
     const K=window.KONTO,me=K&&K.me&&K.me();
-    if(me&&me.rolle==='s'&&window.FORT&&FORT.pull){const t=setTimeout(()=>toast('Dein Fortschritt wird geladen …'),700);
+    if(me&&me.rolle!=='d'&&window.FORT&&FORT.pull){const t=setTimeout(()=>toast('Dein Fortschritt wird geladen …'),700);
       await Promise.race([FORT.pull().catch(e=>console.warn(e)),new Promise(r=>setTimeout(r,6000))]);clearTimeout(t)}
     areaGo('area')}finally{ACCT_BUSY=false}}
 /* Weitermachen, wo du zuletzt aufgehört hast (Martin 9.12.): Beim Öffnen eines Moduls kurz fragen.
@@ -2633,7 +2640,7 @@ window.addEventListener('pageshow',e=>{if(e.persisted){$('#leaveDlg').hidden=tru
   function tick(){const me=window.KONTO&&KONTO.me&&KONTO.me(),u=me?(me.anz||me.user||''):'';if(u!==lastU){lastU=u;const b=document.getElementById('hUser');if(b){b.hidden=!u;document.getElementById('hUserN').textContent=u;b.title=u?'Angemeldet als '+u:''}}}
   tick();setInterval(tick,1000);document.addEventListener('mt-login',tick)})();
 window.MT={hush,resume:RESUME,pos:posSet,posGet,acctBind,acctDrop,mergeProfiles,landing:()=>{if(VIEW!=='area'||AST!=='dev')areaGo('dev')},songChips:()=>renderSongChips(),songList:()=>songList(),db:()=>DB,P:()=>P,mix:()=>MIX,save,show,toast,esc,area,parseMel,musicXmlToText,drawSheet,playNotes,noteSVG,restSVG,clefSVG,tripMark,now:()=>ac().currentTime,ctx:()=>ac(),out:()=>OUT(),wake:()=>unlock({type:'click'}),playTone:(m,d,pi)=>(pi?piano:tone)(m,ac().currentTime+0.03,d||0.45),piano:(m,t,d)=>piano(m,t,d),shareLink,canShareLinks,unzipMxl,view:()=>VIEW,school:()=>SCHOOL,click:(t,a,v)=>click(t,a,v),parseRhy,drawRhy,gain:gainPts,daily:dailyHit,pbStart,pbTimer,pbDone,
-  mic:{start:startMic,pitch:readPitch,level:()=>micLevel,gate:()=>Math.max(sens().g,noiseFloor*2.2),loop:fn=>startLoop(fn),stop:()=>stopLoop(),done:k=>!!micDone(k),ready(cb,k){if(micDone(k)){cb(true);return}micTest(ok=>{if(ok){micMark(k);if(!micDone())micMark()}cb(ok)},{klav:k==='klav'})}},
+  mic:{start:startMic,pitch:readPitch,level:()=>micLevel,an:()=>analyser,gate:()=>Math.max(sens().g,noiseFloor*2.2),loop:fn=>startLoop(fn),stop:()=>stopLoop(),done:k=>!!micDone(k),ready(cb,k){if(micDone(k)){cb(true);return}micTest(ok=>{if(ok){micMark(k);if(!micDone())micMark()}cb(ok)},{klav:k==='klav'})}},
   
   practice(id){if(area()==='blas')return BL.custom(id);if(!P.voice)return show('voice');HEARD.a=false;MEMSRC=id;memListens=0;SES.lastMem=null;show('mem')},
   done:id=>P&&P.done&&P.done.c?P.done.c[id]:0};

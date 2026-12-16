@@ -244,7 +244,8 @@ window.GEHOER = { score, show(v) { if (v === 'gehoer') { newRound(); render(); i
 if (!window.MT) return;
 const MT = window.MT, $ = s => document.querySelector(s), esc = MT.esc;
 const AREAS = ['sing', 'blas', 'allg', 'band', 'klav', 'drum'];
-const AR = () => { const a = MT.area && MT.area(); return AREAS.includes(a) ? a : 'allg'; };
+let AR_OV = null; /* Leistungsnachweis: Test im Bereich des Schülers nachbauen */
+const AR = () => { if (AR_OV) return AR_OV; const a = MT.area && MT.area(); return AREAS.includes(a) ? a : 'allg'; };
 /* Variante je Bereich: V({drum:…, klav:…, def:…}) */
 const V = o => { const a = AR(); return o[a] != null ? o[a] : o.def; };
 const PASS = 0.8, EX_MIN = 2, QN = 5; /* Martin 9.12.: 4 von 5 Fragen + mindestens 2 Übungen */
@@ -562,6 +563,7 @@ const TITLES = () => ({
   l71: 'Die Stimme – unser Instrument', l72: 'Die richtige Körperhaltung', l73: 'Atmen beim Singen', l74: 'Wie ein Ton entsteht', l75: 'Resonanz: Rachen, Mund und Nase', l76: 'Einsingen: die Stimme aufwärmen', l77: 'Gemeinsam singen: Chor und Kanon',
   l78: 'Der Kehlkopf genauer', l79: 'Die Atmung genauer: Atemwege und Stütze', l80: 'Artikulation: Vokale und Konsonanten', l81: 'Der Stimmbruch', l82: 'Gesund mit der Stimme umgehen', l83: 'Brust- und Kopfstimme', l84: 'Singen mit Ausdruck',
   l85: 'Notensystem, Violinschlüssel und Notennamen', l86: 'Notenwerte und Pausen', l87: 'Takt, Taktarten und Auftakt', l88: 'Halbton und Ganzton', l89: 'Das Kreuz ♯', l90: 'Das Be ♭ und das Auflösungszeichen ♮', l91: 'Die C-Dur-Tonleiter', l92: 'Intervalle: Prime bis Oktave', l93: 'Lautstärke und Tempo',
+  l94: 'Was ist Schall?', l95: 'Wie sich Schall ausbreitet', l96: 'Knall, Klang und Geräusch', l97: 'Die Tonhöhe: Frequenz und Hertz', l98: 'Kammerton und Hörgrenzen', l99: 'Die Lautstärke: Amplitude und Dezibel', l100: 'Lärm und Gehörschutz', l101: 'Die Tondauer', l102: 'Die Klangfarbe', l103: 'Resonanz: Mitschwingen', l104: 'Unser Ohr', l105: 'Echo, Nachhall und Konzertsäle', l106: 'Signale und Geräusche im Alltag',
   l40: V({ sing: 'Singen nach Noten: do – re – mi', drum: 'Stimmen, Pflege und Gehörschutz', klav: 'Improvisieren am Klavier', blas: 'Blasorchester und Bigband', band: 'Soundcheck und Auftritt', allg: 'Instrumente selbst bauen', def: '' }),
   ...Object.fromEntries(BLOCKS.map(b => [b.ids[b.ids.length - 1], b.test ? bName(b) : 'Große Abfrage: ' + bName(b)]))
 });
@@ -1397,7 +1399,7 @@ const locking = () => { try { if (MT.school && MT.school()) return false; const 
 function locked(id) { if (!locking()) return false; const b = blockOf(id); if (!b) return false; const seq = (ST.gs && b.gs ? BLOCKS.filter(x => x.gs) : GF() === 'fr+' ? BLOCKS.filter(x => gfOk(x, 'fr+')) : BLOCKS.filter(x => x.g === b.g)).flatMap(bIds).filter(built), i = seq.indexOf(id); return i > 0 && !isDone(seq[i - 1]); }
 function nextId() { const ids = gfIds().filter(built); return ids.find(id => !isDone(id)) || ids[0] || allIds().filter(built)[0]; }
 function homeText() { try { gsHome(); } catch (e) {} const cur = MODE; try { ['theo', 'mg'].forEach(m => { setMode(m); homeText1(m === 'mg' ? '#homeMg' : '#homeTh'); }); } finally { setMode(cur); } }
-function homeText1(sel) { const el = $(sel); if (!el) return; const ids = (GF().slice(-1) === '+' ? gfIds() : allIds()).filter(id => id[0] === 'l' && built(id)), n = ids.filter(isDone).length, t = GF().slice(-1) === '+' ? ids.length : TOT(); el.textContent = n ? `${n} von ${t} Lektionen geschafft` : 'Neu – ' + t + ' Lektionen' + (GF() === 'fr+' ? ' von deiner Lehrkraft' : GF().slice(-1) === '+' ? ' für die ' + gfLab(GF()) : ''); }
+function homeText1(sel) { const el = $(sel); if (!el) return; const lnT = lnHome(); if (lnT) { el.textContent = lnT; return; } const ids = (GF().slice(-1) === '+' ? gfIds() : allIds()).filter(id => id[0] === 'l' && built(id)), n = ids.filter(isDone).length, t = GF().slice(-1) === '+' ? ids.length : TOT(); el.textContent = n ? `${n} von ${t} Lektionen geschafft` : 'Neu – ' + t + ' Lektionen' + (GF() === 'fr+' ? ' von deiner Lehrkraft' : GF().slice(-1) === '+' ? ' für die ' + gfLab(GF()) : ''); }
 
 /* ================= Mitmachen: auf jeder Seite 1–3 kleine praktische Übungen (Martin 9.12.) =================
    Arten: do (selbst ausprobieren, Haken setzen, evtl. Stoppuhr/Hörbeispiel), drill (kleine Hör-/Lese-Runden mit sofortiger Rückmeldung),
@@ -5822,6 +5824,587 @@ REVIEW.w16 = { sum: () => [['Noten lesen', 'Violinschlüssel (g’ auf der 2. Li
 })();
 
 
+/* ================= AKUSTIK (Martin 16.12.2026): 6. Klasse „Akustik: Schall und Geräusche im Alltag“ =================
+   l94–l106 + Große Abfrage w17. Inhalt nach Martins Arbeitsblatt „Einführung in die Akustik“ und LehrplanPLUS Realschule Musik 6.
+   Eigene Übungsarten (k:'ak'): Schall-Messer mit Mikrofon (Wellenbild, grobe Dezibel, Hertz), Ton-Labor (Frequenz, Amplitude,
+   Schwingungsform), Hörtest (obere Hörgrenze). Das Mikrofon hört nur live zu, nichts wird aufgenommen. */
+const AK_IDS = ['l94', 'l95', 'l96', 'l97', 'l98', 'l99', 'l100', 'l101', 'l102', 'l103', 'l104', 'l105', 'l106'];
+AK_IDS.forEach(id => IK_IDS.add(id)); /* 3–4 Übungen je Seite wie in der Instrumentenkunde */
+const AK_W = { sin: 'Sinus (reiner Ton)', sq: 'Rechteck', saw: 'Sägezahn', tri: 'Dreieck' };
+const akFn = (type, x, seed) => {
+  const s = Math.sin;
+  switch (type) {
+    case 'sq': return s(x) >= 0 ? 0.8 : -0.8;
+    case 'saw': { const ph = ((x / (2 * Math.PI)) % 1 + 1) % 1; return ph * 2 - 1; }
+    case 'tri': { const ph = ((x / (2 * Math.PI)) % 1 + 1) % 1; return ph < 0.5 ? ph * 4 - 1 : 3 - ph * 4; }
+    case 'klang': return (s(x) + 0.5 * s(2 * x + 0.4) + 0.3 * s(3 * x + 1)) / 1.5;
+    case 'flute': return (s(x) + 0.12 * s(2 * x)) / 1.1;
+    case 'trp': return (s(x) + 0.7 * s(2 * x) + 0.55 * s(3 * x) + 0.4 * s(4 * x) + 0.3 * s(5 * x)) / 2.2;
+    case 'noise': { const v = Math.sin(x * 12.9898 + (seed || 1) * 78.233) * 43758.5453; return ((v - Math.floor(v)) * 2 - 1) * (0.55 + 0.45 * Math.sin(x * 0.37)); }
+    default: return s(x);
+  }
+};
+/* Wellenbild: o = { type, f: Schwingungen im Bild, a: Höhe 0–1, w, h, col, lab, anim, decay, knall, axis } */
+function akWave(o) {
+  o = Object.assign({ type: 'sin', f: 3, a: 0.8, w: 300, h: 90, col: '#6a3fa0' }, o || {});
+  const W = o.w, H = o.h, mid = H / 2, amp = (H / 2 - 6) * o.a, per = W / o.f, ext = o.anim ? per : 0, N = Math.round((W + ext) * (o.type === 'noise' ? 1 : 0.8));
+  let d = '';
+  for (let i = 0; i <= N; i++) { const x = i * (W + ext) / N; let y;
+    if (o.knall) { const t = x / W; y = t < 0.12 ? 0 : Math.exp(-(t - 0.12) * 9) * akFn('noise', x * 0.9, 3) * 1.25; }
+    else { y = akFn(o.type, 2 * Math.PI * x / per, 7) * (o.decay ? Math.exp(-x / W * o.decay) : 1); }
+    d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + (mid - y * amp).toFixed(1); }
+  return `<svg viewBox="0 0 ${W} ${H + (o.lab ? 18 : 0)}" role="img" aria-label="${esc(o.lab || 'Schwingung')}" class="ak-wave"><line x1="0" y1="${mid}" x2="${W}" y2="${mid}" stroke="#c7cfdb" stroke-dasharray="4 4"/>${o.axis ? `<text class="th-lab2" x="4" y="12" fill="#7a8394">Ausschlag</text><text class="th-lab2" x="${W - 4}" y="${H - 2}" text-anchor="end" fill="#7a8394">Zeit →</text>` : ''}<g style="clip-path:inset(0 0 0 0)"><svg x="0" y="0" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" overflow="hidden"><path d="${d}" fill="none" stroke="${o.col}" stroke-width="2.6" stroke-linejoin="round"${o.anim ? ` class="ak-mv" style="--ak-p:${-per}px"` : ''}/></svg></g>${o.lab ? `<text class="th-lab2" x="${W / 2}" y="${H + 14}" text-anchor="middle">${o.lab}</text>` : ''}</svg>`;
+}
+const akWaves = (...ws) => `<div class="ak-waves">${ws.map(w => `<div>${akWave(Object.assign({ w: 260, h: 70, anim: true }, w))}</div>`).join('')}</div>`;
+/* Schallwellen breiten sich aus: Kreise um eine Schallquelle */
+const akRings = (lab, src) => `<div class="th-anim"><svg viewBox="0 0 320 200" role="img" aria-label="${esc(lab || 'Schallwellen breiten sich in alle Richtungen aus')}"><g class="ak-rings">${[0, 1, 2, 3].map(i => `<circle cx="160" cy="100" r="20" style="animation-delay:${i * 0.75}s"/>`).join('')}</g><circle cx="160" cy="100" r="13" fill="#6a3fa0"/><text x="160" y="105" text-anchor="middle" font-size="15">${src || '🔔'}</text><text class="th-lab2" x="160" y="194" text-anchor="middle">${lab || 'Schall breitet sich in alle Richtungen aus'}</text></svg></div>`;
+/* Luftteilchen werden angestoßen: Verdichtung wandert weiter */
+const akLuft = () => `<div class="th-anim"><svg viewBox="0 0 320 110" role="img" aria-label="Luftteilchen stoßen sich gegenseitig an"><rect x="4" y="24" width="20" height="56" rx="4" fill="#6a3fa0" class="ak-membran"/>${Array.from({ length: 16 }, (_, i) => Array.from({ length: 4 }, (_, j) => `<circle cx="${40 + i * 17}" cy="${32 + j * 14}" r="4" fill="#2f6fb5" class="ak-teil" style="animation-delay:${(i * 0.09).toFixed(2)}s"/>`).join('')).join('')}<text class="th-lab2" x="4" y="100">Lautsprecher</text><text class="th-lab2" x="316" y="100" text-anchor="end">Teilchen stoßen sich an →</text></svg></div>`;
+/* Dezibel-Leiter */
+const AK_DB = [[0, 'Hörschwelle', '#2e7d32'], [20, 'Blätterrauschen', '#2e7d32'], [30, 'Flüstern', '#2e7d32'], [50, 'leise Musik, Wohngebiet am Tag', '#7cb342'], [60, 'normales Gespräch – ab hier oft lästig', '#c0ca33'], [80, 'lautes Reden, Straßenverkehr', '#fbc02d'], [90, 'Motorrad', '#fb8c00'], [100, 'Disco, Kopfhörer ganz laut – schädlich', '#f4511e'], [120, 'Flugzeugmotor in der Nähe', '#e53935'], [130, 'Schmerzschwelle', '#b71c1c']];
+const akDbFig = () => `<div class="ak-db">${AK_DB.map(([d, t, c]) => `<div><b style="background:${c}">${d} dB</b><span>${t}</span></div>`).join('')}</div>`;
+/* Das Ohr (vereinfachte Zeichnung) */
+const akOhr = () => `<div class="th-anim"><svg viewBox="0 0 340 190" role="img" aria-label="Aufbau des Ohres: Außenohr, Mittelohr, Innenohr">
+  <rect x="0" y="0" width="120" height="190" fill="#fdecea"/><rect x="120" y="0" width="90" height="190" fill="#e8f1fb"/><rect x="210" y="0" width="130" height="190" fill="#eef7ea"/>
+  <text class="th-lab2" x="8" y="16">Außenohr</text><text class="th-lab2" x="126" y="16">Mittelohr</text><text class="th-lab2" x="216" y="16">Innenohr</text>
+  <path d="M40 40c-30 10-30 90 0 110 12 8 22-6 16-18-6-10 6-20 10-30 6-14 6-40-4-56-6-8-14-8-22-6z" fill="#f2b8a8" stroke="#a5573f" stroke-width="2"/>
+  <path d="M58 88h64" stroke="#a5573f" stroke-width="14" stroke-linecap="round"/><path d="M58 88h64" stroke="#fbe3dc" stroke-width="9" stroke-linecap="round"/>
+  <path d="M124 70q6 18 0 36" stroke="#c0392b" stroke-width="4" fill="none" class="ak-tf"/>
+  <g fill="#7a5a3a"><circle cx="140" cy="84" r="6"/><rect x="138" y="84" width="4" height="16" rx="2"/><circle cx="160" cy="80" r="6"/><path d="M175 84h20l-4 10h-12z"/></g>
+  <path d="M236 92c0-22 30-22 30 0s-22 22-22 6 14-14 14-2" stroke="#2e7d32" stroke-width="5" fill="none"/><path d="M262 66c10-20 26-30 40-28" stroke="#2e7d32" stroke-width="3" fill="none"/><path d="M270 100c20 6 40 20 60 40" stroke="#f9a825" stroke-width="4" fill="none"/>
+  <text class="th-lab2" x="4" y="178">Ohrmuschel</text><text class="th-lab2" x="62" y="114">Gehörgang</text><text class="th-lab2" x="100" y="58">Trommelfell</text><text class="th-lab2" x="126" y="124">Hammer,</text><text class="th-lab2" x="126" y="138">Amboss,</text><text class="th-lab2" x="126" y="152">Steigbügel</text><text class="th-lab2" x="222" y="132">Schnecke</text><text class="th-lab2" x="236" y="34">Gleichgewicht</text><text class="th-lab2" x="282" y="160">Hörnerv</text></svg></div>`;
+/* Klangstäbe / Saiten: Länge → Tonhöhe */
+const akStaebe = () => `<div class="th-anim"><svg viewBox="0 0 320 130" role="img" aria-label="Lange und kurze Klangstäbe"><rect x="20" y="30" width="270" height="22" rx="5" fill="#c0392b"/><text class="th-lab2" x="22" y="70">roter Klangstab, 60 cm → tiefer</text><rect x="20" y="82" width="180" height="22" rx="5" fill="#2e7d32"/><text class="th-lab2" x="22" y="122">grüner Klangstab, 40 cm → höher</text></svg></div>`;
+/* Echo: Schall prallt an einer Wand zurück */
+const akEchoFig = () => `<div class="th-anim"><svg viewBox="0 0 320 130" role="img" aria-label="Schall wird an einer Felswand zurückgeworfen"><rect x="270" y="10" width="44" height="110" fill="#8d6e63"/><text x="20" y="80" font-size="34">🧒</text><path d="M60 60 H262" stroke="#6a3fa0" stroke-width="3" marker-end="url(#akA)" class="ak-hin"/><path d="M262 78 H60" stroke="#e0457b" stroke-width="3" stroke-dasharray="6 5" marker-end="url(#akB)" class="ak-rueck"/><defs><marker id="akA" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#6a3fa0"/></marker><marker id="akB" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#e0457b"/></marker></defs><text class="th-lab2" x="100" y="52">Ruf</text><text class="th-lab2" x="100" y="98">Echo (zurückgeworfen)</text><text class="th-lab2" x="250" y="128">Felswand</text></svg></div>`;
+/* Gehörschutz: Kapselgehörschutz und Stöpsel (Zeichnung) */
+const akSchutz = () => `<div class="th-anim"><svg viewBox="0 0 320 140" role="img" aria-label="Kapselgehörschutz und Gehörschutz-Stöpsel"><path d="M50 80 Q50 18 110 18 Q170 18 170 80" fill="none" stroke="#2a2d36" stroke-width="9" stroke-linecap="round"/><rect x="28" y="62" width="42" height="62" rx="18" fill="#2f6fb5"/><rect x="150" y="62" width="42" height="62" rx="18" fill="#2f6fb5"/><rect x="36" y="70" width="10" height="46" rx="5" fill="#1d4a80"/><rect x="174" y="70" width="10" height="46" rx="5" fill="#1d4a80"/><g fill="#f39c12"><path d="M236 70h26l6 40h-38z" rx="6"/><path d="M276 70h26l6 40h-38z"/></g><text class="th-lab2" x="40" y="138">Kapselgehörschutz</text><text class="th-lab2" x="232" y="138">Stöpsel</text></svg></div>`;
+/* Weinglas mit Schwingung */
+const akGlas = () => `<div class="th-anim"><svg viewBox="0 0 320 150" role="img" aria-label="Ein Glas schwingt mit"><g class="ak-g1" style="transform-origin:160px 120px"><path d="M130 20 Q128 80 160 92 Q192 80 190 20 Z" fill="#e8f1fb" stroke="#5a6475" stroke-width="3"/><path d="M160 92 V128 M138 130 H182" stroke="#5a6475" stroke-width="3" stroke-linecap="round"/></g><g class="ak-rings2">${[0, 1, 2].map(i => `<path d="M${206 + i * 22} 30q10 22 0 44" stroke="#6a3fa0" stroke-width="3" fill="none" style="animation-delay:${i * 0.4}s"/>`).join('')}</g><text x="60" y="60" font-size="30">🎤</text><text class="th-lab2" x="160" y="148" text-anchor="middle">gleiche Schwingungszahl → das Glas schwingt mit</text></svg></div>`;
+/* Resonanz: zwei Stimmgabeln */
+const akReso = () => `<div class="th-anim"><svg viewBox="0 0 320 140" role="img" aria-label="Eine Stimmgabel bringt eine zweite gleiche Stimmgabel zum Mitschwingen"><g class="ak-g1"><path d="M70 20v60M90 20v60M70 80q10 14 20 0" stroke="#5a6475" stroke-width="6" fill="none" stroke-linecap="round"/></g><rect x="60" y="92" width="40" height="30" fill="#c97a3a"/><g class="ak-g2"><path d="M230 20v60M250 20v60M230 80q10 14 20 0" stroke="#5a6475" stroke-width="6" fill="none" stroke-linecap="round"/></g><rect x="220" y="92" width="40" height="30" fill="#c97a3a"/><g class="ak-rings2">${[0, 1, 2].map(i => `<path d="M${110 + i * 30} 40q10 20 0 40" stroke="#6a3fa0" stroke-width="3" fill="none" style="animation-delay:${i * 0.4}s"/>`).join('')}</g><text class="th-lab2" x="40" y="136">angeschlagen: 440 Hz</text><text class="th-lab2" x="196" y="136">schwingt mit: 440 Hz</text></svg></div>`;
+
+/* ---------- Klänge für die Akustik (alles berechnet) ---------- */
+function akOsc(hz, t, d, type, v) { const c = ctx(), o = c.createOscillator(), g = c.createGain(); o.type = { sq: 'square', saw: 'sawtooth', tri: 'triangle' }[type] || 'sine'; o.frequency.value = hz;
+  const pk = (v == null ? 0.5 : v) * (type && type !== 'sin' ? 0.12 : 0.28); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(pk, t + 0.03); g.gain.setValueAtTime(pk, t + Math.max(0.03, d - 0.08)); g.gain.linearRampToValueAtTime(0.0001, t + d);
+  o.connect(g); g.connect(out()); o.start(t); o.stop(t + d + 0.05); return o; }
+const AKS = {
+  hz: (l, hz, d, type, v) => ({ l, f: t => { akOsc(hz, t, d || 1.6, type, v); return (d || 1.6) + 0.2; } }),
+  /* mehrere Frequenzen nacheinander: list = [[Hz, Dauer], …] */
+  seq: (l, list, type, v) => ({ l, f: t => { let x = 0; list.forEach(([hz, d]) => { akOsc(hz, t + x, d, type, v); x += d + 0.15; }); return x + 0.2; } }),
+  sweep: (l, f0, f1, d, v) => ({ l, f: t => { const c = ctx(), o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); const pk = (v || 0.4) * 0.25; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(pk, t + 0.1); g.gain.setValueAtTime(pk, t + d - 0.1); g.gain.linearRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(out()); o.start(t); o.stop(t + d + 0.05); return d + 0.2; } }),
+  noise: (l, d) => ({ l, f: t => { noiseHit(t, d || 1.4, 0.25, 'bandpass', 1200, 0.3); noiseHit(t + 0.2, (d || 1.4) * 0.8, 0.15, 'lowpass', 500); return (d || 1.4) + 0.3; } }),
+  knall: l => ({ l, f: t => { noiseHit(t, 0.35, 0.9, 'lowpass', 3000); thud(140, 40, t, 0.4, 0.9); return 1; } }),
+  klang: (l, m) => ({ l, f: t => { I('violin', m || 60, t, 1.6); return 1.9; } }),
+  laut: (l, hz, vols) => ({ l, f: t => { vols.forEach((v, i) => akOsc(hz, t + i * 1.1, 0.9, 'sin', v)); return vols.length * 1.1 + 0.2; } }),
+  echo: (l, gap, n) => ({ l, f: t => { for (let i = 0; i <= (n || 1); i++) P('klatschen', t + i * gap, i ? Math.pow(0.45, i) : 1); return (n || 1) * gap + 0.8; } }),
+  hall: l => ({ l, f: t => { const c = ctx(), g = c.createGain(); g.gain.value = 1; g.connect(reverb()); [0, 0.8].forEach(x => { const n = c.createBufferSource(), f = c.createBiquadFilter(), gg = c.createGain(); n.buffer = noiseBuf(); f.type = 'bandpass'; f.frequency.value = 1300; f.Q.value = 1.2; gg.gain.setValueAtTime(0.6, t + x); gg.gain.exponentialRampToValueAtTime(0.0001, t + x + 0.07); n.connect(f); f.connect(gg); gg.connect(out()); gg.connect(g); n.start(t + x); n.stop(t + x + 0.1); }); return 4.4; } }),
+  /* Stimmgabel ohne und mit Resonanzkörper */
+  reso: l => ({ l, f: t => { akOsc(440, t, 1.8, 'sin', 0.18); akOsc(440, t + 2.2, 2.2, 'sin', 0.75); akOsc(880, t + 2.2, 2.2, 'sin', 0.08); return 4.6; } }),
+  /* Martinshorn: Quarte a’–d’’ (tatü-tata) */
+  horn: l => ({ l, f: t => { for (let i = 0; i < 4; i++) { akOsc(440, t + i * 1.2, 0.58, 'saw', 0.6); akOsc(587.3, t + i * 1.2 + 0.6, 0.58, 'saw', 0.6); } return 5; } }),
+  /* Doppler: Ton fährt vorbei (erst höher, dann tiefer) */
+  doppler: l => ({ l, f: t => { const c = ctx(), o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(470, t); o.frequency.setValueAtTime(470, t + 1.6); o.frequency.linearRampToValueAtTime(415, t + 2.1); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.13, t + 1.8); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.8); o.connect(g); g.connect(out()); o.start(t); o.stop(t + 3.9); return 4; } }),
+  /* Tondauer: verklingend (Klavier) und gehalten (Orgel) */
+  dauer: l => ({ l, f: t => { I('piano', 60, t, 2.6); I('organ', 60, t + 3, 2.4); return 5.8; } })
+};
+
+/* ---------- Übungsart 'ak' ---------- */
+const AKX = {
+  /* Schall-Messer mit Mikrofon. goal: quiet | loud | noise | klang | hz | hilo | free */
+  mic: (t, goal, o) => Object.assign({ k: 'ak', m: 'mic', t, goal }, o || {}),
+  /* Ton-Labor: Frequenz, Lautstärke (Amplitude) und Schwingungsform selbst einstellen. show = ['f','a','w'] */
+  lab: (t, show, o) => Object.assign({ k: 'ak', m: 'lab', t, show: show || ['f', 'a', 'w'] }, o || {}),
+  /* Hörtest: Bis zu welcher Frequenz hörst du? */
+  hoer: t => ({ k: 'ak', m: 'hoer', t }),
+  quiz: (t, qs, n) => IKX.quiz(t, qs, n),
+  /* Hörrätsel Knall – Klang – Geräusch */
+  art: (t, n) => X.drill(t, () => { const L = [['Knall', AKS.knall('Anhören')], ['Klang', AKS.klang('Anhören', pick([55, 60, 64, 67]))], ['Geräusch', AKS.noise('Anhören')]], i = rnd(3); return { q: 'Was hörst du?', snd: L[i][1], o: L.map(x => x[0]), a: i, w: ['Ein Knall: plötzlich und kurz (explosionsartig).', 'Ein Klang: geordnete, regelmäßige Schwingungen – man hört eine Tonhöhe.', 'Ein Geräusch: ungeordnete Schwingungen – keine klare Tonhöhe.'][i] }; }, n || 5),
+  /* Höher oder tiefer? (zwei Frequenzen) */
+  hilo: (t, n) => X.drill(t, () => { const a = pick([220, 262, 330, 392, 440, 523]), up = Math.random() < 0.5, b = Math.round(a * (up ? pick([1.25, 1.5, 2]) : pick([0.8, 0.67, 0.5]))); return { q: `Erst ${a} Hz, dann ${b} Hz. Ist der zweite Ton höher oder tiefer?`, snd: AKS.seq('Anhören', [[a, 0.8], [b, 0.8]]), o: ['höher', 'tiefer'], a: up ? 0 : 1, w: up ? 'Mehr Hertz = mehr Schwingungen pro Sekunde = höher.' : 'Weniger Hertz = weniger Schwingungen = tiefer.' }; }, n || 4),
+  /* Welches Wellenbild passt? */
+  bild: (t, n) => X.drill(t, () => { const L = [['hoher Ton', { f: 8, a: 0.6 }], ['tiefer Ton', { f: 2, a: 0.6 }], ['lauter Ton', { f: 4, a: 0.95 }], ['leiser Ton', { f: 4, a: 0.25 }]], i = rnd(4); return { q: 'Was zeigt dieses Wellenbild?', fig: akWave(Object.assign({ w: 240, h: 80 }, L[i][1])), o: L.map(x => x[0]), a: i, w: ['Viele Schwingungen dicht hintereinander = hohe Frequenz = hoher Ton.', 'Wenige, breite Schwingungen = niedrige Frequenz = tiefer Ton.', 'Großer Ausschlag (Amplitude) = laut.', 'Kleiner Ausschlag (Amplitude) = leise.'][i] }; }, n || 4),
+  /* Gewitter: Sekunden zählen → Entfernung */
+  blitz: n => X.drill('Wie weit ist das Gewitter weg?', () => { const s = pick([3, 6, 9, 12, 15]), km = s / 3; return { q: `Zwischen Blitz und Donner zählst du ${s} Sekunden. Wie weit ist das Gewitter ungefähr entfernt?`, o: [km + ' km', s + ' km', (km * 2) + ' km'].filter((x, i, a) => a.indexOf(x) === i), a: 0, mix: true, w: `Der Schall schafft etwa 1 km in 3 Sekunden: ${s} : 3 = ${km} km.` }; }, n || 4)
+};
+const AKM = { a: null };
+function akStop() { const a = AKM.a; if (!a) return; a.done = true; AKM.a = null; try { MT.mic.stop(); } catch (e) {} }
+function akGenStop() { const g = AKM.g; if (!g) return; AKM.g = null; try { g.gain.gain.setTargetAtTime(0.0001, MT.now(), 0.03); g.osc.stop(MT.now() + 0.2); } catch (e) {} if (g.btn && g.btn.isConnected) g.btn.textContent = '▶ Ton an'; }
+window.addEventListener('mt-hush', () => { akGenStop(); });
+const akHz = m => Math.round(440 * Math.pow(2, (m - 69) / 12));
+const akDbOf = lv => Math.max(20, Math.min(120, Math.round(100 + 20 * Math.log10(Math.max(lv, 1e-6)))));
+const AK_GOAL = {
+  quiet: ['🤫 Ziel: 5 Sekunden lang ganz leise sein (unter etwa 45 dB).', a => a.quietT >= 5000],
+  loud: ['📣 Ziel: einmal richtig laut werden – klatschen oder „Hey!“ rufen (über etwa 80 dB).', a => a.maxDb >= 80],
+  noise: ['🌬️ Ziel: ein Geräusch ohne Tonhöhe – mach 2 Sekunden lang „schhhh“ oder „ffff“.', a => a.noiseT >= 2000],
+  klang: ['🎵 Ziel: ein Klang mit Tonhöhe – summe 2 Sekunden lang einen gleichbleibenden Ton.', a => a.klangT >= 2000],
+  hilo: ['↕️ Ziel: Sing (oder summe) erst ganz tief, dann ganz hoch. Die App merkt sich deinen tiefsten und höchsten Ton.', a => a.hiHz && a.loHz && a.hiHz / a.loHz >= 1.5],
+  hz: ['🎯 Ziel: Triff mit deiner Stimme den Bereich um den Kammerton a’ (etwa 400–480 Hz) für 1 Sekunde.', a => a.hzT >= 1000],
+  free: ['🔍 Probier verschiedene Geräusche und Klänge aus und beobachte das Wellenbild.', a => a.runT >= 8000]
+};
+function exAk(b, e) {
+  if (e.m === 'mic') return akMic(b, e);
+  if (e.m === 'lab') return akLab(b, e);
+  if (e.m === 'hoer') return akHoer(b, e);
+}
+function akMic(b, e) {
+  const G = AK_GOAL[e.goal] || AK_GOAL.free;
+  b.innerHTML = `<div class="ak-mic"><p data-read><b>🎤 ${e.t}</b></p><p class="th-exsub">${G[0]}</p>
+    <canvas class="ak-scope" width="600" height="160" aria-label="Wellenbild vom Mikrofon"></canvas>
+    <div class="ak-now"><div><span>Lautstärke</span><b data-db>–</b><small>dB (grob)</small></div><div><span>Tonhöhe</span><b data-hz>–</b><small data-hzs>Hz</small></div>${e.goal === 'hilo' ? '<div><span>tiefster / höchster</span><b data-hl>–</b><small>Hz</small></div>' : ''}</div>
+    <div class="th-meter"><i data-lv></i></div>
+    <div class="row"><button type="button" class="btn small primary" data-go>🎤 Mikrofon an</button><button type="button" class="btn small ghost" data-st hidden>■ Stopp</button></div>
+    <p class="th-echoMsg" data-msg aria-live="polite"></p>
+    <small class="th-echoNote">Das Mikrofon hört nur live zu. Es wird nichts aufgenommen oder gespeichert. Die Dezibel sind nur geschätzt – ein Handy ist kein geeichtes Messgerät.</small></div>`;
+  const q = s => b.querySelector(s), msg = h => { q('[data-msg]').innerHTML = h; };
+  q('[data-st]').onclick = () => { akStop(); q('[data-st]').hidden = true; q('[data-go]').hidden = false; q('[data-go]').textContent = '🎤 Nochmal'; };
+  q('[data-go]').onclick = () => {
+    if (!MT.mic || !navigator.mediaDevices) { msg('In diesem Browser kann die App leider nicht zuhören. Probier es in Safari oder Chrome.'); return; }
+    akStop(); akGenStop(); msg('Mikrofon wird vorbereitet …');
+    MT.mic.ready(ok => { if (!ok) { msg('Ohne Mikrofon geht diese Übung leider nicht. Bitte erlaube das Mikrofon.'); return; }
+      MT.mic.start().then(ok2 => { if (!ok2) { msg('Kein Zugriff aufs Mikrofon – bitte erlauben.'); return; }
+        const a = { b, t0: performance.now(), last: performance.now(), tick: 0, quietT: 0, noiseT: 0, klangT: 0, hzT: 0, runT: 0, maxDb: 0, hiHz: 0, loHz: 0, okd: false, pit: [], done: false };
+        AKM.a = a; q('[data-go]').hidden = true; q('[data-st]').hidden = false; msg('Ich höre zu …');
+        const cv = q('.ak-scope'), g2 = cv.getContext('2d'); let wbuf = null;
+        MT.mic.loop(now => {
+          if (a.done) return; if (!b.isConnected) { akStop(); return; }
+          if (now - a.tick < 40) return; const dt = Math.min(200, now - a.last); a.last = now; a.tick = now; a.runT += dt;
+          const m = MT.mic.pitch(), lv = MT.mic.level(), db = akDbOf(lv), gate = MT.mic.gate ? MT.mic.gate() : 0.01, loud = lv > gate;
+          a.maxDb = Math.max(a.maxDb, db);
+          q('[data-db]').textContent = db; q('[data-lv]').style.width = Math.min(100, (db - 20)) + '%';
+          q('[data-lv]').style.background = db >= 85 ? '#e53935' : db >= 65 ? '#fb8c00' : '#43a047';
+          const hz = m != null && loud ? akHz(m) : null; q('[data-hz]').textContent = hz || '–'; q('[data-hzs]').textContent = hz ? 'Hz' : loud ? 'kein Ton → Geräusch' : 'Hz';
+          if (db < 45) a.quietT += dt; else a.quietT = 0;
+          if (loud && m == null) a.noiseT += dt; else if (!loud) a.noiseT = Math.max(0, a.noiseT - dt);
+          if (hz) { a.pit.push(m); if (a.pit.length > 6) a.pit.shift(); const st = a.pit.length >= 5 && Math.max(...a.pit) - Math.min(...a.pit) < 1; a.klangT = st ? a.klangT + dt : 0;
+            if (hz >= 400 && hz <= 480) a.hzT += dt; else a.hzT = 0;
+            if (a.pit.length >= 4) { a.hiHz = Math.max(a.hiHz, hz); a.loHz = a.loHz ? Math.min(a.loHz, hz) : hz; } } else { a.pit = []; a.klangT = 0; a.hzT = 0; }
+          const hl = q('[data-hl]'); if (hl && a.loHz) hl.textContent = a.loHz + ' / ' + a.hiHz;
+          /* Wellenbild */
+          const an = MT.mic.an && MT.mic.an(); const W = cv.width, H = cv.height; g2.clearRect(0, 0, W, H); g2.strokeStyle = '#c7cfdb'; g2.beginPath(); g2.moveTo(0, H / 2); g2.lineTo(W, H / 2); g2.stroke();
+          if (an) { if (!wbuf || wbuf.length !== an.fftSize) wbuf = new Float32Array(an.fftSize); an.getFloatTimeDomainData(wbuf);
+            let st = 0; for (let i = 1; i < wbuf.length / 2; i++) if (wbuf[i - 1] < 0 && wbuf[i] >= 0) { st = i; break; }
+            const n = Math.min(wbuf.length - st, 900), sc = Math.min(40, 0.45 / Math.max(0.004, lv * 2.2)); g2.strokeStyle = '#6a3fa0'; g2.lineWidth = 3; g2.beginPath();
+            for (let i = 0; i < n; i++) { const x = i / n * W, y = H / 2 - wbuf[st + i] * sc * H / 2; i ? g2.lineTo(x, y) : g2.moveTo(x, y); } g2.stroke(); }
+          if (!a.okd && G[1](a)) { a.okd = true; exDone(b, true); msg('✓ Geschafft! ' + ({ quiet: 'So leise war es: Stille hat auch eine Lautstärke – nie ganz 0 dB.', loud: `Dein lautester Wert: etwa ${a.maxDb} dB. Achtung: Dauerhaft über 85 dB schadet den Ohren!`, noise: 'Bei „schhh“ findet die App keine Tonhöhe: ungeordnete Schwingungen = Geräusch.', klang: 'Beim Summen gibt es eine feste Tonhöhe: geordnete Schwingungen = Klang.', hilo: `Dein Umfang: ${a.loHz} bis ${a.hiHz} Hz.`, hz: 'Du hast den Kammerton a’ (440 Hz) getroffen!', free: 'Super beobachtet!' })[e.goal || 'free'] + ' Du kannst weiter ausprobieren oder auf Stopp tippen.'); }
+        });
+      });
+    });
+  };
+}
+const AK_LOG = f => Math.round(20 * Math.pow(1000, f / 1000)); /* Regler 0–1000 → 20–20 000 Hz */
+const AK_ILOG = hz => Math.round(Math.log(hz / 20) / Math.log(1000) * 1000);
+function akLab(b, e) {
+  const S0 = Object.assign({ f: 440, a: 0.6, w: 'sin' }, e.start || {}), st = Object.assign({}, S0), sh = e.show, lo = e.min || 20, hi = e.max || 4000; let changes = 0;
+  b.innerHTML = `<div class="ak-lab"><p data-read><b>🎛️ ${e.t}</b></p>
+    <div class="ak-labfig" data-fig></div>
+    ${sh.includes('f') ? `<label class="ak-rg"><span>Frequenz (Tonhöhe): <b data-fv></b></span><input type="range" min="${AK_ILOG(lo)}" max="${AK_ILOG(hi)}" value="${AK_ILOG(st.f)}" data-f aria-label="Frequenz"></label>` : ''}
+    ${sh.includes('a') ? `<label class="ak-rg"><span>Amplitude (Lautstärke): <b data-av></b></span><input type="range" min="5" max="100" value="${Math.round(st.a * 100)}" data-a aria-label="Amplitude"></label>` : ''}
+    ${sh.includes('w') ? `<div class="ak-wv">${Object.keys(AK_W).map(k => `<button type="button" class="btn small ghost${k === st.w ? ' on' : ''}" data-w="${k}">${AK_W[k]}</button>`).join('')}</div>` : ''}
+    <div class="row"><button type="button" class="btn small primary" data-pl>▶ Ton an</button></div><p class="th-exm" aria-live="polite"></p>
+    <small class="th-echoNote">Tipp: Mach dein Gerät nicht zu laut. Sehr hohe und sehr tiefe Töne kann ein kleiner Lautsprecher oft nicht abspielen – mit Kopfhörern (leise!) klappt es besser.</small></div>`;
+  const q = s => b.querySelector(s);
+  const draw = () => { q('[data-fig]').innerHTML = akWave({ type: st.w, f: Math.max(1, Math.min(40, Math.round(st.f / 110))), a: st.a, w: 300, h: 100, anim: true, axis: true });
+    if (q('[data-fv]')) q('[data-fv]').textContent = st.f.toLocaleString('de-DE') + ' Hz'; if (q('[data-av]')) q('[data-av]').textContent = Math.round(st.a * 100) + ' %';
+    const g = AKM.g; if (g && g.b === b) { g.osc.frequency.setTargetAtTime(st.f, MT.now(), 0.02); g.osc.type = { sq: 'square', saw: 'sawtooth', tri: 'triangle' }[st.w] || 'sine'; g.gain.gain.setTargetAtTime(st.a * (st.w === 'sin' ? 0.3 : 0.12), MT.now(), 0.03); } };
+  const ch = () => { changes++; draw(); if (changes >= 4 && AKM.g && AKM.g.b === b) { exDone(b, true); q('.th-exm').textContent = '✓ Super ausprobiert! ' + (e.done || ''); } };
+  const fi = q('[data-f]'); if (fi) fi.oninput = () => { st.f = Math.max(lo, Math.min(hi, AK_LOG(+fi.value))); ch(); };
+  const ai = q('[data-a]'); if (ai) ai.oninput = () => { st.a = +ai.value / 100; ch(); };
+  b.querySelectorAll('[data-w]').forEach(x => x.onclick = () => { st.w = x.dataset.w; b.querySelectorAll('[data-w]').forEach(y => y.classList.toggle('on', y === x)); ch(); });
+  q('[data-pl]').onclick = () => {
+    if (AKM.g && AKM.g.b === b) { MT.hush(); akGenStop(); return; }
+    akStop(); play({ l: 'Ton', f: t => { akGenStop(); const c = ctx(), o = c.createOscillator(), g = c.createGain(); o.type = { sq: 'square', saw: 'sawtooth', tri: 'triangle' }[st.w] || 'sine'; o.frequency.value = st.f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(st.a * (st.w === 'sin' ? 0.3 : 0.12), t + 0.05); o.connect(g); g.connect(out()); o.start(t); o.stop(t + 60); AKM.g = { osc: o, gain: g, b, btn: q('[data-pl]') }; q('[data-pl]').textContent = '■ Ton aus'; return 60; } });
+  };
+  draw();
+}
+function akHoer(b, e) {
+  b.innerHTML = `<div class="ak-lab"><p data-read><b>👂 ${e.t}</b></p><p class="th-exsub">Gleich erklingt ein Pfeifton, der immer höher wird (bis 20 000 Hz). Tippe auf „Jetzt höre ich nichts mehr“, sobald der Ton für dich verschwindet. Stell vorher eine angenehme, nicht zu laute Lautstärke ein.</p>
+    <div class="ak-now"><div><span>gerade</span><b data-hz>–</b><small>Hz</small></div></div>
+    <div class="row"><button type="button" class="btn small primary" data-go>▶ Hörtest starten</button><button type="button" class="btn small" data-x hidden>✋ Jetzt höre ich nichts mehr</button></div><p class="th-exm" aria-live="polite"></p>
+    <small class="th-echoNote">Kein ärztlicher Hörtest! Viele Tablet- und Handy-Lautsprecher schaffen die ganz hohen Töne gar nicht – mit Kopfhörern ist das Ergebnis genauer. Ältere Menschen hören die hohen Töne oft nicht mehr; das ist normal.</small></div>`;
+  const q = s => b.querySelector(s), F0 = 2000, F1 = 20000, D = 24; let t0 = 0, iv = 0;
+  const cur = () => Math.round(F0 * Math.pow(F1 / F0, Math.min(1, (MT.now() - t0) / D)));
+  q('[data-go]').onclick = () => { akStop(); akGenStop(); clearInterval(iv); q('.th-exm').textContent = '';
+    play({ l: 'Hörtest', f: t => { t0 = t; AKS.sweep('', F0, F1, D, 0.35).f(t); return D; }, end: () => { clearInterval(iv); q('[data-x]').hidden = true; q('[data-go]').hidden = false; } });
+    q('[data-go]').hidden = true; q('[data-x]').hidden = false;
+    iv = setInterval(() => { if (!b.isConnected) { clearInterval(iv); return; } const h = cur(); q('[data-hz]').textContent = MT.now() < t0 ? '–' : h.toLocaleString('de-DE'); if (MT.now() - t0 > D) { clearInterval(iv); } }, 100); };
+  q('[data-x]').onclick = () => { const h = cur(); clearInterval(iv); MT.hush(); q('[data-x]').hidden = true; q('[data-go]').hidden = false; q('[data-go]').textContent = '↻ Nochmal';
+    q('.th-exm').innerHTML = `Du hörst bis etwa <b>${h.toLocaleString('de-DE')} Hz</b>. ${h >= 16000 ? 'Sehr gute hohe Hörgrenze – typisch für junge Ohren!' : h >= 12000 ? 'Das ist gut. Vielleicht schafft dein Lautsprecher die ganz hohen Töne nicht.' : 'Vielleicht war der Lautsprecher zu leise oder schafft die hohen Töne nicht. Probier es mit Kopfhörern.'} Frag Erwachsene, bis wohin sie hören!`;
+    exDone(b, true); };
+}
+function akCss() {
+  return `#v-theo .ak-wave{width:100%;height:auto;display:block}#v-theo .ak-mv{animation:akMv 1.6s linear infinite}@keyframes akMv{to{transform:translateX(var(--ak-p))}}
+#v-theo .ak-waves{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;width:100%}
+#v-theo .ak-rings circle{fill:none;stroke:#6a3fa0;stroke-width:3;transform-origin:160px 100px;animation:akRing 3s linear infinite;opacity:0}@keyframes akRing{0%{transform:scale(1);opacity:.9}100%{transform:scale(4.6);opacity:0}}
+#v-theo .ak-teil{animation:akTeil 1.4s ease-in-out infinite}@keyframes akTeil{0%,100%{transform:translateX(0)}30%{transform:translateX(6px)}}#v-theo .ak-membran{animation:akTeil 1.4s ease-in-out infinite}
+#v-theo .ak-tf{animation:akTf .3s ease-in-out infinite alternate}@keyframes akTf{to{transform:translateX(3px)}}
+#v-theo .ak-g1,#v-theo .ak-g2{transform-origin:80px 80px;animation:akG .12s linear infinite alternate}#v-theo .ak-g2{transform-origin:240px 80px;animation-delay:.06s}@keyframes akG{to{transform:skewX(2deg)}}
+#v-theo .ak-rings2 path{animation:akR2 1.2s linear infinite;opacity:0}@keyframes akR2{0%{opacity:0}30%{opacity:1}100%{opacity:0;transform:translateX(20px)}}
+#v-theo .ak-hin{stroke-dasharray:6 5;animation:akHin 1s linear infinite}@keyframes akHin{to{stroke-dashoffset:-22}}#v-theo .ak-rueck{animation:akHin 1s linear infinite}
+#v-theo .ak-db{display:grid;gap:4px;max-width:460px;width:100%;margin:6px auto}#v-theo .ak-db div{display:flex;gap:10px;align-items:center}#v-theo .ak-db b{flex:none;width:72px;text-align:center;color:#fff;border-radius:8px;padding:3px 0;font-size:15px;text-shadow:0 1px 1px rgba(0,0,0,.35)}#v-theo .ak-db span{font-size:15px}
+#v-theo .ak-scope{width:100%;max-width:520px;height:auto;aspect-ratio:600/160;background:#f6f3fb;border-radius:10px;display:block;margin:6px 0}
+#v-theo .ak-now{display:flex;flex-wrap:wrap;gap:16px;margin:4px 0}#v-theo .ak-now div{display:flex;flex-direction:column;min-width:96px}#v-theo .ak-now span{font-size:14px;color:var(--mut)}#v-theo .ak-now b{font:700 30px Georgia,serif;line-height:1.1}#v-theo .ak-now small{font-size:13px;color:var(--mut)}
+#v-theo .ak-rg{display:block;margin:8px 0}#v-theo .ak-rg span{display:block;font-size:15px;margin-bottom:2px}#v-theo .ak-rg input{width:100%;max-width:480px}
+#v-theo .ak-wv{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}#v-theo .ak-wv .on{background:var(--th-c);color:#fff;border-color:var(--th-c)}#v-theo .ak-labfig{max-width:420px;background:#f6f3fb;border-radius:10px;padding:4px}
+#v-theo .ak-tab{border-collapse:collapse;margin:8px auto;font-size:15px}#v-theo .ak-tab th,#v-theo .ak-tab td{padding:4px 10px;border-bottom:1px solid var(--line);text-align:left}
+@media (prefers-reduced-motion:reduce){#v-theo .ak-mv,#v-theo .ak-rings circle,#v-theo .ak-teil,#v-theo .ak-membran,#v-theo .ak-tf,#v-theo .ak-g1,#v-theo .ak-g2,#v-theo .ak-rings2 path,#v-theo .ak-hin,#v-theo .ak-rueck{animation:none;opacity:1}}`;
+}
+const akTab = (head, rows) => `<table class="ak-tab"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+
+/* ---------- l94: Was ist Schall? ---------- */
+ikDef('l94', () => ({
+  pages: [
+    { h: 'Akustik – die Lehre vom Schall', x: ['Musik, Sprache, Vogelgezwitscher, das Klingeln der Schulglocke: Alles, was wir hören, ist <b>Schall</b>. Die Wissenschaft vom Schall heißt <b>Akustik</b>. Das Wort kommt aus dem Griechischen: „akouein“ bedeutet „hören“.', 'Die Akustik fragt zum Beispiel: Wie entsteht ein Ton? Warum klingt eine Geige anders als eine Trompete? Wie kommt der Schall in unser Ohr? Und wann wird Schall zu Lärm, der uns krank macht?', 'Musikerinnen und Musiker, Instrumentenbauer, Tontechniker und Architekten von Konzertsälen brauchen dieses Wissen jeden Tag.'],
+      fig: akRings('Alles, was wir hören, ist Schall'), snd: [AKS.klang('Ein Klang', 60), AKS.noise('Ein Geräusch')],
+      ex: [X.do('Schließ eine Minute lang die Augen und sei ganz still. Zähle an den Fingern mit, wie viele verschiedene Schallquellen du hörst. Schreib sie danach auf.', { timer: true }), AKX.mic('Miss, wie laut es gerade bei dir ist.', 'free'), AKX.quiz('Akustik', [['Was bedeutet Akustik?', ['die Lehre vom Schall', 'die Lehre von den Noten', 'die Lehre vom Licht'], 0, 'Akustik = Lehre vom Schall.'], ['Aus welcher Sprache kommt das Wort Akustik?', ['Griechisch', 'Italienisch', 'Englisch'], 0, 'akouein = hören.'], ['Wer braucht Wissen über Akustik?', ['Instrumentenbauer und Tontechniker', 'nur Ärzte', 'niemand'], 0, 'Und viele mehr!']])] },
+    { h: 'Ohne Schwingung kein Schall', x: ['Schall entsteht immer dann, wenn ein Körper <b>schwingt</b>: Er bewegt sich ganz schnell hin und her. Eine Gitarrensaite, ein Trommelfell, deine Stimmlippen oder die Zinken einer Stimmgabel – sie alle schwingen.', 'Den schwingenden Körper nennt man <b>Schallquelle</b> oder Schallerzeuger. Oft sind die Schwingungen so schnell, dass man sie nicht sehen, aber fühlen kann.', 'Eine angeschlagene Stimmgabel, die man ins Wasser hält, lässt das Wasser spritzen. Reiskörner auf einer Trommel hüpfen, wenn man darauf schlägt.'],
+      fig: row(FT('stimmgabel'), akWave({ f: 5, a: 0.8, w: 240, h: 90, anim: true, lab: 'Schwingung: hin und her' })), snd: [S.one('Stimmgabel', 'sine', 69, 2.4), hit('trommel')],
+      ex: [X.do('Leg zwei Finger vorne an deinen Hals und summe „mmmm“. Spürst du das Kribbeln? Das sind deine schwingenden Stimmlippen.'), X.do('Halte ein Lineal fest an die Tischkante, so dass ein Stück übersteht. Zupf es an. Was siehst du, was hörst du? Mach das überstehende Stück kürzer: Was ändert sich?'), AKX.quiz('Schallquellen', [['Was muss passieren, damit Schall entsteht?', ['Ein Körper muss schwingen.', 'Es muss hell sein.', 'Es muss warm sein.'], 0, 'Ohne Schwingung kein Schall.'], ['Was schwingt bei der Gitarre?', ['die Saite', 'der Gurt', 'das Plektrum'], 0, 'Die Saite.'], ['Was schwingt, wenn du singst?', ['die Stimmlippen', 'die Zähne', 'die Ohren'], 0, 'Die Stimmlippen im Kehlkopf.'], ['Wie nennt man den schwingenden Körper?', ['Schallquelle', 'Schallmauer', 'Schalldämpfer'], 0, 'Schallquelle oder Schallerzeuger.']])] },
+    { h: 'Schall braucht einen Mittler', x: ['Der Schall muss von der Schallquelle zu unserem Ohr kommen. Dafür braucht er einen <b>Mittler</b> (auch Träger genannt): meistens die Luft. Schall kann aber auch durch Wasser, Holz, Metall oder Stein wandern.', 'Im Weltall gibt es keine Luft. Dort ist es vollkommen still – selbst eine gewaltige Explosion könnte man nicht hören. Astronauten sprechen deshalb über Funk miteinander.', 'Halte ein Ohr auf den Tisch und klopfe leise mit dem Finger: Durch das Holz hörst du das Klopfen sogar lauter als durch die Luft.'],
+      fig: akLuft(), snd: [S.hit('Klopfen', 'holzblock', 4, 0.4)],
+      ex: [X.do('Leg ein Ohr auf die Tischplatte und halte das andere Ohr zu. Ein Partner kratzt oder klopft ganz leise am anderen Ende des Tisches. Vergleiche: Wie klingt es durch die Luft, wie durch das Holz?'), X.do('Bastle ein Dosen- oder Becher-Telefon: zwei Becher, dazwischen ein langer, straff gespannter Faden. Was ist hier der Mittler?'), AKX.quiz('Mittler', [['Was ist meistens der Mittler für den Schall?', ['die Luft', 'das Licht', 'der Strom'], 0, 'Meist die Luft.'], ['Warum hört man im Weltall nichts?', ['Dort gibt es keine Luft.', 'Dort ist es zu kalt.', 'Dort ist es zu dunkel.'], 0, 'Ohne Mittler kein Schall.'], ['Kann Schall auch durch Holz wandern?', ['ja', 'nein'], 0, 'Ja, durch feste Stoffe sogar besonders gut.']])] },
+    { h: 'Schall ist überall', x: ['Wir unterscheiden in der Akustik drei große Bereiche: Wie Schall <b>entsteht</b> (Schallquelle), wie er sich <b>ausbreitet</b> (Mittler) und wie wir ihn <b>wahrnehmen</b> (Ohr und Gehirn).', 'Unser Gehör arbeitet Tag und Nacht. Die Ohren kann man nicht schließen wie die Augen. Darum wecken uns Geräusche auch im Schlaf.'],
+      box: 'Merke: Akustik = die Lehre vom Schall. Schall entsteht, wenn ein Körper schwingt (Schallquelle). Schall braucht einen Mittler, meist Luft. Ohne Mittler (im Weltall) gibt es keinen Schall.',
+      fig: akTab(['Schallquelle', 'Mittler', 'Empfänger'], [['Gitarrensaite', 'Luft', 'Ohr'], ['Wal', 'Wasser', 'anderer Wal'], ['Klopfen am Tisch', 'Holz', 'Ohr am Tisch']]),
+      ex: [AKX.quiz('Quelle, Mittler oder Empfänger?', [['Was ist die Glocke beim Läuten?', ['Schallquelle', 'Mittler', 'Empfänger'], 0, 'Sie schwingt.'], ['Was ist die Luft zwischen Glocke und Ohr?', ['Mittler', 'Schallquelle', 'Empfänger'], 0, 'Sie trägt den Schall weiter.'], ['Was ist das Ohr?', ['Empfänger', 'Mittler', 'Schallquelle'], 0, 'Es nimmt den Schall auf.'], ['Was ist beim Wal-Gesang der Mittler?', ['das Wasser', 'die Luft', 'der Sand'], 0, 'Unter Wasser trägt das Wasser den Schall.']], 4), X.do('Zeichne in dein Heft eine Schallquelle, den Mittler und ein Ohr – mit Pfeilen. Beschrifte alles.'), X.do('Spielt „Schallquelle raten“: Einer macht hinter dem Rücken ein Geräusch (Schlüssel, Papier, Stift). Die anderen raten mit geschlossenen Augen.')] }
+  ],
+  quiz: [
+    { q: 'Was ist Akustik?', o: ['die Lehre vom Schall', 'eine Tonart', 'ein Instrument'], a: 0, w: 'Lehre vom Schall.' },
+    { q: 'Wodurch entsteht Schall?', o: ['durch Schwingungen eines Körpers', 'durch Licht', 'durch Wärme'], a: 0, w: 'Ein Körper schwingt.' },
+    { q: 'Was braucht Schall, um zu uns zu kommen?', o: ['einen Mittler, z. B. Luft', 'Strom', 'Sonnenlicht'], a: 0, w: 'Meist die Luft.' },
+    { q: 'Warum ist es im Weltall still?', o: ['Es gibt keine Luft als Mittler.', 'Es ist zu groß.', 'Die Sterne sind zu weit weg.'], a: 0, w: 'Kein Mittler – kein Schall.' },
+    { q: 'Was ist eine Schallquelle?', o: ['ein Körper, der schwingt und Schall erzeugt', 'ein Mikrofon', 'ein Ohr'], a: 0, w: 'Schallerzeuger.' },
+    { q: 'Was passiert, wenn man eine angeschlagene Stimmgabel ins Wasser hält?', o: ['Das Wasser spritzt.', 'Nichts.', 'Das Wasser wird warm.'], a: 0, w: 'Die Zinken schwingen.' },
+    { q: 'Kann man die Ohren schließen wie die Augen?', o: ['nein', 'ja'], a: 0, w: 'Das Gehör arbeitet immer.' }
+  ],
+  qm: [['Schallquelle', 'schwingt'], ['Mittler', 'trägt den Schall, meist Luft'], ['Akustik', 'Lehre vom Schall']]
+}));
+
+/* ---------- l95: Wie sich Schall ausbreitet ---------- */
+ikDef('l95', () => ({
+  pages: [
+    { h: 'Schallwellen', x: ['Wenn ein Körper schwingt, stößt er die Luftteilchen neben sich an. Diese stoßen ihre Nachbarn an, und so weiter. So wandert eine <b>Schallwelle</b> durch die Luft – ähnlich wie eine „La-Ola-Welle“ im Stadion.', 'Die Luftteilchen selbst bleiben fast an ihrem Platz. Sie schwingen nur ein kleines Stück hin und her. Weiter wandert nur der Anstoß, also die Welle.', 'Wirf einen Stein ins Wasser: Die Wellenringe zeigen dir sehr schön, wie sich Schall ausbreitet.'],
+      fig: akLuft(), snd: [AKS.hz('Ein Ton aus dem Lautsprecher', 220, 2)],
+      ex: [X.do('Macht in der Klasse eine La-Ola-Welle: Jeder steht nur kurz auf und setzt sich wieder. Wer bewegt sich weiter – die Menschen oder die Welle?'), X.do('Stellt euch in einer Reihe auf, Hände auf die Schultern des Vordermanns. Der Letzte schubst ganz sanft. Wie wandert der Stoß nach vorne?'), AKX.quiz('Schallwellen', [['Was wandert bei einer Schallwelle weiter?', ['der Anstoß (die Welle)', 'die Luftteilchen selbst bis zum Ohr', 'der Wind'], 0, 'Die Teilchen schwingen nur am Platz.'], ['Womit kann man Schallwellen vergleichen?', ['mit Wellenringen im Wasser', 'mit einem Blitz', 'mit einem Schatten'], 0, 'Wellenringe nach einem Steinwurf.'], ['Was stößt die schwingende Saite an?', ['die Luftteilchen', 'das Licht', 'die Wärme'], 0, 'Die Luftteilchen neben ihr.']])] },
+    { h: 'In alle Richtungen gleichmäßig', x: ['Schall breitet sich von der Schallquelle <b>in alle Richtungen gleichmäßig</b> aus – nach vorne, hinten, oben und unten. Darum hörst du eine Glocke auch dann, wenn du hinter ihr stehst.', 'Je weiter der Schall läuft, desto mehr verteilt er sich. Er wird dabei immer leiser. In doppelter Entfernung ist ein Ton deutlich leiser.', 'Ein Sprachrohr oder deine Hände vor dem Mund bündeln den Schall in eine Richtung. So kommt er weiter.'],
+      fig: akRings('In alle Richtungen gleichmäßig', '📢'), snd: [AKS.laut('Erst nah, dann immer weiter weg', 440, [0.9, 0.5, 0.25, 0.12])],
+      ex: [X.do('Ruf einem Partner etwas zu – einmal normal, einmal mit den Händen als Trichter vor dem Mund. Wann versteht er dich besser?'), AKX.mic('Halte das Gerät nah an eine Schallquelle (z. B. Radio, summender Partner), dann weiter weg. Beobachte die Dezibel.', 'free'), AKX.quiz('Ausbreitung', [['In welche Richtungen breitet sich Schall aus?', ['in alle Richtungen gleichmäßig', 'nur nach vorne', 'nur nach oben'], 0, 'Gleichmäßig in alle Richtungen.'], ['Was passiert mit dem Schall, je weiter er läuft?', ['Er wird leiser.', 'Er wird lauter.', 'Er wird höher.'], 0, 'Er verteilt sich.'], ['Wozu dient ein Sprachrohr?', ['Es bündelt den Schall in eine Richtung.', 'Es macht den Ton höher.', 'Es macht Schall sichtbar.'], 0, 'Gebündelt kommt Schall weiter.']])] },
+    { h: 'Wie schnell ist Schall?', x: ['Schall ist schnell, aber viel langsamer als Licht. In der Luft legt er etwa <b>340 Meter in einer Sekunde</b> zurück. Für einen Kilometer braucht er also ungefähr 3 Sekunden.', 'Das merkst du beim Gewitter: Den Blitz siehst du sofort, der Donner kommt später. Zähle die Sekunden zwischen Blitz und Donner und teile durch 3. Dann weißt du, wie viele Kilometer das Gewitter entfernt ist.', 'Im Wasser ist Schall viermal schneller als in der Luft, in Stahl sogar etwa fünfzehnmal so schnell.'],
+      fig: FT('blitz'), snd: [AKS.knall('Donner')],
+      ex: [AKX.blitz(4), X.do('Stell dich mit einem Partner auf dem Pausenhof oder Sportplatz weit auseinander (mindestens 100 m). Er klatscht laut mit erhobenen Armen. Siehst du das Klatschen, bevor du es hörst?'), X.do('Zähle die Sekunden: „einundzwanzig, zweiundzwanzig …“. Übe mit der Stoppuhr, bis deine Sekunden genau sind.', { timer: true })] },
+    { h: 'Schall im Alltag', x: ['Weil Schall durch feste Stoffe so gut wandert, hört man die Schritte der Nachbarn durch die Decke. Häuser bekommen deshalb dicke Wände und Schallschutz.', 'Früher legten Menschen ein Ohr auf die Schiene, um zu hören, ob ein Zug kommt – durch den Stahl kam der Schall früher an als durch die Luft. Das ist heute natürlich viel zu gefährlich!'],
+      box: 'Merke: Schall breitet sich als Schallwelle in alle Richtungen gleichmäßig aus. In der Luft ist er etwa 340 m pro Sekunde schnell (1 km in 3 Sekunden). In Wasser und festen Stoffen ist er schneller. Gewitter: Sekunden zählen und durch 3 teilen = Entfernung in km.',
+      fig: akTab(['Mittler', 'Geschwindigkeit'], [['Luft', 'etwa 340 m/s'], ['Wasser', 'etwa 1 500 m/s'], ['Stahl', 'etwa 5 000 m/s']]),
+      ex: [AKX.quiz('Schnell oder langsam?', [['Wo ist Schall am schnellsten?', ['in Stahl', 'in Luft', 'im Weltall'], 0, 'Feste Stoffe leiten am schnellsten.'], ['Wie schnell ist Schall in der Luft ungefähr?', ['340 m pro Sekunde', '3 m pro Sekunde', '300 000 km pro Sekunde'], 0, '300 000 km/s ist das Licht!'], ['Warum sieht man den Blitz vor dem Donner?', ['Licht ist viel schneller als Schall.', 'Der Donner kommt später los.', 'Die Augen sind schneller als die Ohren.'], 0, 'Licht ist fast eine Million Mal schneller.']], 4), AKX.blitz(3), X.do('Klopf mit einem Stift leise an ein Heizungsrohr. Ein Partner hört in einem anderen Zimmer mit dem Ohr am Rohr. Kommt das Klopfen an?')] }
+  ],
+  quiz: [
+    { q: 'Wie breitet sich Schall aus?', o: ['als Welle in alle Richtungen', 'nur geradeaus', 'nur nach oben'], a: 0, w: 'In alle Richtungen gleichmäßig.' },
+    { q: 'Wie weit kommt Schall in der Luft in 3 Sekunden?', o: ['etwa 1 km', 'etwa 10 km', 'etwa 10 m'], a: 0, w: '340 m pro Sekunde.' },
+    { q: 'Du zählst 9 Sekunden zwischen Blitz und Donner. Wie weit ist das Gewitter weg?', o: ['3 km', '9 km', '1 km'], a: 0, w: '9 : 3 = 3 km.' },
+    { q: 'In welchem Stoff ist Schall schneller als in Luft?', o: ['im Wasser', 'im Weltall', 'nirgends'], a: 0, w: 'Wasser und feste Stoffe.' },
+    { q: 'Was passiert mit den Luftteilchen bei einer Schallwelle?', o: ['Sie schwingen am Platz hin und her.', 'Sie fliegen bis zum Ohr.', 'Sie bleiben ganz still.'], a: 0, w: 'Nur der Anstoß wandert.' },
+    { q: 'Warum wird Schall mit der Entfernung leiser?', o: ['Er verteilt sich in alle Richtungen.', 'Er wird von der Sonne verschluckt.', 'Er wird höher.'], a: 0, w: 'Er verteilt sich.' }
+  ],
+  qm: [['Schallwelle', 'wandernder Anstoß'], ['340 m/s', 'Schall in Luft'], ['Blitz', 'sieht man zuerst']]
+}));
+
+/* ---------- l96: Knall, Klang und Geräusch ---------- */
+ikDef('l96', () => ({
+  pages: [
+    { h: 'Drei Arten von Schall', x: ['Nicht jeder Schall ist gleich. Die Akustik unterscheidet drei Arten: den <b>Knall</b>, den <b>Klang</b> und das <b>Geräusch</b>.', 'Ein Knall ist plötzlich und kurz, er entsteht <b>explosionsartig</b>: ein platzender Luftballon, ein Peitschenhieb, ein Startschuss.', 'Ein Klang besteht aus <b>geordneten Wellen</b>. Er hat eine Tonhöhe, die man nachsingen kann. Ein Geräusch besteht aus <b>ungeordneten Wellen</b>: Rauschen, Rascheln, Zischen.'],
+      fig: akWaves({ knall: true, anim: false, lab: 'Knall' }, { type: 'klang', f: 4, lab: 'Klang' }, { type: 'noise', f: 4, anim: false, lab: 'Geräusch' }), snd: [AKS.knall('Knall'), AKS.klang('Klang', 60), AKS.noise('Geräusch')],
+      ex: [AKX.art('Knall, Klang oder Geräusch?', 6), X.do('Erzeuge mit Gegenständen aus deinem Mäppchen je einen Knall, einen Klang und ein Geräusch. Lass die anderen raten.'), AKX.quiz('Drei Arten', [['Wie entsteht ein Knall?', ['explosionsartig', 'durch geordnete Wellen', 'durch langes Summen'], 0, 'Plötzlich und kurz.'], ['Woraus besteht ein Klang?', ['aus geordneten Wellen', 'aus ungeordneten Wellen', 'aus Licht'], 0, 'Regelmäßige Schwingungen.'], ['Woraus besteht ein Geräusch?', ['aus ungeordneten Wellen', 'aus geordneten Wellen', 'aus Stille'], 0, 'Unregelmäßige Schwingungen.']])] },
+    { h: 'Der Klang: geordnete Wellen', x: ['Bei einem Klang wiederholt sich die Schwingung immer wieder gleich. Das Wellenbild sieht regelmäßig aus, wie ein Muster. Deshalb hören wir eine bestimmte <b>Tonhöhe</b>.', 'Fast alle Musikinstrumente erzeugen Klänge: Geige, Flöte, Klavier, Stimme. Ganz genau genommen ist ein Klang aus vielen Tönen zusammengesetzt, dem Grundton und den leisen <b>Obertönen</b>.', 'Einen ganz reinen Ton ohne Obertöne gibt es fast nur bei der Stimmgabel oder aus dem Computer. Man nennt ihn Sinuston.'],
+      fig: row(akWave({ type: 'sin', f: 4, w: 220, h: 80, anim: true, lab: 'reiner Ton (Sinus)' }), akWave({ type: 'klang', f: 4, w: 220, h: 80, anim: true, lab: 'Klang mit Obertönen' })), snd: [AKS.hz('Reiner Ton', 262, 1.8), AKS.klang('Klang einer Geige', 60)],
+      ex: [AKX.mic('Summe einen gleichbleibenden Ton. Sieh dir das Wellenbild an: Es wiederholt sich regelmäßig.', 'klang'), X.echo(S.seq('Sing den Klang nach', 'voice', [[60, 1], [64, 1], [67, 2]], 90), 'Ein Klang hat eine Tonhöhe – darum kann man ihn nachsingen.', 'Nachsingen'), AKX.quiz('Klang', [['Was hört man bei einem Klang?', ['eine bestimmte Tonhöhe', 'nur Rauschen', 'gar nichts'], 0, 'Geordnete Wellen = Tonhöhe.'], ['Wie heißt ein ganz reiner Ton ohne Obertöne?', ['Sinuston', 'Knallton', 'Rauschton'], 0, 'z. B. Stimmgabel.']])] },
+    { h: 'Das Geräusch: ungeordnete Wellen', x: ['Beim Geräusch schwingt alles durcheinander. Das Wellenbild ist zackig und unregelmäßig. Eine Tonhöhe kann man nicht nachsingen.', 'Geräusche hören wir ständig: Wind, Regen, Verkehr, Rascheln von Papier, das „Sch“ und das „F“ beim Sprechen. Auch viele Schlaginstrumente wie Rassel, Becken oder Snare erzeugen eher Geräusche.', 'In der Musik sind Geräusche sehr wichtig. Ohne die Geräusche von Schlagzeug und Percussion hätte Popmusik keinen Groove.'],
+      fig: akWave({ type: 'noise', f: 4, w: 300, h: 90, lab: 'Geräusch: ungeordnet' }), snd: [AKS.noise('Rauschen'), S.hit('Rassel', 'schellen', 4, 0.35), S.hit('Becken', 'becken')],
+      ex: [AKX.mic('Mach „schhhh“ oder „ffff“. Die App findet keine Tonhöhe – so erkennst du ein Geräusch.', 'noise'), X.do('Erfindet mit Papier (knüllen, reißen, wedeln) eine Geräusch-Musik: leise beginnen, lauter werden, leise aufhören.'), AKX.quiz('Geräusch', [['Welches Beispiel ist ein Geräusch?', ['Regen auf dem Dach', 'ein Flötenton', 'ein gesungenes „a“'], 0, 'Ungeordnete Wellen.'], ['Welcher Laut beim Sprechen ist ein Geräusch?', ['„sch“', '„a“', '„o“'], 0, 'Zischlaute haben keine Tonhöhe.'], ['Welches Instrument erzeugt eher ein Geräusch?', ['Rassel', 'Querflöte', 'Geige'], 0, 'Die Rassel rauscht.']])] },
+    { h: 'Der Knall und die Stille', x: ['Ein Knall ist ein einzelner, sehr kräftiger Stoß in die Luft. Er ist kurz, aber oft sehr laut. Ein Knall direkt am Ohr kann das Gehör sofort schädigen, zum Beispiel ein Böller an Silvester.', 'Und die Stille? Völlige Stille gibt es auf der Erde fast nie. Selbst im leisesten Raum hört man noch das eigene Blut rauschen. In der Musik ist Stille trotzdem wichtig: Pausen machen Musik spannend.'],
+      box: 'Merke: Wir unterscheiden drei Arten von Schall: den Knall (explosionsartig), den Klang (geordnete Wellen, mit Tonhöhe) und das Geräusch (ungeordnete Wellen, ohne klare Tonhöhe).',
+      fig: akWave({ knall: true, w: 300, h: 90, lab: 'Knall: plötzlich, kurz, kräftig' }), snd: [AKS.knall('Knall')],
+      ex: [X.do('Klatscht alle gleichzeitig EINEN lauten Klatscher – und haltet danach 5 Sekunden völlige Stille. Wie fühlt sich die Stille nach dem Knall an?'), AKX.art('Hörrätsel: Knall, Klang oder Geräusch?', 4), AKX.quiz('Zuordnen', [['Ein Luftballon platzt.', ['Knall', 'Klang', 'Geräusch'], 0, 'Explosionsartig.'], ['Eine Trompete spielt ein c.', ['Klang', 'Knall', 'Geräusch'], 0, 'Geordnete Wellen.'], ['Das Meer rauscht.', ['Geräusch', 'Klang', 'Knall'], 0, 'Ungeordnete Wellen.'], ['Eine Tür fällt laut ins Schloss.', ['Knall', 'Klang', 'Geräusch'], 0, 'Plötzlich und kurz.']], 4)] }
+  ],
+  quiz: [
+    { q: 'Welche drei Arten von Schall gibt es?', o: ['Knall, Klang, Geräusch', 'Ton, Takt, Tempo', 'laut, leise, still'], a: 0, w: 'Knall, Klang, Geräusch.' },
+    { q: 'Was ist ein Knall?', o: ['explosionsartiger Schall', 'geordnete Wellen', 'ungeordnete Wellen'], a: 0, w: 'Plötzlich und kurz.' },
+    { q: 'Was ist ein Klang?', o: ['Schall aus geordneten Wellen', 'Schall ohne Tonhöhe', 'ein Knall'], a: 0, w: 'Mit Tonhöhe.' },
+    { q: 'Was ist ein Geräusch?', o: ['Schall aus ungeordneten Wellen', 'Schall aus geordneten Wellen', 'Stille'], a: 0, w: 'Ohne klare Tonhöhe.' },
+    { q: 'Was kann man bei einem Klang nachsingen?', o: ['die Tonhöhe', 'nichts', 'nur den Rhythmus'], a: 0, w: 'Geordnete Wellen.' },
+    { q: 'Wie heißt der reine Ton einer Stimmgabel?', o: ['Sinuston', 'Geräusch', 'Knall'], a: 0, w: 'Ohne Obertöne.' },
+    { q: 'Welches Beispiel ist ein Knall?', o: ['ein Startschuss', 'ein Geigenton', 'Blätterrauschen'], a: 0, w: 'Explosionsartig.' }
+  ],
+  qm: [['Knall', 'explosionsartig'], ['Klang', 'geordnete Wellen'], ['Geräusch', 'ungeordnete Wellen']]
+}));
+
+/* ---------- l97: Die Tonhöhe – Frequenz und Hertz ---------- */
+ikDef('l97', () => ({
+  pages: [
+    { h: 'Schnell oder langsam schwingen', x: ['Ob ein Ton hoch oder tief klingt, hängt davon ab, wie schnell die Schallquelle schwingt. Schwingt sie schnell, klingt der Ton <b>hoch</b>. Schwingt sie langsam, klingt er <b>tief</b>.', 'Die Tonhöhe ergibt sich aus der <b>Anzahl der Schwingungen pro Sekunde</b>. Diese Zahl heißt <b>Frequenz</b>. Das Wort kommt aus dem Lateinischen und bedeutet „Häufigkeit“.', 'Gemessen wird die Frequenz in <b>Hertz</b> (abgekürzt Hz). 100 Hz heißt: Die Schallquelle schwingt 100-mal in einer Sekunde hin und her.'],
+      fig: row(akWave({ f: 8, a: 0.6, w: 220, h: 80, anim: true, lab: 'hoher Ton: viele Schwingungen' }), akWave({ f: 2, a: 0.6, w: 220, h: 80, anim: true, lab: 'tiefer Ton: wenige Schwingungen' })), snd: [AKS.hz('Hoher Ton: 880 Hz', 880), AKS.hz('Tiefer Ton: 110 Hz', 110)],
+      ex: [AKX.hilo('Höher oder tiefer?', 5), AKX.lab('Stell die Frequenz ein: Wie verändert sich das Wellenbild, wenn der Ton höher wird?', ['f'], { min: 60, max: 2000, done: 'Je höher die Frequenz, desto dichter liegen die Wellen.' }), AKX.bild('Hoch oder tief? Lies das Wellenbild.', 4)] },
+    { h: 'Hertz – benannt nach einem Forscher', x: ['Die Einheit Hertz ist nach dem deutschen Physiker <b>Heinrich Hertz</b> (1857–1894) benannt. Er erforschte Schwingungen und Wellen.', 'Einige Beispiele: Eine tiefe Basstrommel schwingt etwa 60-mal pro Sekunde, also 60 Hz. Die Stimme eines Mannes beim Sprechen liegt bei etwa 120 Hz, die einer Frau bei etwa 220 Hz. Ein Kinder-Lachen kann über 1 000 Hz erreichen.', 'Je höher die Frequenz, desto höher der Ton. Verdoppelt sich die Frequenz, erklingt genau eine <b>Oktave</b> höher.'],
+      fig: akTab(['Schallquelle', 'Frequenz etwa'], [['Basstrommel', '60 Hz'], ['Männerstimme (Sprechen)', '120 Hz'], ['Frauenstimme (Sprechen)', '220 Hz'], ['Kammerton a’', '440 Hz'], ['Pfeifen', '2 000 Hz']]), snd: [AKS.seq('Oktaven: 110 – 220 – 440 – 880 Hz', [[110, 0.8], [220, 0.8], [440, 0.8], [880, 0.8]])],
+      ex: [AKX.mic('Sprich ein paar Sätze und lies ab, wie viele Hertz deine Sprechstimme hat.', 'free'), AKX.mic('Sing oder summe erst ganz tief, dann ganz hoch. Wie viele Hertz schafft deine Stimme?', 'hilo'), AKX.quiz('Hertz', [['Was bedeutet 200 Hz?', ['200 Schwingungen pro Sekunde', '200 Töne pro Minute', '200 Dezibel'], 0, 'Hertz = Schwingungen pro Sekunde.'], ['Was passiert, wenn sich die Frequenz verdoppelt?', ['Der Ton klingt eine Oktave höher.', 'Der Ton wird doppelt so laut.', 'Der Ton wird tiefer.'], 0, 'Doppelte Frequenz = Oktave.'], ['Nach wem ist die Einheit Hertz benannt?', ['Heinrich Hertz', 'Wolfgang Hertz', 'Ludwig van Beethoven'], 0, 'Ein Physiker aus Hamburg.']])] },
+    { h: 'Länge, Dicke, Spannung', x: ['Was macht eine Schallquelle schnell oder langsam? Ausprobieren hilft: Ein roter Klangstab von 60 cm klingt <b>tiefer</b> als ein grüner von 40 cm. Ein E-Bass klingt tiefer als eine E-Gitarre, weil seine Saiten <b>dicker</b> und länger sind.', 'Die Regel lautet: Je <b>kürzer</b>, <b>dünner</b> bzw. <b>straffer</b> eine Saite, eine Luftsäule oder ein Klangstab ist, desto <b>höher</b> ist der Ton. Je länger, dicker oder lockerer, desto tiefer.', 'Darum sind die Bass-Saiten im Klavier lang und dick, die Pfeifen für tiefe Orgeltöne riesig und die Piccoloflöte winzig.'],
+      fig: akStaebe(), snd: [S.one('Roter Klangstab (lang)', 'xylo', 60, 1.2), S.one('Grüner Klangstab (kurz)', 'xylo', 67, 1.2), S.one('E-Bass', 'bass', 33, 1.4), S.one('E-Gitarre', 'egit', 52, 1.4)],
+      ex: [X.do('Spann ein Gummiband über eine offene Schachtel und zupf es. Zieh es straffer: Wird der Ton höher oder tiefer? Nimm ein dickeres Gummiband: Was passiert?'), X.do('Füll Gläser verschieden hoch mit Wasser und puste über die Öffnung (Flaschen gehen besonders gut). Welche klingt am höchsten? Hier schwingt die Luftsäule: wenig Luft = kurz = hoch.'), AKX.quiz('Je … desto …', [['Ein Klangstab ist 60 cm lang, ein anderer 40 cm. Welcher klingt höher?', ['der 40-cm-Stab', 'der 60-cm-Stab', 'beide gleich'], 0, 'Kürzer = höher.'], ['Warum klingt ein E-Bass tiefer als eine E-Gitarre?', ['Seine Saiten sind dicker und länger.', 'Er ist lauter.', 'Er hat mehr Saiten.'], 0, 'Dicker = tiefer.'], ['Du spannst eine Saite straffer. Der Ton wird …', ['höher', 'tiefer', 'leiser'], 0, 'Straffer = höher.'], ['Welche Orgelpfeife klingt am tiefsten?', ['die längste', 'die kürzeste', 'die dünnste'], 0, 'Lang = tief.']], 4)] },
+    { h: 'Tonhöhe auf Instrumenten', x: ['Musiker verändern die Tonhöhe ständig: Gitarristen drücken die Saite auf ein Bundstäbchen und machen sie so kürzer. Bläser verkürzen die Luftsäule mit Klappen, Ventilen oder dem Posaunenzug. Beim Stimmen einer Gitarre dreht man an den Wirbeln und spannt die Saite.', 'Auch deine Stimme funktioniert so: Für hohe Töne werden die Stimmlippen gespannt und dünner, für tiefe Töne lockerer und dicker.'],
+      box: 'Merke: Die Tonhöhe ergibt sich aus der Anzahl der Schwingungen pro Sekunde. Sie heißt Frequenz (lat. = Häufigkeit) und wird in Hertz (Hz) gemessen. Je kürzer, dünner bzw. straffer eine Saite, Luftsäule oder ein Klangstab ist, desto höher ist der Ton. Doppelte Frequenz = eine Oktave höher.',
+      fig: FT('gitarre'), snd: [S.seq('Saite immer kürzer gegriffen', 'guitar', [[52, 1], [54, 1], [56, 1], [57, 1], [59, 2]], 100)],
+      ex: [X.key('Spiel auf der Klaviatur von tief nach hoch: c – e – g – c’. Die Saiten im Klavier werden dabei immer kürzer und dünner.', [48, 52, 55, 60], 48, 72), AKX.lab('Finde mit dem Regler den Ton, der für dich gerade noch angenehm hoch und gerade noch angenehm tief klingt.', ['f'], { min: 40, max: 4000 }), AKX.hilo('Hörprüfung: höher oder tiefer?', 4)] }
+  ],
+  quiz: [
+    { q: 'Wovon hängt die Tonhöhe ab?', o: ['von der Anzahl der Schwingungen pro Sekunde', 'von der Lautstärke', 'von der Farbe des Instruments'], a: 0, w: 'Frequenz.' },
+    { q: 'Wie heißt die Anzahl der Schwingungen pro Sekunde?', o: ['Frequenz', 'Amplitude', 'Dezibel'], a: 0, w: 'Lat. Häufigkeit.' },
+    { q: 'In welcher Einheit misst man die Frequenz?', o: ['Hertz (Hz)', 'Dezibel (dB)', 'Meter (m)'], a: 0, w: 'Hertz.' },
+    { q: 'Je kürzer eine Saite, desto …', o: ['höher der Ton', 'tiefer der Ton', 'leiser der Ton'], a: 0, w: 'Kurz = hoch.' },
+    { q: 'Je dicker eine Saite, desto …', o: ['tiefer der Ton', 'höher der Ton', 'lauter der Ton'], a: 0, w: 'Dick = tief.' },
+    { q: 'Ein Ton hat 220 Hz. Welche Frequenz hat der Ton eine Oktave höher?', o: ['440 Hz', '330 Hz', '110 Hz'], a: 0, w: 'Verdoppeln.' },
+    { q: 'Was bedeutet „Frequenz“ übersetzt?', o: ['Häufigkeit', 'Lautstärke', 'Farbe'], a: 0, w: 'lat. frequentia.' }
+  ],
+  qm: [['Frequenz', 'Schwingungen pro Sekunde'], ['Hertz', 'Einheit der Frequenz'], ['kurz, dünn, straff', 'hoher Ton']]
+}));
+
+/* ---------- l98: Kammerton und Hörgrenzen ---------- */
+ikDef('l98', () => ({
+  pages: [
+    { h: 'Der Kammerton a’', x: ['Damit alle Instrumente auf der Welt zusammenpassen, braucht man eine feste Schwingungszahl für einen Ton. Dafür wurde weltweit vereinbart: Der Ton <b>a’ hat 440 Schwingungen pro Sekunde</b>. Man nennt ihn <b>Kammerton</b> oder Stimmton.', 'Vor einem Konzert spielt die Oboe das a’, und alle Musikerinnen und Musiker stimmen ihr Instrument danach. Gitarristen benutzen ein Stimmgerät, das die Hertz-Zahl misst.', 'Von a’ aus kann man rechnen: Das a’’ eine Oktave höher hat 880 Hz, das a eine Oktave tiefer 220 Hz.'],
+      fig: row(FT('stimmgabel'), akTab(['Ton', 'Frequenz'], [['a', '220 Hz'], ['a’', '440 Hz'], ['cis’’', '550 Hz'], ['e’’', '660 Hz'], ['a’’', '880 Hz']])), snd: [AKS.hz('Kammerton a’ = 440 Hz', 440, 2.4), AKS.seq('a – a’ – a’’', [[220, 0.9], [440, 0.9], [880, 0.9]])],
+      ex: [AKX.mic('Triff mit deiner Stimme den Kammerton a’. Hör ihn dir vorher oben an!', 'hz'), X.echo(S.one('Kammerton a’', 'voice', 69, 2), 'Sing den Kammerton a’ nach.', 'Nachsingen'), AKX.quiz('Kammerton', [['Wie viele Schwingungen pro Sekunde hat der Kammerton a’?', ['440', '400', '880'], 0, 'a’ = 440 Hz.'], ['Welche Frequenz hat a’’?', ['880 Hz', '440 Hz', '660 Hz'], 0, 'Eine Oktave höher = doppelt.'], ['Welches Instrument gibt im Orchester meist den Stimmton?', ['die Oboe', 'die Pauke', 'die Harfe'], 0, 'Die Oboe gibt das a’.']])] },
+    { h: 'Die Hörgrenzen des Menschen', x: ['Unsere Ohren hören nicht jede Frequenz. Die <b>Hörgrenzen</b> des Menschen reichen ungefähr von <b>16 Hz bis 20 000 Hz</b>.', 'Töne unter 16 Hz heißen <b>Infraschall</b>. Wir hören sie nicht, aber manchmal spüren wir sie im Bauch, etwa bei einem Gewitter oder einem Erdbeben. Töne über 20 000 Hz heißen <b>Ultraschall</b>.', 'Die <b>obere Grenze</b> nimmt mit dem Alter ab. Kinder hören oft fast bis 20 000 Hz, Erwachsene mit 50 Jahren oft nur noch bis 12 000 Hz.'],
+      fig: akTab(['Bereich', 'Frequenz'], [['Infraschall', 'unter 16 Hz'], ['Hörbereich des Menschen', '16 bis 20 000 Hz'], ['Ultraschall', 'über 20 000 Hz']]), snd: [AKS.sweep('Von 50 bis 12 000 Hz', 50, 12000, 6, 0.3)],
+      ex: [AKX.hoer('Hörtest: Bis wohin hörst du?'), AKX.quiz('Hörgrenzen', [['Von wo bis wo hört der Mensch ungefähr?', ['16 bis 20 000 Hz', '0 bis 100 Hz', '1 000 bis 100 000 Hz'], 0, 'Die Hörgrenzen.'], ['Wie heißen Töne über 20 000 Hz?', ['Ultraschall', 'Infraschall', 'Überschall'], 0, 'Ultra = jenseits.'], ['Wie heißen Töne unter 16 Hz?', ['Infraschall', 'Ultraschall', 'Unterton'], 0, 'Infra = unterhalb.'], ['Welche Hörgrenze nimmt mit dem Alter ab?', ['die obere', 'die untere'], 0, 'Hohe Töne hört man im Alter schlechter.']], 4), X.do('Macht den Hörtest auch mit Eltern oder Großeltern. Wer hört die höchsten Töne? Schreibt die Ergebnisse in eine Tabelle.')] },
+    { h: 'Tiere hören anders', x: ['Viele Tiere hören Töne, die für uns unhörbar sind. <b>Fledermäuse</b> stoßen Ultraschall-Rufe aus und hören das Echo. So finden sie im Dunkeln Insekten und Hindernisse.', 'Hunde hören bis etwa 45 000 Hz. Darum gibt es Hundepfeifen, die nur der Hund hört. Elefanten dagegen verständigen sich mit Infraschall über viele Kilometer.', 'Auch Ärzte nutzen Ultraschall: Mit einem Ultraschallgerät kann man in den Bauch schauen, zum Beispiel auf ein Baby vor der Geburt.'],
+      fig: FT('fledermaus'), snd: [AKS.sweep('Fledermaus-Ruf (stark verlangsamt und tiefer gemacht)', 3000, 1200, 0.4, 0.4)],
+      ex: [AKX.quiz('Tiere und Technik', [['Wie finden Fledermäuse im Dunkeln ihren Weg?', ['mit Ultraschall-Rufen und Echo', 'mit sehr guten Augen', 'mit dem Geruch'], 0, 'Echoortung.'], ['Wer verständigt sich mit Infraschall?', ['Elefanten', 'Fledermäuse', 'Mücken'], 0, 'Über viele Kilometer.'], ['Wozu benutzen Ärzte Ultraschall?', ['um in den Körper zu schauen', 'um Musik zu machen', 'um Zähne zu putzen'], 0, 'Ultraschall-Untersuchung.'], ['Bis wohin hören Hunde ungefähr?', ['45 000 Hz', '2 000 Hz', '200 Hz'], 0, 'Hundepfeife!']], 4), X.do('Spielt „Fledermaus“: Einer hat die Augen verbunden und ruft „Fleder!“. Die anderen, die als Bäume im Raum stehen, antworten „Maus!“. Kann die Fledermaus den Bäumen ausweichen?'), X.do('Recherchiere: Welches Tier hört die höchsten Töne? Schreib es in dein Heft.')] }
+  ],
+  quiz: [
+    { q: 'Wie heißt der Ton a’ mit 440 Hz noch?', o: ['Kammerton', 'Grundton', 'Leitton'], a: 0, w: 'Stimmton.' },
+    { q: 'Welche Frequenz hat der Kammerton a’?', o: ['440 Hz', '220 Hz', '880 Hz'], a: 0, w: '440.' },
+    { q: 'Der Ton a’’ hat 880 Hz. Welche Frequenz hat a’?', o: ['440 Hz', '1 760 Hz', '220 Hz'], a: 0, w: 'Halbieren.' },
+    { q: 'Wie weit reichen die Hörgrenzen des Menschen?', o: ['von 16 bis 20 000 Hz', 'von 100 bis 1 000 Hz', 'von 0 bis 1 Million Hz'], a: 0, w: '16 Hz bis 20 000 Hz.' },
+    { q: 'Wie heißt Schall über 20 000 Hz?', o: ['Ultraschall', 'Infraschall', 'Knall'], a: 0, w: 'Ultraschall.' },
+    { q: 'Was passiert mit der oberen Hörgrenze im Alter?', o: ['Sie nimmt ab.', 'Sie steigt.', 'Sie bleibt gleich.'], a: 0, w: 'Hohe Töne hört man schlechter.' },
+    { q: 'Welches Tier nutzt Ultraschall zur Orientierung?', o: ['Fledermaus', 'Elefant', 'Kuh'], a: 0, w: 'Echoortung.' }
+  ],
+  qm: [['Kammerton a’', '440 Hz'], ['Infraschall', 'unter 16 Hz'], ['Ultraschall', 'über 20 000 Hz']]
+}));
+
+/* ---------- l99: Die Lautstärke – Amplitude und Dezibel ---------- */
+ikDef('l99', () => ({
+  pages: [
+    { h: 'Großer oder kleiner Ausschlag', x: ['Ein Ton kann gleich hoch, aber verschieden laut sein. Die <b>Lautstärke</b> wird durch die Höhe der <b>Amplitude</b> bestimmt. Amplitude kommt aus dem Lateinischen und heißt „Ausschlag“: Wie weit schwingt die Schallquelle hin und her?', 'Zupfst du eine Gitarrensaite kräftig, schwingt sie weit aus: Der Ton ist laut. Zupfst du sie sanft, schwingt sie nur ein kleines Stück: Der Ton ist leise. Die Tonhöhe bleibt dabei gleich.', 'Im Wellenbild erkennt man die Lautstärke an der Höhe der Wellen, die Tonhöhe an ihrem Abstand.'],
+      fig: row(akWave({ f: 4, a: 0.95, w: 220, h: 80, anim: true, lab: 'laut: große Amplitude' }), akWave({ f: 4, a: 0.25, w: 220, h: 80, anim: true, lab: 'leise: kleine Amplitude' })), snd: [AKS.laut('Gleicher Ton: laut – leise', 330, [0.9, 0.2]), AKS.laut('Immer leiser', 330, [1, 0.6, 0.35, 0.18, 0.08])],
+      ex: [AKX.lab('Verändere nur die Amplitude: Wie sieht das Wellenbild aus, wenn der Ton leiser wird?', ['a'], { start: { f: 330 }, done: 'Kleine Amplitude = leise, große Amplitude = laut. Die Tonhöhe bleibt gleich.' }), AKX.bild('Laut, leise, hoch oder tief?', 5), X.do('Zupf ein Gummiband oder eine Gitarrensaite einmal ganz sanft und einmal kräftig. Schau genau hin: Wie weit schwingt es aus?')] },
+    { h: 'Dezibel – die Einheit der Lautstärke', x: ['Die Lautstärke wird in <b>Dezibel</b> gemessen, abgekürzt <b>dB</b>. 0 dB ist die Hörschwelle: Das ist der leiseste Schall, den ein gesundes Ohr gerade noch hört.', 'Die Dezibel-Skala ist besonders: Schon 10 dB mehr empfinden wir als etwa <b>doppelt so laut</b>. 80 dB sind also nicht ein bisschen lauter als 70 dB, sondern doppelt so laut!', 'Gemessen wird mit einem Schallpegelmesser. Es gibt auch Apps dafür; ein Handy misst aber nur ungefähr.'],
+      fig: FT('schallpegel'), snd: [AKS.laut('Je 10 dB lauter', 500, [0.08, 0.16, 0.32, 0.64])],
+      ex: [AKX.mic('Miss die Lautstärke: erst flüstern, dann normal sprechen, dann laut rufen. Vergleiche die Dezibel.', 'loud'), AKX.mic('Seid so leise wie möglich. Schafft ihr 5 Sekunden unter 45 dB?', 'quiet'), AKX.quiz('Dezibel', [['In welcher Einheit misst man die Lautstärke?', ['Dezibel (dB)', 'Hertz (Hz)', 'Gramm (g)'], 0, 'Dezibel.'], ['Was bedeutet 0 dB?', ['die Hörschwelle', 'völlig unhörbar laut', 'ein Knall'], 0, 'Gerade noch hörbar.'], ['Wie viel lauter empfinden wir 10 dB mehr?', ['etwa doppelt so laut', 'kaum lauter', 'zehnmal so laut'], 0, '+10 dB ≈ doppelt so laut.']])] },
+    { h: 'Schätzaufgabe: Wie laut ist das?', x: ['Ein paar Werte zum Merken: Flüstern hat etwa 30 dB, ein normales Gespräch etwa 60 dB, lautes Reden etwa 80 dB. Ein Motorrad kommt auf etwa 90 dB, ein Flugzeugmotor in der Nähe auf etwa 120 dB.', 'Als lästig empfindet man Geräusche etwa ab 60 dB. Bei 130 dB liegt die <b>Schmerzschwelle</b>: Dann tut der Schall richtig weh.'],
+      box: 'Merke: Die Lautstärke wird durch die Höhe der Amplitude (lat. = Ausschlag) bestimmt. Sie wird in Dezibel (dB) gemessen. Große Amplitude = laut, kleine Amplitude = leise. 10 dB mehr wirken etwa doppelt so laut. Schmerzschwelle: etwa 130 dB.',
+      fig: akDbFig(),
+      ex: [X.drill('Schätze: Wie laut ist das?', () => { const L = [['Flüstern', '30 dB'], ['normales Gespräch', '60 dB'], ['Motorrad', '90 dB'], ['Flugzeugmotor', '120 dB']], i = rnd(4); return { q: 'Wie viele Dezibel hat ungefähr: ' + L[i][0] + '?', o: L.map(x => x[1]), a: i, w: L[i][0] + ': etwa ' + L[i][1] + '.' }; }, 5), AKX.mic('Miss drei Orte in der Schule (Klassenzimmer, Gang, Pausenhof). Wo ist es am lautesten?', 'free'), X.do('Ordnet euch als Klasse zu einer „Dezibel-Leiter“: Jeder bekommt eine Schallquelle (Flüstern, Staubsauger, Motorrad, Konzert …) und stellt sich an die richtige Stelle.')] }
+  ],
+  quiz: [
+    { q: 'Wodurch wird die Lautstärke bestimmt?', o: ['durch die Höhe der Amplitude', 'durch die Frequenz', 'durch die Länge der Saite'], a: 0, w: 'Amplitude = Ausschlag.' },
+    { q: 'Was bedeutet Amplitude?', o: ['Ausschlag', 'Häufigkeit', 'Geschwindigkeit'], a: 0, w: 'Lat. Ausschlag.' },
+    { q: 'In welcher Einheit misst man die Lautstärke?', o: ['Dezibel', 'Hertz', 'Sekunden'], a: 0, w: 'dB.' },
+    { q: 'Wie laut ist Flüstern ungefähr?', o: ['30 dB', '90 dB', '130 dB'], a: 0, w: 'Etwa 30 dB.' },
+    { q: 'Wo liegt die Schmerzschwelle?', o: ['bei etwa 130 dB', 'bei etwa 30 dB', 'bei etwa 60 dB'], a: 0, w: '130 dB.' },
+    { q: 'Du zupfst eine Saite kräftiger. Was ändert sich?', o: ['Der Ton wird lauter.', 'Der Ton wird höher.', 'Der Ton wird tiefer.'], a: 0, w: 'Größere Amplitude.' },
+    { q: 'Ab wie viel dB empfindet man Geräusche als lästig?', o: ['ab etwa 60 dB', 'ab 0 dB', 'erst ab 130 dB'], a: 0, w: 'Etwa ab 60 dB.' }
+  ],
+  qm: [['Amplitude', 'Lautstärke'], ['Frequenz', 'Tonhöhe'], ['Dezibel', 'Einheit der Lautstärke']]
+}));
+
+/* ---------- l100: Lärm und Gehörschutz ---------- */
+ikDef('l100', () => ({
+  pages: [
+    { h: 'Wann wird Schall zu Lärm?', x: ['Schall, der stört, belästigt oder krank macht, nennt man <b>Lärm</b>. Ob etwas Lärm ist, empfindet jeder etwas anders: Deine Lieblingsmusik ist für dich schön, für die Nachbarn vielleicht Lärm.', 'Damit Menschen gut schlafen und leben können, gibt es Regeln. In reinen Wohngebieten sollen tagsüber höchstens etwa <b>50 dB</b>, nachts sogar nur etwa <b>35 dB</b> von außen ankommen. Darum gibt es die Nachtruhe.', 'Dauerlärm macht müde, unkonzentriert und gereizt. Er kann zu Kopfschmerzen und hohem Blutdruck führen – auch wenn man sich scheinbar daran gewöhnt.'],
+      fig: akDbFig(), snd: [AKS.noise('Straßenlärm (leise abgespielt)', 2.5)],
+      ex: [AKX.mic('Miss die Lautstärke in deinem Klassenzimmer während einer Gruppenarbeit. Liegt ihr über 60 dB?', 'free'), AKX.quiz('Lärm', [['Was ist Lärm?', ['Schall, der stört oder krank macht', 'jede Musik', 'nur sehr hohe Töne'], 0, 'Lärm stört.'], ['Wie laut darf es nachts in reinen Wohngebieten ungefähr sein?', ['etwa 35 dB', 'etwa 85 dB', 'etwa 120 dB'], 0, 'Nachtruhe.'], ['Was kann Dauerlärm bewirken?', ['Müdigkeit, Kopfschmerzen, hohen Blutdruck', 'bessere Noten', 'besseres Hören'], 0, 'Lärm macht krank.']]), X.do('Führt eine Woche lang ein „Lärm-Tagebuch“: Wann und wo hat dich Schall gestört? Wie laut war es ungefähr?')] },
+    { h: 'Laut macht die Ohren kaputt', x: ['Im Innenohr sitzen winzige <b>Haarzellen</b>. Sie verwandeln Schall in Signale für das Gehirn. Bei zu viel Lärm knicken sie ab wie Grashalme, auf die man tritt. Erholen sie sich nicht, sind sie für immer kaputt – sie wachsen nicht nach.', '<b>Schädliche Dauerbelastungen</b> beginnen schon ab etwa 85 dB, bei 100 dB (Disco, Kopfhörer auf voller Lautstärke) reicht schon eine Viertelstunde. Ein Böller direkt am Ohr kann das Gehör in einer Sekunde schädigen.', 'Warnzeichen sind ein Pfeifen oder Rauschen im Ohr (<b>Tinnitus</b>) und ein dumpfes Gefühl nach einem lauten Konzert. Dann brauchen die Ohren dringend Ruhe.'],
+      fig: akOhr(), snd: [AKS.hz('So ähnlich klingt ein Tinnitus (leise)', 6000, 2, 'sin', 0.15)],
+      ex: [AKX.quiz('Gehör in Gefahr', [['Ab wie viel dB wird Dauerschall schädlich?', ['ab etwa 85 dB', 'ab 20 dB', 'erst ab 150 dB'], 0, 'Ab etwa 85 dB.'], ['Wachsen kaputte Haarzellen wieder nach?', ['nein', 'ja, nach einer Woche'], 0, 'Schäden bleiben.'], ['Wie heißt ein Pfeifen im Ohr nach Lärm?', ['Tinnitus', 'Echo', 'Resonanz'], 0, 'Warnzeichen!'], ['Wie lange darf man 100 dB ungefähr hören?', ['etwa eine Viertelstunde', 'den ganzen Tag', 'eine Woche'], 0, 'Kurz!']], 4), X.do('Prüfe die Lautstärke-Einstellung deiner Kopfhörer zu Hause. Viele Handys haben eine Funktion „Kopfhörer-Sicherheit“ oder „Lautstärke begrenzen“. Schaltet sie mit euren Eltern ein.'), AKX.mic('Miss, wie laut Musik aus deinen Kopfhörern ist: Leg den Kopfhörer direkt ans Mikrofon. Bleibst du unter 85 dB?', 'free')] },
+    { h: 'Gehörschutz für Musiker', x: ['Wer laut Musik macht, schützt seine Ohren. Schlagzeuger, Bläser und Bands tragen <b>Gehörschutz</b>. Es gibt einfache Schaumstoff-Stöpsel, Kapselgehörschutz für Kinder bei Konzerten und spezielle Musiker-Gehörschutze, die alle Töne gleichmäßig leiser machen.', 'Die <b>60-60-Regel</b> für Kopfhörer: höchstens 60 Prozent der Lautstärke und höchstens 60 Minuten am Stück. Danach eine Pause.', 'Bei Konzerten hilft es, nicht direkt vor den Lautsprechern zu stehen. Und nach einer lauten Party brauchen die Ohren mindestens einen ruhigen Tag.'],
+      box: 'Merke: Lärm ist Schall, der stört oder krank macht. Ab etwa 60 dB empfindet man Schall als lästig, ab etwa 85–100 dB schadet Dauerlärm dem Gehör, bei 130 dB liegt die Schmerzschwelle. Kaputte Haarzellen wachsen nicht nach. Schutz: Gehörschutz, Abstand, Pausen, 60-60-Regel.',
+      fig: akSchutz(),
+      ex: [AKX.quiz('Richtig schützen', [['Was besagt die 60-60-Regel?', ['höchstens 60 % Lautstärke und 60 Minuten am Stück', '60 Lieder am Tag', 'mindestens 60 dB'], 0, 'Dann Pause.'], ['Wo stellst du dich bei einem Konzert besser nicht hin?', ['direkt vor die Lautsprecher', 'in die Mitte des Saals', 'nach hinten'], 0, 'Abstand schützt.'], ['Wer trägt oft Gehörschutz?', ['Schlagzeuger', 'Leser in der Bibliothek', 'Maler'], 0, 'Am Drumset wird es über 100 dB laut.']], 3), X.do('Gestaltet in der Gruppe ein Plakat „Schütz deine Ohren!“ mit drei Tipps und einer Dezibel-Leiter.'), X.do('Probiert Gehörschutz-Stöpsel (oder Finger in den Ohren) aus: Klatscht und sprecht. Was hört man noch, was nicht mehr?')] }
+  ],
+  quiz: [
+    { q: 'Was ist Lärm?', o: ['Schall, der stört oder krank macht', 'jeder hohe Ton', 'nur Verkehr'], a: 0, w: 'Störender Schall.' },
+    { q: 'Ab wie viel dB gibt es schädliche Dauerbelastungen?', o: ['ab etwa 85–100 dB', 'ab 30 dB', 'ab 50 dB'], a: 0, w: 'Fachleute warnen schon ab 85 dB, ab 100 dB reicht eine Viertelstunde.' },
+    { q: 'Was passiert bei zu viel Lärm im Innenohr?', o: ['Haarzellen werden geschädigt.', 'Das Trommelfell wird dicker.', 'Nichts.'], a: 0, w: 'Sie wachsen nicht nach.' },
+    { q: 'Was ist ein Tinnitus?', o: ['ein Pfeifen oder Rauschen im Ohr', 'ein Instrument', 'ein Gehörschutz'], a: 0, w: 'Warnzeichen.' },
+    { q: 'Wie laut sollte es nachts in reinen Wohngebieten höchstens sein?', o: ['etwa 35 dB', 'etwa 70 dB', 'etwa 100 dB'], a: 0, w: 'Nachtruhe.' },
+    { q: 'Was hilft gegen Hörschäden?', o: ['Gehörschutz, Abstand und Pausen', 'lauter drehen', 'nur tiefe Musik hören'], a: 0, w: 'Schutz!' }
+  ],
+  qm: [['Tinnitus', 'Pfeifen im Ohr'], ['Gehörschutz', 'macht leiser'], ['Lärm', 'stört oder macht krank']]
+}));
+
+/* ---------- l101: Die Tondauer ---------- */
+ikDef('l101', () => ({
+  pages: [
+    { h: 'Wie lange schwingt es?', x: ['Neben Tonhöhe und Lautstärke hat jeder Ton eine Dauer. Die <b>Tondauer</b> hängt von der <b>Schwingungszeit</b> ab: Solange die Schallquelle schwingt, hören wir den Ton.', 'Manche Schallquellen schwingen nur kurz: Ein Holzblock oder ein Xylophon klingt schnell ab. Andere schwingen lange nach: Eine große Glocke, ein Becken oder eine Klaviersaite mit Pedal klingen viele Sekunden.', 'Bei Blas- und Streichinstrumenten und beim Singen bestimmt der Musiker selbst, wie lange der Ton dauert: Solange Luft strömt oder der Bogen streicht, schwingt der Ton weiter.'],
+      fig: row(akWave({ f: 10, a: 0.9, decay: 4, w: 220, h: 80, lab: 'verklingt: z. B. Klavier, Glocke' }), akWave({ f: 10, a: 0.7, w: 220, h: 80, lab: 'gehalten: z. B. Orgel, Flöte, Stimme' })), snd: [AKS.dauer('Klavier (verklingt) – Orgel (gehalten)'), S.hit('Holzblock (kurz)', 'holzblock', 1), S.hit('Becken (lang)', 'becken', 1)],
+      ex: [X.do('Schlag verschiedene Gegenstände an (Glas, Topfdeckel, Holzlineal, Schlüssel). Miss mit der Stoppuhr, wie lange du sie hörst. Welcher klingt am längsten?', { timer: true }), X.do('Sing einen Ton so lange, wie du kannst. Miss die Zeit mit der Stoppuhr. Wer schafft am längsten?', { timer: true }), AKX.quiz('Tondauer', [['Wovon hängt die Tondauer ab?', ['von der Schwingungszeit', 'von der Farbe', 'von der Frequenz'], 0, 'Solange es schwingt, hört man es.'], ['Welches Instrument klingt besonders lange nach?', ['ein großes Becken', 'ein Holzblock', 'Klanghölzer'], 0, 'Metall schwingt lange.'], ['Wer bestimmt bei der Flöte, wie lange ein Ton dauert?', ['der Spieler mit seinem Atem', 'niemand', 'die Flöte selbst'], 0, 'Solange Luft strömt.']])] },
+    { h: 'Dämpfen und Abstoppen', x: ['Musiker können die Schwingung auch absichtlich stoppen: Man nennt das <b>dämpfen</b>. Der Gitarrist legt die Hand auf die Saiten, der Schlagzeuger greift ans Becken, beim Klavier fallen Filzdämpfer auf die Saiten, sobald man die Taste loslässt.', 'Mit dem rechten Pedal des Klaviers (Fortepedal) heben sich alle Dämpfer: Die Töne klingen weiter, auch wenn man die Tasten loslässt.', 'In der Notenschrift zeigt der <b>Notenwert</b>, wie lange ein Ton dauern soll: Ganze, Halbe, Viertel, Achtel.'],
+      fig: rStaff('w | h h | q q q q', { w: 300 }), snd: [rSnd('Ganze – Halbe – Viertel', 'w | h h | q q q q', 80, null, { inst: 'organ', m: 60 })],
+      ex: [X.do('Schlag ein Glas oder einen Topfdeckel an und dämpfe ihn nach 1 Sekunde mit der Hand. Wie verändert sich der Klang?'), rTap('Klatsch die Notenwerte: Ganze (4 Schläge), zwei Halbe, vier Viertel.', 'w | h h | q q q q', 76), AKX.quiz('Dämpfen', [['Was bedeutet „dämpfen“?', ['die Schwingung absichtlich stoppen', 'lauter spielen', 'höher spielen'], 0, 'Abstoppen.'], ['Was macht das rechte Klavierpedal?', ['Es hebt die Dämpfer – die Töne klingen weiter.', 'Es macht leiser.', 'Es macht höher.'], 0, 'Fortepedal.'], ['Was zeigt in den Noten die Tondauer an?', ['der Notenwert', 'der Notenschlüssel', 'die Taktart allein'], 0, 'Ganze, Halbe, Viertel …']])] },
+    { h: 'Ein Ton hat vier Eigenschaften', x: ['Jetzt kennst du die Eigenschaften des Schalls: <b>Tonhöhe</b> (Frequenz), <b>Lautstärke</b> (Amplitude), <b>Tondauer</b> (Schwingungszeit) und – das kommt als Nächstes – die <b>Klangfarbe</b>.', 'Mit diesen vier Eigenschaften kann man jeden Ton beschreiben: „Ein hoher, leiser, langer Flötenton“ oder „ein tiefer, lauter, kurzer Paukenschlag“.'],
+      box: 'Merke: Die Tondauer hängt von der Schwingungszeit ab. Manche Klänge verklingen (Klavier, Glocke), andere werden gehalten (Orgel, Flöte, Stimme). Dämpfen = Schwingung absichtlich stoppen. Vier Eigenschaften eines Tons: Tonhöhe, Lautstärke, Tondauer, Klangfarbe.',
+      fig: akTab(['Eigenschaft', 'hängt ab von', 'Einheit'], [['Tonhöhe', 'Frequenz', 'Hertz (Hz)'], ['Lautstärke', 'Amplitude', 'Dezibel (dB)'], ['Tondauer', 'Schwingungszeit', 'Sekunden'], ['Klangfarbe', 'Material, Schwingungsform', '–']]),
+      ex: [X.drill('Beschreibe den Ton', () => { const L = [['hoch, leise, lang', AKS.hz('Anhören', 880, 2.4, 'sin', 0.2)], ['tief, laut, kurz', AKS.hz('Anhören', 110, 0.4, 'sin', 1)], ['tief, leise, lang', AKS.hz('Anhören', 130, 2.4, 'sin', 0.25)], ['hoch, laut, kurz', AKS.hz('Anhören', 880, 0.4, 'sin', 0.9)]], i = rnd(4); return { q: 'Welche Beschreibung passt?', snd: L[i][1], o: L.map(x => x[0]), a: i, w: 'Es war: ' + L[i][0] + '.' }; }, 4), AKX.lab('Erzeuge einen Ton, der hoch und leise ist – und dann einen, der tief und laut ist.', ['f', 'a'], { min: 60, max: 2000 }), X.do('Beschreibe drei Töne aus deinem Alltag mit den vier Eigenschaften (z. B. Schulgong, Fahrradklingel, Handy-Klingelton).')] }
+  ],
+  quiz: [
+    { q: 'Wovon hängt die Tondauer ab?', o: ['von der Schwingungszeit', 'von der Amplitude', 'von der Frequenz'], a: 0, w: 'Schwingungszeit.' },
+    { q: 'Welches Instrument verklingt von selbst?', o: ['Klavier', 'Orgel', 'Blockflöte'], a: 0, w: 'Die Saite schwingt aus.' },
+    { q: 'Was bedeutet dämpfen?', o: ['die Schwingung stoppen', 'lauter machen', 'stimmen'], a: 0, w: 'Abstoppen.' },
+    { q: 'Welche vier Eigenschaften hat ein Ton?', o: ['Tonhöhe, Lautstärke, Tondauer, Klangfarbe', 'Takt, Tempo, Tonart, Text', 'Hertz, Meter, Gramm, Liter'], a: 0, w: 'Die vier Eigenschaften des Schalls.' },
+    { q: 'Was zeigt in den Noten die Dauer eines Tons?', o: ['der Notenwert', 'der Violinschlüssel', 'das Kreuz'], a: 0, w: 'Ganze, Halbe, Viertel.' },
+    { q: 'Was passiert beim Klavier mit dem rechten Pedal?', o: ['Die Töne klingen weiter.', 'Die Töne werden höher.', 'Das Klavier wird gestimmt.'], a: 0, w: 'Die Dämpfer heben sich.' }
+  ],
+  qm: [['Tondauer', 'Schwingungszeit'], ['Tonhöhe', 'Frequenz'], ['Lautstärke', 'Amplitude']]
+}));
+
+/* ---------- l102: Die Klangfarbe ---------- */
+ikDef('l102', () => ({
+  pages: [
+    { h: 'Gleicher Ton – anderer Klang', x: ['Spielen eine Blockflöte und eine Trompete denselben Ton gleich laut und gleich lang, erkennst du trotzdem sofort, welches Instrument spielt. Der Unterschied heißt <b>Klangfarbe</b>.', 'Die Klangfarbe ergibt sich aus dem <b>Material</b> des Klangkörpers und den jeweils dafür typischen <b>Schwingungsformen</b>. Holz klingt anders als Metall, eine Saite anders als eine Luftsäule.', 'Auch jede menschliche Stimme hat ihre eigene Klangfarbe. Darum erkennst du Freunde schon am Telefon.'],
+      fig: row(akWave({ type: 'flute', f: 4, w: 220, h: 80, anim: true, lab: 'Blockflöte: fast rund' }), akWave({ type: 'trp', f: 4, w: 220, h: 80, anim: true, lab: 'Trompete: zackig' })), snd: [S.one('Blockflöte: c’’', 'recorder', 72, 1.6), S.one('Trompete: c’’', 'trumpet', 72, 1.6), S.one('Geige: c’’', 'violin', 72, 1.6)],
+      ex: [IKX.hoer('Gleicher Ton, andere Farbe: Welches Instrument spielt?', ['blockfl', 'trompete', 'geige', 'klarinette']), AKX.mic('Sing ein „a“ und dann ein „u“ auf derselben Tonhöhe. Vergleiche die Wellenbilder.', 'free'), AKX.quiz('Klangfarbe', [['Woraus ergibt sich die Klangfarbe?', ['aus dem Material und der Schwingungsform', 'nur aus der Lautstärke', 'nur aus der Tonhöhe'], 0, 'Material + Schwingungsform.'], ['Woran erkennst du eine Stimme am Telefon?', ['an der Klangfarbe', 'an der Frequenz allein', 'an den Dezibel'], 0, 'Jede Stimme klingt anders.'], ['Blockflöte und Trompete spielen das gleiche c’’. Was ist verschieden?', ['die Klangfarbe', 'die Tonhöhe', 'nichts'], 0, 'Gleicher Ton, andere Farbe.']])] },
+    { h: 'Obertöne: das Geheimnis der Klangfarbe', x: ['Ein Instrument spielt nie nur einen einzigen Ton. Über dem <b>Grundton</b> schwingen leise viele <b>Obertöne</b> mit, zum Beispiel die doppelte und die dreifache Frequenz.', 'Welche Obertöne wie laut sind, ist bei jedem Instrument anders. Die Flöte hat nur wenige, schwache Obertöne: Sie klingt weich und rund. Die Trompete hat viele starke Obertöne: Sie klingt hell und strahlend.', 'Mit dem Computer kann man Klangfarben künstlich erzeugen. Ein Synthesizer formt aus einfachen Schwingungsformen wie Sinus, Rechteck oder Sägezahn ganz neue Klänge.'],
+      fig: akTab(['Schwingungsform', 'klingt …'], [['Sinus', 'ganz rein, wie eine Stimmgabel'], ['Dreieck', 'weich, ein bisschen wie eine Flöte'], ['Rechteck', 'hohl, wie eine Klarinette oder ein alter Videospiel-Sound'], ['Sägezahn', 'scharf und hell, wie Trompete oder Geige']]), snd: [AKS.hz('Sinus', 262, 1.2), AKS.hz('Dreieck', 262, 1.2, 'tri'), AKS.hz('Rechteck', 262, 1.2, 'sq'), AKS.hz('Sägezahn', 262, 1.2, 'saw')],
+      ex: [AKX.lab('Klang-Labor: Gleiche Frequenz, andere Schwingungsform. Wie verändert sich die Klangfarbe?', ['w', 'f'], { start: { f: 262 }, min: 100, max: 1000, done: 'Die Schwingungsform bestimmt die Klangfarbe.' }), X.drill('Welche Schwingungsform hörst du?', () => { const L = [['Sinus', 'sin'], ['Rechteck', 'sq'], ['Sägezahn', 'saw']], i = rnd(3); return { q: 'Welche Schwingungsform?', snd: AKS.hz('Anhören', 262, 1.2, L[i][1]), o: L.map(x => x[0]), a: i, w: ['Ganz rein und weich.', 'Hohl, ein bisschen wie eine Klarinette.', 'Scharf und hell.'][i] }; }, 4), X.do('Sing einen langen Ton und verändere dabei langsam den Vokal: u – o – a – e – i. Die Tonhöhe bleibt gleich, nur die Klangfarbe ändert sich!')] },
+    { h: 'Klangfarben im Alltag', x: ['Klangfarben helfen uns im Alltag: Am Klang erkennen wir, ob ein Glas aus Kristall oder aus Plastik ist, ob ein Auto ein Elektroauto ist oder ob der Wasserkocher gleich fertig ist.', 'Komponisten nutzen Klangfarben wie Maler ihre Farben. Ein Wiegenlied klingt auf der Flöte anders als auf der Trompete. Die Kunst, Instrumente klug zu mischen, heißt <b>Instrumentation</b>.'],
+      box: 'Merke: Die Klangfarbe ergibt sich aus dem Material des Klangkörpers und den jeweils dafür typischen Schwingungsformen (Beispiel: Blockflöte – Trompete). Über dem Grundton schwingen Obertöne mit; ihre Mischung macht die Klangfarbe.',
+      fig: fotos('blockfl', 'trompete', 'geige', 'xylophon'), snd: [demo('blockfl'), demo('trompete'), demo('xylophon')],
+      ex: [X.do('Klopf mit einem Stift nacheinander an Holz, Metall, Glas und Plastik. Beschreibe jede Klangfarbe mit einem Wort (z. B. warm, hell, dumpf, klirrend).'), IKX.hoer('Hör genau: Holz, Metall oder Saite?', ['xylophon', 'glockenspiel', 'gitarre']), AKX.quiz('Material', [['Was klingt eher hell und klirrend?', ['Metall', 'Holz', 'Fell'], 0, 'Metall hat viele hohe Obertöne.'], ['Wie heißt die Kunst, Instrumente klug zu mischen?', ['Instrumentation', 'Akustik', 'Resonanz'], 0, 'Klangfarben-Malerei.'], ['Woran erkennst du ein Kristallglas?', ['am hellen, langen Klang', 'an der Farbe', 'am Gewicht'], 0, 'Material = Klangfarbe.']])] }
+  ],
+  quiz: [
+    { q: 'Woraus ergibt sich die Klangfarbe?', o: ['aus Material und Schwingungsform', 'aus der Lautstärke', 'aus dem Tempo'], a: 0, w: 'Material + Schwingungsform.' },
+    { q: 'Was schwingt über dem Grundton leise mit?', o: ['Obertöne', 'Untertöne', 'Pausen'], a: 0, w: 'Obertöne.' },
+    { q: 'Welches Instrument hat viele starke Obertöne?', o: ['Trompete', 'Blockflöte', 'Stimmgabel'], a: 0, w: 'Hell und strahlend.' },
+    { q: 'Welches Beispiel zeigt verschiedene Klangfarben?', o: ['Blockflöte und Trompete spielen den gleichen Ton', 'eine Flöte spielt hoch und tief', 'ein Klavier spielt laut und leise'], a: 0, w: 'Gleicher Ton, andere Farbe.' },
+    { q: 'Welche Schwingungsform klingt ganz rein?', o: ['Sinus', 'Sägezahn', 'Rechteck'], a: 0, w: 'Wie eine Stimmgabel.' },
+    { q: 'Was ändert sich, wenn du auf gleicher Tonhöhe „u“ und dann „i“ singst?', o: ['die Klangfarbe', 'die Frequenz', 'die Tondauer'], a: 0, w: 'Vokale sind Klangfarben.' }
+  ],
+  qm: [['Klangfarbe', 'Material und Schwingungsform'], ['Obertöne', 'schwingen über dem Grundton mit'], ['Sinus', 'reiner Ton']]
+}));
+
+/* ---------- l103: Resonanz ---------- */
+ikDef('l103', () => ({
+  pages: [
+    { h: 'Mitschwingen', x: ['Unter <b>Resonanz</b> versteht man, dass ein Körper mit einer bestimmten Schwingungszahl einen anderen mit <b>gleicher Schwingungszahl</b> zum <b>Mitschwingen</b> bringt. Der Klang wird dadurch verstärkt.', 'Ein Beispiel: Stehen zwei gleiche Stimmgabeln nebeneinander und man schlägt nur eine an, beginnt die andere von selbst mitzuschwingen. Dämpft man die erste, hört man die zweite leise weiterklingen.', 'Das Wort kommt aus dem Lateinischen: „resonare“ heißt „widerhallen“ oder „zurückklingen“.'],
+      fig: akReso(), snd: [AKS.reso('Stimmgabel: ohne – mit Resonanz')],
+      ex: [X.do('Öffne einen Klavierdeckel, drück das rechte Pedal und sing laut einen Ton hinein. Hör dann still zu: Die Saiten mit deinem Ton schwingen mit und klingen nach!'), X.do('Sing in eine leere Gießkanne, eine große Dose oder einen Eimer verschiedene Töne. Bei einem Ton „brummt“ der Behälter besonders stark mit – das ist seine Resonanz.'), AKX.quiz('Resonanz', [['Was ist Resonanz?', ['Mitschwingen eines Körpers mit gleicher Schwingungszahl', 'ein sehr leiser Ton', 'ein Notenzeichen'], 0, 'Mitschwingen.'], ['Was passiert mit dem Klang durch Resonanz?', ['Er wird verstärkt.', 'Er wird höher.', 'Er verschwindet.'], 0, 'Verstärkt.'], ['Was bedeutet „resonare“?', ['widerhallen', 'schwingen', 'singen'], 0, 'Lateinisch.']])] },
+    { h: 'Der Resonanzkörper', x: ['Eine schwingende Stimmgabel hört man in der Luft kaum. Stellt man sie aber auf eine Holzplatte oder einen Tisch, überträgt sie die Schwingungen: Die Holzplatte schwingt mit, und man hört den Klang deutlich lauter.', 'Darum haben viele Instrumente einen <b>Resonanzkörper</b>: Gitarre, Geige und Cello haben einen hohlen Holzkasten, das Klavier einen großen Resonanzboden, die Trommel einen Kessel.', 'Ohne Resonanzkörper wären diese Instrumente kaum zu hören. Eine E-Gitarre hat keinen hohlen Körper – sie braucht einen Verstärker.'],
+      fig: row(FT('stimmgabel'), FT('gitarre')), snd: [AKS.reso('Stimmgabel in der Luft – auf dem Tisch')],
+      ex: [X.do('Wenn ihr eine Stimmgabel habt: Schlag sie an und halte sie in die Luft. Dann stell den Stiel auf den Tisch, eine Schachtel oder eine Tür. Wo klingt sie am lautesten?'), X.do('Spann ein Gummiband um ein Lineal und zupf es. Halte das Lineal dann auf eine leere Schachtel und zupf noch einmal. Was ändert sich?'), AKX.quiz('Resonanzkörper', [['Wozu hat die Gitarre einen hohlen Holzkasten?', ['als Resonanzkörper, der den Klang verstärkt', 'zum Aufbewahren der Plektren', 'damit sie leichter ist'], 0, 'Resonanzkörper.'], ['Was braucht eine E-Gitarre statt eines Resonanzkörpers?', ['einen Verstärker', 'ein Fell', 'Wasser'], 0, 'Tonabnehmer + Verstärker.'], ['Wie heißt der Resonanzkörper im Klavier?', ['Resonanzboden', 'Schallloch', 'Mundstück'], 0, 'Eine große Holzplatte.']])] },
+    { h: 'Resonanz im Alltag – auch gefährlich', x: ['Resonanz kann sehr stark werden. Eine Opernsängerin kann mit einem sehr lauten, genau passenden Ton ein dünnes Weinglas zum Zerspringen bringen. Marschierende Soldaten sollen früher im Gleichschritt Brücken zum Schwingen gebracht haben – darum gehen Gruppen über Brücken nicht im Gleichschritt.', 'Auch dein Körper nutzt Resonanz: Mund, Rachen und Nase sind die Resonanzräume deiner Stimme. Darum klingt die Stimme bei Schnupfen so anders.'],
+      box: 'Merke: Resonanz bedeutet, dass ein Körper mit einer bestimmten Schwingungszahl einen anderen mit gleicher Schwingungszahl zum Mitschwingen bringt. Der Klang wird dadurch verstärkt (Beispiel: Stimmgabel auf einer Holzplatte). Resonanzkörper: Gitarre, Geige, Klavier.',
+      fig: akGlas(),
+      ex: [X.do('Halte dir die Nase zu und sprich „Mama, Nina, Nudeln“. Was fehlt? Dein Nasen-Resonanzraum ist ausgeschaltet!'), X.do('Fahre mit einem nassen Finger langsam über den Rand eines dünnen Weinglases (mit Erwachsenen!). Das Glas beginnt zu singen – es schwingt in seiner Eigenfrequenz.'), AKX.quiz('Alltag', [['Warum klingt die Stimme bei Schnupfen anders?', ['Der Resonanzraum der Nase ist verstopft.', 'Die Stimmlippen sind weg.', 'Die Ohren hören schlechter.'], 0, 'Resonanzräume.'], ['Was kann ein sehr lauter, genau passender Ton mit einem Weinglas tun?', ['Es zum Zerspringen bringen', 'Es füllen', 'Es kälter machen'], 0, 'Resonanz!'], ['Welche Resonanzräume hat die Stimme?', ['Mund, Rachen, Nase', 'Lunge, Magen, Füße', 'Ohren, Augen, Haare'], 0, 'Resonanzräume.']])] }
+  ],
+  quiz: [
+    { q: 'Was versteht man unter Resonanz?', o: ['Ein Körper bringt einen anderen mit gleicher Schwingungszahl zum Mitschwingen.', 'Ein Ton wird leiser.', 'Schall prallt zurück.'], a: 0, w: 'Mitschwingen.' },
+    { q: 'Was bewirkt Resonanz beim Klang?', o: ['Er wird verstärkt.', 'Er wird tiefer.', 'Er wird kürzer.'], a: 0, w: 'Verstärkung.' },
+    { q: 'Eine Stimmgabel steht auf einer Holzplatte. Was passiert?', o: ['Die Platte schwingt mit, der Ton wird lauter.', 'Der Ton hört sofort auf.', 'Der Ton wird höher.'], a: 0, w: 'Resonanz.' },
+    { q: 'Welches Instrument hat einen Resonanzkörper aus Holz?', o: ['Gitarre', 'E-Gitarre', 'Synthesizer'], a: 0, w: 'Hohler Holzkasten.' },
+    { q: 'Welche Schwingungszahl muss der mitschwingende Körper haben?', o: ['die gleiche', 'die doppelte', 'egal'], a: 0, w: 'Gleiche Schwingungszahl.' },
+    { q: 'Wo sind die Resonanzräume der Stimme?', o: ['Mund, Rachen, Nase', 'Lunge und Bauch', 'Hände'], a: 0, w: 'Resonanzräume.' }
+  ],
+  qm: [['Resonanz', 'Mitschwingen'], ['Resonanzkörper', 'verstärkt den Klang'], ['Verstärker', 'braucht die E-Gitarre']]
+}));
+
+/* ---------- l104: Unser Ohr ---------- */
+ikDef('l104', () => ({
+  pages: [
+    { h: 'Das Außenohr', x: ['Das Ohr besteht aus drei Teilen: <b>Außenohr</b>, <b>Mittelohr</b> und <b>Innenohr</b>. Was wir „Ohr“ nennen, ist nur die <b>Ohrmuschel</b>, der sichtbare Teil des Außenohrs.', 'Die Ohrmuschel fängt den Schall auf wie ein Trichter und leitet ihn in den <b>Gehörgang</b>. Der Gehörgang ist etwa 2,5 cm lang. Am Ende ist er durch das <b>Trommelfell</b> verschlossen, eine dünne Haut.', 'Wenn Schallwellen auf das Trommelfell treffen, beginnt es zu schwingen – genau im Takt des Schalls.'],
+      fig: akOhr(), snd: [AKS.hz('Ein Ton trifft das Trommelfell', 330, 1.6)],
+      ex: [X.do('Leg deine Hände hinter die Ohren und forme so größere „Ohrmuscheln“. Hörst du Geräusche von vorne jetzt lauter? Dreh dich: Was ändert sich?'), X.do('Zeig an deinem eigenen Kopf: Wo ist die Ohrmuschel, wo beginnt der Gehörgang? (Nie etwas in den Gehörgang stecken!)'), AKX.quiz('Außenohr', [['Was gehört zum Außenohr?', ['Ohrmuschel und Gehörgang', 'Schnecke und Hörnerv', 'Hammer und Amboss'], 0, 'Außenohr.'], ['Was verschließt den Gehörgang?', ['das Trommelfell', 'die Schnecke', 'der Steigbügel'], 0, 'Eine dünne Haut.'], ['Wozu dient die Ohrmuschel?', ['Sie fängt den Schall auf wie ein Trichter.', 'Sie macht Töne.', 'Sie hält die Brille.'], 0, 'Trichter.']])] },
+    { h: 'Das Mittelohr: die kleinsten Knochen', x: ['Hinter dem Trommelfell liegt das <b>Mittelohr</b>. Dort sitzen die drei kleinsten Knochen des Körpers: <b>Hammer</b>, <b>Amboss</b> und <b>Steigbügel</b>. Der Steigbügel ist nur etwa 3 Millimeter groß!', 'Die drei Gehörknöchelchen leiten die Schwingungen des Trommelfells weiter und verstärken sie dabei, wie ein kleiner Hebel.', 'Eine Röhre verbindet das Mittelohr mit dem Rachen. Sie gleicht den Luftdruck aus. Darum hilft Schlucken oder Gähnen, wenn im Flugzeug die Ohren „zugehen“.'],
+      fig: akOhr(),
+      ex: [AKX.quiz('Mittelohr', [['Wie heißen die drei Gehörknöchelchen?', ['Hammer, Amboss, Steigbügel', 'Hammer, Säge, Zange', 'Trommel, Becken, Pauke'], 0, 'Die kleinsten Knochen des Körpers.'], ['Was machen die Gehörknöchelchen?', ['Sie leiten die Schwingungen weiter und verstärken sie.', 'Sie halten das Ohr fest.', 'Sie machen Töne.'], 0, 'Wie ein Hebel.'], ['Was hilft, wenn im Flugzeug die Ohren zugehen?', ['schlucken oder gähnen', 'laut singen', 'Augen zu machen'], 0, 'Druckausgleich.'], ['Wie groß ist der Steigbügel ungefähr?', ['3 Millimeter', '3 Zentimeter', '3 Meter'], 0, 'Winzig!']], 4), X.do('Baut mit drei Klassenkameraden eine „Gehörknöchelchen-Kette“: Der erste (Trommelfell) bekommt einen sanften Stups und gibt ihn an Hammer, Amboss und Steigbügel weiter.'), X.do('Zeichne die drei Teile des Ohres in dein Heft und beschrifte sie: Außenohr, Mittelohr, Innenohr.')] },
+    { h: 'Das Innenohr und das Gehirn', x: ['Der Steigbügel drückt auf ein kleines Fenster zum <b>Innenohr</b>. Dort liegt die <b>Schnecke</b>, ein mit Flüssigkeit gefülltes, aufgerolltes Röhrchen. In ihr sitzen etwa 15 000 <b>Haarzellen</b>.', 'Die Haarzellen verwandeln die Schwingungen in elektrische Signale. Am Anfang der Schnecke reagieren sie auf hohe Töne, am Ende auf tiefe. Der <b>Hörnerv</b> leitet die Signale zum Gehirn. Erst dort „hören“ wir wirklich: Das Gehirn erkennt Sprache, Musik und Geräusche.', 'Im Innenohr sitzt auch das Gleichgewichtsorgan. Darum wird einem manchmal schwindelig, wenn das Ohr entzündet ist.'],
+      fig: akOhr(), snd: [AKS.seq('Hohe Töne – vorne in der Schnecke, tiefe – hinten', [[3000, 0.7], [1000, 0.7], [300, 0.7], [100, 0.9]])],
+      ex: [AKX.quiz('Innenohr', [['Wie heißt das aufgerollte Röhrchen im Innenohr?', ['Schnecke', 'Muschel', 'Trommel'], 0, 'Die Hörschnecke.'], ['Was machen die Haarzellen?', ['Sie verwandeln Schwingungen in Signale für das Gehirn.', 'Sie lassen Haare wachsen.', 'Sie schützen vor Wasser.'], 0, 'Schall → Signal.'], ['Was leitet die Signale zum Gehirn?', ['der Hörnerv', 'der Gehörgang', 'die Ohrmuschel'], 0, 'Hörnerv.'], ['Was liegt außer der Schnecke noch im Innenohr?', ['das Gleichgewichtsorgan', 'die Zunge', 'die Stimmlippen'], 0, 'Darum Schwindel.']], 4), X.drill('Bring den Weg des Schalls in die richtige Reihenfolge', () => { const W = ['Ohrmuschel', 'Gehörgang', 'Trommelfell', 'Hammer, Amboss, Steigbügel', 'Schnecke', 'Hörnerv', 'Gehirn'], i = rnd(W.length - 1); return { q: 'Was kommt nach: ' + W[i] + '?', o: [W[i + 1]].concat(shuffle(W.filter((x, j) => j !== i && j !== i + 1)).slice(0, 2)), a: 0, mix: true, w: W[i] + ' → ' + W[i + 1] + '.' }; }, 5), X.do('Wer hört Richtungen? Ein Kind sitzt mit geschlossenen Augen in der Mitte, die anderen schnipsen leise von verschiedenen Seiten. Das Kind zeigt in die Richtung. Probiert es auch mit einem zugehaltenen Ohr!')] },
+    { h: 'Mit zwei Ohren hören', x: ['Wir haben zwei Ohren, damit wir die <b>Richtung</b> hören können. Kommt ein Geräusch von links, erreicht es das linke Ohr ein winziges bisschen früher und lauter als das rechte. Das Gehirn rechnet daraus die Richtung aus.', 'Kopfhörer nutzen das für Stereo-Musik: Manche Instrumente hört man mehr links, andere mehr rechts – so entsteht ein Raumklang.'],
+      box: 'Merke: Weg des Schalls: Ohrmuschel → Gehörgang → Trommelfell → Hammer, Amboss, Steigbügel (Mittelohr) → Schnecke mit Haarzellen (Innenohr) → Hörnerv → Gehirn. Mit zwei Ohren hören wir die Richtung.',
+      fig: akOhr(), snd: [{ l: 'Links – rechts (mit Kopfhörern)', f: t => { const c = ctx(); [-1, 1, -1, 1].forEach((pan, i) => { const o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : null; o.frequency.value = 523; g.gain.setValueAtTime(0.0001, t + i * 0.8); g.gain.linearRampToValueAtTime(0.18, t + i * 0.8 + 0.02); g.gain.linearRampToValueAtTime(0.0001, t + i * 0.8 + 0.6); o.connect(g); if (p) { p.pan.value = pan; g.connect(p); p.connect(out()); } else g.connect(out()); o.start(t + i * 0.8); o.stop(t + i * 0.8 + 0.65); }); return 3.4; } }],
+      ex: [X.do('Setz Kopfhörer auf und spiel oben „Links – rechts“ ab. Zeig mit der Hand, von wo der Ton kommt.'), AKX.quiz('Zwei Ohren', [['Wozu haben wir zwei Ohren?', ['um die Richtung zu hören', 'damit eins Pause machen kann', 'nur zur Zierde'], 0, 'Richtungshören.'], ['Ein Geräusch kommt von links. Welches Ohr hört es zuerst?', ['das linke', 'das rechte', 'beide gleichzeitig'], 0, 'Winzig früher und lauter.']], 2), X.do('Erkläre einem Partner mit eigenen Worten den Weg des Schalls vom Instrument bis ins Gehirn. Der Partner zeigt dabei auf die Zeichnung.')] }
+  ],
+  quiz: [
+    { q: 'Aus welchen drei Teilen besteht das Ohr?', o: ['Außenohr, Mittelohr, Innenohr', 'Ohrmuschel, Nase, Mund', 'oben, Mitte, unten'], a: 0, w: 'Drei Teile.' },
+    { q: 'Was beginnt zu schwingen, wenn Schall am Ende des Gehörgangs ankommt?', o: ['das Trommelfell', 'die Ohrmuschel', 'der Hörnerv'], a: 0, w: 'Trommelfell.' },
+    { q: 'Wie heißen die Gehörknöchelchen?', o: ['Hammer, Amboss, Steigbügel', 'Hammer, Nagel, Schraube', 'Trommel, Becken, Glocke'], a: 0, w: 'Im Mittelohr.' },
+    { q: 'Wo sitzen die Haarzellen?', o: ['in der Schnecke im Innenohr', 'in der Ohrmuschel', 'im Trommelfell'], a: 0, w: 'Schnecke.' },
+    { q: 'Wo „hören“ wir eigentlich?', o: ['im Gehirn', 'in der Ohrmuschel', 'im Gehörgang'], a: 0, w: 'Das Gehirn erkennt, was wir hören.' },
+    { q: 'Wozu haben wir zwei Ohren?', o: ['um die Richtung des Schalls zu hören', 'damit wir lauter hören', 'für den Druckausgleich'], a: 0, w: 'Richtungshören.' },
+    { q: 'Was liegt neben der Schnecke im Innenohr?', o: ['das Gleichgewichtsorgan', 'die Stimmlippen', 'der Gehörgang'], a: 0, w: 'Gleichgewicht.' }
+  ],
+  qm: [['Trommelfell', 'Ende des Gehörgangs'], ['Steigbügel', 'kleinster Knochen'], ['Schnecke', 'Innenohr mit Haarzellen']]
+}));
+
+/* ---------- l105: Echo, Nachhall und Konzertsäle ---------- */
+ikDef('l105', () => ({
+  pages: [
+    { h: 'Das Echo', x: ['Trifft Schall auf eine harte Wand, einen Felsen oder ein Gebäude, wird er <b>zurückgeworfen</b> wie ein Ball. Kommt der zurückgeworfene Schall deutlich später an als der Ruf, hören wir ein <b>Echo</b>.', 'Ein Echo hört man erst, wenn die Wand mindestens etwa <b>17 Meter</b> entfernt ist. Dann braucht der Schall für den Hin- und Rückweg (34 m) etwa eine Zehntelsekunde – so viel Abstand braucht das Ohr, um zwei Schallereignisse zu trennen.', 'In den Bergen kann ein Echo mehrmals zurückkommen, weil der Schall von verschiedenen Felswänden zurückgeworfen wird.'],
+      fig: akEchoFig(), snd: [AKS.echo('Klatschen mit Echo', 0.5, 2)],
+      ex: [X.do('Sucht auf dem Schulgelände eine große Wand (Turnhalle, Schulhaus). Stellt euch 20–30 m davor und klatscht laut. Hört ihr das Echo?'), AKX.quiz('Echo', [['Was ist ein Echo?', ['zurückgeworfener Schall, den man getrennt hört', 'ein besonders hoher Ton', 'ein Instrument'], 0, 'Zurückgeworfen.'], ['Wie weit muss eine Wand mindestens weg sein, damit man ein Echo hört?', ['etwa 17 m', 'etwa 1 m', 'etwa 1 km'], 0, 'Hin und zurück 34 m.'], ['Wo hört man oft ein Echo?', ['in den Bergen', 'unter der Bettdecke', 'im Wald mit weichem Moos'], 0, 'An Felswänden.']]), X.drill('Wie weit ist die Wand weg?', () => { const s = pick([0.2, 0.4, 0.6, 1]), m = Math.round(s * 340 / 2); return { q: `Du rufst, und das Echo kommt nach ${String(s).replace('.', ',')} Sekunden zurück. Wie weit ist die Felswand ungefähr weg? (Schall: 340 m pro Sekunde, hin UND zurück!)`, o: [m + ' m', m * 2 + ' m', Math.round(m / 2) + ' m'], a: 0, mix: true, w: `${String(s).replace('.', ',')} s × 340 m = ${m * 2} m für Hin- und Rückweg, also ${m} m bis zur Wand.` }; }, 3)] },
+    { h: 'Der Nachhall', x: ['In einem Raum wird der Schall von allen Wänden, der Decke und dem Boden immer wieder zurückgeworfen. Die vielen Rückwürfe kommen so schnell nacheinander, dass sie zu einem langen Ausklingen verschmelzen. Das nennt man <b>Nachhall</b>.', 'In einer großen Kirche mit Steinwänden dauert der Nachhall mehrere Sekunden. In einem Wohnzimmer mit Teppich, Sofa und Vorhängen klingt alles sofort trocken ab, denn weiche Stoffe <b>schlucken</b> den Schall.', 'Im Musikstudio bauen Tontechniker den Hall künstlich mit dem Computer dazu.'],
+      fig: (window.FOTO ? FOTO.tag('mg-wieskirche', '') : ''), snd: [AKS.hall('Klatschen in einer großen Kirche'), S.hit('Klatschen im Wohnzimmer', 'klatschen', 2, 0.8)],
+      ex: [X.do('Klatsch einmal laut in verschiedenen Räumen der Schule: Klassenzimmer, Treppenhaus, Turnhalle, Toilette. Wo hallt es am längsten? Warum?'), X.do('Sing einen Ton im Treppenhaus und einen im Klassenzimmer. Wo klingt deine Stimme voller?'), AKX.quiz('Nachhall', [['Was ist Nachhall?', ['viele schnelle Rückwürfe, die zu einem Ausklingen verschmelzen', 'ein einzelnes Echo', 'ein sehr tiefer Ton'], 0, 'Nachhall.'], ['Wo ist der Nachhall besonders lang?', ['in einer großen Steinkirche', 'in einem Zimmer mit Teppich', 'unter freiem Himmel'], 0, 'Harte Wände, großer Raum.'], ['Was schluckt den Schall?', ['weiche Stoffe wie Vorhänge und Teppiche', 'Glas', 'Fliesen'], 0, 'Weiches dämpft.']])] },
+    { h: 'Akustik im Konzertsaal', x: ['Ein guter Konzertsaal klingt in jeder Reihe klar und warm. Architekten und Akustiker planen ihn deshalb ganz genau: Form, Material der Wände, Sitze und Decke werden berechnet.', 'Die <b>Elbphilharmonie</b> in Hamburg (eröffnet 2017) hat im Großen Saal etwa 10 000 Gipsplatten mit kleinen Mulden an Wänden und Decke. Sie verteilen den Schall gleichmäßig im ganzen Saal. Kein Platz ist mehr als 30 Meter vom Dirigenten entfernt.', 'Auch dein Klassenzimmer braucht gute Akustik: Schallschluckende Decken sorgen dafür, dass man die Lehrkraft gut versteht und es nicht zu laut wird.'],
+      box: 'Merke: Schall wird an harten Flächen zurückgeworfen. Ein Echo hört man getrennt (Wand mindestens etwa 17 m entfernt). Viele schnelle Rückwürfe im Raum ergeben den Nachhall. Weiche Stoffe schlucken Schall, harte werfen ihn zurück. Konzertsäle werden akustisch genau geplant.',
+      fig: FT('elbphilharmonie'),
+      ex: [AKX.mic('Miss die Lautstärke im Klassenzimmer, wenn alle gleichzeitig reden – und dann, wenn alle flüstern. Wie viel leiser wird es?', 'free'), AKX.quiz('Konzertsaal', [['Wozu dienen die Gipsplatten in der Elbphilharmonie?', ['Sie verteilen den Schall gleichmäßig im Saal.', 'Sie sind nur Schmuck.', 'Sie halten die Wärme.'], 0, 'Akustik-Planung.'], ['In welcher Stadt steht die Elbphilharmonie?', ['Hamburg', 'München', 'Berlin'], 0, 'An der Elbe.'], ['Was hilft in einem lauten Klassenzimmer?', ['schallschluckende Decken und Vorhänge', 'Fliesen an allen Wänden', 'offene Fenster zur Straße'], 0, 'Schall schlucken.']]), X.do('Plant zu zweit ein „Traum-Musikzimmer“: Was kommt an Wände, Decke und Boden, damit es gut klingt, aber nicht hallt? Zeichnet einen Plan.')] }
+  ],
+  quiz: [
+    { q: 'Was passiert, wenn Schall auf eine harte Wand trifft?', o: ['Er wird zurückgeworfen.', 'Er verschwindet.', 'Er wird höher.'], a: 0, w: 'Wie ein Ball.' },
+    { q: 'Wie weit muss eine Wand mindestens entfernt sein, damit man ein Echo hört?', o: ['etwa 17 m', 'etwa 2 m', 'etwa 200 m'], a: 0, w: '17 m hin, 17 m zurück.' },
+    { q: 'Was ist Nachhall?', o: ['viele schnelle Rückwürfe des Schalls im Raum', 'ein einzelnes Echo', 'Stille'], a: 0, w: 'Nachhall.' },
+    { q: 'Was schluckt Schall?', o: ['Vorhänge und Teppiche', 'Steinwände', 'Glasscheiben'], a: 0, w: 'Weiche Stoffe.' },
+    { q: 'Wo ist der Nachhall besonders lang?', o: ['in einer Kirche', 'in einem Kleiderschrank', 'im Auto'], a: 0, w: 'Großer, harter Raum.' },
+    { q: 'Welcher Konzertsaal wurde 2017 in Hamburg eröffnet?', o: ['Elbphilharmonie', 'Semperoper', 'Gasteig'], a: 0, w: 'Elbphilharmonie.' }
+  ],
+  qm: [['Echo', 'zurückgeworfener Schall, getrennt hörbar'], ['Nachhall', 'langes Ausklingen im Raum'], ['Vorhang', 'schluckt Schall']]
+}));
+
+/* ---------- l106: Geräusche im Alltag ---------- */
+ikDef('l106', () => ({
+  pages: [
+    { h: 'Signale, die uns warnen', x: ['Viele Geräusche und Klänge im Alltag haben eine Aufgabe: Sie <b>warnen</b> oder <b>informieren</b> uns. Das Martinshorn der Feuerwehr, der Rettung und der Polizei spielt abwechselnd zwei Töne im Abstand einer Quarte: „Ta-tü-ta-ta“.', 'Warnsignale sind absichtlich laut, hoch und durchdringend, damit man sie auch im Auto oder mit Kopfhörern hört. Der Rauchmelder piept mit etwa 3 000 Hz – genau dort hört unser Ohr am empfindlichsten.', 'Fährt ein Rettungswagen an dir vorbei, klingt das Martinshorn erst höher und dann tiefer. Das nennt man den <b>Doppler-Effekt</b>.'],
+      fig: FT('martinshorn'), snd: [AKS.horn('Martinshorn: Ta-tü-ta-ta'), AKS.doppler('Ein Ton fährt vorbei')],
+      ex: [X.echo(S.seq('Ta-tü-ta-ta', 'voice', [[69, 1], [74, 1], [69, 1], [74, 1]], 100), 'Sing das Martinshorn nach: a’ – d’’ – a’ – d’’. Das ist eine Quarte!', 'Nachsingen'), AKX.quiz('Signale', [['Welches Intervall spielt das Martinshorn?', ['eine Quarte', 'eine Oktave', 'eine Sekunde'], 0, 'Ta-tü-ta-ta.'], ['Warum sind Warnsignale meist hoch und laut?', ['damit man sie überall hört', 'weil es schöner klingt', 'weil tiefe Töne verboten sind'], 0, 'Durchdringend.'], ['Wie heißt es, wenn ein vorbeifahrendes Martinshorn erst höher, dann tiefer klingt?', ['Doppler-Effekt', 'Echo', 'Resonanz'], 0, 'Doppler-Effekt.']]), X.do('Sammle zu Hause fünf Signaltöne (Wecker, Mikrowelle, Türklingel, Handy, Auto). Was soll dir jeder Ton sagen?')] },
+    { h: 'Geräusche erzählen Geschichten', x: ['Im Film hörst du Schritte, Türen, Regen und Wind. Diese Geräusche werden meistens erst nachträglich im Studio gemacht – von <b>Geräuschemachern</b> (englisch: Foley-Artists). Kokosnussschalen klingen wie Pferdehufe, Speisestärke im Beutel wie Schritte im Schnee.', 'Alle Geräusche, die einen Ort ausmachen, nennt man eine <b>Klanglandschaft</b> (englisch: Soundscape): Der Bahnhof klingt anders als der Wald, der Pausenhof anders als die Bibliothek.'],
+      fig: akWaves({ type: 'noise', f: 4, anim: false, lab: 'Regen' }, { knall: true, anim: false, lab: 'Tür fällt zu' }), snd: [AKS.noise('Regen', 3), S.hit('Pferdehufe (Holzblock)', 'holzblock', 8, 0.25)],
+      ex: [X.do('Werdet Geräuschemacher: Erzeugt mit Alltagsgegenständen ein Gewitter (Regen = Finger trommeln, Donner = Füße stampfen, Wind = pusten). Steigert es und lasst es wieder abklingen.'), X.do('Nimm mit dem Handy eine Minute Klanglandschaft auf (Pausenhof, Küche, Wald). Spiel sie der Klasse vor: Wer errät den Ort?'), AKX.quiz('Geräusche', [['Wie nennt man Leute, die im Studio Filmgeräusche machen?', ['Geräuschemacher (Foley-Artists)', 'Dirigenten', 'Tontechniker'], 0, 'Foley-Artists.'], ['Was ist eine Klanglandschaft?', ['alle Geräusche, die einen Ort ausmachen', 'ein Bild mit Noten', 'ein Instrument'], 0, 'Soundscape.'], ['Womit kann man Pferdehufe nachmachen?', ['mit Kokosnussschalen', 'mit einer Geige', 'mit Wasser'], 0, 'Klappern!']])] },
+    { h: 'Ruhe ist wertvoll', x: ['Unser Alltag ist voller Schall. Umso wichtiger sind ruhige Momente. Ruhe hilft dem Gehör, sich zu erholen, und dem Kopf, sich zu konzentrieren.', 'Du kannst selbst viel tun: Musik nicht dauernd laufen lassen, Kopfhörer leiser stellen, in der Klasse leise arbeiten und anderen zuhören. Wer gut hört, kann auch gut Musik machen.'],
+      box: 'Merke: Signaltöne warnen und informieren (Martinshorn: Quarte, Rauchmelder etwa 3 000 Hz). Beim Doppler-Effekt klingt eine vorbeifahrende Schallquelle erst höher, dann tiefer. Geräuschemacher erzeugen Filmgeräusche. Eine Klanglandschaft sind alle Geräusche eines Ortes.',
+      fig: akRings('Hör genau hin!', '👂'),
+      ex: [AKX.mic('Die große Stille-Challenge: Schafft die ganze Klasse 5 Sekunden unter 45 dB?', 'quiet'), X.do('Macht eine Hör-Minute: Alle schließen die Augen und hören eine Minute lang nur zu. Danach zählt jeder auf, was er gehört hat – Klänge, Geräusche, Knalle?', { timer: true }), AKX.art('Zum Schluss: Knall, Klang oder Geräusch?', 4)] }
+  ],
+  quiz: [
+    { q: 'Welches Intervall spielt das Martinshorn?', o: ['Quarte', 'Terz', 'Oktave'], a: 0, w: 'Ta-tü-ta-ta.' },
+    { q: 'Was ist der Doppler-Effekt?', o: ['Eine vorbeifahrende Schallquelle klingt erst höher, dann tiefer.', 'Ein Echo kommt doppelt.', 'Zwei Töne klingen gleich.'], a: 0, w: 'Doppler-Effekt.' },
+    { q: 'Wer macht im Film die Geräusche?', o: ['Geräuschemacher', 'die Schauspieler mit dem Mund', 'das Publikum'], a: 0, w: 'Foley-Artists.' },
+    { q: 'Was ist eine Klanglandschaft?', o: ['alle Geräusche eines Ortes', 'eine Landkarte', 'ein Lied'], a: 0, w: 'Soundscape.' },
+    { q: 'Warum ist Ruhe wichtig?', o: ['Das Gehör erholt sich, man kann sich konzentrieren.', 'Weil Musik verboten ist.', 'Damit die Ohren wachsen.'], a: 0, w: 'Erholung.' },
+    { q: 'Bei welcher Frequenz piept ein Rauchmelder etwa?', o: ['3 000 Hz', '30 Hz', '30 000 Hz'], a: 0, w: 'Dort hört das Ohr am empfindlichsten.' }
+  ],
+  qm: [['Martinshorn', 'Quarte'], ['Doppler-Effekt', 'erst höher, dann tiefer'], ['Geräuschemacher', 'Filmgeräusche']]
+}));
+
+REVIEW.w17 = { sum: () => [['Schall und Ausbreitung', 'Akustik = Lehre vom Schall. Schall entsteht durch Schwingungen eines Körpers (Schallquelle), braucht einen Mittler (meist Luft) und breitet sich in alle Richtungen gleichmäßig aus, etwa 340 m pro Sekunde. Gewitter: Sekunden : 3 = km.'], ['Knall, Klang, Geräusch', 'Knall = explosionsartig, Klang = geordnete Wellen (mit Tonhöhe, Obertönen), Geräusch = ungeordnete Wellen.'], ['Eigenschaften des Schalls', 'Tonhöhe = Frequenz in Hertz (je kürzer, dünner, straffer, desto höher; a’ = 440 Hz, a’’ = 880 Hz). Hörgrenzen 16–20 000 Hz. Lautstärke = Amplitude in Dezibel. Tondauer = Schwingungszeit. Klangfarbe = Material + Schwingungsform.'], ['Lärm, Resonanz, Ohr, Raum', 'Lästig ab 60 dB, schädlich ab 85–100 dB, Schmerz 130 dB → Gehörschutz. Resonanz = Mitschwingen bei gleicher Schwingungszahl. Ohr: Ohrmuschel – Gehörgang – Trommelfell – Hammer, Amboss, Steigbügel – Schnecke – Hörnerv. Echo (ab 17 m) und Nachhall.']] };
+
+/* Block ans Ende der 6. Klasse (nach dem Sinfonieorchester) */
+(() => {
+  const j = TH_BLOCKS.findIndex(b => b.g === 7);
+  TH_BLOCKS.splice(j < 0 ? TH_BLOCKS.length : j, 0, { g: 6, n: 'Akustik: Schall und Geräusche im Alltag', ids: AK_IDS.concat('w17') });
+})();
+
+
 /* Höchstzahl Übungen: null = Standard (3–4 je Lektion), sonst Zahl je Seite */
 function exCap(id, L) {
   if (MODE === 'mg') return 4; /* Musikgeschichte (Martin 10.12.): 3–4 je Seite, Rest füllt mgFill */
@@ -5870,7 +6453,7 @@ function exHTML(pg) {
 function exBind(v, pg) {
   if (!pg.ex) return;
   v.querySelectorAll('.th-exc').forEach(card => { const e = pg.ex[+card.dataset.ex], b = card.querySelector('.th-exb');
-    if (e.k === 'do') exDo(b, e); else if (e.k === 'drill') exDrill(b, e); else if (e.k === 'tap') exTap(b, e); else if (e.k === 'key') exKey(b, e); else if (e.k === 'kit') exKit(b, e); else if (e.k === 'echo') echoBind(e); else if (e.k === 'vlt') exVlt(b, e); else if (e.k === 'draw') exDraw(b, e); else if (e.k === 'clef') exClef(b, e); else if (e.k === 'drx') exDrx(b, e); });
+    if (e.k === 'do') exDo(b, e); else if (e.k === 'drill') exDrill(b, e); else if (e.k === 'tap') exTap(b, e); else if (e.k === 'key') exKey(b, e); else if (e.k === 'kit') exKit(b, e); else if (e.k === 'echo') echoBind(e); else if (e.k === 'vlt') exVlt(b, e); else if (e.k === 'draw') exDraw(b, e); else if (e.k === 'clef') exClef(b, e); else if (e.k === 'drx') exDrx(b, e); else if (e.k === 'ak') exAk(b, e); });
 }
 const exDone = (b, ok) => { const c = b.closest('.th-exc'); if (c && ok) { c.classList.add('ok'); if (c.dataset.k) { ST.exOk.add(c.dataset.k); exCount(); } } };
 function exCount() { const el = $('#thExCnt'); if (el) el.innerHTML = exCntHTML(); }
@@ -6065,6 +6648,9 @@ function finishQuiz() {
 
 function render() {
   const v = $('#v-' + MODE); if (!v) return; css(); echoClear(); const ov = $('#v-' + (MODE === 'mg' ? 'theo' : 'mg')); if (ov) ov.innerHTML = '';
+  if (ST.mode === 'ln' && ST.ln) return lnRender(v);
+  if (ST.mode === 'lnres' && ST.ln) return lnResult(v);
+  if (ST.mode === 'lned' && ST.lne) return lnEditRender(v);
   if (ST.mode === 'list' || !ST.L) return renderList(v);
   if (ST.mode === 'page') return renderPage(v);
   if (ST.mode === 'quiz') return renderQuiz(v);
@@ -6121,14 +6707,14 @@ function renderList(v) {
   <p class="lead">${TOT()} kurze Lektionen ${esc(areaLine())}. Sortiert wie im Lehrplan für die 5., 6. und 7. Klasse. Mit Bildern, Hörbeispielen und Vorlesen 🔊. Jede Lektion hat Übungen und 5 Fragen: Wer mindestens 2 Übungen macht und 4 von 5 Fragen richtig hat, schaltet das nächste Thema frei. Am Ende jedes Blocks gibt es eine Wiederholung.</p>`}
   <h2 class="th-tocH" id="thToc">Inhaltsverzeichnis</h2>
   ${ST.gs ? '' : teach ? `<div class="th-gf" role="group" aria-label="Welche Lektionen anzeigen?"><span>Lehrkraft – anzeigen:</span>${gfOpts().map(([k, l]) => `<button type="button" data-gf="${k}" aria-pressed="${gf === k}">${l}</button>`).join('')}</div>` : `<div class="th-gf th-jgline"><span>${gf === 'fr+' ? `🎒 Deine Lehrkraft hat für deine Klasse <b>${BLOCKS.filter(b => show(b)).length} Blöcke</b> freigegeben.` : jgHas(oj) ? `🎒 Deine Themen für die <b>${oj}. Klasse</b>` : `🎒 Für die ${oj}. Klasse gibt es hier keinen eigenen Block – du siehst alle Themen zum Wiederholen.`}</span>${fixJg() || gf === 'fr+' ? '' : '<button type="button" id="thJgCh">Klasse ändern</button>'}</div>`}
-  ${teach && !ST.gs ? frPanel() : ''}
+  ${teach && !ST.gs ? frPanel() + lnTeachHTML() : lnStudentHTML()}
   <div class="panel th-start"><div><b>${done ? `${done} von ${tot} Lektionen geschafft${gfL}` : gf === 'all' ? 'Los geht’s – ganz ohne Vorkenntnisse!' : (teach ? 'Los geht’s mit der Auswahl' : 'Los geht’s mit deinen Themen') + gfL + '!'}</b><div class="th-prog"><i style="width:${tot ? done / tot * 100 : 0}%"></i></div></div>
     <button class="btn primary" id="thGo">${cont ? 'Weiterlernen: ' : done ? 'Weiter mit: ' : 'Starten: '}${esc(T[cont ? D.last : nx])}</button></div>
   <div class="th-jump">${BLOCKS.map((b, bi) => { if (!show(b)) return ''; const ls = bIds(b).filter(id => id[0] === 'l'), dn = ls.filter(isDone).length; return `${!bi || BLOCKS[bi - 1].g !== b.g ? `<h3 class="th-grade">${esc(gName(b.jg ? b.jg.join('./') : b.g))}</h3>` : ''}<button type="button" data-jump="${bi}"><b>${bNo(bi)}</b><span>${esc(bName(b))}</span><small>${b.ids.some(built) ? dn + ' von ' + ls.length : 'kommt bald'}</small></button>`; }).join('')}</div>
   ${BLOCKS.map((b, bi) => !show(b) ? '' : `${!bi || BLOCKS[bi - 1].g !== b.g ? `<h2 class="th-gradeH">${esc(gName(b.jg ? b.jg.join('./') : b.g))}</h2>` : ''}<div class="panel th-block" id="thBlk${bi}"><h2>Block ${bNo(bi)}: ${esc(bName(b))}</h2><div class="th-list">${bIds(b).map(id => {
     const r = D.d[id], ok = isDone(id), bl = built(id), no = lessonNo(id);
     const lk = bl && locked(id);
-    return `<button type="button" class="th-item${id[0] === 'w' ? ' th-w' : ''}${ok ? ' th-ok' : ''}${bl ? '' : ' th-soon'}${lk ? ' th-lock' : ''}" data-id="${id}"${bl && !lk ? '' : ' aria-disabled="true"'}><span class="th-no">${ok ? '✓' : lk ? '🔒' : no || '↻'}</span><span class="th-t">${esc(T[id])}</span><small>${!bl ? 'kommt bald' : lk ? 'erst das Thema davor schaffen' : r ? `beste Runde ${r.s} %` : id[0] === 'w' ? 'Wiederholung und Abfrage' : ''}</small></button>`; }).join('')}</div></div>`).join('')}
+    return `<button type="button" class="th-item${id[0] === 'w' ? ' th-w' : ''}${ok ? ' th-ok' : ''}${bl ? '' : ' th-soon'}${lk ? ' th-lock' : ''}" data-id="${id}"${bl && !lk ? '' : ' aria-disabled="true"'}><span class="th-no">${ok ? '✓' : lk ? '🔒' : no || '↻'}</span><span class="th-t">${esc(T[id])}</span><small>${!bl ? 'kommt bald' : lk ? 'erst das Thema davor schaffen' : r ? `beste Runde ${r.s} %` : id[0] === 'w' ? 'Wiederholung und Abfrage' : ''}</small></button>`; }).join('')}${teach || ST.gs ? '' : lnTile(b)}</div></div>`).join('')}
   <div class="panel th-voice"><h2>🔊 Vorlesestimme</h2><div class="row"><select id="thVoice" aria-label="Vorlesestimme"></select><button type="button" class="btn small ghost" id="thVTest">▶ Probehören</button></div>
     <p class="lead" style="font-size:14px;margin:8px 0 0">Die App nimmt automatisch die schönste deutsche Stimme deines Geräts. <b>Tipp fürs iPad/iPhone:</b> Viel natürlichere Stimmen gibt es kostenlos unter <i>Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch</i>. Lade dort z. B. „Anna“ in der Variante <b>Premium</b> oder <b>Erweitert</b> – oder als Männerstimme „Markus“, „Yannick“ oder „Martin“ und öffne danach die App neu. Die Siri-Stimmen geben Apple-Geräte leider nicht für Webseiten frei.</p></div>
   <p class="lead" style="font-size:14px;margin-top:14px">${MODE === 'mg' ? 'Die Inhalte orientieren sich am LehrplanPLUS Musik der bayerischen Realschule (Lernbereich „Musik – Mensch – Zeit“). Die Hörbeispiele in der App sind selbst erzeugt und zeigen die Themen vereinfacht. Die YouTube-Knöpfe öffnen eine Suche nach Aufnahmen bekannter Orchester und Ensembles in einem neuen Fenster.' : 'Die Inhalte orientieren sich am LehrplanPLUS Musik der bayerischen Realschule (Lernbereich „Musik und ihre Grundlagen“). Alle Klänge werden in der App erzeugt, das Vorlesen übernimmt dein Gerät.'}</p>`;
@@ -6136,10 +6722,10 @@ function renderList(v) {
   $('#thGo').onclick = () => open(cont ? D.last : nx);
   const jc = $('#thJgCh'); if (jc) jc.onclick = () => { setJg(0); renderList(v); };
   v.querySelectorAll('[data-gf]').forEach(b => b.onclick = () => { ST.gf = b.dataset.gf; const DD = data(); DD.gf = b.dataset.gf; try { MT.save(); } catch (e) {} renderList(v); const t = $('#thToc'); if (t) t.scrollIntoView({ block: 'start' }); });
-  if (teach && !ST.gs) frBind(v);
+  if (teach && !ST.gs) { frBind(v); lnTeachBind(v); } else lnStudentBind(v);
   v.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { const el = $('#thBlk' + b.dataset.jump); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   voiceUI();
-  v.querySelectorAll('.th-item').forEach(b => b.onclick = () => { if (!built(b.dataset.id)) { MT.toast('Diese Lektion kommt bald – sie ist schon geplant.'); return; } if (locked(b.dataset.id)) { MT.toast('🔒 Schaff erst das Thema davor: mindestens 2 Übungen und 4 von 5 Fragen richtig.'); return; } open(b.dataset.id); });
+  v.querySelectorAll('.th-item[data-id]').forEach(b => b.onclick = () => { if (!built(b.dataset.id)) { MT.toast('Diese Lektion kommt bald – sie ist schon geplant.'); return; } if (locked(b.dataset.id)) { MT.toast('🔒 Schaff erst das Thema davor: mindestens 2 Übungen und 4 von 5 Fragen richtig.'); return; } open(b.dataset.id); });
 }
 function head(v, sub) {
   const no = lessonNo(ST.id), L = ST.L;
@@ -6290,11 +6876,12 @@ function renderResult(v) {
   homeText(); window.scrollTo(0, 0);
 }
 
-let CSS = false;
+let CSS = false, THCSS = '';
 function css() {
   if (CSS) return; CSS = true; const s = document.createElement('style'); s.textContent = `
 #v-theo{--th-c:#6a3fa0}
 ${stiCss()}
+${akCss()}
 #v-theo .th-start{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
 #v-theo .th-start>div{flex:1 1 240px}
 #v-theo .th-prog,#v-theo .th-qbar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:8px}#v-theo .th-prog i,#v-theo .th-qbar i{display:block;height:100%;background:var(--th-c);border-radius:99px;transition:width .4s}
@@ -6431,7 +7018,7 @@ ${stiCss()}
 #v-theo .th-stick{transform-origin:60px 150px;animation:thStick .84s ease-in-out infinite}@keyframes thStick{50%{transform:rotate(-14deg)}}
 #v-theo .th-sum{display:grid;gap:2px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:8px}#v-theo .th-sum span{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){#v-theo *{animation:none!important}}
-`; s.textContent += s.textContent.replace(/#v-theo/g, '#v-mg') + MG_CSS + MG_CSS_ADD; document.head.appendChild(s);
+` + LN_CSS; THCSS = s.textContent; s.textContent += s.textContent.replace(/#v-theo/g, '#v-mg') + MG_CSS + MG_CSS_ADD; document.head.appendChild(s);
 }
 
 /* ================= MUSIKGESCHICHTE – „Musik, Mensch, Zeit“ (Martin 9.12.2026) =================
@@ -11543,10 +12130,595 @@ REVIEW.wg54 = { sum: () => [['Das Theater als Betrieb', 'Fast 1000 Beschäftigte
   MG_BLOCKS.splice(0, MG_BLOCKS.length, ...out);
 })();
 
+/* ================= Leistungsnachweise am Ende jedes Blocks (Martin 15.12.) =================
+   - Die Lehrkraft schaltet einen Block für eine Klasse oder Gruppe frei und legt den Zeitraum fest (von – bis).
+     Gespeichert offen in der Benutzerverwaltung (Paket schul_konten, Feld ln): nur Kürzel, Block-IDs und Daten, keine Namen.
+   - Schreiben kann man erst, wenn alle Lektionen des Blocks geschafft sind.
+   - 30 Punkte: 30–27 = 1, 26–23 = 2, 22–19 = 3, 18–15 = 4, 14–10 = 5, darunter 6. Die Note sieht man sofort.
+   - Bei Note 4, 5 oder 6: Hinweis, die Lektionen zu wiederholen; 14 Tage später für 3 Tage ein zweiter Test mit
+     anderen Fragen. Die bessere Note zählt.
+   - Die Fragen entstehen aus den Quizfragen der Lektionen (ohne Hörbeispiele, weil schriftlich) mit einem Zufalls-Startwert
+     (seed). Gespeichert werden nur seed, Bereich und Antworten – daraus baut die App denselben Test für Ausdruck und Lehrkraft
+     wieder auf. Dazu eine kurze Text-Fassung jeder Frage (falls sich eine Lektion später ändert).
+   - Ergebnis im Profil P.ln[schlüssel] = { a: [Versuch …], cur: laufender Versuch } → kommt verschlüsselt mit dem Fortschritt
+     auf den Webspace; die Lehrkraft sieht es in „Statistik & Fortschritt“ und kann es ausdrucken (mit Schulkopf). */
+const LN_MAX = 30, LN_DAY = 864e5;
+const LN_AUTO2 = true; /* zweite Chance automatisch 14 Tage später für 3 Tage (sonst nur durch die Lehrkraft) */
+const lnNote = pt => pt >= 27 ? 1 : pt >= 23 ? 2 : pt >= 19 ? 3 : pt >= 15 ? 4 : pt >= 10 ? 5 : 6;
+const LN_SCALE = [[1, '30–27'], [2, '26–23'], [3, '22–19'], [4, '18–15'], [5, '14–10'], [6, '9–0']];
+const LN_WORD = ['', 'sehr gut', 'gut', 'befriedigend', 'ausreichend', 'mangelhaft', 'ungenügend'];
+const lnYmd = d => { d = d ? new Date(d) : new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const lnDE = k => { if (!k) return ''; const [y, m, d] = String(k).slice(0, 10).split('-'); return d + '.' + m + '.' + y; };
+const lnDEs = k => lnDE(k).slice(0, 6);
+/* Freigabe für eine Unterrichtsstunde (Martin 15.12.): von/bis als '2026-12-16T08:00'; ältere Freigaben nur mit Datum = ganzer Tag */
+const lnT0 = x => new Date(String(x).includes('T') ? x : x + 'T00:00').getTime();
+const lnT1 = x => String(x).includes('T') ? new Date(x).getTime() : new Date(x + 'T00:00').getTime() + 864e5;
+const lnHM = x => { const d = new Date(x); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const lnWT = x => ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][new Date(lnT0(x)).getDay()];
+const lnFmt = (von, bis) => { const t = String(von).includes('T') && String(bis).includes('T');
+  if (t && von.slice(0, 10) === bis.slice(0, 10)) return lnWT(von) + ' ' + lnDEs(von) + ', ' + lnHM(von) + '–' + lnHM(bis) + ' Uhr';
+  return lnDEs(von) + (String(von).includes('T') ? ' ' + lnHM(von) : '') + ' bis ' + lnDEs(bis) + (String(bis).includes('T') ? ' ' + lnHM(bis) + ' Uhr' : ''); };
+const lnUntil = bis => String(bis).includes('T') ? (lnYmd() === bis.slice(0, 10) ? 'heute ' : lnDEs(bis) + ' ') + lnHM(bis) + ' Uhr' : lnDEs(bis);
+const lnDay0 = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const lnPlain = s => String(s == null ? '' : s).replace(/<svg[\s\S]*?<\/svg>/gi, ' (Bild) ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
+function lnRand(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+/* Bereich, Modus und (optional) Zufall festlegen, solange fn läuft */
+function lnCtx(mode, ar, seed, fn) {
+  const cm = MODE, ao = AR_OV, rr = Math.random;
+  if (ar) AR_OV = ar; setMode(mode); if (seed != null) Math.random = lnRand(seed);
+  try { return fn(); } finally { Math.random = rr; AR_OV = ao; setMode(cm); }
+}
+const lnSplit = key => { const i = String(key).indexOf(':'); return { mode: key.slice(0, i) === 'mg' ? 'mg' : 'theo', bid: key.slice(i + 1) }; };
+const lnBlk = bid => BLOCKS.find(b => b.ids[0] === bid);
+function lnName(key) { const { mode, bid } = lnSplit(key); return lnCtx(mode, null, null, () => { const b = lnBlk(bid); return b ? bName(b) : bid; }); }
+const lnModeName = key => lnSplit(key).mode === 'mg' ? 'Musik – Mensch – Zeit' : 'Theorie';
+/* Lektionen eines Blocks (ohne Wiederholung) und ob alle geschafft sind */
+const lnLess = b => bIds(b).filter(x => x[0] === 'l' && built(x));
+function lnDoneInfo(key) { const { mode, bid } = lnSplit(key); return lnCtx(mode, null, null, () => { const b = lnBlk(bid); if (!b) return { n: 0, d: 0, ids: [] }; const ls = lnLess(b); return { n: ls.length, d: ls.filter(isDone).length, ids: ls, open: ls.filter(x => !isDone(x)) }; }); }
+/* ---------- Grundwissen (Martin 15.12.): in jedem Leistungsnachweis oben ein eigener Teil „Grundwissen“ ----------
+   g = ab welcher Jahrgangsstufe, acc = Gruppen gleichwertiger Antworten (je Gruppe zählt einmal), need = so viele Gruppen
+   werden verlangt („Nenne zwei …“). Die Prüfung ist tolerant (Groß/klein, Umlaute, Bindestrich, kleine Tippfehler). */
+const GW_TH = [
+  { g: 5, q: 'Nenne zwei Namen für diesen Notenschlüssel.', fig: () => staff({ w: 120, clef: 'g', aria: 'Violinschlüssel' }), acc: [['violinschlüssel', 'violin'], ['G-Schlüssel']], need: 2 },
+  { g: 5, q: 'Wie viele Linien hat ein Notensystem?', acc: [['5', 'fünf']] },
+  { g: 5, q: 'Wie viele Viertelnoten dauern so lange wie eine ganze Note?', acc: [['4', 'vier']] },
+  { g: 5, q: 'Wie viele Schläge dauert eine halbe Note?', acc: [['2', 'zwei']] },
+  { g: 5, q: 'Was bedeutet das Zeichen <i>p</i> (piano)?', acc: [['leise']] },
+  { g: 5, q: 'Was bedeutet das Zeichen <i>f</i> (forte)?', acc: [['laut']] },
+  { g: 5, q: 'Was bedeutet <i>crescendo</i>?', acc: [['lauter']] },
+  { g: 5, q: 'Wie viele Viertelschläge hat ein 3/4-Takt?', acc: [['3', 'drei']] },
+  { g: 5, q: 'Nenne die sieben Stammtöne.', acc: [['c'], ['d'], ['e'], ['f'], ['g'], ['a'], ['h']], need: 7 },
+  { g: 5, q: 'Um wie viel verlängert ein Punkt hinter einer Note ihren Wert?', acc: [['hälfte', 'halben', 'halbe']] },
+  { g: 5, q: 'Nenne zwei Pausenzeichen (Notenwerte der Pausen).', acc: [['ganze'], ['halbe'], ['viertel'], ['achtel'], ['sechzehntel']], need: 2 },
+  { g: 6, q: 'Nenne zwei Namen für den Bassschlüssel.', acc: [['bassschlüssel', 'bass'], ['F-Schlüssel']], need: 2 },
+  { g: 6, q: 'Was bewirkt ein Kreuz ♯ vor einer Note?', acc: [['erhöht', 'höher', 'erhöhen']] },
+  { g: 6, q: 'Was bewirkt ein Be ♭ vor einer Note?', acc: [['erniedrigt', 'tiefer', 'erniedrigen']] },
+  { g: 6, q: 'Wie heißt der Abstand zwischen den Tönen e und f?', acc: [['halbton', 'halbtonschritt']] },
+  { g: 6, q: 'Wie heißt der Abstand von c bis zum nächsten c darüber?', acc: [['oktave']] },
+  { g: 6, q: 'Aus welchen drei Tönen besteht der C-Dur-Dreiklang?', acc: [['c'], ['e'], ['g']], need: 3 },
+  { g: 7, q: 'Nenne die drei Hauptstufen einer Dur-Tonart.', acc: [['subdominante', 'iv'], ['dominante', 'v'], ['tonika', 'i']], need: 3 },
+  { g: 7, q: 'Wie heißt ein unvollständiger Takt ganz am Anfang eines Stücks?', acc: [['auftakt']] }
+];
+const GW_MG = [
+  { g: 5, q: 'In welcher Stadt wurde Wolfgang Amadeus Mozart geboren?', acc: [['salzburg']] },
+  { g: 5, q: 'Wie nannte man Mozarts Schwester, mit der er als Kind auftrat?', acc: [['nannerl', 'maria anna']] },
+  { g: 5, q: 'Wie heißt der einstimmige Gesang der Mönche im Mittelalter?', acc: [['gregorianik', 'gregorianischer choral', 'choral']] },
+  { g: 5, q: 'Wie heißt die Epoche nach dem Mittelalter?', acc: [['renaissance']] },
+  { g: 6, q: 'Nenne zwei Komponisten des Barock.', acc: [['bach'], ['händel'], ['vivaldi'], ['telemann'], ['purcell'], ['monteverdi']], need: 2 },
+  { g: 6, q: 'Von wann bis wann dauerte der Barock ungefähr? (Jahreszahlen)', acc: [['1600'], ['1750']], need: 2 },
+  { g: 7, q: 'Nenne die drei Komponisten der Wiener Klassik.', acc: [['haydn'], ['mozart'], ['beethoven']], need: 3 },
+  { g: 7, q: 'Welcher Komponist wurde taub und komponierte trotzdem weiter?', acc: [['beethoven']] },
+  { g: 8, q: 'Nenne zwei Komponisten der Romantik.', acc: [['schubert'], ['schumann'], ['wagner'], ['brahms'], ['chopin'], ['mendelssohn'], ['liszt'], ['verdi'], ['tschaikowsky', 'tschaikowski']], need: 2 },
+  { g: 8, q: 'Wie heißt ein Lied für eine Singstimme mit Klavierbegleitung, wie es Schubert komponiert hat?', acc: [['kunstlied']] },
+  { g: 9, q: 'Wie heißt die Kompositionsweise von Arnold Schönberg, die alle 12 Töne gleichberechtigt verwendet?', acc: [['zwölfton', 'dodekaphonie']] },
+  { g: 9, q: 'Nenne einen Komponisten des Impressionismus.', acc: [['debussy'], ['ravel']] }
+];
+/* Reihenfolge-Aufgaben (1 Punkt je richtigem Platz) */
+const ORD_TH = [
+  { g: 5, q: 'Ordne die Notenwerte von lang nach kurz.', it: ['ganze Note', 'halbe Note', 'Viertelnote', 'Achtelnote'] },
+  { g: 5, q: 'Ordne die Lautstärkezeichen von leise nach laut.', it: ['pp', 'p', 'mf', 'ff'] },
+  { g: 6, q: 'Ordne die Tempobezeichnungen von langsam nach schnell.', it: ['Largo', 'Andante', 'Allegro', 'Presto'] }
+];
+const ORD_MG = [
+  { g: 6, q: 'Ordne die Epochen zeitlich – die älteste zuerst.', it: ['Mittelalter', 'Renaissance', 'Barock', 'Wiener Klassik'] },
+  { g: 8, q: 'Ordne die Epochen zeitlich – die älteste zuerst.', it: ['Barock', 'Wiener Klassik', 'Romantik', '20. Jahrhundert'] },
+  { g: 7, q: 'Ordne die Komponisten nach ihrem Geburtsjahr – den ältesten zuerst.', it: ['Bach', 'Haydn', 'Mozart', 'Beethoven'] }
+];
+const lnCap = w => w.length > 2 && /^[a-zäöü]/.test(w) ? w[0].toUpperCase() + w.slice(1) : w;
+/* tolerante Prüfung freier Antworten */
+const lnNorm = s => lnPlain(s).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[„“"'’.!?:()]/g, ' ').replace(/\s+/g, ' ').trim();
+const lnTight = s => lnNorm(s).replace(/[\s\-–]/g, '');
+function lnLev(a, b) { if (Math.abs(a.length - b.length) > 2) return 9; let p = Array.from({ length: b.length + 1 }, (x, i) => i); for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[b.length]; }
+const lnTol = n => n >= 9 ? 2 : n >= 5 ? 1 : 0;
+/* Antwort mit Gruppen vergleichen: wie viele verschiedene Gruppen kommen vor? */
+function lnMatchGroups(text, acc) {
+  let t = ' ' + lnNorm(text).replace(/\b(der|die|das|ein|eine|einen|den|dem|es|wird|man|sie|er)\b/g, ' ').replace(/\s+/g, ' ') + ' ';
+  const toks = () => t.split(/[\s,;\/+&]+|\bund\b/).filter(Boolean);
+  const order = acc.map((g, i) => [i, Math.max(...g.map(x => x.length))]).sort((a, b) => b[1] - a[1]).map(x => x[0]); let n = 0;
+  for (const gi of order) { let hit = false;
+    for (const alt of acc[gi]) { const al = lnNorm(alt), at = lnTight(alt);
+      if (at.length <= 2) { const k = toks().indexOf(al); if (k >= 0) { hit = true; t = t.replace(new RegExp('(^|[^a-z0-9])' + al.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![a-z0-9])'), '$1 '); break; } continue; }
+      const tt = t.replace(/[\s\-–]/g, ''); if (tt.includes(at)) { hit = true; const re = new RegExp(at.split('').map(c => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\s\\-–]*')); t = t.replace(re, ' '); break; }
+      const tk = toks().find(w => w.length >= 4 && lnLev(w.replace(/-/g, ''), at) <= lnTol(at.length)); if (tk) { hit = true; t = t.replace(tk, ' '); break; } }
+    if (hit) n++; }
+  return n;
+}
+const lnFrPts = (q, a) => { const got = Math.min(q.need || 1, lnMatchGroups(a || '', q.acc)); return (q.need || 1) === 1 ? (got ? q.pt : 0) : Math.floor(q.pt * got / q.need); };
+/* ---------- Aufgaben aus den Lektionen eines Blocks ---------- */
+const lnBad = /hör(e|st)? (genau )?(hin|zu)|anhören|hörbeispiel|hörst du/i;
+function lnLessonsOf(b) { return lnLess(b).map(l => { let L = null; try { L = LESSONS[l] && LESSONS[l](); if (L && MODE === 'mg') mgFill(l, L); if (L) fixSym(L); } catch (e) { console.error(e); } return L ? { id: l, L } : null; }).filter(Boolean); }
+function lnPool(ls) {
+  const out = [];
+  ls.forEach(({ id: l, L }) => (L.quiz || []).forEach(q => { if (!q || q.snd || lnBad.test(lnPlain(q.q))) return;
+    if (q.m) { if (q.m.length >= 3) out.push({ ...q, src: l }); return; }
+    if (q.o && q.o.length >= 2 && (q.ok != null ? q.o.includes(q.ok) : q.a >= 0 && q.a < q.o.length)) out.push({ ...q, src: l }); }));
+  return out;
+}
+/* Sätze mit fett gedruckten Fachbegriffen aus den Lektionsseiten → Lückentexte */
+function lnSentences(ls) {
+  const out = [], seen = new Set();
+  ls.forEach(({ id: l, L }) => (L.pages || []).forEach(pg => { const parts = String(pg.x || '').split(/<\/p>|<\/div>|<br\s*\/?>/i);
+    parts.forEach(par => String(par).replace(/<(?!\/?b>)[^>]+>/g, ' ').split(/(?<=[.!?])\s+(?=[A-ZÄÖÜ„])/).forEach(s => {
+      const bs = [...s.matchAll(/<b>([^<]{2,24})<\/b>/g)]; if (!bs.length || bs.length > 3) return;
+      const term = lnPlain(bs[0][1]).replace(/[.,:;!?]+$/, ''); if (term.length < 3 || term.length > 22 || /\d|[<>()–—\/]/.test(term) || term.split(' ').length > 3) return;
+      let html = s.replace(/^\s*Merke:\s*/i, ''); const i = html.indexOf(bs[0][0]); if (i < 0) return;
+      const pre = lnPlain(html.slice(0, i).replace(/<\/?b>/g, '')), post = lnPlain(html.slice(i + bs[0][0].length).replace(/<\/?b>/g, ''));
+      const len = (pre + term + post).length; if (len < 30 || len > 190 || !/[.!?]$/.test(post || pre)) return;
+      const k = lnTight(pre + post); if (seen.has(k)) return; seen.add(k); out.push({ pre, post, ans: term, src: l, one: !/\s/.test(term) && term.length >= 4 }); })); }));
+  return out;
+}
+/* Eine freie Frage aus einer Auswahlfrage (kurze Text-Antwort, ohne Bild) */
+const lnFreeable = q => !q.m && !q.fig && typeof qAns(q) === 'string' && !/[<]/.test(qAns(q)) && lnPlain(qAns(q)).length <= 24 && lnPlain(qAns(q)).split(' ').length <= 3 && !/[<]/.test(q.q) && /^(wie (heißt|heißen|nennt|nannte|viele)|wer |wann |wo |in welche[mr]? (stadt|land|jahr))/i.test(lnPlain(q.q)) && !/stimmt|aussage|folgend|richtig|falsch|davon|dieser|oben|unten|bild|linie|zeigt|passt|kein|nicht|welche/i.test(q.q);
+/* Einen Test bauen: v = 'A' (erster Versuch) oder 'B' (zweite Chance, möglichst andere Aufgaben) */
+const lnSig = q => lnPlain(q.q) + '|' + (q.m ? q.m.map(x => x[0]).join() : q.items ? q.items.map(x => x.ans).join() : q.ans || '');
+function lnBuild(key, ar, seed, v) {
+  const { mode, bid } = lnSplit(key);
+  const avoid = v === 'B' ? new Set(lnBuild(key, ar, seed ^ 0x5bd1e995, 'A').qs.flatMap(q => [lnSig(q)].concat(q.from || []))) : null;
+  return lnCtx(mode, ar, seed, () => {
+    const b = lnBlk(bid); if (!b) return { qs: [], t: bid };
+    const g = b.g || (b.jg && b.jg[0]) || 5, ls = lnLessonsOf(b), gwAll = new Set(GW_TH.concat(GW_MG).map(x => lnTight(x.q))), pool = lnPool(ls).filter(q => !gwAll.has(lnTight(q.q))), sents = shuffle(lnSentences(ls));
+    const fresh = a => avoid ? shuffle(a).sort((x, y) => avoid.has(lnSig(x)) - avoid.has(lnSig(y))) : shuffle(a);
+    const qs = [];
+    /* Teil 1: Grundwissen (8 Punkte) */
+    const gwT = GW_TH.filter(x => x.g <= Math.min(g, 7)), gwM = GW_MG.filter(x => x.g <= g);
+    const gwPick = (bank, n) => fresh(bank.map(x => ({ ...x, fig: typeof x.fig === 'function' ? x.fig() : x.fig }))).slice(0, n);
+    const frs = mode === 'mg' ? gwPick(gwT, 1).concat(gwPick(gwM, 1)) : gwPick(gwT, 2);
+    frs.forEach(x => qs.push({ k: 'fr', gw: 1, q: x.q, fig: x.fig, acc: x.acc, need: x.need || 1, pt: 2, sol: x.acc.slice(0, Math.max(x.need || 1, 1)).map(a => lnCap(a[0])).join(', ') + ((x.need || 1) < x.acc.length && (x.need || 1) > 1 ? ' (oder: ' + x.acc.slice(x.need).map(a => lnCap(a[0])).join(', ') + ')' : '') }));
+    const ordB = (mode === 'mg' ? ORD_MG : ORD_TH).filter(x => x.g <= g);
+    if (mode === 'theo' && Math.random() < 0.6 || !ordB.length) {
+      const pos = ['c4', 'd4', 'e4', 'f4', 'g4', 'a4', 'h4', 'c5', 'd5', 'e5', 'f5', 'g5'], ns = shuffle(pos).slice(0, 4);
+      qs.push({ k: 'nn', gw: 1, q: 'Schreibe die Notennamen unter die Noten (z. B. c, d, e).', fig: staff({ w: 300, clef: 'g', notes: ns.map((n, i) => ({ n, d: 'q', lab: String(i + 1) })), aria: 'vier Noten im Violinschlüssel' }), ans: ns.map(n => n[0]), pt: 4 });
+    } else { const o = fresh(ordB)[0]; qs.push({ k: 'ord', gw: 1, q: o.q, it: o.it, mix: shuffle(o.it), pt: 4 }); }
+    /* Teil 2: Aufgaben zum Thema des Blocks (22 Punkte) */
+    let mc = fresh(pool.filter(q => !q.m)); const used = new Set(), take = (f, n) => { const r = []; for (const q of mc) { if (r.length >= n) break; if (!used.has(q) && f(q)) { used.add(q); r.push(q); } } return r; };
+    // Wörter in die Lücken ziehen (4) und Lückentext schreiben (3)
+    const sAv = avoid ? sents.slice().sort((x, y) => avoid.has('|' + x.ans) - avoid.has('|' + y.ans)) : sents, sUsed = [], sTake = (n, f) => { const r = []; for (const s of sAv) { if (r.length >= n) break; if ((!f || f(s)) && !sUsed.includes(s) && !r.some(y => lnTight(y.ans) === lnTight(s.ans)) && !sUsed.some(y => lnTight(y.ans) === lnTight(s.ans))) r.push(s); } sUsed.push(...r); return r; };
+    const dr = sTake(4); if (dr.length >= 3) { const dis = shuffle(sents.filter(s => !dr.some(y => lnTight(y.ans) === lnTight(s.ans))).map(s => s.ans)).filter((w, i, a) => a.findIndex(z => lnTight(z) === lnTight(w)) === i).slice(0, 2);
+      qs.push({ k: 'drag', q: 'Ziehe die Wörter in die richtige Lücke. Zwei Wörter bleiben übrig.', items: dr, bank: shuffle(dr.map(s => s.ans).concat(dis)), pt: dr.length, from: dr.map(x => '|' + x.ans) }); }
+    const gp = sTake(3, s => s.one); if (gp.length >= 2) qs.push({ k: 'gap', q: 'Lückentext: Schreibe das fehlende Fachwort in die Lücke.', items: gp, pt: gp.length, from: gp.map(x => '|' + x.ans) });
+    // Verbinden (3)
+    let mt = fresh(pool.filter(q => q.m)).map(q => ({ ...q, m: shuffle(q.m).slice(0, 3) }))[0];
+    if (!mt) { const am = autoMatch(mc.filter(q => !used.has(q))); if (am) { mt = am; am.from.forEach(q => used.add(q)); } }
+    if (mt) { const p2 = prepQ(mt); qs.push({ k: 'm', q: p2.q || 'Verbinde, was zusammengehört.', m: p2.m, rights: p2.rights, pt: 3, from: mt.from ? mt.from.map(lnSig) : undefined }); }
+    // Frei antworten (2 × 2)
+    take(lnFreeable, 2).forEach(q => { const a = lnPlain(qAns(q)), alt = a.replace(/^(der|die|das|ein|eine|den|dem|durch|mit|im|in|am|zum|zur)\s+/i, ''); qs.push({ k: 'fr', q: q.q, acc: [[alt, a]], need: 1, pt: 2, sol: a, src: q.src }); });
+    // Richtig oder falsch? (4 × 1)
+    const tf = take(q => !q.fig && !/[<]/.test(q.q) && !/nicht|kein|falsch|stimmt nicht/i.test(q.q) && q.o.every(o => !/[<]/.test(o) && lnPlain(o).length <= 60), 4);
+    if (tf.length >= 3) qs.push({ k: 'tf', q: 'Richtig oder falsch? Kreuze an.', items: tf.map((q, i) => { const right = qAns(q), wrong = q.o.filter(o => o !== right), r = i % 2 === 0 || !wrong.length; return { s: lnPlain(q.q) + ' – ' + lnPlain(r ? right : pick(wrong)), r }; }), pt: tf.length, from: tf.map(lnSig) });
+    // Auswahl: der Rest bis 30 Punkte (je 2, notfalls 1)
+    let rest = LN_MAX - qs.reduce((s, q) => s + q.pt, 0);
+    take(() => true, Math.ceil(rest / 2)).forEach((q, i, arr) => { const p2 = prepQ(q); const pt = i === arr.length - 1 && rest % 2 ? 1 : 2; qs.push({ k: 'mc', q: q.q, fig: q.fig, opts: p2.opts, pt, w: q.w }); });
+    rest = LN_MAX - qs.reduce((s, q) => s + q.pt, 0);
+    // Zu wenig Aufgaben im Block: restliche Punkte auf die Themen-Aufgaben verteilen
+    for (let i = 0; rest > 0 && qs.length; i++) { const q = qs[qs.length - 1 - (i % qs.length)]; if (!q.gw && q.k === 'mc') { q.pt++; rest--; } if (i > 200) break; }
+    if (rest > 0 || !qs.some(q => !q.gw)) return { qs: [], t: bName(b), g };
+    const gwQ = qs.filter(q => q.gw), thQ = qs.filter(q => !q.gw), mcs = thQ.filter(q => q.k === 'mc'), others = thQ.filter(q => q.k !== 'mc');
+    return { qs: gwQ.concat(others, mcs), t: bName(b), g };
+  });
+}
+/* Punkte einer Aufgabe */
+function lnGot(q, a) {
+  if (a == null) return 0;
+  switch (q.k) {
+    case 'mc': return q.opts[a] && q.opts[a].ok ? q.pt : 0;
+    case 'm': return q.m.reduce((s, x, k) => s + (a[k] === x[1] ? 1 : 0), 0);
+    case 'fr': return lnFrPts(q, a);
+    case 'nn': return q.ans.reduce((s, x, k) => s + (lnNorm(a[k] || '').replace(/[^a-z]/g, '').replace(/^([a-h]).*$/, '$1') === x ? 1 : 0), 0);
+    case 'ord': return q.it.reduce((s, x, k) => s + (a[k] === x ? 1 : 0), 0);
+    case 'gap': return q.items.reduce((s, x, k) => s + (lnMatchGroups(a[k] || '', [[x.ans]]) ? 1 : 0), 0);
+    case 'drag': return q.items.reduce((s, x, k) => s + (a[k] && lnTight(a[k]) === lnTight(x.ans) ? 1 : 0), 0);
+    case 'tf': return q.items.reduce((s, x, k) => s + (a[k] === (x.r ? 'r' : 'f') ? 1 : 0), 0);
+  } return 0;
+}
+const lnAnswered = (q, a) => { if (a == null || a === '') return false; if (q.k === 'mc') return true; if (q.k === 'fr') return !!String(a).trim(); const n = q.k === 'm' ? q.m.length : q.k === 'nn' ? q.ans.length : q.k === 'ord' ? q.it.length : q.items.length; return Array.isArray(a) && a.filter(x => x != null && String(x).trim()).length >= n; };
+/* Lösung als Text (für Protokoll und Lösungsblatt) */
+function lnSolTxt(q) {
+  switch (q.k) {
+    case 'mc': return lnPlain((q.opts.find(o => o.ok) || {}).t);
+    case 'm': return q.m.map(x => lnPlain(x[0]) + ' → ' + lnPlain(x[1])).join('; ');
+    case 'fr': return q.sol;
+    case 'nn': return q.ans.map((x, i) => (i + 1) + ' = ' + x).join(', ');
+    case 'ord': return q.it.map((x, i) => (i + 1) + '. ' + x).join(', ');
+    case 'gap': case 'drag': return q.items.map(x => x.ans).join(', ');
+    case 'tf': return q.items.map((x, i) => (i + 1) + ' ' + (x.r ? 'richtig' : 'falsch')).join(', ');
+  } return '';
+}
+function lnAnsTxt(q, a) {
+  if (a == null) return '–';
+  switch (q.k) {
+    case 'mc': return q.opts[a] ? lnPlain(q.opts[a].t) : '–';
+    case 'fr': return String(a);
+    case 'tf': return a.map((x, i) => (i + 1) + ' ' + (x === 'r' ? 'richtig' : x === 'f' ? 'falsch' : '–')).join(', ');
+    case 'm': return q.m.map((x, k) => lnPlain(x[0]) + ' → ' + lnPlain(a[k] || '–')).join('; ');
+    default: return (a || []).map(x => x || '–').join(', ');
+  }
+}
+function lnScore(qs, ans) {
+  let pt = 0; const r = qs.map((q, i) => { const got = lnGot(q, ans[i]); pt += got; return [lnPlain(q.q).slice(0, 140), lnAnsTxt(q, ans[i]).slice(0, 160), lnSolTxt(q).slice(0, 160), got, q.pt]; });
+  return { pt, n: lnNote(pt), r };
+}
+const LN_KIND = { mc: 'Auswahl', m: 'Verbinden', fr: 'Frei antworten', nn: 'Notennamen', ord: 'Reihenfolge', gap: 'Lückentext', drag: 'Wörter in die Lücken ziehen', tf: 'Richtig oder falsch' };
+/* ---------- Anzeige einer Aufgabe in der App: edit = beim Schreiben, sonst Auswertung ---------- */
+function lnQApp(q, i, a, edit) {
+  const got = edit ? null : lnGot(q, a), mark = ok => edit ? '' : ok ? ' th-right' : ' th-wrong';
+  const head = `<h${edit ? 2 : 3}><span class="th-lnno">${i + 1}</span> ${q.q} <small class="th-lnpt">(${edit ? '' : got + ' von '}${q.pt} ${q.pt === 1 ? 'Punkt' : 'Punkte'})</small></h${edit ? 2 : 3}>${q.fig ? `<div class="th-fig">${q.fig}</div>` : ''}`;
+  let body = '';
+  if (q.k === 'mc') body = `<div class="th-opts${q.opts.some(o => /<svg/.test(o.t)) ? ' th-optsvg' : ''}">${q.opts.map((o, k) => edit ? `<button type="button" class="th-opt${a === k ? ' th-sel' : ''}" aria-pressed="${a === k}" data-lnq="${i}" data-k="${k}">${o.t}</button>` : `<div class="th-opt${o.ok ? ' th-right' : k === a ? ' th-wrong' : ''}">${o.t}${k === a ? ' <small>← deine Antwort</small>' : ''}</div>`).join('')}</div>${!edit && !(q.opts[a] || {}).ok && q.w ? `<p class="th-exsub">${q.w}</p>` : ''}`;
+  else if (q.k === 'm') body = `<div class="th-match">${q.m.map((x, k) => `<label><span>${x[0]}</span>${edit ? `<select data-lnv="${i}" data-k="${k}"><option value="">– wählen –</option>${q.rights.map(r => `<option${a && a[k] === r ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>` : `<b class="${a && a[k] === x[1] ? 'ok' : 'bad'}">${esc(a && a[k] || '–')}${a && a[k] === x[1] ? ' ✓' : ` ✗ <small>richtig: ${esc(x[1])}</small>`}</b>`}</label>`).join('')}</div>`;
+  else if (q.k === 'fr') body = edit ? `<input type="text" class="th-lnin" data-lnf="${i}" value="${esc(a || '')}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Deine Antwort${(q.need || 1) > 1 ? ' (mit Komma trennen)' : ''}">` : `<p class="th-lnans${mark(got === q.pt)}">Deine Antwort: <b>${esc(a || '–')}</b></p>${got < q.pt ? `<p class="th-exsub">Richtig wäre: ${esc(q.sol)}</p>` : ''}`;
+  else if (q.k === 'nn') body = `<div class="th-lnnn">${q.ans.map((x, k) => `<label>${k + 1}${edit ? `<input type="text" maxlength="3" data-lnv="${i}" data-k="${k}" value="${esc(a && a[k] || '')}" autocomplete="off" autocapitalize="off" spellcheck="false">` : `<b class="${lnGot({ ...q, ans: [x] }, [a && a[k]]) ? 'ok' : 'bad'}">${esc(a && a[k] || '–')}${lnGot({ ...q, ans: [x] }, [a && a[k]]) ? ' ✓' : ' ✗ ' + x}</b>`}</label>`).join('')}</div>`;
+  else if (q.k === 'ord') body = `<div class="th-lnord">${q.it.map((x, k) => `<label><span>${k + 1}.</span>${edit ? `<select data-lnv="${i}" data-k="${k}"><option value="">– wählen –</option>${q.mix.map(r => `<option${a && a[k] === r ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>` : `<b class="${a && a[k] === x ? 'ok' : 'bad'}">${esc(a && a[k] || '–')}${a && a[k] === x ? ' ✓' : ` ✗ <small>richtig: ${esc(x)}</small>`}</b>`}</label>`).join('')}</div>`;
+  else if (q.k === 'gap') body = `<div class="th-lngap">${q.items.map((x, k) => { const ok = !edit && lnMatchGroups(a && a[k] || '', [[x.ans]]); return `<p>${esc(x.pre)} ${edit ? `<input type="text" data-lnv="${i}" data-k="${k}" value="${esc(a && a[k] || '')}" autocomplete="off" spellcheck="false" size="14">` : `<b class="${ok ? 'ok' : 'bad'}">${esc(a && a[k] || '___')}</b>${ok ? ' ✓' : ` ✗ <small>(${esc(x.ans)})</small>`}`}${/^[.,;:!?]/.test(x.post) ? '' : ' '}${esc(x.post)}</p>`; }).join('')}</div>`;
+  else if (q.k === 'drag') { const usedW = (a || []).filter(Boolean);
+    body = `${edit ? `<div class="th-lnbank" data-bank="${i}">${q.bank.map(w => `<button type="button" class="th-chip${usedW.includes(w) ? ' used' : ''}" data-chip="${i}" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div><p class="th-exsub">Ziehe ein Wort in eine Lücke – oder tippe erst das Wort und dann die Lücke an. Lücke antippen macht sie wieder frei.</p>` : ''}
+    <div class="th-lngap">${q.items.map((x, k) => { const w = a && a[k], ok = !edit && w && lnTight(w) === lnTight(x.ans); return `<p>${esc(x.pre)} ${edit ? `<button type="button" class="th-gapb${w ? ' full' : ''}" data-gap="${i}" data-k="${k}">${esc(w || '       ')}</button>` : `<b class="${ok ? 'ok' : 'bad'}">${esc(w || '___')}</b>${ok ? ' ✓' : ` ✗ <small>(${esc(x.ans)})</small>`}`} ${/^[.,;:!?]/.test(x.post) ? '' : ' '}${esc(x.post)}</p>`; }).join('')}</div>`; }
+  else if (q.k === 'tf') body = `<div class="th-lntf">${q.items.map((x, k) => { const v = a && a[k], ok = v === (x.r ? 'r' : 'f'); return `<div class="th-lntfr"><span>${k + 1}. ${esc(x.s)}</span>${edit ? `<span><button type="button" class="btn small${v === 'r' ? ' primary' : ' ghost'}" data-lntf="${i}" data-k="${k}" data-v="r">richtig</button><button type="button" class="btn small${v === 'f' ? ' primary' : ' ghost'}" data-lntf="${i}" data-k="${k}" data-v="f">falsch</button></span>` : `<b class="${ok ? 'ok' : 'bad'}">${v === 'r' ? 'richtig' : v === 'f' ? 'falsch' : '–'} ${ok ? '✓' : '✗'}</b>`}</div>`; }).join('')}</div>`;
+  return `<div class="panel th-q th-lnq" id="lnQ${i}"><small class="th-lnkind">${LN_KIND[q.k]}</small>${head}${body}</div>`;
+}
+/* ---------- dieselbe Aufgabe auf Papier: sol = Lösung zeigen, a = Antworten des Kindes (oder undefined = leer) ---------- */
+function lnQPrint(q, i, a, sol) {
+  const filled = a !== undefined, got = filled ? lnGot(q, a) : null, line = (w, v, cls) => v ? `<span class="lnp-fill ${cls || ''}">${esc(v)}</span>` : `<span class="lnp-line" style="min-width:${w}mm"></span>`;
+  let body = '';
+  if (q.k === 'mc') body = `<div class="lnp-o${q.opts.some(y => /<svg/.test(y.t)) ? ' svg' : ''}">${q.opts.map((y, k) => `<div class="${sol && y.ok ? 'sol' : ''}${filled && k === a && !y.ok ? ' bad' : ''}"><span class="lnp-box">${filled && k === a ? '☒' : '☐'}</span> ${y.t}${sol && y.ok ? ' ✓' : ''}${filled && k === a && !y.ok ? ' ✗' : ''}</div>`).join('')}</div>`;
+  else if (q.k === 'm') body = `<table class="lnp-m">${q.m.map((y, k) => { const ok = filled && a && a[k] === y[1]; return `<tr><td>${y[0]}</td><td>→</td><td>${filled ? `<span class="${ok ? 'ok' : 'bad'}">${esc(a && a[k] || '–')} ${ok ? '✓' : '✗'}</span>` : '<span class="lnp-line" style="min-width:50mm"></span>'}${sol && !ok ? ` <span class="sol">${esc(y[1])}</span>` : ''}</td></tr>`; }).join('')}</table>${!filled ? `<div class="lnp-pool">Zur Auswahl: ${q.rights.map(esc).join(' · ')}</div>` : ''}`;
+  else if (q.k === 'fr') body = `<div class="lnp-ans">${line(150, filled ? a || '–' : '', filled ? (got === q.pt ? 'ok' : 'bad') : '')}${sol && (!filled || got < q.pt) ? `<div class="sol">Lösung: ${esc(q.sol)}</div>` : ''}</div>`;
+  else if (q.k === 'nn') body = `<div class="lnp-nn">${q.ans.map((x, k) => { const ok = filled && lnGot({ ...q, ans: [x] }, [a && a[k]]); return `<span>${k + 1}: ${line(14, filled ? a && a[k] || '–' : '', filled ? ok ? 'ok' : 'bad' : '')}${sol && !ok ? ` <span class="sol">${x}</span>` : ''}</span>`; }).join('')}</div>`;
+  else if (q.k === 'ord') body = `${!filled ? `<div class="lnp-pool">${q.mix.map(esc).join(' · ')}</div>` : ''}<div class="lnp-nn">${q.it.map((x, k) => { const ok = filled && a && a[k] === x; return `<span>${k + 1}. ${line(30, filled ? a && a[k] || '–' : '', filled ? ok ? 'ok' : 'bad' : '')}${sol && !ok ? ` <span class="sol">${esc(x)}</span>` : ''}</span>`; }).join('')}</div>`;
+  else if (q.k === 'gap' || q.k === 'drag') body = `${q.k === 'drag' && !filled ? `<div class="lnp-pool">Wörter: ${q.bank.map(esc).join(' · ')}</div>` : ''}${q.items.map((x, k) => { const w = a && a[k], ok = filled && (q.k === 'gap' ? lnMatchGroups(w || '', [[x.ans]]) : w && lnTight(w) === lnTight(x.ans)); return `<p class="lnp-gp">${esc(x.pre)} ${line(32, filled ? w || '–' : '', filled ? ok ? 'ok' : 'bad' : '')}${sol && !ok ? ` <span class="sol">(${esc(x.ans)})</span>` : ''}${/^[.,;:!?]/.test(x.post) ? '' : ' '}${esc(x.post)}</p>`; }).join('')}`;
+  else if (q.k === 'tf') body = `<table class="lnp-tf"><tr><th></th><th>richtig</th><th>falsch</th></tr>${q.items.map((x, k) => { const v = filled && a ? a[k] : null, ok = v === (x.r ? 'r' : 'f'); return `<tr><td>${k + 1}. ${esc(x.s)}</td><td class="${sol && x.r ? 'sol' : ''}">${v === 'r' ? '☒' : '☐'}${sol && x.r ? ' ✓' : ''}</td><td class="${sol && !x.r ? 'sol' : ''}">${v === 'f' ? '☒' : '☐'}${sol && !x.r ? ' ✓' : ''}</td></tr>`; }).join('')}</table>`;
+  return `<div class="lnp-q"><div class="lnp-qh"><b>${i + 1}.</b> ${q.q} <span class="lnp-pt">${filled ? got + ' / ' : ''}${q.pt} P.</span></div>${q.fig ? `<div class="lnp-fig">${q.fig}</div>` : ''}${body}</div>`;
+}
+/* Freigaben für den angemeldeten Schüler (aus der Benutzerverwaltung) */
+const lnAssigns = () => { try { return window.KONTO && KONTO.lnMine ? KONTO.lnMine() : {}; } catch (e) { return {}; } };
+const lnRec = (key, mk) => { const P = MT.P(); if (!P) return mk ? (ST.lnMem = ST.lnMem || {}, ST.lnMem[key] = ST.lnMem[key] || { a: [] }) : (ST.lnMem || {})[key] || null; P.ln = P.ln || {}; if (mk && !P.ln[key]) P.ln[key] = { a: [] }; return P.ln[key] || null; };
+const lnBest = rec => { const a = (rec && rec.a || []).filter(x => x.n); return a.length ? a.reduce((m, x) => x.n < m.n || (x.n === m.n && x.pt > m.pt) ? x : m) : null; };
+/* Stand eines Leistungsnachweises: was darf der Schüler gerade? */
+function lnState(key, as) {
+  const rec = lnRec(key) || { a: [] }, A = rec.a.find(x => x.v === 'A'), B = rec.a.find(x => x.v === 'B'), now = Date.now(), today = lnYmd();
+  const best = lnBest(rec), di = lnDoneInfo(key);
+  if (rec.cur) return { st: 'laeuft', rec, best, di, v: rec.cur.v };
+  if (!A) {
+    if (as && as.von && now < lnT0(as.von)) return { st: 'bald', rec, di };
+    if (as && as.bis && now >= lnT1(as.bis)) return { st: 'verpasst', rec, di };
+    return { st: di.d < di.n ? 'lernen' : 'offen', rec, di, v: 'A' };
+  }
+  if (A.n >= 4 && !B) { let b0 = lnDay0(A.e) + 14 * LN_DAY, b1 = b0 + 3 * LN_DAY;
+    // Lehrkraft hat die zweite Chance selbst freigeschaltet (Zeitraum von–bis) – gilt statt der Automatik
+    if (as && as.z2) { b0 = lnDay0(new Date(as.z2.von + 'T00:00:00')); b1 = lnDay0(new Date(as.z2.bis + 'T00:00:00')) + LN_DAY; }
+    else if (!LN_AUTO2) return { st: 'warten2l', rec, best, di };
+    if (now < b0) return { st: 'warten2', rec, best, di, b0, b1 };
+    if (now < b1) return { st: 'offen2', rec, best, di, b0, b1, v: 'B' };
+    return { st: 'vorbei2', rec, best, di, b0, b1 }; }
+  return { st: 'fertig', rec, best, di };
+}
+function lnHome() {
+  if (isTeacher() || ST.gs) return ''; const md = MODE === 'mg' ? 'mg' : 'theo', all = lnAssigns();
+  for (const k of Object.keys(all)) { if (lnSplit(k).mode !== md) continue; const s = lnState(k, all[k]);
+    if (s.st === 'offen' || s.st === 'laeuft') return '📝 Leistungsnachweis offen – bis ' + lnUntil(all[k].bis);
+    if (s.st === 'offen2') return '📝 Zweite Chance offen – bis ' + lnDEs(lnYmd(s.b1 - 1));
+    if (s.st === 'lernen') return '📝 Leistungsnachweis bis ' + lnUntil(all[k].bis) + ' – erst die Lektionen schaffen';
+    if (s.st === 'bald' && all[k].lz && s.di.d < s.di.n) return '📚 Lektionen bis ' + lnWT(all[k].lz) + ' ' + lnDEs(all[k].lz) + ' schaffen'; }
+  return '';
+}
+const lnWin = (t0, t1) => lnDEs(lnYmd(t0)) + ' bis ' + lnDEs(lnYmd(t1 - 1));
+/* Am Ende jedes Blocks (Martin 16.12.): der Leistungsnachweis als graue Kachel mit Schloss; sobald die Lehrkraft
+   die Stunde festgelegt hat, steht dort der Termin mit Countdown in Tagen. Schreiben geht erst in der Stunde. */
+function lnCount(von) {
+  const d = Math.round((lnDay0(lnT0(von)) - lnDay0(Date.now())) / LN_DAY), hm = String(von).includes('T') ? ' ab ' + lnHM(von) + ' Uhr' : '';
+  return d <= 0 ? 'heute' + hm : d === 1 ? 'morgen' + hm : 'noch ' + d + ' Tage';
+}
+function lnTile(b) {
+  if (!lnLess(b).length) return ''; const md = MODE === 'mg' ? 'mg' : 'theo', key = md + ':' + b.ids[0], as = lnAssigns()[key], s = lnState(key, as), best = s.best;
+  const nm = '📝 Leistungsnachweis (Stegreifaufgabe)', when = as && as.von ? lnFmt(as.von, as.bis) : '';
+  const can = s.st === 'offen' || s.st === 'offen2' || s.st === 'laeuft', lock = !can && !best;
+  let sub = '';
+  if (!as && !best) sub = 'Den Termin legt deine Lehrkraft fest.';
+  else if (s.st === 'bald') sub = `📅 ${esc(when)} · <b>${lnCount(as.von)}</b>${as.lz && s.di.d < s.di.n ? ` · Lektionen bis ${lnWT(as.lz)} ${lnDEs(as.lz)} schaffen (${s.di.d} von ${s.di.n})` : ''}`;
+  else if (s.st === 'lernen') sub = `Jetzt dran (bis ${lnUntil(as.bis)}) – aber erst alle Lektionen schaffen: ${s.di.d} von ${s.di.n}`;
+  else if (can) sub = s.st === 'laeuft' ? 'Angefangen – tippe zum Weiterschreiben' : `Jetzt offen – schreiben bis ${s.st === 'offen2' && s.b1 ? lnDEs(lnYmd(s.b1 - 1)) : lnUntil(as.bis)}`;
+  else if (s.st === 'verpasst') sub = 'Die Stunde ist vorbei – nicht geschrieben. Sprich mit deiner Lehrkraft.';
+  else if (best) sub = `Note <b>${best.n}</b> (${best.pt} von ${LN_MAX} Punkten)${s.st === 'warten2' && s.b0 ? ` · zweite Chance ${lnCount(lnYmd(s.b0))}` : ''}`;
+  const attr = can ? ` data-lngo="${esc(key)}"` : best ? ` data-lnsee="${esc(key)}"` : ' aria-disabled="true" data-lnlock="1"';
+  return `<button type="button" class="th-item th-lnit${lock ? ' th-lock' : ''}${can ? ' on' : ''}${best ? ' th-ok' : ''}"${attr}><span class="th-no">${lock ? '🔒' : can ? '✏️' : '📝'}</span><span class="th-t">${nm}</span><small>${sub}</small></button>`;
+}
+/* Panel oben in der Lektionsliste (Schüler): Freigaben dieses Moduls mit Frist und Stand */
+function lnStudentHTML() {
+  if (isTeacher() || ST.gs) return '';
+  const md = MODE === 'mg' ? 'mg' : 'theo', all = lnAssigns(), keys = Object.keys(all).filter(k => lnSplit(k).mode === md);
+  const P = MT.P(); Object.keys((P && P.ln) || {}).forEach(k => { if (lnSplit(k).mode === md && !keys.includes(k)) keys.push(k); });
+  if (!keys.length) return '';
+  // Vor Beginn der freigegebenen Stunde sieht der Schüler den Leistungsnachweis gar nicht (Martin 15.12.)
+  const rows = keys.map(k => { const as = all[k], s = lnState(k, as), nm = lnName(k), best = s.best;
+    // Planung der Lehrkraft (Martin 15.12.): bis wann die Lektionen geschafft sein müssen – der Test selbst bleibt bis zur Stunde unsichtbar
+    if (s.st === 'bald') { if (!as || !as.lz) return ''; const fin = s.di.d >= s.di.n;
+      return `<div class="th-lnrow"><div><b>${esc(nm)}</b><small>${fin ? `✅ Alle ${s.di.n} Lektionen geschafft – du bist bereit für den Leistungsnachweis im Unterricht.` : lnYmd() > as.lz ? `⏰ Die Lektionen sollten bis ${lnWT(as.lz)} ${lnDEs(as.lz)} geschafft sein – erst ${s.di.d} von ${s.di.n}. Schnell nachholen, bevor ihr den Leistungsnachweis schreibt!` : `📚 Schaffe alle Lektionen bis <b>${lnWT(as.lz)} ${lnDEs(as.lz)}</b>: ${s.di.d} von ${s.di.n} geschafft. Danach schreibt ihr den Leistungsnachweis im Unterricht.`}</small></div>${!fin && s.di.open && s.di.open[0] ? `<button type="button" class="btn small ghost" data-lnles="${esc(s.di.open[0])}">Weiterlernen</button>` : ''}</div>`; }
+    const st = { laeuft: '✏️ Angefangen – mach weiter!', bald: `📅 Ab ${lnDEs(as.von)} schreiben (bis ${lnDEs(as.bis)})`, verpasst: '⌛ Die Stunde ist vorbei – nicht geschrieben. Sprich mit deiner Lehrkraft.', lernen: `📚 Erst alle Lektionen schaffen: ${s.di.d} von ${s.di.n} geschafft. Schreiben bis <b>${lnUntil(as.bis)}</b>`, offen: `✅ Jetzt freigeschaltet – schreiben bis <b>${lnUntil(as.bis)}</b>`,
+      warten2: `🔁 Zweite Chance vom ${s.b0 ? lnWin(s.b0, s.b1) : ''} – bis dahin die Lektionen wiederholen!`, offen2: `🔁 Deine zweite Chance ist offen – bis <b>${s.b1 ? lnDEs(lnYmd(s.b1 - 1)) : ''}</b>`, vorbei2: 'Zweite Chance vorbei.', warten2l: '🔁 Deine Lehrkraft schaltet dir eine zweite Chance frei – bis dahin die Lektionen wiederholen!', fertig: '' }[s.st] || '';
+    const can = s.st === 'offen' || s.st === 'offen2' || s.st === 'laeuft';
+    return `<div class="th-lnrow${can ? ' on' : ''}"><div><b>${esc(nm)}</b><small>${st}${best ? `${st ? ' · ' : ''}Note <b>${best.n}</b> (${best.pt} von ${LN_MAX} Punkten)` : ''}</small></div>${can ? `<button type="button" class="btn primary small" data-lngo="${esc(k)}">${s.st === 'laeuft' ? 'Weiterschreiben' : 'Jetzt schreiben'} ✏️</button>` : s.st === 'lernen' && s.di.open && s.di.open[0] ? `<button type="button" class="btn small ghost" data-lnles="${esc(s.di.open[0])}">Weiterlernen</button>` : best ? `<button type="button" class="btn small ghost" data-lnsee="${esc(k)}">Ansehen</button>` : ''}</div>`; });
+  if (!rows.join('')) return '';
+  return `<div class="panel th-ln"><h2>📝 Deine Leistungsnachweise</h2>${rows.join('')}<p class="th-exsub" style="margin:8px 0 0">30 Punkte · Note 1 ab 27, 2 ab 23, 3 ab 19, 4 ab 15, 5 ab 10 Punkten. Bei Note 4, 5 oder 6 bekommst du eine zweite Chance.</p></div>`;
+}
+function lnStudentBind(v) {
+  v.querySelectorAll('[data-lnlock]').forEach(b => b.onclick = () => MT.toast('🔒 Der Leistungsnachweis öffnet sich erst in der Stunde, die deine Lehrkraft festlegt.'));
+  v.querySelectorAll('[data-lngo]').forEach(b => b.onclick = () => lnStart(b.dataset.lngo));
+  v.querySelectorAll('[data-lnles]').forEach(b => b.onclick = () => open(b.dataset.lnles));
+  v.querySelectorAll('[data-lnsee]').forEach(b => b.onclick = async () => { const k = b.dataset.lnsee, rec = lnRec(k), x = lnBest(rec); if (!x) return; let T; try { T = await lnTOf(k, x); } catch (e) { MT.toast(e.message || 'Die Aufgaben ließen sich nicht laden.'); return; } ST.ln = { key: k, att: x, probe: false, T }; ST.mode = 'lnres'; render(); });
+}
+/* Starten (oder einen angefangenen Versuch fortsetzen – mit denselben Fragen) */
+async function lnStart(key, probe) {
+  speakStop(); try { MT.hush(); } catch (e) {}
+  let cur;
+  if (probe) cur = { v: 'A', s: Math.floor(Math.random() * 2 ** 31), ar: AR(), z: Date.now(), ans: [] };
+  else { const s = lnState(key, lnAssigns()[key]); if (!['offen', 'offen2', 'laeuft'].includes(s.st)) { MT.toast('Dieser Leistungsnachweis ist gerade nicht offen.'); render(); return; }
+    const rec = lnRec(key, true); if (!rec.cur) { const as = lnAssigns()[key] || {}; rec.cur = { v: s.v, f: lnFid(key, as) || undefined, s: Math.floor(Math.random() * 2 ** 31), ar: AR(), z: Date.now(), ans: [], w: s.v === 'B' ? (as.z2 ? [as.z2.von, as.z2.bis] : s.b0 ? [lnYmd(s.b0), lnYmd(s.b1 - 1)] : null) : as.von ? [as.von, as.bis] : null }; try { MT.save(); } catch (e) {} } cur = rec.cur; }
+  let T; try { T = await lnTOf(key, cur); } catch (e) { MT.toast(e.message || 'Die Aufgaben ließen sich nicht laden.'); return; }
+  if (!T.qs.length) { MT.toast('Für diesen Block gibt es noch keine Fragen.'); return; }
+  ST.ln = { key, cur, T, probe: !!probe }; ST.mode = 'ln'; render(); window.scrollTo(0, 0);
+}
+function lnRender(v) {
+  const L = ST.ln, qs = L.T.qs, a = L.cur.ans, nGw = qs.filter(q => q.gw).length;
+  v.innerHTML = `<div class="row" style="justify-content:space-between"><button class="btn small ghost back" id="lnOut">← Inhaltsverzeichnis</button><span class="th-crumb">Leistungsnachweis${L.cur.v === 'B' ? ' – zweiter Versuch' : ''}${L.probe ? ' (Probe)' : ''}</span></div>
+  <h1 class="th-h1">📝 ${esc(L.T.t)}</h1>
+  <div class="panel th-lnhead"><p>${qs.length} Aufgaben, zusammen <b>${LN_MAX} Punkte</b>. Beantworte alle Aufgaben in Ruhe. Du kannst Antworten ändern, bis du auf „Abgeben“ tippst. Danach siehst du sofort deine Note.</p>${L.probe ? '<p class="th-exsub">Probe für Lehrkräfte – wird nicht gespeichert.</p>' : ''}<div class="th-qbar"><i></i></div><small></small></div>
+  ${nGw ? `<h2 class="th-lnsec">Grundwissen</h2>` : ''}
+  ${qs.map((q, i) => (i === nGw && nGw ? `<h2 class="th-lnsec">Aufgaben zum Thema: ${esc(L.T.t)}</h2>` : '') + lnQApp(q, i, a[i], true)).join('')}
+  <div class="panel"><div class="row" style="justify-content:center"><button class="btn primary" id="lnDone">Abgeben ✔</button></div><p class="msg" id="lnMsg" aria-live="polite"></p></div>`;
+  const keep = () => { if (!L.probe) try { MT.save(); } catch (e) {} };
+  const arr = i => (a[i] = Array.isArray(a[i]) ? a[i] : []);
+  function upd(keepSure) { const n = qs.filter((q, i) => lnAnswered(q, a[i])).length; const bar = v.querySelector('.th-lnhead .th-qbar i'), sm = v.querySelector('.th-lnhead small'); if (bar) bar.style.width = n / qs.length * 100 + '%'; if (sm) sm.textContent = n + ' von ' + qs.length + ' Aufgaben beantwortet'; const d = $('#lnDone'); if (d && !keepSure) { delete d.dataset.sure; delete d.dataset.sure2; d.textContent = 'Abgeben ✔'; } return n; }
+  const redraw = i => { const el = $('#lnQ' + i); if (el) { el.outerHTML = lnQApp(qs[i], i, a[i], true); bindQ(); } };
+  function bindQ() {
+    v.querySelectorAll('[data-lnq]').forEach(b => b.onclick = () => { const i = +b.dataset.lnq, k = +b.dataset.k; a[i] = k; keep(); v.querySelectorAll(`[data-lnq="${i}"]`).forEach(x => { const on = +x.dataset.k === k; x.classList.toggle('th-sel', on); x.setAttribute('aria-pressed', on); }); upd(); });
+    v.querySelectorAll('[data-lnv]').forEach(s => { const f = () => { const i = +s.dataset.lnv; arr(i)[+s.dataset.k] = s.value.trim() ? s.value : null; keep(); upd(); }; s.onchange = f; if (s.tagName === 'INPUT') s.oninput = f; });
+    v.querySelectorAll('[data-lnf]').forEach(s => s.oninput = () => { a[+s.dataset.lnf] = s.value; keep(); upd(); });
+    v.querySelectorAll('[data-lntf]').forEach(b => b.onclick = () => { const i = +b.dataset.lntf; arr(i)[+b.dataset.k] = b.dataset.v; keep(); redraw(i); upd(); });
+    // Wörter in Lücken: antippen (Wort, dann Lücke) oder mit dem Finger/der Maus ziehen
+    v.querySelectorAll('[data-chip]').forEach(c => { c.onclick = () => { if (c.classList.contains('used')) return; const on = !c.classList.contains('sel'); v.querySelectorAll('.th-chip.sel').forEach(x => x.classList.remove('sel')); c.classList.toggle('sel', on); ST.lnSel = on ? { i: +c.dataset.chip, w: c.dataset.w } : null; };
+      c.onpointerdown = e => { if (c.classList.contains('used')) return; const x0 = e.clientX, y0 = e.clientY; let gh = null;
+        const mv = ev => { if (!gh && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) { gh = c.cloneNode(true); gh.className = 'th-chip th-ghost'; document.body.appendChild(gh); } if (gh) { ev.preventDefault(); gh.style.left = ev.clientX - 30 + 'px'; gh.style.top = ev.clientY - 20 + 'px'; } };
+        const up = ev => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); if (!gh) return; gh.remove(); const el = document.elementFromPoint(ev.clientX, ev.clientY), gp = el && el.closest && el.closest('[data-gap]');
+          if (gp && +gp.dataset.gap === +c.dataset.chip) put(+gp.dataset.gap, +gp.dataset.k, c.dataset.w); };
+        window.addEventListener('pointermove', mv, { passive: false }); window.addEventListener('pointerup', up); }; c.style.touchAction = 'none'; });
+    v.querySelectorAll('[data-gap]').forEach(g => g.onclick = () => { const i = +g.dataset.gap, k = +g.dataset.k; if (ST.lnSel && ST.lnSel.i === i) { put(i, k, ST.lnSel.w); ST.lnSel = null; } else if (arr(i)[k]) { a[i][k] = null; keep(); redraw(i); upd(); } else MT.toast('Tippe zuerst ein Wort an – oder ziehe es in die Lücke.'); });
+  }
+  function put(i, k, w) { const x = arr(i); for (let j = 0; j < x.length; j++) if (x[j] === w) x[j] = null; x[k] = w; keep(); redraw(i); upd(); }
+  bindQ(); upd();
+  $('#lnOut').onclick = () => { ST.mode = 'list'; ST.ln = null; render(); };
+  $('#lnDone').onclick = e => { const n = upd(true), b = e.currentTarget;
+    if (n < qs.length && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Trotzdem abgeben?'; $('#lnMsg').textContent = `Du hast erst ${n} von ${qs.length} Aufgaben ganz beantwortet. Was fehlt, gibt 0 Punkte.`; const j = qs.findIndex((q, i) => !lnAnswered(q, a[i])); const el = $('#lnQ' + j); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    if (n === qs.length && !b.dataset.sure2) { b.dataset.sure2 = 1; b.textContent = 'Wirklich abgeben?'; $('#lnMsg').textContent = 'Danach kannst du nichts mehr ändern.'; return; }
+    lnFinish(); };
+}
+function lnFinish() {
+  const L = ST.ln, sc = lnScore(L.T.qs, L.cur.ans), att = { v: L.cur.v, f: L.cur.f, s: L.cur.s, ar: L.cur.ar, z: L.cur.z, w: L.cur.w || null, e: Date.now(), ans: L.cur.ans, pt: sc.pt, n: sc.n, r: sc.r, t: L.T.t, m: lnSplit(L.key).mode };
+  if (!L.probe) { const rec = lnRec(L.key, true); rec.a = (rec.a || []).filter(x => x.v !== att.v).concat([att]); delete rec.cur; try { MT.save(); } catch (e) {}
+    try { if (MT.fortLog) MT.fortLog(lnSplit(L.key).mode, 'Leistungsnachweis' + (att.v === 'B' ? ' (2. Versuch)' : '') + ': ' + L.T.t + ' – Note ' + att.n + ' (' + att.pt + '/' + LN_MAX + ' P.)', att.n <= 4); } catch (e) {}
+    try { if (window.FORT && FORT.push) FORT.push(true); } catch (e) {} }
+  ST.ln = { key: L.key, att, probe: L.probe, T: L.T }; ST.mode = 'lnres'; render(); window.scrollTo(0, 0);
+}
+function lnResult(v) {
+  const L = ST.ln, x = L.att, T = L.T || lnBuild(L.key, x.ar, x.s, x.v), qs = T.qs, rec = L.probe ? null : lnRec(L.key), best = rec ? lnBest(rec) : x;
+  const col = x.n <= 2 ? '#0e7a4f' : x.n <= 4 ? '#a15c00' : '#b42318';
+  const again = x.v === 'A' && x.n >= 4 && !L.probe, z2 = (lnAssigns()[L.key] || {}).z2, b0 = z2 ? lnDay0(new Date(z2.von + 'T00:00:00')) : lnDay0(x.e) + 14 * LN_DAY, b2 = z2 ? lnDay0(new Date(z2.bis + 'T00:00:00')) : b0 + 2 * LN_DAY;
+  const di = lnDoneInfo(L.key), Tt = TITLES(), nGw = qs.filter(q => q.gw).length;
+  v.innerHTML = `<div class="row" style="justify-content:space-between"><button class="btn small ghost back" id="lnOut">← Inhaltsverzeichnis</button><span class="th-crumb">Leistungsnachweis · Ergebnis</span></div>
+  <h1 class="th-h1">📝 ${esc(T.t)}</h1>
+  <div class="panel th-res th-lnres"><div class="th-lnnote" style="color:${col};border-color:${col}">${x.n}</div>
+    <h2>Note ${x.n} – ${LN_WORD[x.n]}</h2><p><b>${x.pt} von ${LN_MAX} Punkten</b>${x.v === 'B' ? ' · zweiter Versuch' : ''} · geschrieben am ${lnDE(lnYmd(x.e))}${x.w ? ' (Stunde: ' + esc(lnFmt(x.w[0], x.w[1])) + ')' : ''}</p>
+    ${rec && best && best !== x ? `<p>Es zählt deine bessere Note: <b>${best.n}</b> (${best.pt} Punkte).</p>` : ''}
+    <table class="th-lnscale"><tr>${LN_SCALE.map(([n, r]) => `<td${n === x.n ? ' class="on"' : ''}><b>${n}</b><small>${r}</small></td>`).join('')}</tr></table>
+    ${again ? `<div class="th-box" style="text-align:left"><b>Du bekommst eine zweite Chance!</b> Schau dir die Lektionen dieses Blocks noch einmal genau an – lies die Merksätze, mach die Übungen und die große Abfrage. ${LN_AUTO2 || z2 ? `Vom <b>${lnDE(lnYmd(b0))}</b> bis ${lnDE(lnYmd(b2))} ist ein neuer Test mit anderen Aufgaben für dich freigeschaltet.` : 'Deine Lehrkraft schaltet dir dafür einen neuen Test mit anderen Aufgaben frei.'} Die bessere Note zählt.</div>
+      <div class="th-byl">${di.ids.map(l => `<div class="th-bylr bad"><span>↻</span><b>${esc(Tt[l] || l)}</b><button type="button" class="btn small ghost" data-rv="${l}">Wiederholen</button></div>`).join('')}</div>` : ''}
+  </div>
+  <h2>So hast du geantwortet</h2>
+  ${qs.map((q, i) => (i === 0 && nGw ? '<h2 class="th-lnsec">Grundwissen</h2>' : i === nGw && nGw ? `<h2 class="th-lnsec">Aufgaben zum Thema</h2>` : '') + lnQApp(q, i, x.ans[i], false)).join('')}
+  <div class="row" style="justify-content:center"><button class="btn primary" id="lnOv">Zum Inhaltsverzeichnis</button></div>`;
+  $('#lnOut').onclick = $('#lnOv').onclick = () => { ST.mode = 'list'; ST.ln = null; render(); };
+  v.querySelectorAll('[data-rv]').forEach(b => b.onclick = () => open(b.dataset.rv));
+  homeText();
+}
+/* ---------- Eigene Fassung der Lehrkraft (Martin 16.12.): vorher ansehen, Fragen austauschen, Aufgabenform ändern ----------
+   Gespeichert als feste Fragenliste für den ersten Versuch (A) und die zweite Chance (B) unter einem eigenen Code (konten.js lnfSave).
+   Schüler einer Lehrkraft mit Fassung bekommen genau diese Fragen; ohne Fassung bleibt alles wie bisher (Zufall je Kind). */
+const lnFid = (key, as) => { try { return as && as.by && window.KONTO && KONTO.lnfOf ? KONTO.lnfOf(as.by, key) : ''; } catch (e) { return ''; } };
+async function lnTOf(key, o) {
+  if (o && o.f && window.KONTO && KONTO.lnfGet) { const F = await KONTO.lnfGet(o.f);
+    if (F) { const qs = (o.v === 'B' && F.B && F.B.length ? F.B : F.A) || []; return { qs: JSON.parse(JSON.stringify(qs)), t: F.t || lnName(key) }; } }
+  return lnBuild(key, (o && o.ar) || 'allg', o && o.s, (o && o.v) || 'A');
+}
+const LN_FIX = { mc: 0, fr: 0 }; // nur bei Auswahl und Frei antworten lassen sich die Punkte frei wählen (1–4)
+const lnPtsSum = qs => qs.reduce((s, q) => s + q.pt, 0);
+function lnBalance(qs) {
+  let d = LN_MAX - lnPtsSum(qs); const adj = qs.map((q, i) => i).filter(i => qs[i].k in LN_FIX).sort((a, b) => (!!qs[a].gw - !!qs[b].gw) || (qs[a].k === 'mc' ? -1 : 1));
+  for (let g = 0; d !== 0 && g < 200; g++) { const i = adj.find(j => d > 0 ? qs[j].pt < (qs[j].k === 'mc' ? 3 : 4) : qs[j].pt > 1); if (i == null) break; qs[i].pt += d > 0 ? 1 : -1; d += d > 0 ? -1 : 1; }
+}
+const lnTyp = q => (q.gw ? 'g' : 't') + q.k;
+const lnSigE = q => lnSig(q) + '|' + (q.items ? q.items.map(x => x.s || x.ans || '').join('/') : '') + (q.it ? q.it.join('/') : '');
+function lnCands(E) {
+  if (E.c) return E.c; const c = {}, seen = new Set();
+  for (let n = 1; n <= 12; n++) { const T = lnBuild(E.key, E.ar, (E.seed + n * 7919) >>> 0, n % 3 ? 'A' : 'B');
+    T.qs.forEach(q => { const sg = lnSigE(q); if (seen.has(sg)) return; seen.add(sg); (c[lnTyp(q)] = c[lnTyp(q)] || []).push(q); }); }
+  return (E.c = c);
+}
+function lnCandFor(E, typ, not) {
+  const used = new Set(E.A.concat(E.B).map(lnSigE)), from = new Set(E.A.concat(E.B).flatMap(q => q.from || []));
+  const all = (lnCands(E)[typ] || []).filter(q => !used.has(lnSigE(q)) && lnSigE(q) !== not), clean = all.filter(q => !(q.from || []).some(f => from.has(f))), list = clean.length ? clean : all;
+  return list.length ? JSON.parse(JSON.stringify(list[Math.floor(Math.random() * list.length)])) : null;
+}
+async function lnEdit(key) {
+  const ar = AR(), fid = window.KONTO && KONTO.lnfMine ? KONTO.lnfMine(key) : '', seed = Math.floor(Math.random() * 2 ** 31);
+  let A, B, saved = false;
+  if (fid) { try { const F = await KONTO.lnfGet(fid); if (F) { A = F.A; B = F.B; saved = true; } } catch (e) { MT.toast(e.message); } }
+  if (!A) { A = lnBuild(key, ar, seed, 'A').qs; B = lnBuild(key, ar, seed, 'B').qs; }
+  if (!A.length) { MT.toast('Für diesen Block gibt es noch keine Fragen.'); return; }
+  ST.lne = { key, ar, seed, A: JSON.parse(JSON.stringify(A)), B: JSON.parse(JSON.stringify(B || [])), v: 'A', fid, saved, dirty: false, t: lnName(key) };
+  ST.mode = 'lned'; render(); window.scrollTo(0, 0);
+}
+function lnEditRender(v) {
+  const E = ST.lne, qs = E[E.v], sum = lnPtsSum(qs), nGw = qs.filter(q => q.gw).length, c = lnCands(E);
+  const types = g => Object.keys(c).filter(t => t[0] === g && c[t].length).map(t => t.slice(1));
+  const opt = (q, i) => { const ts = types(q.gw ? 'g' : 't'); return `<select data-lnet="${i}" aria-label="Aufgabenform">${ts.map(k => `<option value="${k}"${k === q.k ? ' selected' : ''}>${LN_KIND[k]}</option>`).join('')}</select>`; };
+  v.innerHTML = `<div class="row" style="justify-content:space-between"><button class="btn small ghost back" id="lneOut">← Inhaltsverzeichnis</button><span class="th-crumb">Leistungsnachweis anpassen</span></div>
+  <h1 class="th-h1">✏️ ${esc(E.t)}</h1>
+  <div class="panel th-lnhead"><p>So sieht der Leistungsnachweis aus – mit Lösungen. Du kannst <b>einzelne Aufgaben austauschen</b> (🔄), <b>die Aufgabenform ändern</b>, Aufgaben entfernen oder hinzufügen und bei „Auswahl“ und „Frei antworten“ die Punkte ändern. Zusammen müssen es genau ${LN_MAX} Punkte sein.</p>
+  <p class="th-exsub">${E.saved && !E.dirty ? '✅ Das ist deine gespeicherte Fassung. ' : ''}Wenn du speicherst, bekommen <b>alle deine Klassen und Gruppen</b> für diesen Block genau diese Aufgaben (ohne eigene Fassung bekommt jedes Kind zufällig andere). Wer schon angefangen oder abgegeben hat, behält seine Aufgaben.</p>
+  <div class="row" style="gap:6px"><button type="button" class="btn small${E.v === 'A' ? ' primary' : ' ghost'}" data-lnev="A">1. Versuch</button><button type="button" class="btn small${E.v === 'B' ? ' primary' : ' ghost'}" data-lnev="B">Zweite Chance (andere Aufgaben)</button></div></div>
+  ${qs.map((q, i) => (i === 0 && nGw ? '<h2 class="th-lnsec">Grundwissen</h2>' : i === nGw ? `<h2 class="th-lnsec">Aufgaben zum Thema</h2>` : '') +
+    `<div class="th-lned"><div class="th-lnedbar"><button type="button" class="btn small" data-lner="${i}" title="Andere Aufgabe derselben Form">🔄 Andere Aufgabe</button><label>Form ${opt(q, i)}</label>${q.k in LN_FIX ? `<span class="th-lnedpt"><button type="button" class="btn small ghost" data-lnep="${i}|-1" aria-label="ein Punkt weniger"${q.pt <= 1 ? ' disabled' : ''}>−</button><b>${q.pt} P.</b><button type="button" class="btn small ghost" data-lnep="${i}|1" aria-label="ein Punkt mehr"${q.pt >= 4 ? ' disabled' : ''}>+</button></span>` : `<span class="th-lnedpt"><b>${q.pt} P.</b></span>`}<button type="button" class="btn small ghost" data-lnex="${i}" title="Aufgabe entfernen"${qs.length <= 2 ? ' disabled' : ''}>🗑️</button></div>
+    <div class="th-lnedq" inert>${lnQApp(q, i, undefined, true)}</div><p class="th-lnsol">✔ Lösung: ${esc(lnSolTxt(q))}</p></div>`).join('')}
+  <div class="panel th-lnedfoot"><p class="th-lnsum${sum === LN_MAX ? ' ok' : ' bad'}">Zusammen: <b>${sum} von ${LN_MAX} Punkten</b>${sum === LN_MAX ? ' ✓' : sum > LN_MAX ? ' – bitte ' + (sum - LN_MAX) + ' Punkt(e) wegnehmen' : ' – es fehlen ' + (LN_MAX - sum) + ' Punkt(e)'}</p>
+    <div class="row" style="gap:6px;align-items:center"><select id="lneAddT" aria-label="Aufgabenform">${types('t').map(k => `<option value="t${k}">${LN_KIND[k]}</option>`).join('')}${types('g').map(k => `<option value="g${k}">Grundwissen: ${LN_KIND[k]}</option>`).join('')}</select><button type="button" class="btn small" id="lneAdd">➕ Aufgabe hinzufügen</button></div>
+    <div class="row" style="gap:6px;margin-top:10px"><button type="button" class="btn primary" id="lneSave"${sum === LN_MAX ? '' : ' disabled'}>💾 Fassung speichern</button><button type="button" class="btn ghost" id="lnePrint">🖨 Ausdruck mit Lösungen</button><button type="button" class="btn ghost" id="lneNew">🎲 Ganz neu zusammenstellen</button>${E.fid ? '<button type="button" class="btn ghost" id="lneDrop">↩ Eigene Fassung löschen (wieder Zufall)</button>' : ''}</div>
+    <p class="msg" id="lneMsg" aria-live="polite"></p></div>`;
+  const up = () => { E.dirty = true; render(); };
+  $('#lneOut').onclick = () => { if (E.dirty && !$('#lneOut').dataset.sure) { $('#lneOut').dataset.sure = 1; $('#lneOut').textContent = 'Ohne Speichern zurück?'; return; } ST.mode = 'list'; ST.lne = null; ST.lnOpen = true; render(); };
+  v.querySelectorAll('[data-lnev]').forEach(b => b.onclick = () => { E.v = b.dataset.lnev; render(); });
+  v.querySelectorAll('[data-lner]').forEach(b => b.onclick = () => { const i = +b.dataset.lner, q = qs[i], n = lnCandFor(E, lnTyp(q), lnSigE(q)); if (!n) { MT.toast('Für diese Aufgabenform gibt es im Block keine weitere Aufgabe.'); return; }
+    if (n.k in LN_FIX) n.pt = Math.min(n.k === 'mc' ? 3 : 4, q.pt); qs[i] = n; lnBalance(qs); up(); });
+  v.querySelectorAll('[data-lnet]').forEach(s => s.onchange = () => { const i = +s.dataset.lnet, q = qs[i], n = lnCandFor(E, (q.gw ? 'g' : 't') + s.value); if (!n) { MT.toast('Dafür gibt es im Block keine passende Aufgabe.'); render(); return; } qs[i] = n; lnBalance(qs); up(); });
+  v.querySelectorAll('[data-lnep]').forEach(b => b.onclick = () => { const [i, d] = b.dataset.lnep.split('|').map(Number); qs[i].pt = Math.max(1, Math.min(4, qs[i].pt + d)); up(); });
+  v.querySelectorAll('[data-lnex]').forEach(b => b.onclick = () => { qs.splice(+b.dataset.lnex, 1); lnBalance(qs); up(); });
+  $('#lneAdd').onclick = () => { const t = $('#lneAddT').value, n = lnCandFor(E, t); if (!n) { MT.toast('Dafür gibt es im Block keine weitere Aufgabe.'); return; }
+    if (n.gw) qs.splice(qs.filter(q => q.gw).length, 0, n); else if (n.k === 'mc') qs.push(n); else { const j = qs.findIndex(q => !q.gw && q.k === 'mc'); qs.splice(j < 0 ? qs.length : j, 0, n); } lnBalance(qs); up(); };
+  $('#lneNew').onclick = () => { const b = $('#lneNew'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich alles neu?'; return; } E.seed = Math.floor(Math.random() * 2 ** 31); E.c = null; E.A = lnBuild(E.key, E.ar, E.seed, 'A').qs; E.B = lnBuild(E.key, E.ar, E.seed, 'B').qs; up(); };
+  $('#lnePrint').onclick = () => lnPrint({ key: E.key, v: E.v, T: { qs: E[E.v], t: E.t }, blank: true });
+  $('#lneSave').onclick = async () => { const b = $('#lneSave'); if (lnPtsSum(E.A) !== LN_MAX || (E.B.length && lnPtsSum(E.B) !== LN_MAX)) { $('#lneMsg').textContent = `Beide Fassungen brauchen genau ${LN_MAX} Punkte (1. Versuch: ${lnPtsSum(E.A)}, zweite Chance: ${lnPtsSum(E.B)}).`; return; }
+    b.disabled = true; $('#lneMsg').textContent = 'Wird gespeichert …';
+    try { E.fid = await KONTO.lnfSave(E.key, { key: E.key, ar: E.ar, t: E.t, A: E.A, B: E.B }); E.saved = true; E.dirty = false; MT.toast('💾 Gespeichert – deine Klassen bekommen ab jetzt diese Aufgaben.'); render(); }
+    catch (e) { $('#lneMsg').textContent = e.message || 'Speichern hat nicht geklappt.'; b.disabled = false; } };
+  const dr = $('#lneDrop'); if (dr) dr.onclick = async () => { if (!dr.dataset.sure) { dr.dataset.sure = 1; dr.textContent = 'Wirklich löschen?'; return; } dr.disabled = true;
+    try { await KONTO.lnfSet(E.key, ''); MT.toast('Eigene Fassung gelöscht – jedes Kind bekommt wieder zufällige Aufgaben.'); ST.mode = 'list'; ST.lne = null; ST.lnOpen = true; render(); } catch (e) { MT.toast(e.message || 'Hat nicht geklappt.'); dr.disabled = false; } };
+}
+/* ---------- Lehrkraft: freischalten mit Zeitraum, Probe, Druckvorlage ---------- */
+function lnTargets() {
+  const K = window.KONTO; let ks = []; try { ks = K && K.klassen ? K.klassen() : []; } catch (e) {}
+  let gs = []; try { gs = K && K.lnGruppen ? K.lnGruppen() : []; } catch (e) {}
+  return ks.map(x => ({ key: x.key, label: x.label })).concat(gs);
+}
+function lnTeachHTML() {
+  const md = MODE === 'mg' ? 'mg' : 'theo', tg = lnTargets(), all = (window.KONTO && KONTO.lnAll ? KONTO.lnAll() : {}) || {};
+  const act = []; Object.entries(all).forEach(([t, o]) => Object.entries(o || {}).forEach(([k, x]) => { if (lnSplit(k).mode === md) act.push([t, k, x]); }));
+  act.sort((a, b) => lnT0(a[2].von) - lnT0(b[2].von));
+  const tl = t => (tg.find(x => x.key === t) || { label: t[0] === '@' ? t.slice(1) : t }).label;
+  const vis = BLOCKS.filter(b => gfOk(b, GF()) && lnLess(b).length);
+  const today = lnYmd(), now = Date.now(), sel = ST.lnB && vis.some(b => b.ids[0] === ST.lnB) ? ST.lnB : (vis[0] || {}).ids?.[0];
+  return `<details class="panel th-fr th-lnt"${ST.lnOpen ? ' open' : ''}><summary><b>📝 Leistungsnachweise</b></summary>
+  <p class="lead">Am Ende jedes Blocks gibt es einen schriftlichen Leistungsnachweis mit 30 Punkten. Du schaltest ihn für eine Klasse oder Gruppe für eine bestimmte Unterrichtsstunde frei (Tag, Uhrzeit von–bis). Vorher sehen die Schüler ihn nicht; die Stunde steht auch auf jedem Ausdruck. Schreiben kann ein Kind erst, wenn es alle Lektionen des Blocks geschafft hat. Die Note sieht es sofort. Bei Note 4, 5 oder 6 gibt es 14 Tage später für 3 Tage einen zweiten Test mit anderen Fragen – die bessere Note zählt. Ergebnisse und Ausdrucke findest du in der Benutzerverwaltung unter „📈 Statistik &amp; Fortschritt“. Für das ganze Schuljahr planst du am bequemsten in der Benutzerverwaltung unter „📅 Meine Planung von Leistungsnachweisen“ – mit deinem Stundenplan.</p>
+  ${act.length ? `<h3>Freigeschaltet</h3><div class="th-lnact">${act.map(([t, k, x]) => `<div class="th-lnrow"><div><b>${esc(tl(t))}</b> · ${esc(lnName(k))}<small>${lnFmt(x.von, x.bis)}${x.lz ? ' · Lektionen bis ' + lnDEs(x.lz) : ''}${lnT1(x.bis) <= now ? ' · vorbei' : lnT0(x.von) > now ? ' · noch nicht begonnen (für Schüler unsichtbar)' : ' · läuft gerade'}</small></div><button type="button" class="btn small ghost" data-lndel="${esc(t)}|${esc(k)}">Zurücknehmen</button></div>`).join('')}</div>` : ''}
+  ${!vis.length ? '<p class="th-exsub">In der gewählten Jahrgangsstufe gibt es noch keine Blöcke.</p>' : `
+  <h3>Neu freischalten</h3>
+  <div class="th-lnform">
+    <label>Block<select id="lnB">${vis.map(b => `<option value="${esc(b.ids[0])}"${b.ids[0] === sel ? ' selected' : ''}>${esc(gName(b.jg ? b.jg.join('./') : b.g))}: ${esc(bName(b))}</option>`).join('')}</select></label>
+    ${tg.length ? `<label>Klasse oder Gruppe<select id="lnK">${tg.map(x => `<option value="${esc(x.key)}">${esc(x.label)}</option>`).join('')}</select></label>
+    <label>Tag der Stunde<input type="date" id="lnTag" value="${ST.lnTag || today}"></label><label>von<input type="time" id="lnVon" value="${ST.lnVon || '08:00'}"></label><label>bis<input type="time" id="lnBis" value="${ST.lnBis || '08:45'}"></label>` : ''}
+  </div>
+  ${tg.length ? '<div class="row"><button type="button" class="btn primary small" id="lnSave">📝 Freischalten</button></div>' : '<p class="th-exsub">Melde dich als Lehrkraft an und lege in der Benutzerverwaltung Zugänge mit Klasse oder Gruppe an – dann kannst du hier freischalten.</p>'}
+  <div class="row"><button type="button" class="btn small" id="lnEdit">✏️ Ansehen &amp; anpassen${window.KONTO && KONTO.lnfMine && KONTO.lnfMine(md + ':' + sel) ? ' (eigene Fassung ✓)' : ''}</button><button type="button" class="btn small ghost" id="lnProbe">👀 Probe ansehen</button><button type="button" class="btn small ghost" id="lnPrint">🖨 Druckvorlage mit Lösungen</button></div>`}</details>`;
+}
+function lnTeachBind(v) {
+  const d = v.querySelector('.th-lnt'); if (!d) return; d.ontoggle = () => { ST.lnOpen = d.open; };
+  const md = MODE === 'mg' ? 'mg' : 'theo', bs = $('#lnB'); if (bs) bs.onchange = () => { ST.lnB = bs.value; ST.lnOpen = true; render(); };
+  const key = () => md + ':' + (bs ? bs.value : '');
+  const sv = $('#lnSave'); if (sv) sv.onclick = async () => { const tag = $('#lnTag').value, hv = $('#lnVon').value, hb = $('#lnBis').value, von = tag + 'T' + hv, bis = tag + 'T' + hb;
+    if (!tag || !hv || !hb || hb <= hv) { MT.toast('Bitte Tag und Uhrzeit wählen – „bis“ muss nach „von“ liegen.'); return; }
+    if (lnT1(bis) < Date.now()) { MT.toast('Diese Stunde ist schon vorbei.'); return; }
+    ST.lnTag = tag; ST.lnVon = hv; ST.lnBis = hb;
+    sv.disabled = true; try { await KONTO.setLn($('#lnK').value, key(), { von, bis }); MT.toast('📝 Freigeschaltet – deine Schüler sehen den Leistungsnachweis und die Frist.'); ST.lnOpen = true; render(); } catch (e) { MT.toast(e.message || 'Speichern hat nicht geklappt.'); sv.disabled = false; } };
+  v.querySelectorAll('[data-lndel]').forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich zurücknehmen?'; return; } const [t, k] = b.dataset.lndel.split('|'); b.disabled = true;
+    try { await KONTO.setLn(t, k, null); MT.toast('Freigabe zurückgenommen.'); ST.lnOpen = true; render(); } catch (e) { MT.toast(e.message || 'Speichern hat nicht geklappt.'); b.disabled = false; } });
+  const pr = $('#lnProbe'); if (pr) pr.onclick = () => lnStart(key(), true);
+  const ed = $('#lnEdit'); if (ed) ed.onclick = () => { if (!(window.KONTO && KONTO.lehrer && KONTO.lehrer())) { MT.toast('Zum Speichern einer eigenen Fassung bitte als Lehrkraft anmelden – ansehen und ausprobieren geht trotzdem.'); } lnEdit(key()); };
+  const pp = $('#lnPrint'); if (pp) pp.onclick = () => lnPrint({ key: key(), ar: AR(), s: Math.floor(Math.random() * 2 ** 31), v: 'A', blank: true, f: window.KONTO && KONTO.lnfMine ? KONTO.lnfMine(key()) : '' });
+}
+/* ---------- Ausdruck (Martin 15.12.): mit Schulkopf, Name, Klasse, Datum – auch mit Lösungen ----------
+   o = { key, ar, s, v, ans?, pt?, n?, e?, name?, klasse?, loes?: true, blank?: true (Vorlage + Lösungsblatt) }
+   Druckt im App-Fenster (body.ln-printing) – „Als PDF sichern“ geht über den Druckdialog bzw. am iPad über Teilen. */
+async function lnPrint(o) {
+  let T; try { T = o.T || await lnTOf(o.key, o); } catch (e) { MT.toast(e.message || 'Fragen nicht gefunden.'); return; } if (!T.qs.length) { MT.toast('Keine Fragen gefunden.'); return; }
+  let kopf = ''; try { kopf = window.KONTO && KONTO.kopf ? await KONTO.kopf() : ''; } catch (e) {}
+  const nGw = T.qs.filter(q => q.gw).length;
+  const sheet = (sol, filled) => {
+    const qh = T.qs.map((q, i) => (i === 0 && nGw ? '<h3 class="lnp-sec">Grundwissen</h3>' : i === nGw && nGw ? `<h3 class="lnp-sec">Aufgaben zum Thema: ${esc(T.t)}</h3>` : '') + lnQPrint(q, i, filled ? ((o.ans || [])[i] ?? null) : undefined, sol)).join('');
+    const line = (l, val) => `<div><span>${l}:</span> ${val ? `<b>${esc(val)}</b>` : '<span class="lnp-line"></span>'}</div>`;
+    return `<section class="lnp-page">${kopf ? `<img class="lnp-kopf" src="${kopf}" alt="">` : ''}
+      <h1>${sol && !filled ? 'Lösung: ' : ''}Leistungsnachweis ${lnSplit(o.key).mode === 'mg' ? 'Musik – Mensch – Zeit' : 'Musik – Theorie'}</h1><h2>${esc(T.t)}${o.v === 'B' ? ' (zweiter Versuch)' : ''}</h2>
+      <div class="lnp-who">${line('Name', o.name)}${line('Klasse', o.klasse)}${line('Datum', filled && o.e ? lnDE(lnYmd(o.e)) : '')}</div>${filled && o.w ? `<div class="lnp-std">Unterrichtsstunde: <b>${esc(lnFmt(o.w[0], o.w[1]))}</b> · abgegeben um ${lnHM(o.e)} Uhr</div>` : ''}
+      <div class="lnp-sum"><div>Punkte: ${filled ? `<b>${o.pt}</b>` : '<span class="lnp-line s"></span>'} von ${LN_MAX}</div><div>Note: ${filled ? `<b>${o.n}</b> (${LN_WORD[o.n]})` : '<span class="lnp-line s"></span>'}</div>
+      <table class="lnp-scale"><tr><th>Note</th>${LN_SCALE.map(([n]) => `<td>${n}</td>`).join('')}</tr><tr><th>Punkte</th>${LN_SCALE.map(([, r]) => `<td>${r}</td>`).join('')}</tr></table></div>
+      ${qh}
+      <div class="lnp-sign"><div><span class="lnp-line"></span><small>Unterschrift Lehrkraft</small></div><div><span class="lnp-line"></span><small>Unterschrift Erziehungsberechtigte</small></div></div></section>`; };
+  const html = o.blank ? sheet(false, false) + sheet(true, false) : sheet(!!o.loes, true);
+  let root = document.getElementById('lnPrintRoot'); if (!root) { root = document.createElement('div'); root.id = 'lnPrintRoot'; document.body.appendChild(root); }
+  css(); let st = document.getElementById('lnPrintCss'); if (!st) { st = document.createElement('style'); st.id = 'lnPrintCss'; st.textContent = THCSS.replace(/#v-theo/g, '#lnPrintRoot') + '#lnPrintRoot{--ink:#000;--mut:#333;--line:#999;--card:#fff;--th-c:#333;color:#000}' + LN_PRINT_CSS; document.head.appendChild(st); }
+  root.innerHTML = `<div class="lnp-bar"><button type="button" class="btn primary" id="lnpGo">🖨 Drucken / als PDF sichern</button><button type="button" class="btn ghost" id="lnpX">Schließen</button><small>Tipp: Im Druckfenster „Als PDF sichern“ wählen – am iPad/iPhone im Druckfenster auf „Teilen“ tippen und „In Dateien sichern“.</small></div>${html}`;
+  document.body.classList.add('ln-printing'); window.scrollTo(0, 0);
+  const close = () => { document.body.classList.remove('ln-printing'); root.innerHTML = ''; };
+  root.querySelector('#lnpX').onclick = close;
+  root.querySelector('#lnpGo').onclick = () => { try { window.print(); } catch (e) {} };
+}
+const LN_PRINT_CSS = `body.ln-printing>*:not(#lnPrintRoot){display:none!important}#lnPrintRoot{display:none}body.ln-printing #lnPrintRoot{display:block;background:#fff;color:#000;font:13px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;padding:10px}
+#lnPrintRoot .lnp-bar{position:sticky;top:0;z-index:5;background:#fff;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #ccc;margin-bottom:10px}#lnPrintRoot .lnp-bar small{color:#555;flex:1 1 260px}
+#lnPrintRoot .lnp-page{max-width:190mm;margin:0 auto 24px}#lnPrintRoot .lnp-page+.lnp-page{break-before:page;page-break-before:always}
+#lnPrintRoot .lnp-kopf{display:block;width:100%;max-height:45mm;object-fit:contain;object-position:left top;margin:0 0 6px}
+#lnPrintRoot h1{font-size:18px;margin:4px 0 0}#lnPrintRoot h2{font-size:15px;margin:0 0 8px;font-weight:600}
+#lnPrintRoot .lnp-who{display:flex;gap:14px;margin:6px 0}#lnPrintRoot .lnp-who>div{flex:1 1 0;display:flex;gap:4px;align-items:flex-end}#lnPrintRoot .lnp-who>div:first-child{flex:2 1 0}
+#lnPrintRoot .lnp-std{margin:0 0 6px;font-size:13px}#lnPrintRoot .lnp-line{display:inline-block;flex:1;min-width:40mm;border-bottom:1px solid #000;height:1.1em}#lnPrintRoot .lnp-line.s{min-width:14mm}
+#lnPrintRoot .lnp-sum{display:flex;flex-wrap:wrap;gap:16px;align-items:center;border:1px solid #000;padding:6px 8px;margin:0 0 10px}#lnPrintRoot .lnp-sum>div{display:flex;gap:4px;align-items:flex-end}
+#lnPrintRoot .lnp-scale{border-collapse:collapse;margin-left:auto;font-size:11px}#lnPrintRoot .lnp-scale td,#lnPrintRoot .lnp-scale th{border:1px solid #888;padding:1px 5px;text-align:center}
+#lnPrintRoot .lnp-q{break-inside:avoid;page-break-inside:avoid;margin:0 0 10px}#lnPrintRoot .lnp-qh{margin:0 0 3px}#lnPrintRoot .lnp-pt{float:right;font-size:12px;border:1px solid #888;border-radius:4px;padding:0 5px;margin-left:8px}
+#lnPrintRoot .lnp-o{display:flex;flex-wrap:wrap;gap:2px 18px;padding-left:16px}#lnPrintRoot .lnp-o>div{display:flex;gap:5px;align-items:center}#lnPrintRoot .lnp-o.svg>div{border:1px solid #ccc;border-radius:6px;padding:2px 6px}
+#lnPrintRoot svg{max-width:100%;height:auto;max-height:42mm}#lnPrintRoot .lnp-o svg{max-width:52mm;max-height:22mm}#lnPrintRoot .lnp-fig{padding-left:16px;max-width:120mm}
+#lnPrintRoot .lnp-box{font-size:15px}#lnPrintRoot .sol{color:#0a6b3d;font-weight:700}#lnPrintRoot .bad{color:#b42318}#lnPrintRoot .ok{color:#0a6b3d}
+#lnPrintRoot .lnp-m{border-collapse:collapse;margin-left:16px}#lnPrintRoot .lnp-m td{padding:2px 6px;vertical-align:bottom}#lnPrintRoot .lnp-m .lnp-line{min-width:50mm}#lnPrintRoot .lnp-pool{padding-left:16px;font-size:12px;color:#333}
+#lnPrintRoot .lnp-sign{display:flex;gap:20mm;margin-top:14mm}#lnPrintRoot .lnp-sign>div{flex:1;display:flex;flex-direction:column}#lnPrintRoot .lnp-sign small{font-size:11px}
+#lnPrintRoot .lnp-sec{font-size:15px;margin:12px 0 6px;padding:2px 6px;background:#eee;border-left:4px solid #555}#lnPrintRoot .lnp-fill{display:inline-block;min-width:30mm;border-bottom:1px solid #000;padding:0 4px;font-weight:700}#lnPrintRoot .lnp-ans{padding-left:16px;display:flex;flex-direction:column;gap:2px}#lnPrintRoot .lnp-nn{display:flex;flex-wrap:wrap;gap:4px 18px;padding-left:16px}#lnPrintRoot .lnp-nn>span{display:flex;gap:4px;align-items:flex-end}#lnPrintRoot .lnp-gp{margin:4px 0 4px 16px;line-height:1.9}#lnPrintRoot .lnp-tf{border-collapse:collapse;margin-left:16px}#lnPrintRoot .lnp-tf td,#lnPrintRoot .lnp-tf th{border:1px solid #999;padding:2px 6px;font-size:12px}#lnPrintRoot .lnp-tf td+td{text-align:center;white-space:nowrap}
+#lnPrintRoot button,#lnPrintRoot input,#lnPrintRoot select{display:none}#lnPrintRoot .lnp-bar button{display:inline-block}
+@media print{@page{size:A4;margin:12mm}body.ln-printing #lnPrintRoot{padding:0}#lnPrintRoot .lnp-bar{display:none}#lnPrintRoot .lnp-page{max-width:none;margin:0}}`;
+/* Zusammenfassung für die Lehrkraft (fortschritt.js): je Leistungsnachweis beste Note, Versuche, Stand */
+function lnSummary(p) {
+  const out = []; Object.entries((p && p.ln) || {}).forEach(([k, rec]) => { const a = (rec && rec.a || []).slice().sort((x, y) => (x.e || 0) - (y.e || 0)); if (!a.length && !(rec && rec.cur)) return;
+    out.push({ key: k, name: (a[0] && a[0].t) || lnName(k), modus: lnModeName(k), a, best: lnBest(rec), cur: !!(rec && rec.cur) }); });
+  return out.sort((x, y) => ((x.a[0] || {}).e || 0) - ((y.a[0] || {}).e || 0));
+}
+const LN_CSS = `#v-theo .th-lnit{border-style:dashed;grid-column:1/-1}#v-theo .th-lnit.th-lock{background:#eceff3;color:#5b6472}#v-theo .th-lnit.on{border-color:var(--th-c);background:#fff8e1}#v-theo .th-lnit small{white-space:normal}#v-theo .th-lned{border:2px dashed #c7cfdb;border-radius:14px;padding:8px;margin:0 0 14px}#v-theo .th-lnedbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 6px}#v-theo .th-lnedbar select{font-size:15px;padding:4px 6px;border-radius:8px;border:1px solid #c7cfdb;margin-left:4px}#v-theo .th-lnedpt{display:inline-flex;gap:4px;align-items:center}#v-theo .th-lnedq .th-lnq{margin:0}#v-theo .th-lnsol{margin:6px 4px 0;color:#0e7a4f;font-weight:600}#v-theo .th-lnsum{font-size:18px;margin:0 0 10px}#v-theo .th-lnsum.ok{color:#0e7a4f}#v-theo .th-lnsum.bad{color:#b42318}#v-theo .th-lnedfoot select{font-size:15px;padding:5px 8px;border-radius:8px;border:1px solid #c7cfdb}#v-theo .th-ln{border-color:var(--th-c)}#v-theo .th-lnrow{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}#v-theo .th-lnrow:first-of-type{border-top:0}#v-theo .th-lnrow>div{flex:1 1 220px}#v-theo .th-lnrow small{display:block;color:var(--mut);font-size:14px;margin-top:2px}#v-theo .th-lnrow.on b{color:var(--th-c)}
+#v-theo .th-lnform{display:flex;flex-wrap:wrap;gap:8px 12px;margin:6px 0 10px}#v-theo .th-lnform label{display:flex;flex-direction:column;font-weight:700;font-size:14px;gap:3px}#v-theo .th-lnform select,#v-theo .th-lnform input{font-size:16px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);max-width:min(100%,520px)}
+#v-theo .th-lnq h2,#v-theo .th-lnq h3{font-size:18px;line-height:1.35}#v-theo .th-lnno{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:99px;background:var(--th-c);color:#fff;font-size:15px;margin-right:4px}#v-theo .th-lnpt{font-size:14px;color:var(--mut);font-weight:700;white-space:nowrap}
+#v-theo .th-opt.th-sel{border-color:var(--th-c);background:color-mix(in srgb,var(--th-c) 14%,var(--card));box-shadow:0 0 0 2px var(--th-c) inset}
+#v-theo .th-lnres{text-align:center}#v-theo .th-lnnote{display:inline-flex;width:96px;height:96px;border-radius:99px;border:6px solid;align-items:center;justify-content:center;font:900 56px Nunito,sans-serif;margin:4px auto}
+#v-theo .th-lnscale{margin:10px auto;border-collapse:separate;border-spacing:4px}#v-theo .th-lnscale td{border:1px solid var(--line);border-radius:10px;padding:4px 10px;text-align:center}#v-theo .th-lnscale td.on{background:var(--th-c);color:#fff;border-color:var(--th-c)}#v-theo .th-lnscale small{display:block;font-size:12px}
+#v-theo .th-lnsec{margin:18px 0 6px;padding:4px 10px;border-left:6px solid var(--th-c);background:color-mix(in srgb,var(--th-c) 10%,transparent);border-radius:6px}#v-theo .th-lnkind{display:inline-block;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--th-c);margin-bottom:2px}
+#v-theo .th-lnin{width:100%;max-width:520px;font-size:18px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);box-sizing:border-box}#v-theo .th-lnnn,#v-theo .th-lnord{display:flex;flex-wrap:wrap;gap:8px 16px}#v-theo .th-lnnn label,#v-theo .th-lnord label{display:flex;gap:6px;align-items:center;font-weight:800}#v-theo .th-lnnn input{width:56px;font-size:20px;text-align:center;padding:6px;border-radius:10px;border:2px solid var(--line)}#v-theo .th-lnord select,#v-theo .th-match select{font-size:16px;padding:6px;border-radius:10px}
+#v-theo .th-lngap p{font-size:17px;line-height:2.1;margin:6px 0}#v-theo .th-lngap input{font-size:17px;padding:4px 8px;border-radius:8px;border:2px solid var(--line);max-width:200px}#v-theo .th-gapb{min-width:110px;min-height:36px;border:2px dashed var(--th-c);border-radius:10px;background:var(--card);color:var(--ink);font:700 16px Nunito,sans-serif;padding:2px 10px;cursor:pointer;white-space:pre}#v-theo .th-gapb.full{border-style:solid;background:color-mix(in srgb,var(--th-c) 12%,var(--card))}
+#v-theo .th-lnbank{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0;padding:10px;border-radius:12px;background:color-mix(in srgb,var(--th-c) 6%,transparent)}.th-chip{border:2px solid var(--th-c,#6a3fa0);background:var(--card,#fff);color:var(--ink,#222);border-radius:99px;padding:6px 14px;font:800 16px Nunito,sans-serif;cursor:grab;user-select:none;-webkit-user-select:none}.th-chip.sel{background:var(--th-c,#6a3fa0);color:#fff}.th-chip.used{opacity:.35;cursor:default}.th-ghost{position:fixed;z-index:9999;pointer-events:none;opacity:.9;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+#v-theo .th-lntfr{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--line)}#v-theo .th-lntfr>span:first-child{flex:1 1 260px;font-size:16px}#v-theo .th-lntfr .btn{margin-left:4px}#v-theo .th-lnq .ok{color:#0e7a4f}#v-theo .th-lnq .bad{color:#b42318}#v-theo .th-lnq .bad small{color:var(--mut)}#v-theo .th-lnans.th-right{color:#0e7a4f}#v-theo .th-lnans.th-wrong{color:#b42318}
+#v-theo .th-lnm{padding:4px 0}#v-theo .th-lnm.ok{color:#0e7a4f}#v-theo .th-lnm.bad{color:#b42318}#v-theo .th-lnm small{color:var(--mut)}`;
+
+window.addEventListener('mt-frei', () => { try { homeText(); if (ST.mode === 'list' && (MT.view() === 'theo' || MT.view() === 'mg')) render(); } catch (e) {} });
 window.THEO = {
   show(v) { if ((v === 'mg' || (v === 'theo' && !ST.gsNext)) && window.KONTO && KONTO.lernFrei && !KONTO.lernFrei(v)) { setTimeout(() => { MT.toast('🔒 Dieses Modul schaltet dir deine Lehrkraft frei.'); MT.show('home'); }, 0); return; }
     if (v === 'theo' || v === 'mg') ST.ask = true; if (v === 'theo') { const gs = !!ST.gsNext; ST.gsNext = false; if (gs !== !!ST.gs) { ST.gf = null; ST.id = null; } ST.gs = gs; } else ST.gs = false; if (v !== 'theo' && v !== 'mg') { if (SP.on) speakStop(); echoClear(); if (v === 'home') homeText(); return; } if (v !== MODE) { ST.gf = null; ST.id = null; } setMode(v); ST.mode = 'list'; ST.L = null; render(); },
-  open, _L: LESSONS, _R: REVIEW, _ST: ST, _T: TITLES, _B: BLOCKS, _clefPts: k => clefPts(k), _build: id => { const c = MODE; setMode(/^[lw]g\d/.test(id) ? 'mg' : 'theo'); try { return id[0] === 'w' ? buildReview(id) : LESSONS[id] && LESSONS[id](); } finally { setMode(c); } }, _EX: EXF
+  open, lnPrint, lnSummary, LN_AUTO2, lnFmt, lnName, lnModeName, lnNote, LN_MAX, _lnBuild: lnBuild, _lnKeys: m => lnCtx(m, null, null, () => BLOCKS.map(b => m + ':' + b.ids[0])), lnBlocks: (m, jg) => lnCtx(m, null, null, () => BLOCKS.filter(b => lnLess(b).length && (!jg || gfOk(b, jg + '+'))).map(b => ({ key: m + ':' + b.ids[0], name: bName(b), g: b.g || '', n: lnLess(b).length }))), _lnScore: lnScore, _lnStart: lnStart, _L: LESSONS, _R: REVIEW, _ST: ST, _T: TITLES, _B: BLOCKS, _clefPts: k => clefPts(k), _build: id => { const c = MODE; setMode(/^[lw]g\d/.test(id) ? 'mg' : 'theo'); try { return id[0] === 'w' ? buildReview(id) : LESSONS[id] && LESSONS[id](); } finally { setMode(c); } }, _EX: EXF
 };
 setTimeout(homeText, 0);
 })();

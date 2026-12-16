@@ -153,7 +153,7 @@ async function check() {
   if (!SYNC) return;
   try {
     const f = await fetchKonten(), k = f.paket && f.paket.konten, was = AKTIV;
-    const wasReg = REG; KONTEN = k || null; setAktiv(!!k); REG = !!(f.paket && f.paket.reg); REGNUR = !!(f.paket && f.paket.regNur); if (f.paket) { const nf = f.paket.frei || {}; if (JSON.stringify(nf) !== JSON.stringify(FREI)) { FREI = nf; lsSet('mtFrei', JSON.stringify(FREI)); try { window.dispatchEvent(new Event('mt-frei')); } catch (er) {} } }
+    const wasReg = REG; KONTEN = k || null; setAktiv(!!k); REG = !!(f.paket && f.paket.reg); REGNUR = !!(f.paket && f.paket.regNur); if (f.paket) { const nf = f.paket.frei || {}, nl = f.paket.ln || {}, n2 = f.paket.ln2 || {}, nff = f.paket.lnf || {}; if (JSON.stringify(nf) !== JSON.stringify(FREI) || JSON.stringify(nl) !== JSON.stringify(LN) || JSON.stringify(n2) !== JSON.stringify(LN2) || JSON.stringify(nff) !== JSON.stringify(LNF)) { FREI = nf; LN = nl; LN2 = n2; LNF = nff; lsSet('mtFrei', JSON.stringify(FREI)); lsSet('mtLn', JSON.stringify(LN)); lsSet('mtLn2', JSON.stringify(LN2)); lsSet('mtLnf', JSON.stringify(LNF)); try { window.dispatchEvent(new Event('mt-frei')); } catch (er) {} } }
     if (wasReg !== REG && was === AKTIV) { const v = MT.view(); if (v === 'lkt' && window.LK && window.LK.rerender && !document.activeElement?.closest?.('form')) window.LK.rerender(); }
     if (was !== AKTIV) { const v = MT.view(); if (v === 'lkt' && window.LK && window.LK.rerender) window.LK.rerender(); else if (v === 'lieder' || v === 'band' || v === 'chords' || v === 'bigband' || v === 'klavsongs' || v === 'drumsongs') MT.show(v); }
     if (ME && k && !k[await idOf(ME.user)]) { logout(); MT.toast('Dein Zugang gilt nicht mehr. Frag deine Lehrkraft nach einem neuen.'); }
@@ -204,6 +204,48 @@ const normReg = s => String(s || '').trim().toLowerCase().replace(/\s+/g, '');
 /* Freigaben (Martin 15.12.): Lehrkraft gibt für eine Klasse (Kürzel wie 7b) Blöcke in Theorie und Musik – Mensch – Zeit frei.
    Liegt offen im Paket (p.frei = { '7b': { theo: [...], mg: [...] } }), enthält nur Kürzel und Lektions-IDs, keine Namen. */
 let FREI = {}; try { FREI = JSON.parse(lsGet('mtFrei') || '{}') || {}; } catch (e) { FREI = {}; }
+/* Leistungsnachweise (Martin 15.12.): Freischaltung je Klasse ('7b') oder Gruppe ('@chor') mit Zeitraum, offen im Paket:
+   p.ln = { '7b': { 'theo:l1': { von: '2026-12-16', bis: '2026-12-22', by, t } } } – nur Kürzel, Block-IDs und Daten. */
+let LN = {}; try { LN = JSON.parse(lsGet('mtLn') || '{}') || {}; } catch (e) { LN = {}; }
+/* Zweite Chance von Hand (Martin 15.12.): p.ln2 = { Zugangs-ID: { 'theo:l1': { von, bis, by, t } } } – nur IDs und Daten, keine Namen */
+let LN2 = {}; try { LN2 = JSON.parse(lsGet('mtLn2') || '{}') || {}; } catch (e) { LN2 = {}; }
+/* Eigene Fassungen (Martin 16.12.): Lehrkraft sieht den Leistungsnachweis vorher, tauscht Fragen oder Aufgabenformen.
+   Die Fassung liegt unter einem eigenen Code „lnf_…“ (sync.php wie bisher); offen im Paket nur der Verweis:
+   p.lnf = { Benutzername der Lehrkraft: { 'theo:l1': 'lnf_…' } }. Jede gespeicherte Fassung bekommt einen neuen Code,
+   damit angefangene/abgegebene Tests ihre Fragen behalten. */
+let LNF = {}; try { LNF = JSON.parse(lsGet('mtLnf') || '{}') || {}; } catch (e) { LNF = {}; }
+const lnfMem = {};
+async function lnfGet(code) {
+  if (!code || !/^lnf_[a-z0-9]{6,20}$/.test(code)) return null; if (lnfMem[code]) return lnfMem[code];
+  try { const c = localStorage.getItem('mtLnfD_' + code); if (c) return (lnfMem[code] = JSON.parse(c)); } catch (e) {}
+  if (!SYNC) return null;
+  const r = await fetch(SYNC + '?code=' + code + '&t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('Die Fassung der Lehrkraft ließ sich nicht laden. Bitte Internet prüfen.');
+  const j = await r.json(), d = j.paket && j.paket.ln; if (!d) return null; lnfMem[code] = d; try { localStorage.setItem('mtLnfD_' + code, JSON.stringify(d)); } catch (e) {} return d;
+}
+async function lnfSave(key, data) {
+  if (!ADMIN) throw new Error('Bitte als Lehrkraft anmelden.');
+  const rnd = [...crypto.getRandomValues(new Uint8Array(12))].map(b => (b % 36).toString(36)).join(''), code = 'lnf_' + rnd;
+  const body = { code, key: await adminWrite(code), paket: { stuecke: [], v: 1, ln: Object.assign({}, data, { by: meU(), z: Date.now() }) } };
+  const r = await fetch(SYNC, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) }); let j = {}; try { j = await r.json(); } catch (e) {}
+  if (r.status === 413) throw new Error('Die Fassung ist zu groß zum Speichern.');
+  if (!r.ok || !j.ok) throw new Error('Speichern auf dem Webspace hat nicht geklappt' + (j.fehler ? ' (' + j.fehler + ')' : '') + '.');
+  lnfMem[code] = body.paket.ln; try { localStorage.setItem('mtLnfD_' + code, JSON.stringify(body.paket.ln)); } catch (e) {}
+  await lnfSet(key, code); return code;
+}
+async function lnfSet(key, code) {
+  const me = meU(); await saveKonten(() => {}, p => { const f = p.lnf || {}; f[me] = f[me] || {}; if (code) f[me][key] = code; else delete f[me][key]; if (!Object.keys(f[me]).length) delete f[me];
+    if (Object.keys(f).length) p.lnf = f; else delete p.lnf; LNF = JSON.parse(JSON.stringify(f)); lsSet('mtLnf', JSON.stringify(LNF)); });
+}
+let MYID = '', MYIDU = '';
+const myId = () => { if (!ME || ME.rolle !== 's') return ''; if (MYIDU !== ME.user) { MYIDU = ME.user; MYID = ''; idOf(ME.user).then(i => { MYID = i; try { window.dispatchEvent(new Event('mt-frei')); } catch (e) {} }); } return MYID; };
+const lnKeyOf = () => { if (!ME || ME.rolle !== 's') return ''; const u = normUser(ME.user), i = u.search(/\d/); if (i < 0) return ''; const r = u.slice(i);
+  return Object.keys(LN).filter(k => k[0] !== '@' && (r === k || (/[a-z]$/.test(k) && r.startsWith(k) && /^\d+$/.test(r.slice(k.length))))).sort((a, b) => b.length - a.length)[0] || ''; };
+function lnMine() {
+  if (!ME || ME.rolle !== 's') return {}; const out = {}, tg = [lnKeyOf(), ...(ME.g || []).map(g => '@' + g)].filter(k => k && LN[k]);
+  tg.forEach(t => Object.entries(LN[t] || {}).forEach(([k, x]) => { if (x && x.von && x.bis && (!out[k] || x.bis > out[k].bis)) out[k] = Object.assign({ tg: t }, x); }));
+  const id = myId(); if (id && LN2[id]) Object.entries(LN2[id]).forEach(([k, x]) => { if (x && x.von && x.bis) out[k] = Object.assign({}, out[k] || {}, { z2: { von: x.von, bis: x.bis } }); });
+  return out;
+}
 // Chor (Martin 15.12.): Theorie und „Musik – Mensch – Zeit“ sehen Schüler im Chor erst, wenn eine Lehrkraft sie freigibt
 // (in der Benutzerverwaltung für den ganzen Chor oder in der Lektionsliste Blöcke für ihre Klasse)
 const lernFrei = mode => { if (!ME || ME.rolle !== 's' || !(ME.g || []).includes('chor')) return true; const c = FREI['@chor'];
@@ -554,6 +596,16 @@ function logout() {
   if (wasL) try { sessionStorage.removeItem('mtLehrkraftOffen'); } catch (e) {}
   refresh();
 }
+/* Schlüssel für den verschlüsselten Fortschritt auf dem Webspace (fortschritt.js).
+   Schüler mit Passwort vom Zettel: Benutzer + Code (so kann die Lehrkraft mitlesen, wie bisher).
+   Alle anderen Angemeldeten (Lehrkräfte, Master, Schüler mit eigenem Passwort – Martin 15.12.): Benutzer + das geheime
+   Zufallswort ps aus dem eigenen Zugang. Das kennt nur, wer sich anmelden kann; so gleicht sich der Fortschritt auch bei
+   ihnen automatisch auf allen Geräten ab. Demo-Zugang: nie. */
+function fortSrc() {
+  if (!ME || ME.rolle === 'd' || isTest() || !LAST || normUser(LAST.user) !== normUser(ME.user)) return '';
+  if (ME.rolle === 's' && LAST.typ === 'c' && LAST.code) return LAST.code;
+  return LAST.d && LAST.d.ps ? 'PS' + String(LAST.d.ps) : '';
+}
 const teacherSession = () => { try { return sessionStorage.getItem('mtLehrkraftOffen') === '1'; } catch (e) { return false; } };
 // Darf dieses Gerät das Modul sehen? (vor der Einrichtung: wie bisher mit Passwort)
 function sichtbar(modul) {
@@ -652,6 +704,434 @@ function refresh() {
   if (window.TEXTT && window.TEXTT.refresh) try { window.TEXTT.refresh(); } catch (e) {}
 }
 
+
+/* ================= Schulkopf für Leistungsnachweise (Martin 15.12.) =================
+   Eine Lehrkraft lädt den Schulkopf als JPEG/PNG oder PDF hoch; die App macht daraus ein Bild (bei PDF: erste Seite,
+   oberer Teil bis zur ersten großen Lücke) und legt es offen unter dem Code „schul_kopf“ auf dem Webspace ab (sync.php wie bisher).
+   Der Kopf steht oben auf jedem Ausdruck eines Leistungsnachweises. */
+const KOPF = 'schul_kopf';
+let KOPFD = null; try { KOPFD = lsGet('mtKopf') || null; } catch (e) {}
+let kopfLoaded = 0;
+async function kopfGet(force) {
+  if (!SYNC) return KOPFD || '';
+  if (!force && kopfLoaded && Date.now() - kopfLoaded < 300000) return KOPFD || '';
+  try { const r = await fetch(SYNC + '?code=' + KOPF + '&t=' + Date.now(), { cache: 'no-store' }); kopfLoaded = Date.now();
+    if (r.status === 404) { KOPFD = null; lsDel('mtKopf'); return ''; }
+    if (r.ok) { const j = await r.json(); KOPFD = (j.paket && j.paket.kopf) || null; if (KOPFD) { try { localStorage.setItem('mtKopf', KOPFD); } catch (e) {} } else lsDel('mtKopf'); } } catch (e) {}
+  return KOPFD || '';
+}
+async function kopfSet(d) {
+  if (!ADMIN) throw new Error('Bitte als Lehrkraft anmelden.');
+  const body = d ? { code: KOPF, key: await adminWrite(KOPF), paket: { stuecke: [], v: 1, kopf: d } } : { code: KOPF, key: await adminWrite(KOPF), loeschen: true };
+  const r = await fetch(SYNC, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) }); let j = {}; try { j = await r.json(); } catch (e) {}
+  if (r.status === 409) throw new Error('Der Schulkopf wurde mit einem anderen Lehrkräfte-Zugang angelegt.');
+  if (!r.ok || !j.ok) throw new Error('Speichern auf dem Webspace hat nicht geklappt' + (j.fehler ? ' (' + j.fehler + ')' : '') + '.');
+  KOPFD = d || null; kopfLoaded = Date.now(); if (d) { try { localStorage.setItem('mtKopf', d); } catch (e) {} } else lsDel('mtKopf');
+}
+// Datei → Leinwand (PDF: erste Seite mit MuPDF, sonst Bild)
+async function kopfCanvas(file) {
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d');
+  if (/pdf/i.test(file.type) || /\.pdf$/i.test(file.name)) {
+    const mupdf = await import(new URL('lib/mupdf/mupdf.js', location.href).href), doc = mupdf.Document.openDocument(new Uint8Array(await file.arrayBuffer()), 'application/pdf');
+    const page = doc.loadPage(0), b = page.getBounds(), z = 1600 / Math.max(1, b[2] - b[0]), pix = page.toPixmap(mupdf.Matrix.scale(z, z), mupdf.ColorSpace.DeviceRGB, false);
+    const png = pix.asPNG().slice(); pix.destroy && pix.destroy(); doc.destroy && doc.destroy();
+    const img = await createImageBitmap(new Blob([png], { type: 'image/png' })); cv.width = img.width; cv.height = img.height; cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0); return { cv, pdf: true };
+  }
+  const img = await createImageBitmap(file), sc = Math.min(1, 1600 / img.width); cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height); return { cv, pdf: false };
+}
+// Oberer Rand weg, Ende des Kopfs = erste große weiße Lücke nach dem Inhalt (in % der Höhe)
+function kopfAuto(cv) {
+  const w = cv.width, h = cv.height, d = cv.getContext('2d').getImageData(0, 0, w, h).data, ink = new Array(h).fill(false);
+  for (let y = 0; y < h; y++) { let n = 0; for (let x = 0; x < w; x += 2) { const i = (y * w + x) * 4; if (d[i] + d[i + 1] + d[i + 2] < 690) n++; } ink[y] = n > 1; }
+  let top = ink.indexOf(true); if (top < 0) return { top: 0, end: 100 }; let gap = 0, last = top, end = h; const need = Math.max(16, Math.round(h * 0.05));
+  for (let y = top; y < h; y++) { if (ink[y]) { last = y; gap = 0; } else if (++gap >= need && last - top > h * 0.02) { end = last + 8; break; } }
+  return { top: Math.max(0, top - 6) / h * 100, end: Math.min(h, end) / h * 100 };
+}
+function kopfCut(cv, top, end) { const h = cv.height, y0 = Math.round(h * top / 100), y1 = Math.max(y0 + 10, Math.round(h * end / 100)), o = document.createElement('canvas'); o.width = cv.width; o.height = y1 - y0; o.getContext('2d').drawImage(cv, 0, y0, cv.width, y1 - y0, 0, 0, cv.width, y1 - y0); return o.toDataURL('image/jpeg', 0.85); }
+const KV = { src: null, top: 0, end: 100, busy: false };
+function kopfHTML() {
+  const cur = KOPFD;
+  return `<details class="cust" style="display:block;margin:0 0 10px;border-color:#1f4580"${KV.src ? ' open' : ''} id="ktKopfD"><summary style="cursor:pointer"><b>🏫 Schulkopf für Leistungsnachweise</b> <span class="meta">${cur ? '– hinterlegt' : '– noch keiner'}</span></summary>
+    <p class="meta" style="margin:4px 0 8px">Der Schulkopf steht oben auf jedem Ausdruck eines Leistungsnachweises (mit Name, Klasse, Datum). Lade ihn als PDF oder Bild (JPEG/PNG) hoch. Bei einer PDF nimmt die App den oberen Teil der ersten Seite – unten kannst du die Höhe anpassen.</p>
+    ${cur && !KV.src ? `<div style="border:1px solid #c7cfdb;border-radius:8px;padding:6px;background:#fff;margin:0 0 8px"><img src="${cur}" alt="Schulkopf" style="display:block;max-width:100%;max-height:160px"></div>` : ''}
+    ${KV.src ? `<div style="border:2px solid #1f4580;border-radius:8px;padding:6px;background:#fff;margin:0 0 8px"><img id="ktKopfPrev" src="${kopfCut(KV.src, KV.top, KV.end)}" alt="Vorschau" style="display:block;max-width:100%;max-height:220px"></div>
+      <label class="meta" style="display:block">Oben abschneiden <input type="range" id="ktKopfT" min="0" max="60" step="0.5" value="${KV.top}" style="width:100%"></label>
+      <label class="meta" style="display:block">Unten abschneiden (Höhe des Kopfs) <input type="range" id="ktKopfE" min="3" max="100" step="0.5" value="${KV.end}" style="width:100%"></label>
+      <div class="row" style="gap:6px;margin-top:6px"><button class="btn small primary" type="button" id="ktKopfOk"${KV.busy ? ' disabled' : ''}>💾 Schulkopf speichern</button><button class="btn small ghost" type="button" id="ktKopfX">Abbrechen</button></div>`
+    : `<div class="row" style="gap:6px"><label class="btn small${cur ? ' ghost' : ' primary'}" style="cursor:pointer">📄 ${cur ? 'Neuen Schulkopf hochladen' : 'Schulkopf hochladen (PDF oder Bild)'}<input type="file" id="ktKopfF" accept="application/pdf,.pdf,image/jpeg,image/png" hidden></label>${cur ? '<button class="btn small ghost" type="button" id="ktKopfDel">🗑️ Entfernen</button>' : ''}</div>`}
+    ${KV.busy ? '<p class="meta">Wird verarbeitet …</p>' : ''}</details>`;
+}
+function kopfBind(root, rerender) {
+  const f = root.querySelector('#ktKopfF'); if (f) f.onchange = async () => { const file = f.files && f.files[0]; if (!file) return; KV.busy = true; rerender();
+    try { const { cv, pdf } = await kopfCanvas(file); const a = pdf ? kopfAuto(cv) : { top: 0, end: 100 }; Object.assign(KV, { src: cv, top: Math.round(a.top * 2) / 2, end: Math.round(a.end * 2) / 2 }); }
+    catch (e) { console.warn(e); MT.toast('Die Datei ließ sich nicht öffnen. Bitte eine PDF oder ein JPEG/PNG nehmen.'); } KV.busy = false; rerender(); };
+  const t = root.querySelector('#ktKopfT'), e = root.querySelector('#ktKopfE'), pv = root.querySelector('#ktKopfPrev');
+  const upd = () => { KV.top = +t.value; KV.end = Math.max(+e.value, KV.top + 2); if (pv) pv.src = kopfCut(KV.src, KV.top, KV.end); };
+  if (t) t.oninput = upd; if (e) e.oninput = upd;
+  const ok = root.querySelector('#ktKopfOk'); if (ok) ok.onclick = async () => { ok.disabled = true; try { let d = kopfCut(KV.src, KV.top, KV.end); if (d.length > 900000) { const c = document.createElement('canvas'), im = await createImageBitmap(await (await fetch(d)).blob()); c.width = Math.round(im.width / 2); c.height = Math.round(im.height / 2); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); d = c.toDataURL('image/jpeg', 0.8); }
+    await kopfSet(d); KV.src = null; MT.toast('🏫 Schulkopf gespeichert – er steht jetzt auf jedem Ausdruck.'); } catch (er) { MT.toast(er.message || 'Speichern hat nicht geklappt.'); } rerender(); };
+  const x = root.querySelector('#ktKopfX'); if (x) x.onclick = () => { KV.src = null; rerender(); };
+  const del = root.querySelector('#ktKopfDel'); if (del) del.onclick = async () => { if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'Wirklich entfernen?'; return; } try { await kopfSet(null); MT.toast('Schulkopf entfernt.'); } catch (er) { MT.toast(er.message || 'Hat nicht geklappt.'); } rerender(); };
+  const dd = root.querySelector('#ktKopfD'); if (dd && !kopfLoaded) kopfGet().then(() => { if (KOPFD && dd.isConnected) rerender(); });
+}
+
+/* ================= Mein Bereich (Martin 15.12.) =================
+   Jede Lehrkraft sieht oben nur ihre eigenen Klassen und Gruppen (selbst angelegt oder als Lehrkraft der Gruppe eingetragen)
+   und kommt mit einem Tipp zu Schülern, Fortschritt und Noten der Leistungsnachweise. Der Master wählt eine Lehrkraft aus. */
+function meinBereichHTML(L) {
+  const master = !!(ME && ME.m), tl = master ? L.filter(x => x.r === 'l').sort((a, b) => a.name.localeCompare(b.name, 'de')) : [];
+  if (master && V.lk && !tl.some(x => normUser(x.user) === V.lk)) V.lk = '';
+  const kids = L.filter(x => x.r !== 'l' && lkHit(x)); if (!kids.length && !master) return '';
+  const tiles = [], add = (typ, k, lab) => { const n = kids.filter(x => (typ === 'c' ? classesOf(x) : memb(x)).some(z => lc(z) === lc(k))).length; if (n && !tiles.some(t => t.typ === typ && lc(t.k) === lc(k))) tiles.push({ typ, k, lab, n }); };
+  [...new Set(kids.flatMap(classesOf))].sort((a, b) => a.localeCompare(b, 'de', { numeric: true })).forEach(k => add('c', k, 'Klasse ' + k));
+  kids.forEach(x => memb(x).forEach(k => add('g', k, k)));
+  const who = master ? (V.lk ? (tl.find(x => normUser(x.user) === V.lk) || {}).name : '') : '';
+  return `<div class="panel" style="border-color:#0f5e9c"><h2>🏫 ${master ? (who ? 'Bereich von ' + esc(who) : 'Bereiche der Lehrkräfte') : 'Mein Bereich: meine Klassen und Gruppen'}</h2>
+    ${master ? `<label class="meta" style="display:block;font-weight:600;margin:0 0 8px">Lehrkraft<select id="ktLk" style="display:block;margin-top:4px;min-width:220px;font-size:16px;padding:6px 8px;border-radius:10px;border:1px solid #c7cfdb;background:#fff"><option value="">Alle Lehrkräfte</option>${tl.map(x => `<option value="${esc(normUser(x.user))}"${normUser(x.user) === V.lk ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : '<p class="meta" style="margin:0 0 8px">Hier siehst du nur deine eigenen Klassen und Gruppen. Tippe darauf: Dann siehst du die Schülerinnen und Schüler mit ihrem Fortschritt, ihren Übungszeiten und den Noten der Leistungsnachweise. Dort kannst du auch die zweite Chance freischalten.</p>'}
+    ${tiles.length ? mbGrid(tiles) : '<p class="meta" style="margin:0">Noch keine Klassen oder Gruppen.</p>'}</div>`;
+}
+/* ================= Meine Planung von Leistungsnachweisen (Martin 15.12.) =================
+   Die Lehrkraft lädt ihren Stundenplan hoch (PDF, Foto oder Scan). Die App liest ihn im Browser (Text der PDF über MuPDF,
+   sonst Texterkennung mit Tesseract aus lib/ocr – nichts geht an fremde Server) und findet Wochentage, Stunden, Uhrzeiten
+   und Klassen. Danach lässt sich alles von Hand nachbessern. Gespeichert wird nur die Tabelle (Tag × Stunde → Klasse/Gruppe)
+   mit den Uhrzeiten und Ferien – verschlüsselt wie die Namensliste (p.plaene, nur für Lehrkräfte lesbar).
+   Damit plant sie je Klasse und Block: „Lektionen geschafft bis“ (lz) + Test in einer echten Musikstunde → p.ln. */
+const PL_TAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
+const PL_Z = [['08:00', '08:45'], ['08:45', '09:30'], ['09:50', '10:35'], ['10:35', '11:20'], ['11:35', '12:20'], ['12:20', '13:05'], ['13:15', '14:00'], ['14:00', '14:45'], ['14:45', '15:30'], ['15:30', '16:15']];
+const PV = { open: false, edit: false, g: null, img: '', busy: '', msg: '', tg: '', m: 'theo', jg: null, rows: {}, start: '', wo: 3 };
+const plDb = () => { const k = db(); if (!k.plaene || typeof k.plaene !== 'object' || Array.isArray(k.plaene)) k.plaene = {}; return k.plaene; };
+const plMine = () => { const x = plDb()[meU()]; return x && !x.del && x.s ? x : null; };
+function plSave(pl) { plDb()[meU()] = { z: pl.z, s: pl.s, f: pl.f || '', upd: Date.now() }; MT.save(); syncListe(); }
+const plYmd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const plAdd = (ymd, n) => { const d = new Date(ymd + 'T12:00'); d.setDate(d.getDate() + n); return plYmd(d); };
+const plWd = ymd => (new Date(ymd + 'T12:00').getDay() + 6) % 7;
+const plDE = ymd => { const [, m, d] = ymd.split('-'); return ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][plWd(ymd)] + ' ' + +d + '.' + +m + '.'; };
+const plHM = s => { const m = /(\d{1,2})[:.](\d{2})/.exec(String(s || '')); return m ? m[1].padStart(2, '0') + ':' + m[2] : ''; };
+const plPlus = (hm, min) => { const [h, m] = hm.split(':').map(Number), t = h * 60 + m + min; return String(Math.floor(t / 60) % 24).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+// Ferien und freie Tage: je Zeile „23.12.2026–09.01.2027“ oder ein Datum („06.01.2027“); Jahr darf fehlen
+function plFerien(txt) {
+  const out = [], yr = new Date().getFullYear(), dt = (d, m, y) => { y = y ? (+y < 100 ? 2000 + +y : +y) : (+m >= 8 ? yr : yr + 1); if (!y) return ''; return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'); };
+  String(txt || '').split(/\n|;/).forEach(l => { const ds = [...l.matchAll(/(\d{1,2})\.(\d{1,2})\.(\d{2,4})?/g)].map(m => dt(m[1], m[2], m[3])).filter(Boolean); if (ds.length) out.push([ds[0], ds[1] || ds[0]]); });
+  return out;
+}
+const plFrei = (pl, ymd) => plFerien(pl.f).some(([a, b]) => ymd >= a && ymd <= b);
+// Lernfrist: letzter Schultag vor dem Test (kein Wochenende, keine Ferien)
+const plVorher = (pl, ymd) => { let d = plAdd(ymd, -1); for (let i = 0; i < 30 && (plWd(d) > 4 || (pl && plFrei(pl, d))); i++) d = plAdd(d, -1); return d; };
+// Ziel (Klasse '7b' oder Gruppe '@chor') aus dem Text einer Zelle
+const PL_GRP = MODG.filter(m => m[0] !== 'allg');
+function plKey(txt) {
+  const t = ' ' + String(txt || '').toLowerCase().replace(/ä/g, 'ae') + ' ', out = [];
+  for (const m of t.matchAll(/(?:^|[^0-9a-z])(\d{1,2})\s?([a-h])[a-h\/]*(?![a-z])/g)) { const k = +m[1] + m[2]; if (+m[1] >= 5 && +m[1] <= 13 && !out.includes(k)) out.push(k); }
+  if (!out.length) for (const [g, , n] of PL_GRP) if (new RegExp('(^|[^a-z])(' + g + '|' + lc(n) + (g === 'chor' ? '|cho' : '') + ')([^a-z]|$)').test(t)) { out.push('@' + g); break; }
+  return out.join(',');
+}
+const plTgs = v => String(v || '').split(',').filter(Boolean);
+const plMusik = txt => /(^|[^a-zäöü])(mu|mus|musik|chor|band|bigband|bläser|blaeser|klavier|schlagzeug|instr\w*)([^a-zäöü]|$)/i.test(String(txt || ''));
+function plTargets() {
+  const K = window.KONTO || {}; let ks = [], gs = []; try { ks = K.klassen ? K.klassen() : []; } catch (e) {} try { gs = K.lnGruppen ? K.lnGruppen() : []; } catch (e) {}
+  return ks.map(x => ({ key: x.key, label: lc(x.label) === x.key ? 'Klasse ' + x.key : x.label, j: x.j || jgOf([x.key]) })).concat(gs.map(x => ({ key: x.key, label: String(x.label).replace(/^Gruppe: /, ''), j: 0 })));
+}
+const plLabel = k => { const t = plTargets().find(x => x.key === k); return t ? t.label : k[0] === '@' ? (modLabel(k.slice(1)) || k.slice(1)) : 'Klasse ' + k; };
+const plShort = k => k[0] === '@' ? (modLabel(k.slice(1)) || k.slice(1)) : k;
+// Alle Musikstunden einer Klasse/Gruppe ab einem Tag (ohne Ferien)
+function plStunden(pl, tg, from, weeks) {
+  const out = []; let ymd = from;
+  for (let i = 0; i < weeks * 7; i++, ymd = plAdd(ymd, 1)) { const wd = plWd(ymd); if (wd > 4 || plFrei(pl, ymd)) continue;
+    for (let h = 0; h < pl.z.length; h++) if (plTgs(pl.s[wd + '-' + h]).includes(tg) && pl.z[h][0] && pl.z[h][1]) out.push({ ymd, h, von: ymd + 'T' + pl.z[h][0], bis: ymd + 'T' + pl.z[h][1] }); }
+  return out;
+}
+const plStLab = x => `${plDE(x.ymd)}, ${x.h + 1}. Std. (${x.von.slice(11)}–${x.bis.slice(11)})`;
+/* ---------- Stundenplan erkennen ---------- */
+let PLW = null, PLP = null;
+async function plInit() {
+  if (!PLW) {
+    if (!window.Tesseract) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'lib/ocr/tesseract.min.js'; s.onload = ok; s.onerror = () => no(new Error('Texterkennung nicht geladen')); document.head.appendChild(s); });
+    const base = new URL('lib/ocr/', location.href).href;
+    PLW = await window.Tesseract.createWorker('deu', 1, { workerPath: base + 'worker.min.js', corePath: base, langPath: base, gzip: true, cacheMethod: 'none', workerBlobURL: false,
+      logger: m => { if (PLP && m && m.progress != null && /recogn/i.test(m.status || '')) PLP(Math.round(m.progress * 100)); } });
+    await PLW.setParameters({ tessedit_pageseg_mode: '11' });
+  }
+}
+async function plOcr(cv, onProg, raw) {
+  await plInit(); PLP = onProg || null;
+  const pc = raw ? plCanvas(cv, raw) : plPrep(cv), k = cv.width / pc.width, r = await PLW.recognize(pc, {}, { blocks: true }), out = [];
+  (r.data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => (l.words || []).forEach(w => { if (w.text && w.text.trim() && (w.confidence == null || w.confidence > 20)) out.push({ t: w.text.trim(), x0: w.bbox.x0 * k, y0: w.bbox.y0 * k, x1: w.bbox.x1 * k, y1: w.bbox.y1 * k }); }))));
+  return out;
+}
+// Für die Texterkennung: gerade gedreht, groß genug, grau, Tabellenlinien weiß (sonst liest Tesseract „|8:40“ als „18:40“)
+function plSkew(src) {
+  const k = Math.min(1, 700 / src.width), w = Math.round(src.width * k), h = Math.round(src.height * k), c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.drawImage(src, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data, pts = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 < 130) pts.push(x - w / 2, y - h / 2); }
+  if (pts.length < 200) return 0; let best = 0, bv = -1;
+  for (let deg = -4; deg <= 4.001; deg += 0.25) { const r = deg * Math.PI / 180, sn = Math.sin(r), cs = Math.cos(r), bins = new Float64Array(h * 2 + 4);
+    for (let i = 0; i < pts.length; i += 2) { const yy = Math.round(-pts[i] * sn + pts[i + 1] * cs + h); if (yy >= 0 && yy < bins.length) bins[yy]++; }
+    let v = 0; for (let i = 0; i < bins.length; i++) v += bins[i] * bins[i]; if (v > bv) { bv = v; best = r; } }
+  return Math.abs(best) < 0.002 ? 0 : best;
+}
+function plPrep(src) {
+  const sc = Math.min(3, Math.max(1, 2400 / src.width)), cv = document.createElement('canvas'); cv.width = Math.round(src.width * sc); cv.height = Math.round(src.height * sc);
+  const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+  // schief fotografiert? Winkel suchen, bei dem die Tabellenlinien am geradesten liegen (Zeilensummen am „spitzesten“)
+  const a = plSkew(src); if (a) { g.translate(cv.width / 2, cv.height / 2); g.rotate(-a); g.translate(-cv.width / 2, -cv.height / 2); }
+  g.drawImage(src, 0, 0, cv.width, cv.height); g.setTransform(1, 0, 0, 1, 0, 0);
+  const W = cv.width, H = cv.height, id = g.getImageData(0, 0, W, H), d = id.data, y8 = new Uint8ClampedArray(W * H);
+  for (let i = 0; i < W * H; i++) { const v = (d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11) | 0; y8[i] = v; }
+  const dark = v => v < 150, rowD = new Array(H).fill(0), colD = new Array(W).fill(0);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (dark(y8[y * W + x])) { rowD[y]++; colD[x]++; }
+  for (let y = 0; y < H; y++) if (rowD[y] > W * 0.45) for (let x = 0; x < W; x++) y8[y * W + x] = 255;
+  for (let x = 0; x < W; x++) if (colD[x] > H * 0.45) for (let y = 0; y < H; y++) y8[y * W + x] = 255;
+  for (let i = 0; i < W * H; i++) { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = y8[i]; d[i * 4 + 3] = 255; } g.putImageData(id, 0, 0); return cv;
+}
+function plCanvas(img, maxW) { const sc = Math.min(1, maxW / Math.max(img.width, img.height)), cv = document.createElement('canvas'); cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc); const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height); return cv; }
+const plPrev = cv => { const c = plCanvas(cv, 1400); return c.toDataURL('image/jpeg', 0.75); };
+async function plWords(file, onProg) {
+  if (/pdf/i.test(file.type) || /\.pdf$/i.test(file.name)) {
+    const mupdf = await import(new URL('lib/mupdf/mupdf.js', location.href).href), doc = mupdf.Document.openDocument(new Uint8Array(await file.arrayBuffer()), 'application/pdf');
+    const page = doc.loadPage(0), b = page.getBounds(), W = [];
+    let cur = null; const flush = () => { if (cur && cur.t.trim()) W.push(cur); cur = null; };
+    page.toStructuredText('preserve-whitespace').walk({
+      beginLine() { flush(); },
+      onChar(c, o, font, size, q) { const x0 = Math.min(q[0], q[2], q[4], q[6]), x1 = Math.max(q[0], q[2], q[4], q[6]), y0 = Math.min(q[1], q[3], q[5], q[7]), y1 = Math.max(q[1], q[3], q[5], q[7]);
+        if (!c.trim()) { flush(); return; } if (cur && x0 - cur.x1 > Math.max(2, size * 0.35)) flush();
+        if (!cur) cur = { t: '', x0, y0, x1, y1 }; cur.t += c; cur.x1 = Math.max(cur.x1, x1); cur.y0 = Math.min(cur.y0, y0); cur.y1 = Math.max(cur.y1, y1); },
+      endLine() { flush(); }
+    });
+    const z = 2.5, pix = page.toPixmap(mupdf.Matrix.scale(z, z), mupdf.ColorSpace.DeviceRGB, false), png = pix.asPNG().slice();
+    const img = await createImageBitmap(new Blob([png], { type: 'image/png' })), cv = plCanvas(img, 3000), k = cv.width / Math.max(1, b[2] - b[0]);
+    if (W.reduce((a, w) => a + w.t.length, 0) > 25) return { words: W.map(w => ({ t: w.t, x0: (w.x0 - b[0]) * k, x1: (w.x1 - b[0]) * k, y0: (w.y0 - b[1]) * k, y1: (w.y1 - b[1]) * k })), img: plPrev(cv), ocr: false };
+    return Object.assign(await plOcrBest(cv, onProg), { img: plPrev(cv), ocr: true });
+  }
+  const img = await createImageBitmap(file), cv = plCanvas(img, 2600);
+  return Object.assign(await plOcrBest(cv, onProg), { img: plPrev(cv), ocr: true });
+}
+/* Mehrere Versuche, das beste Ergebnis zählt: Bildschirmfotos mit großer Schrift lesen sich verkleinert am besten,
+   Fotos und kleine Schrift vergrößert, gerade gedreht und ohne Tabellenlinien */
+const plScore = (w, ln) => { const P = plParse(w, ln); return P ? P.days * 10 + P.rows * 8 + Object.keys(P.s).length * 3 : w.length / 100; };
+// Waagrechte Tabellenlinien (für Pläne ohne lesbare Stunden-Nummern, z. B. Bildschirmfotos aus dem Stundenplan-Programm)
+function plLines(cv) {
+  const W = cv.width, H = cv.height, d = cv.getContext('2d').getImageData(0, 0, W, H).data, out = []; let run = null;
+  for (let y = 0; y < H; y++) { let n = 0; for (let x = 0; x < W; x += 2) { const i = (y * W + x) * 4; if (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 < 200) n++; }
+    if (n > W / 2 * 0.6) { if (run && y - run[1] <= 2) run[1] = y; else { if (run) out.push((run[0] + run[1]) / 2); run = [y, y]; } } }
+  if (run) out.push((run[0] + run[1]) / 2); return out;
+}
+async function plOcrBest(cv, onProg) {
+  const ln = plLines(cv);
+  const tries = [0, cv.width > 900 ? 820 : -1, cv.width > 1600 ? 1300 : -1].filter(x => x >= 0); let best = null, bs = -1;
+  for (let i = 0; i < tries.length; i++) { const w = await plOcr(cv, onProg && (p => onProg(Math.round((i + p / 100) / tries.length * 100))), tries[i]), sc = plScore(w, ln);
+    if (sc > bs) { bs = sc; best = w; } }
+  const P = best && plParse(best, ln); let cells = null;
+  if (P && P.grid) { try { cells = await plZellen(cv, P.grid, onProg && (p => onProg('Zellen ' + p))); } catch (e) { console.warn(e); } }
+  return { words: best || [], lines: ln, cells };
+}
+const PL_WD = [/^mo(ntag)?\.?$/i, /^di(enstag)?\.?$/i, /^mi(ttwoch)?\.?$/i, /^do(nnerstag)?\.?$/i, /^fr(eitag)?\.?$/i];
+const plMed = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
+// Wörter mit Lage → { s: {'Tag-Stunde': Ziel}, n: {'Tag-Stunde': Text}, z: [[von, bis]] } oder null
+function plParse(words, lines) {
+  const W = words.map(w => ({ t: String(w.t).trim().replace(/^[|([]+|[|)\],;:]+$/g, ''), x0: w.x0, x1: w.x1, y0: w.y0, y1: w.y1 })).filter(w => w.t).map(w => Object.assign(w, { cx: (w.x0 + w.x1) / 2, cy: (w.y0 + w.y1) / 2 }));
+  const hg = plMed(W.map(w => w.y1 - w.y0)) || 10, cand = PL_WD.map(re => W.filter(w => re.test(w.t)));
+  let best = null;
+  cand.flat().forEach(c => { const pick = cand.map(cs => cs.filter(w => Math.abs(w.cy - c.cy) < hg * 1.5).sort((a, b) => Math.abs(a.cy - c.cy) - Math.abs(b.cy - c.cy))[0] || null);
+    const xs = pick.filter(Boolean).map(w => w.cx); if (xs.some((x, i) => i && x <= xs[i - 1])) return; const n = xs.length; if (!best || n > best.n) best = { n, pick }; });
+  if (!best || best.n < 3) return null;
+  // fehlende Tage aus dem Abstand der gefundenen ergänzen
+  const known = best.pick.map((w, i) => w ? [i, w.cx] : null).filter(Boolean), [i0, x0] = known[0], [i1, x1] = known[known.length - 1], step = (x1 - x0) / Math.max(1, i1 - i0);
+  const xs = best.pick.map((w, i) => w ? w.cx : x0 + (i - i0) * step), hy = Math.max(...best.pick.filter(Boolean).map(w => w.y1));
+  const bnd = d => [d ? (xs[d - 1] + xs[d]) / 2 : xs[0] - step / 2, d < 4 ? (xs[d] + xs[d + 1]) / 2 : xs[4] + step / 2], left = bnd(0)[0];
+  const body = W.filter(w => w.cy > hy + hg * 0.3), L = body.filter(w => w.cx < left);
+  // Stunden: Nummern 1–12 links, sonst Uhrzeiten links
+  const times = []; L.forEach(w => [...w.t.matchAll(/(\d{1,2})[:.,](\d{2})/g)].forEach((m, k, all) => { let hh = +m[1]; if (hh > 17 && hh % 10 >= 6) hh = hh % 10; if (hh >= 6 && hh <= 18 && +m[2] < 60) times.push({ hm: String(hh).padStart(2, '0') + ':' + m[2], cx: w.x0 + (w.x1 - w.x0) * (k + 0.5) / all.length, cy: w.cy }); }));
+  let rows = [];
+  const nums = L.filter(w => /^\d{1,2}\.?$/.test(w.t) && +w.t.replace('.', '') >= 1 && +w.t.replace('.', '') <= 12 && !times.some(t => Math.abs(t.cy - w.cy) < hg * 0.3 && Math.abs(t.cx - w.cx) < hg * 2));
+  nums.sort((a, b) => a.cy - b.cy).forEach(w => { const n = +w.t.replace('.', ''); if (!rows.some(r => r.n === n) && (!rows.length || n > rows[rows.length - 1].n)) rows.push({ n, cy: w.cy }); });
+  // Mitte jeder Zeile: Nummer und die Uhrzeiten darunter zusammen (die Nummer steht oft oben in der Zelle)
+  rows.forEach((r, i) => { const nx = rows[i + 1], tm = times.filter(t => t.cy > r.cy - hg * 0.6 && (nx ? t.cy < nx.cy - hg * 0.6 : t.cy < r.cy + hg * 4)); if (tm.length) { r.tm = tm; r.cy = (r.cy + Math.max(...tm.map(t => t.cy))) / 2; } });
+  if (rows.length < 3 && times.length >= 3) { // keine Nummern: Uhrzeiten zu Zeilen bündeln
+    rows = []; const ts = times.slice().sort((a, b) => a.cy - b.cy); let grp = [];
+    const done = () => { if (grp.length) rows.push({ n: rows.length + 1, cy: grp.reduce((a, t) => a + t.cy, 0) / grp.length, tm: grp }); grp = []; };
+    ts.forEach(t => { if (grp.length && t.cy - grp[grp.length - 1].cy > hg * 1.6) done(); grp.push(t); }); done();
+    if (rows.length && rows.every(r => r.tm.length === 1) && rows.length % 2 === 0) rows = rows.filter((r, i) => i % 2 === 0).map((r, i) => ({ n: i + 1, cy: (r.cy + rows[i * 2 + 1].cy) / 2, tm: [r.tm[0], rows[i * 2 + 1].tm[0]] }));
+  }
+  if (rows.length < 3 && lines && lines.length > 3) { // Stunden aus den Tabellenlinien (Nummern nicht gelesen)
+    const hs = lines.filter(y => y > hy - hg * 0.2).sort((a, b) => a - b), iv = [];
+    for (let i = 1; i < hs.length; i++) if (hs[i] - hs[i - 1] > hg * 1.3) iv.push([hs[i - 1], hs[i]]);
+    // erster Streifen unter der Kopfzeile kann noch Datum o. Ä. enthalten: nur Streifen, in denen links eine Nummer steht oder die so hoch sind wie die übrigen
+    const med = plMed(iv.map(x => x[1] - x[0])), use = iv.filter(x => x[1] - x[0] > med * 0.45);
+    if (use.length >= 3) rows = use.map((x, i) => { const nm = nums.find(w => w.cy > x[0] && w.cy < x[1]); return { n: nm ? +nm.t.replace('.', '') : i + 1, cy: (x[0] + x[1]) / 2, b: x }; });
+    // Datumszeile unter den Tagen gehört nicht zu den Stunden
+    if (rows.length > 1 && !nums.some(w => w.cy > rows[0].b[0] && w.cy < rows[0].b[1]) && W.some(w => w.cy > rows[0].b[0] && w.cy < rows[0].b[1] && /^\d{1,2}\.\d{1,2}\.?$/.test(w.t))) rows = rows.slice(1).map((r, i) => Object.assign(r, { n: nums.find(w => w.cy > r.b[0] && w.cy < r.b[1]) ? r.n : i + 1 }));
+  }
+  if (rows.length < 2) return null;
+  const rb = i => { if (rows[i].b) return rows[i].b; const c = rows[i].cy, up = i ? (rows[i - 1].cy + c) / 2 : hy, dn = i < rows.length - 1 ? (c + rows[i + 1].cy) / 2 : c + (c - rows[i - 1].cy) / 2; return [up, dn]; };
+  const rowOf = y => rows.findIndex((r, i) => { const [a, b] = rb(i); return y >= a && y < b; });
+  const nMax = rows.some(r => r.tm && r.tm.length) ? rows[rows.length - 1].n : Math.max(PL_Z.length, rows[rows.length - 1].n), z = PL_Z.slice(0, nMax).map(x => x.slice()); while (z.length < nMax) z.push(['', '']);
+  rows.forEach((r, i) => { const tm = (r.tm || times.filter(t => rowOf(t.cy) === i)).slice().sort((a, b) => a.cy - b.cy || a.cx - b.cx).map(t => t.hm);
+    if (tm[0]) z[r.n - 1] = [tm[0], tm[1] && tm[1] > tm[0] ? tm[1] : plPlus(tm[0], 45)]; });
+  const n = {};
+  body.filter(w => w.cx >= left).sort((a, b) => a.cy - b.cy || a.cx - b.cx).forEach(w => { const d = [0, 1, 2, 3, 4].find(d => { const [a, b] = bnd(d); return w.cx >= a && w.cx < b; }), i = rowOf(w.cy);
+    if (d == null || i < 0) return; const k = d + '-' + (rows[i].n - 1); n[k] = (n[k] ? n[k] + ' ' : '') + w.t; });
+  const zt = rows.some(r => r.tm && r.tm.length), grid = { cols: [0, 1, 2, 3, 4].map(bnd), rows: rows.map((r, i) => [r.n - 1, ...rb(i)]) };
+  return { s: plMusikZellen(n), n, z, zt, days: best.n, rows: rows.length, grid };
+}
+// Zellen-Text → Musikstunden: gibt es Zellen mit „Mu“, zählen nur diese (dazu Chor/Band …), sonst alle mit Klasse
+function plMusikZellen(n) {
+  const keyed = Object.entries(n).map(([k, t]) => [k, plKey(t), plMusik(t)]).filter(x => x[1]), mu = keyed.some(x => x[2]), s = {};
+  keyed.forEach(([k, tg, m]) => { if (!mu || m || tg[0] === '@') s[k] = tg; }); return s;
+}
+// beide Lesungen einer Zelle zusammen (was die eine verschluckt, hat oft die andere)
+const plMix = (a, b) => { const o = {}; new Set([...Object.keys(a), ...Object.keys(b)]).forEach(k => { const x = b[k] || '', y = a[k] || ''; o[k] = x && y && x !== y ? x + ' · ' + y : x || y; }); return o; };
+// Zweiter Durchgang bei Bildern: jede Zelle einzeln lesen (deutlich genauer als die ganze Seite auf einmal)
+async function plZellen(cv, grid, onProg) {
+  const n = {}, cells = []; grid.rows.forEach(([h, a, b]) => grid.cols.forEach(([x0, x1], d) => cells.push([d + '-' + h, x0, a, x1, b])));
+  await plInit(); PLP = null; await PLW.setParameters({ tessedit_pageseg_mode: '6' });
+  try {
+    for (let i = 0; i < cells.length; i++) { const [k, x0, y0, x1, y1] = cells[i], pad = 3, w = Math.max(4, x1 - x0 - 2 * pad), h = Math.max(4, y1 - y0 - 2 * pad);
+      const sc = Math.min(3, Math.max(1, 360 / w)), c = document.createElement('canvas'); c.width = Math.round(w * sc) + 40; c.height = Math.round(h * sc) + 40;
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high'; g.drawImage(cv, x0 + pad, y0 + pad, w, h, 20, 20, w * sc, h * sc);
+      // fast leere Zellen überspringen
+      const d = g.getImageData(0, 0, c.width, c.height).data; let ink = 0; for (let j = 0; j < d.length; j += 16) if (d[j] * 0.3 + d[j + 1] * 0.59 + d[j + 2] * 0.11 < 160) ink++;
+      if (ink > 8) { const r = await PLW.recognize(c); const t = String(r.data.text || '').replace(/\s+/g, ' ').trim(); if (t) n[k] = t; }
+      onProg && onProg(Math.round((i + 1) / cells.length * 100)); }
+  } finally { await PLW.setParameters({ tessedit_pageseg_mode: '11' }); }
+  return n;
+}
+/* ---------- Ansicht ---------- */
+function planHTML() {
+  if (!ME || VIEW || !ADMIN || !window.THEO || !THEO.lnBlocks) return '';
+  const pl = plMine(), G = PV.g, tgs = plTargets(), all = (window.KONTO && KONTO.lnAll ? KONTO.lnAll() : {}) || {};
+  const sel = 'font-size:16px;padding:5px 8px;border-radius:10px;border:1px solid #c7cfdb;background:#fff';
+  let h = `<details class="panel" id="plD" style="border-color:#0e7a4f"${PV.open || PV.edit ? ' open' : ''}><summary style="cursor:pointer"><h2 style="display:inline">📅 Meine Planung von Leistungsnachweisen</h2></summary>
+  <p class="meta" style="margin:6px 0 10px">Lade deinen Stundenplan hoch (PDF, Foto oder Scan). Die App sucht darin deine Musikstunden mit Tag, Uhrzeit und Klasse – alles bleibt auf deinem Gerät, nichts geht an fremde Server. Danach legst du je Klasse fest, <b>bis wann ein Block geschafft sein muss</b> und <b>in welcher Stunde</b> der Leistungsnachweis geschrieben wird. Die Schüler sehen die Frist für die Lektionen sofort, den Test selbst erst in der Stunde.</p>
+  <h3 style="margin:8px 0 6px">1. Mein Stundenplan</h3>`;
+  if (PV.busy) h += `<p class="lead">⏳ ${esc(PV.busy)}</p>`;
+  if (G) {
+    const dl = tgs.map(t => `<option value="${esc(plShort(t.key))}">`).join('');
+    h += `${PV.msg ? `<p class="lead" style="margin:0 0 8px">${PV.msg}</p>` : ''}${PV.img ? `<details style="margin:0 0 8px" open><summary class="meta" style="cursor:pointer">Hochgeladener Stundenplan zum Vergleichen</summary><img src="${PV.img}" alt="Stundenplan" style="display:block;max-width:100%;max-height:460px;border:1px solid #c7cfdb;border-radius:8px;margin-top:6px"></details>` : ''}
+    <p class="meta" style="margin:0 0 6px">Trage in jede Zelle mit Musik die Klasse (z. B. <b>7b</b>) oder Gruppe (z. B. <b>Chor</b>) ein. Leere Zellen sind keine Musikstunden. Grau steht, was die App sonst noch gelesen hat.</p>
+    <div style="overflow-x:auto"><table class="pl-tab" style="border-collapse:collapse;font-size:14px"><tr><th>Std.</th><th>von</th><th>bis</th>${PL_TAGE.map(t => `<th>${t}</th>`).join('')}</tr>
+    ${G.z.map((z, i) => `<tr><td style="text-align:center"><b>${i + 1}.</b></td><td><input type="time" data-plz="${i}|0" value="${esc(z[0])}" style="width:6.6em"></td><td><input type="time" data-plz="${i}|1" value="${esc(z[1])}" style="width:6.6em"></td>${PL_TAGE.map((t, d) => { const k = d + '-' + i, v = G.s[k] ? plTgs(G.s[k]).map(plShort).join(', ') : '';
+      return `<td><input type="text" list="plTgL" data-pls="${k}" value="${esc(v)}" placeholder="${esc(!v && G.n && G.n[k] ? G.n[k].slice(0, 14) : '')}" title="${esc(G.n && G.n[k] || '')}" autocomplete="off" style="width:7.6em${v ? ';background:#e8f5ee;font-weight:700' : ''}"></td>`; }).join('')}</tr>`).join('')}
+    </table></div><datalist id="plTgL">${dl}</datalist>
+    <div class="row" style="gap:6px;margin:6px 0"><button type="button" class="btn small ghost" id="plRowAdd">➕ Stunde</button>${G.z.length > 6 ? '<button type="button" class="btn small ghost" id="plRowDel">➖ letzte Stunde</button>' : ''}</div>
+    <label class="meta" style="display:block;font-weight:600;margin:8px 0 4px">Ferien und freie Tage – eine Zeile je Zeitraum, z. B. „23.12.2026–09.01.2027“ oder „06.01.2027“<textarea id="plF" class="tt-ed" style="min-height:80px;margin-top:4px" placeholder="23.12.2026–09.01.2027&#10;15.02.2027–19.02.2027">${esc(G.f || '')}</textarea></label>
+    <div class="row" style="gap:6px;margin-top:8px"><button type="button" class="btn primary" id="plOk">💾 Stundenplan speichern</button><button type="button" class="btn ghost" id="plX">Abbrechen</button></div>`;
+  } else if (pl) {
+    const by = {}; Object.entries(pl.s).forEach(([k, v]) => { const [d, i] = k.split('-').map(Number); plTgs(v).forEach(tg => (by[tg] = by[tg] || []).push([d, i])); });
+    const ks = Object.keys(by).sort((a, b) => (a[0] === '@') - (b[0] === '@') || a.localeCompare(b, 'de', { numeric: true }));
+    h += ks.length ? `<div style="display:grid;gap:4px;margin:0 0 8px">${ks.map(tg => `<div><b>${esc(plLabel(tg))}:</b> ${by[tg].sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([d, i]) => `${PL_TAGE[d]} ${i + 1}. Std. (${esc(pl.z[i] ? pl.z[i][0] : '')}–${esc(pl.z[i] ? pl.z[i][1] : '')})`).join(', ')}</div>`).join('')}</div>` : '<p class="meta">Im Stundenplan sind noch keine Musikstunden eingetragen.</p>';
+    if (plFerien(pl.f).length) h += `<p class="meta" style="margin:0 0 8px">Ferien/freie Tage: ${plFerien(pl.f).map(([a, b]) => a === b ? plDE(a) : plDE(a) + '–' + plDE(b)).join(' · ')}</p>`;
+    h += `<div class="row" style="gap:6px"><button type="button" class="btn small" id="plEd">✏️ Stundenplan bearbeiten</button><label class="btn small ghost" style="cursor:pointer">📄 Neuen Stundenplan hochladen<input type="file" id="plFile" accept="application/pdf,.pdf,image/*" hidden></label></div>`;
+  } else h += `<p class="meta" style="margin:0 0 8px">Noch kein Stundenplan hinterlegt. Am besten klappt eine PDF aus dem Stundenplan-Programm. Ein Foto bitte gerade von oben, hell und so nah, dass der Plan das ganze Bild füllt.</p><div class="row" style="gap:6px"><label class="btn small primary" style="cursor:pointer">📄 Stundenplan hochladen (PDF, Foto oder Scan)<input type="file" id="plFile" accept="application/pdf,.pdf,image/*" hidden></label><button type="button" class="btn small ghost" id="plEd">✏️ Von Hand eintragen</button></div>`;
+  // 2. Planung je Klasse/Gruppe
+  const ptg = pl && !G ? [...new Set(Object.values(pl.s).flatMap(plTgs))].sort((a, b) => (a[0] === '@') - (b[0] === '@') || a.localeCompare(b, 'de', { numeric: true })) : [];
+  if (ptg.length) {
+    if (!ptg.includes(PV.tg)) { PV.tg = ptg[0]; PV.jg = null; }
+    const tg = PV.tg, t = tgs.find(x => x.key === tg), jgDef = (t && t.j) || jgOf([tg]) || 0, jg = PV.jg != null ? PV.jg : jgDef;
+    const today = plYmd(new Date()), st = plStunden(pl, tg, today, 44), cur = all[tg] || {};
+    const blocks = THEO.lnBlocks(PV.m, jg || 0);
+    h += `<h3 style="margin:16px 0 6px">2. Leistungsnachweise planen</h3>
+    <div class="row" style="gap:10px;align-items:flex-end;margin:0 0 8px">
+      <label class="meta" style="display:block;font-weight:600">Klasse oder Gruppe<select id="plTg" style="display:block;margin-top:4px;${sel}">${ptg.map(k => `<option value="${esc(k)}"${k === tg ? ' selected' : ''}>${esc(plLabel(k))}</option>`).join('')}</select></label>
+      <label class="meta" style="display:block;font-weight:600">Modul<select id="plM" style="display:block;margin-top:4px;${sel}"><option value="theo"${PV.m === 'theo' ? ' selected' : ''}>Theorie</option><option value="mg"${PV.m === 'mg' ? ' selected' : ''}>Musik – Mensch – Zeit</option></select></label>
+      <label class="meta" style="display:block;font-weight:600">Blöcke der<select id="plJg" style="display:block;margin-top:4px;${sel}"><option value="0"${!jg ? ' selected' : ''}>alle Jahrgangsstufen</option>${[5, 6, 7, 8, 9, 10].map(j => `<option value="${j}"${jg === j ? ' selected' : ''}>${j}. Klasse</option>`).join('')}</select></label>
+    </div>`;
+    if (!st.length) h += '<p class="meta">Für diese Klasse findet die App in den nächsten Wochen keine Musikstunde – bitte den Stundenplan prüfen.</p>';
+    else if (!blocks.length) h += '<p class="meta">Für diese Jahrgangsstufe gibt es in diesem Modul noch keine Blöcke.</p>';
+    else {
+      const opt = (v, cv) => `<option value="${esc(v)}"${v === cv ? ' selected' : ''}>`;
+      h += `<div class="cust" style="display:block;margin:0 0 8px;border-color:#c7cfdb"><b>⚡ Vorschlag für alle noch nicht geplanten Blöcke</b><div class="row" style="gap:8px;align-items:flex-end;margin-top:6px"><label class="meta" style="display:block">ab<input type="date" id="plS" value="${esc(PV.start || today)}" style="display:block;margin-top:4px;${sel}"></label><label class="meta" style="display:block">je Block<select id="plW" style="display:block;margin-top:4px;${sel}">${[1, 2, 3, 4, 5, 6, 8].map(n => `<option value="${n}"${+PV.wo === n ? ' selected' : ''}>${n} ${n === 1 ? 'Woche' : 'Wochen'}</option>`).join('')}</select></label><button type="button" class="btn small" id="plAuto">Vorschlag eintragen</button></div><p class="meta" style="margin:6px 0 0">Der Test kommt in die erste Musikstunde nach der Lernzeit (Ferien werden übersprungen). Die Lektionen müssen bis zum Schultag davor geschafft sein. Alles lässt sich danach noch ändern.</p></div>
+      <div style="overflow-x:auto"><table class="pl-tab" style="border-collapse:collapse;font-size:14px;width:100%"><tr><th style="text-align:left">Block</th><th>Lektionen geschafft bis</th><th>Leistungsnachweis in der Stunde</th><th></th></tr>
+      ${blocks.map(b => { const sv = cur[b.key], d = PV.rows[tg + '|' + b.key], lz = d ? d.lz : sv && sv.lz || '', sl = d ? d.st : sv ? sv.von + '|' + sv.bis : '';
+        const past = sv && sl === sv.von + '|' + sv.bis && !st.some(x => x.von + '|' + x.bis === sl);
+        return `<tr${d ? ' style="background:#fff8e1"' : ''}><td style="text-align:left"><b>${esc(b.name)}</b><span class="meta" style="display:block">${b.n} Lektionen${b.g ? ' · ' + esc(String(b.g)) + '. Kl.' : ''}${sv ? ' · ✅ geplant' : ''}${d ? ' · ✏️ noch nicht gespeichert' : ''}</span></td>
+          <td><input type="date" data-pllz="${esc(b.key)}" value="${esc(lz)}" style="${sel}"></td>
+          <td><select data-plst="${esc(b.key)}" style="${sel};max-width:280px"><option value="">– noch nicht –</option>${past ? opt(sl, sl) + esc(lnFmtK(sv.von, sv.bis)) + ' (vorbei)</option>' : ''}${st.map(x => opt(x.von + '|' + x.bis, sl) + esc(plStLab(x)) + '</option>').join('')}</select></td>
+          <td>${sv || d ? `<button type="button" class="btn small ghost" data-plx="${esc(b.key)}" title="Planung für diesen Block entfernen">✕</button>` : ''}</td></tr>`; }).join('')}
+      </table></div>
+      <div class="row" style="gap:6px;margin-top:8px"><button type="button" class="btn primary" id="plSave"${Object.keys(PV.rows).some(k => k.startsWith(tg + '|')) ? '' : ' disabled'}>💾 Planung speichern</button>${Object.keys(PV.rows).some(k => k.startsWith(tg + '|')) ? '<button type="button" class="btn ghost" id="plUndo">Änderungen verwerfen</button>' : ''}</div>
+      <p class="meta" style="margin:6px 0 0">Beim Speichern wird der Block für die Klasse auch freigegeben, falls du dort nur bestimmte Blöcke freigegeben hast (beim Chor: Theorie bzw. „Musik – Mensch – Zeit“).</p>`;
+    }
+  }
+  // 3. Übersicht
+  const me = meU(), mine = []; Object.entries(all).forEach(([t, o]) => Object.entries(o || {}).forEach(([k, x]) => { if (x && x.von && (normUser(x.by || '') === me || ptg.includes(t))) mine.push([t, k, x]); }));
+  if (mine.length) { const now = Date.now(); mine.sort((a, b) => String(a[2].von).localeCompare(String(b[2].von)));
+    h += `<h3 style="margin:16px 0 6px">Alle geplanten Leistungsnachweise</h3><div style="display:grid;gap:4px">${mine.map(([t, k, x]) => { const vb = new Date(String(x.bis).includes('T') ? x.bis : x.bis + 'T23:59').getTime() < now;
+      return `<div class="cust" style="display:block;padding:6px 10px${vb ? ';opacity:.6' : ''}"><b>${esc(lnFmtK(x.von, x.bis))}</b> · ${esc(plLabel(t))} · ${esc(window.THEO.lnModeName(k))}: ${esc(window.THEO.lnName(k))}${x.lz ? `<span class="meta" style="display:block">📚 Lektionen bis ${esc(plDE(x.lz))}${vb ? ' · vorbei' : ''}</span>` : vb ? '<span class="meta" style="display:block">vorbei</span>' : ''}</div>`; }).join('')}</div>`; }
+  return h + '</details>';
+}
+const lnFmtK = (a, b) => { try { return window.THEO.lnFmt(a, b); } catch (e) { return a + ' – ' + b; } };
+function planBind(root, rerender) {
+  const D = root.querySelector('#plD'); if (!D) return; D.ontoggle = () => { PV.open = D.open; };
+  const q = s => root.querySelector(s), on = (s, f) => { const e = q(s); if (e) e.onclick = f; };
+  const blank = () => ({ z: PL_Z.map(x => x.slice()), s: {}, n: {}, f: '' });
+  on('#plEd', () => { const pl = plMine(); PV.g = pl ? { z: pl.z.map(x => x.slice()), s: Object.assign({}, pl.s), n: {}, f: pl.f || '' } : blank(); PV.img = ''; PV.msg = ''; rerender(); });
+  const f = q('#plFile'); if (f) f.onchange = async () => { const file = f.files && f.files[0]; if (!file) return; PV.open = true; PV.busy = 'Stundenplan wird gelesen …'; rerender();
+    try { const r = await plWords(file, p => { PV.busy = String(p).startsWith('Zellen') ? 'Jede Zelle genau lesen … ' + p.slice(7) + ' %' : 'Texterkennung läuft … ' + p + ' %'; const b = document.querySelector('#plD .lead'); if (b) b.textContent = '⏳ ' + PV.busy; });
+      const P = plParse(r.words, r.lines), old = plMine(); if (P && r.cells) { P.n = plMix(P.n, r.cells); P.s = plMusikZellen(P.n); }
+      PV.img = r.img;
+      if (P) { PV.g = { z: P.z, s: P.s, n: P.n, f: old ? old.f || '' : '' }; const c = Object.keys(P.s).length;
+        PV.msg = c ? `✅ Erkannt: ${P.days} Tage, ${P.rows} Stunden und <b>${c} Musikstunde${c === 1 ? '' : 'n'}</b> (grün). Bitte vergleiche mit dem Bild und bessere aus, was nicht stimmt.${P.zt ? '' : ' <b>Uhrzeiten stehen nicht im Plan – bitte die Zeiten deiner Stunden links eintragen.</b>'}` : `Die App hat Tage und Stunden erkannt, aber keine Klassen mit Musik. Bitte trage deine Musikstunden selbst ein.`; }
+      else { PV.g = old ? { z: old.z.map(x => x.slice()), s: Object.assign({}, old.s), n: {}, f: old.f || '' } : blank(); PV.msg = '⚠️ Die App konnte in der Datei keine Tabelle mit Wochentagen finden. Bitte trage deine Musikstunden selbst ein – das Bild siehst du zum Vergleichen darüber.'; }
+    } catch (e) { console.warn(e); MT.toast('Die Datei ließ sich nicht lesen. Bitte eine PDF oder ein Foto (JPEG/PNG) nehmen.'); }
+    PV.busy = ''; rerender(); };
+  // Editor
+  const keepG = () => { const G = PV.g; if (!G) return;
+    root.querySelectorAll('[data-plz]').forEach(i => { const [r, c] = i.dataset.plz.split('|').map(Number); if (G.z[r]) G.z[r][c] = i.value; });
+    const bad = [], T = plTargets();
+    root.querySelectorAll('[data-pls]').forEach(i => { const ks = []; i.value.split(/[,;+&]| und /).map(x => x.trim()).filter(Boolean).forEach(v => { const t = T.find(x => lc(plShort(x.key)) === lc(v) || lc(x.label) === lc(v)), k = t ? t.key : plKey(v); if (k) plTgs(k).forEach(x => { if (!ks.includes(x)) ks.push(x); }); else bad.push(v); }); if (ks.length) G.s[i.dataset.pls] = ks.join(','); else delete G.s[i.dataset.pls]; });
+    const fe = q('#plF'); if (fe) G.f = fe.value; return bad; };
+  root.querySelectorAll('[data-pls]').forEach(i => i.onchange = () => { i.style.background = i.value.trim() ? '#e8f5ee' : ''; i.style.fontWeight = i.value.trim() ? '700' : ''; });
+  on('#plRowAdd', () => { keepG(); const z = PV.g.z, l = z[z.length - 1]; z.push(l && l[1] ? [l[1], plPlus(l[1], 45)] : ['', '']); rerender(); });
+  on('#plRowDel', () => { keepG(); const n = PV.g.z.length - 1; PV.g.z.pop(); PL_TAGE.forEach((t, d) => delete PV.g.s[d + '-' + n]); rerender(); });
+  on('#plX', () => { PV.g = null; PV.img = ''; PV.msg = ''; rerender(); });
+  on('#plOk', () => { const unk = keepG(); if (unk.length) { MT.toast(`„${unk[0]}“ ist keine Klasse oder Gruppe – bitte z. B. 7b oder Chor eintragen (oder die Zelle leeren).`); return; } const G = PV.g, bad = G.z.findIndex((z, i) => Object.keys(G.s).some(k => +k.split('-')[1] === i) && !(z[0] && z[1] && z[1] > z[0]));
+    if (bad >= 0) { MT.toast(`Bitte für die ${bad + 1}. Stunde Uhrzeit von und bis eintragen.`); return; }
+    plSave(G); PV.g = null; PV.img = ''; PV.msg = ''; PV.open = true; MT.toast('📅 Stundenplan gespeichert.'); rerender(); });
+  // Planung
+  const sTg = q('#plTg'); if (sTg) sTg.onchange = () => { PV.tg = sTg.value; PV.jg = null; rerender(); };
+  const sM = q('#plM'); if (sM) sM.onchange = () => { PV.m = sM.value; rerender(); };
+  const sJ = q('#plJg'); if (sJ) sJ.onchange = () => { PV.jg = +sJ.value; rerender(); };
+  const pl = plMine(), tg = PV.tg, all = (window.KONTO && KONTO.lnAll ? KONTO.lnAll() : {}) || {};
+  const rowOf = key => { const k = tg + '|' + key; if (!PV.rows[k]) { const sv = (all[tg] || {})[key]; PV.rows[k] = { lz: sv && sv.lz || '', st: sv ? sv.von + '|' + sv.bis : '' }; } return PV.rows[k]; };
+  const today = plYmd(new Date()), st = pl ? plStunden(pl, tg, today, 44) : [];
+  root.querySelectorAll('[data-pllz]').forEach(i => i.onchange = () => { const r = rowOf(i.dataset.pllz); r.lz = i.value; if (i.value && (!r.st || r.st.slice(0, 10) <= i.value)) { const x = st.find(x => x.ymd > i.value); if (x) r.st = x.von + '|' + x.bis; } rerender(); });
+  root.querySelectorAll('[data-plst]').forEach(s => s.onchange = () => { const r = rowOf(s.dataset.plst); r.st = s.value; if (s.value && (!r.lz || r.lz >= s.value.slice(0, 10))) r.lz = plVorher(pl, s.value.slice(0, 10)); rerender(); });
+  root.querySelectorAll('[data-plx]').forEach(b => b.onclick = () => { const r = rowOf(b.dataset.plx); r.lz = ''; r.st = ''; rerender(); });
+  const sS = q('#plS'), sW = q('#plW'); if (sS) sS.onchange = () => { PV.start = sS.value; }; if (sW) sW.onchange = () => { PV.wo = +sW.value; };
+  on('#plAuto', () => { const from = (sS && sS.value) || today, wo = +((sW && sW.value) || 3); PV.start = from; PV.wo = wo;
+    const t = plTargets().find(x => x.key === tg), jg = PV.jg != null ? PV.jg : (t && t.j) || jgOf([tg]) || 0, cur = all[tg] || {}; let c = from, n = 0;
+    THEO.lnBlocks(PV.m, jg).forEach(b => { const d = PV.rows[tg + '|' + b.key]; if (d ? d.st : cur[b.key]) { if (d && d.st) c = d.st.slice(0, 10) > c ? d.st.slice(0, 10) : c; else if (cur[b.key] && String(cur[b.key].von).slice(0, 10) > c) c = String(cur[b.key].von).slice(0, 10); return; }
+      const x = plStunden(pl, tg, plAdd(c, wo * 7), 30)[0]; if (!x) return; PV.rows[tg + '|' + b.key] = { lz: plVorher(pl, x.ymd), st: x.von + '|' + x.bis }; c = x.ymd; n++; });
+    MT.toast(n ? `⚡ ${n} ${n === 1 ? 'Block' : 'Blöcke'} vorgeschlagen – prüfen und speichern.` : 'Alle Blöcke sind schon geplant.'); rerender(); });
+  on('#plUndo', () => { Object.keys(PV.rows).filter(k => k.startsWith(tg + '|')).forEach(k => delete PV.rows[k]); rerender(); });
+  on('#plSave', async () => { const b = q('#plSave'); const list = Object.entries(PV.rows).filter(([k]) => k.startsWith(tg + '|')).map(([k, r]) => { const key = k.slice(tg.length + 1); if (!r.st) return { key, del: true }; const [von, bis] = r.st.split('|'); return { key, von, bis, lz: r.lz || '' }; });
+    if (list.some(x => !x.del && x.lz && x.lz >= x.von.slice(0, 10))) { MT.toast('Die Lektionen müssen vor dem Tag des Leistungsnachweises geschafft sein.'); return; }
+    b.disabled = true; try { await setLnMany(tg, list); Object.keys(PV.rows).filter(k => k.startsWith(tg + '|')).forEach(k => delete PV.rows[k]); MT.toast('📅 Planung gespeichert – die Schüler sehen die Fristen beim nächsten Öffnen.'); } catch (e) { MT.toast(e.message || 'Speichern hat nicht geklappt.'); } rerender(); });
+}
+// Mehrere Leistungsnachweise einer Klasse/Gruppe auf einmal speichern (mit Lernfrist lz) und die Blöcke dabei freigeben
+async function setLnMany(tg, list) {
+  tg = String(tg || '').toLowerCase(); if (!tg) throw new Error('Bitte eine Klasse oder Gruppe wählen.');
+  await saveKonten(() => {}, p => { const f = p.ln || {}, fr = p.frei || {}; f[tg] = f[tg] || {};
+    list.forEach(x => { if (x.del) { delete f[tg][x.key]; return; } const o = { von: x.von, bis: x.bis, by: meU(), t: Date.now() }; if (x.lz) o.lz = x.lz; f[tg][x.key] = o;
+      const md = x.key.slice(0, x.key.indexOf(':')) === 'mg' ? 'mg' : 'theo', bid = x.key.slice(x.key.indexOf(':') + 1);
+      if (tg === '@chor') { fr['@chor'] = fr['@chor'] || {}; fr['@chor'][md] = 1; }
+      else if (fr[tg] && Array.isArray(fr[tg][md]) && !fr[tg][md].includes(bid)) fr[tg][md].push(bid); });
+    if (!Object.keys(f[tg]).length) delete f[tg]; if (Object.keys(f).length) p.ln = f; else delete p.ln; LN = JSON.parse(JSON.stringify(f)); lsSet('mtLn', JSON.stringify(LN));
+    if (Object.keys(fr).length) { p.frei = fr; FREI = JSON.parse(JSON.stringify(fr)); lsSet('mtFrei', JSON.stringify(FREI)); } });
+  try { window.dispatchEvent(new Event('mt-frei')); } catch (e) {}
+}
+
+// Übersichtlich (Martin 16.12.): Klassen nach Jahrgangsstufe 5–10 in Zeilen, darunter die Gruppen
+function mbGrid(tiles) {
+  const btn = t => `<button type="button" class="btn" data-ktmb="${t.typ}|${esc(t.k)}" style="flex:0 0 auto;min-width:86px;text-align:left;padding:6px 12px"><b>${esc(t.typ === 'c' ? klSuffix(t.k) || t.k : t.lab)}</b><span class="meta" style="display:block;font-weight:400">${t.n} ${t.n === 1 ? 'Kind' : 'Kinder'}</span></button>`;
+  const cls = tiles.filter(t => t.typ === 'c'), grp = tiles.filter(t => t.typ !== 'c'), by = {};
+  cls.forEach(t => { const j = jgOf([t.k]) || 0; (by[j] = by[j] || []).push(t); });
+  const row = (lab, ts) => `<div style="display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid #e3e8ef"><b style="flex:0 0 84px">${lab}</b><div style="display:flex;flex-wrap:wrap;gap:6px">${ts.map(btn).join('')}</div></div>`;
+  const js = Object.keys(by).map(Number).sort((a, b) => (a || 99) - (b || 99));
+  return (cls.length ? `<h3 style="margin:4px 0 2px">🎒 Klassen</h3>${js.map(j => row(j ? j + '. Klasse' : 'Sonstige', by[j].sort((a, b) => a.k.localeCompare(b.k, 'de', { numeric: true })))).join('')}` : '')
+    + (grp.length ? `<h3 style="margin:12px 0 2px">👥 Gruppen</h3><div style="display:flex;flex-wrap:wrap;gap:6px;padding:6px 0;border-top:1px solid #e3e8ef">${grp.sort((a, b) => a.lab.localeCompare(b.lab, 'de')).map(btn).join('')}</div>` : '')
+    + '<p class="meta" style="margin:8px 0 0">Antippen: Schülerinnen und Schüler mit Fortschritt, Übungszeiten und Noten der Leistungsnachweise.</p>';
+}
 /* ================= Benutzerverwaltung (Lehrkräfte) ================= */
 const V = { gEdit: null, eigen: false, tab: 'list', gruppe: '', mods: [], rolle: 's', kl: '', kf: '', kc: '', all: false, print: null, text: '', busy: '', err: '', neu: null, filter: '' };
 const db = () => { const d = MT.db(); if (!d.konten || !Array.isArray(d.konten.liste)) d.konten = { liste: [] }; return d.konten; };
@@ -663,9 +1143,10 @@ const grpGet = n => { const x = grpDb()[grpKey(n)]; return x && !x.del ? x : nul
 function grpSet(n, patch) { n = String(n || '').trim(); const k = grpKey(n), o = grpDb()[k] || { l: [], by: meU() }; const x = Object.assign({}, o, patch, { name: n, upd: Date.now() }); delete x.del; grpDb()[k] = x; MT.save(); syncListe(); }
 const myGroups = () => { const me = meU(); return Object.values(grpDb()).filter(x => x && !x.del && (x.l || []).includes(me)).map(x => grpKey(x.name)); };
 // Filter der Liste (Martin 8.12.): nach Gruppe und/oder Klasse – die Liste erscheint erst nach Filter, Suche oder „Alle anzeigen“
-const inF = x => (V.kf === '__l' ? x.r === 'l' : V.kf === '__0' ? x.r !== 'l' && !(x.kl || []).length : !V.kf || memb(x).some(k => lc(k) === lc(V.kf))) && (!V.kc || classesOf(x).some(k => lc(k) === lc(V.kc)));
+const lkHit = x => { if (!V.lk || x.r === 'l') return true; if (normUser(x.by || '') === V.lk) return true; const gs = Object.values(grpDb()).filter(g => g && !g.del && (g.l || []).includes(V.lk)).map(g => grpKey(g.name)); return [...memb(x), ...classesOf(x)].some(k => gs.includes(grpKey(k))); };
+const inF = x => lkHit(x) && (V.kf === '__l' ? x.r === 'l' : V.kf === '__0' ? x.r !== 'l' && !(x.kl || []).length : !V.kf || memb(x).some(k => lc(k) === lc(V.kf))) && (!V.kc || classesOf(x).some(k => lc(k) === lc(V.kc)));
 const inQ = x => { const q = lc(V.filter); return !q || x.name.toLowerCase().includes(q) || x.user.toLowerCase().includes(q); };
-const fActive = () => !!(V.kf || V.kc || lc(V.filter) || V.all);
+const fActive = () => !!(V.kf || V.kc || lc(V.filter) || V.all || V.lk);
 const fTitle = () => [V.kf === '__l' ? 'Lehrkräfte' : V.kf === '__0' ? 'Ohne Klasse' : V.kf, V.kc].filter(Boolean).join(' · ') || 'Alle Zugänge';
 const tKey = () => V.kf && V.kf[0] !== '_' ? V.kf : V.kc || '';
 const grpCanEdit = g => !!(ME && ME.m && !VIEW) || !g || !g.by || g.by === meU();
@@ -710,11 +1191,16 @@ async function syncListe() {
     for (const k of new Set([...Object.keys(rg), ...Object.keys(lg)])) { const a = rg[k], b = lg[k]; mg[k] = !a ? b : !b ? a : (b.upd || 0) >= (a.upd || 0) ? b : a; }
     const gs = o => JSON.stringify(Object.keys(o).sort().map(k => [k, o[k].upd || 0]));
     const gLocal = gs(mg) !== gs(lg); if (gLocal) { db().gruppen = mg; MT.save(); }
-    if (sig(merged) !== sig(remote) || gs(mg) !== gs(rg)) {
-      p.liste = await encList(merged); if (Object.keys(mg).length) p.gruppen = await encList(mg);
+    // Stundenpläne der Lehrkräfte (Planung von Leistungsnachweisen): je Lehrkraft, neuere Fassung gewinnt
+    let rpl = {}; if (p.plaene) { try { rpl = await decList(p.plaene) || {}; } catch (e) { rpl = {}; } }
+    const lpl = plDb(), mpl = {};
+    for (const k of new Set([...Object.keys(rpl), ...Object.keys(lpl)])) { const a = rpl[k], b = lpl[k]; mpl[k] = !a ? b : !b ? a : (b.upd || 0) >= (a.upd || 0) ? b : a; }
+    const plLocal = gs(mpl) !== gs(lpl); if (plLocal) { db().plaene = mpl; MT.save(); }
+    if (sig(merged) !== sig(remote) || gs(mg) !== gs(rg) || gs(mpl) !== gs(rpl)) {
+      p.liste = await encList(merged); if (Object.keys(mg).length) p.gruppen = await encList(mg); if (Object.keys(mpl).length) p.plaene = await encList(mpl);
       await fetch(SYNC, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ code: CODE, key: await adminWrite(CODE), paket: p }) });
     }
-    if ((localChanged || gLocal) && MT.view() === 'lkt' && window.LK && window.LK.rerender) window.LK.rerender();
+    if ((localChanged || gLocal || plLocal) && MT.view() === 'lkt' && window.LK && window.LK.rerender) window.LK.rerender();
   } catch (e) { console.warn(e); } finally { listing = false; if (listAgain) setTimeout(syncListe, 50); }
 }
 async function makeEntryRaw(secret, data) {
@@ -1402,7 +1888,7 @@ function ownTeacherHTML() {
   return `<div class="panel" style="border-color:#1f4580"><h2>🔑 Lehrkräfte-Zugänge auf diesem Gerät</h2><p class="lead" style="margin:0 0 8px">Diese Zugänge wurden auf diesem Gerät angelegt. Tippe auf „Damit anmelden“.</p>
     <div class="plist">${L.map(x => `<div class="cust"><div><b>${esc(x.name)}</b><div class="meta"><span style="font-family:ui-monospace,Menlo,monospace">${esc(x.user)}</span> · ${x.pwSet ? '🔒 eigenes Passwort' : `${x.p ? 'Start-Code' : 'Code'} <b style="font-family:ui-monospace,Menlo,monospace">${esc(x.code)}</b>`}</div></div>${x.pwSet ? '' : `<button class="btn small primary" type="button" data-ktown="${esc(x.id)}">Damit anmelden</button>`}</div>`).join('')}</div></div>`;
 }
-function adminHTML() {
+function adminHTML(only) {
   if (!SYNC) return '<div class="panel"><p class="lead" style="margin:0">Für die Benutzerverwaltung braucht die App einen Webspace (Einstellung „syncAdresse“).</p></div>';
   if (school()) return '<div class="panel"><p class="lead" style="margin:0">Die Benutzerverwaltung geht nur auf deinem eigenen Gerät – die Namensliste wird dort gespeichert, auf einem Leihgerät ginge sie verloren.</p></div>';
   const intro = '<p class="lead" style="margin:0 0 10px">Jede Schülerin und jeder Schüler bekommt einen eigenen Zugang: Benutzername (z. B. EhrMar5e: 3 Buchstaben Nachname, 3 Buchstaben Vorname, Klasse) und Passwort (z. B. gp67-fw3u). Du ordnest sie Klassen und Gruppen zu und druckst je Klasse eine Übersicht und Passwortzettel. Jeder Zugang braucht mindestens eine Klasse oder Gruppe. Erst nach der Anmeldung erscheinen – nur für die Gruppe und ganz oben – „Unsere Lieder“ (Chor), „Unsere Band-Songs“ (Band), „Unsere Bigband-Songs“ (Bigband, Blasinstrument), „Unsere Klaviersongs“ (Klavier) und „Unsere Schlagzeug-Songs“ (Schlagzeug). Gruppen lassen sich kombinieren; „Musik allgemein“ bekommt nur, wer zugeordnet ist.</p><details class="help" style="margin:0 0 12px"><summary>Datenschutz – wo liegen die Namen?</summary><p class="meta" style="margin:6px 0 0">Die Namensliste mit den Codes liegt auf den Geräten der angemeldeten Lehrkräfte. Damit alle Lehrkräfte-Geräte dieselbe Liste sehen, liegt sie zusätzlich <b>verschlüsselt</b> auf dem Webspace – lesen können sie nur angemeldete Lehrkräfte, auf dem Webspace selbst ist nichts lesbar. Sichere die Liste als Datei (z. B. im ByCS Drive), sonst ist sie weg, wenn das Gerät verloren geht. Bitte die Nutzung mit der Schulleitung abstimmen.</p></details>';
@@ -1433,10 +1919,13 @@ function adminHTML() {
   if (V.print) return printViewHTML(V.print.list, V.print.titel);
   if (V.chk) return checkViewHTML(V.chk);
   if (V.fort && window.FORT) return FORT.teacherHTML(shown, kfTitel);
+  // Eigene Seite „Meine Klassenverwaltung“ (Martin 16.12.): nur Klassen/Gruppen und die Planung der Leistungsnachweise
+  if (only === 'klassen') return VIEW ? '<div class="panel"><p class="lead" style="margin:0">Du bist gerade im Bereich einer anderen Lehrkraft – wechsle in der Benutzerverwaltung zurück zu deinem Bereich.</p></div>' : meinBereichHTML(L) + planHTML();
   const mono = 'font-family:ui-monospace,Menlo,monospace';
   const pwCell = x => x.m || x.pwSet ? '🔒 eigenes Passwort' : !x.code ? 'Passwort unbekannt – „Neues Passwort“ geben' : `Passwort <span class="ktcode" data-ktshow="${esc(x.id)}" style="${mono};cursor:pointer;font-weight:700" title="Antippen zum Anzeigen">••••-••••</span>`;
   const tag = t => `<span style="display:inline-block;border:1px solid #c7cfdb;border-radius:999px;padding:0 8px;margin:2px 2px 0 0;font-size:12px">${esc(t)}</span>`;
   let h = `<div class="panel" style="border-color:#1f4580"><h2>👥 Benutzerverwaltung</h2>${intro}<p class="meta" style="margin:0">Angemeldet als <b>${esc(ME ? ME.anz || ME.user : '')}</b> (${ME && ME.m ? '👑 Master – du siehst alle Zugänge' : 'Lehrkraft – du siehst deinen Zugang und deine Schüler'}) · ${L.length} ${L.length === 1 ? 'Zugang' : 'Zugänge'} · ${KONTEN ? Object.keys(KONTEN).length : '…'} insgesamt auf dem Webspace</p></div>`;
+  if (!VIEW) h += '<p class="meta" style="margin:0 0 12px">🏫 Deine Klassen und Gruppen mit Fortschritt, Noten und der Planung der Leistungsnachweise findest du jetzt im Menü unter <b>„Meine Klassenverwaltung“</b>.</p>';
   if (!own || (ME && ME.m)) h += fremdHTML();
   if (VIEW) h += `<div class="panel" style="border-color:#7c3aed"><p class="lead" style="margin:0 0 8px">📂 Du bist gerade im Bereich von <b>${esc(VIEW.name)}</b>. Was du jetzt hochlädst oder anlegst, landet dort.</p><button class="btn primary" type="button" id="ktSpBack">↩ Zurück zu meinem Bereich</button></div>`;
   // Neue Zugänge
@@ -1471,9 +1960,10 @@ function adminHTML() {
     ${tKey() ? grpTeacherHTML(tKey()) : ''}
     ${!VIEW && L.some(x => x.r !== 'l' && (x.g || []).includes('chor')) ? (() => { const c = FREI['@chor'] || {}, b = (m, t) => `<button type="button" class="btn small${c[m] ? ' primary' : ' ghost'}" data-ktlf="${m}" aria-pressed="${!!c[m]}">${c[m] ? '🔓' : '🔒'} ${t}</button>`;
       return `<div class="cust" style="display:block;margin:0 0 10px;border-color:#1f4580"><b>🎵 Chor: Theorie-Module freigeben</b><p class="meta" style="margin:4px 0 8px">Schülerinnen und Schüler im Chor sehen zuerst nur die Praxis-Module. Theorie und „Musik – Mensch – Zeit“ erscheinen erst, wenn du sie hier freigibst (oder in der Lektionsliste Blöcke für ihre Klasse freigibst).</p><div class="row" style="gap:6px">${b('theo', 'Theorie')}${b('mg', 'Musik – Mensch – Zeit')}</div></div>`; })() : ''}
+    ${!VIEW && ADMIN ? kopfHTML() : ''}
     ${!fActive() ? `<div class="row" style="gap:8px;align-items:center;margin:0 0 6px"><p class="meta" style="margin:0">Wähle eine Gruppe oder Klasse oder suche einen Namen. Insgesamt ${L.length} ${L.length === 1 ? 'Zugang' : 'Zugänge'}.</p>${L.length ? `<button class="btn small ghost" type="button" id="ktAll">Alle anzeigen</button>` : ''}</div>` : `<p class="meta" style="margin:0 0 6px">${shown.length} ${shown.length === 1 ? 'Zugang' : 'Zugänge'} – ${esc(kfTitel)}${V.kf || V.kc || V.filter || V.all ? ' · <a href="#" id="ktFx">Filter zurücksetzen</a>' : ''}</p>`}
     ${seeAll && shown.length ? `<div class="row" style="margin:0 0 8px;gap:6px;align-items:center">${V.sel ? `<button class="btn small ghost" type="button" id="ktSelAll">Alle ${shown.filter(x => !x.m && normUser(x.user) !== me).length} auswählen</button><button class="btn small" type="button" id="ktSelDel" style="border-color:#c62828;color:#c62828"${V.sel.length ? '' : ' disabled'}>🗑️ ${V.sel.length} ausgewählte löschen</button><button class="btn small ghost" type="button" id="ktSelX">Abbrechen</button>` : `<button class="btn small ghost" type="button" id="ktSel">☑️ Mehrere auswählen und löschen</button>`}</div>` : ''}
-    ${shown.length ? `<div class="row" style="margin:0 0 8px"><button class="btn small primary" id="ktPrintKf" type="button">🖨️ Passwortzettel drucken – ${esc(kfTitel)}</button><button class="btn small" id="ktChkKf" type="button">📝 Liste mit Kästchen</button><button class="btn small" id="ktCsvKf" type="button">💾 Als Datei sichern</button>${window.FORT ? `<button class="btn small" id="ktFort" type="button">📈 Fortschritt ansehen</button>` : ''}</div>` : ''}
+    ${shown.length ? `<div class="row" style="margin:0 0 8px"><button class="btn small primary" id="ktPrintKf" type="button">🖨️ Passwortzettel drucken – ${esc(kfTitel)}</button><button class="btn small" id="ktChkKf" type="button">📝 Liste mit Kästchen</button><button class="btn small" id="ktCsvKf" type="button">💾 Als Datei sichern</button>${window.FORT ? `<button class="btn small" id="ktFort" type="button">📈 Statistik &amp; Fortschritt</button>` : ''}</div>` : ''}
     <div class="plist">${shown.map(x => `<div class="cust"><div><b>${esc(x.name)}</b>${normUser(x.user) === me ? ' <span class="meta">(du)</span>' : ''}<div class="meta">Kennung <span style="${mono};font-weight:700">${esc(x.user)}</span> · ${pwCell(x)}</div><div>${x.test ? tag('🧪 Test-Schüler') : ''}${x.r === 'l' ? tag(x.m ? '👑 Master' : '🎓 Lehrkraft') : ''}${(x.kl || []).map(tag).join('')}${x.r !== 'l' ? (x.g || []).map(g => tag(gInfo(g)[1])).join('') : ''}</div></div><div class="row">${x.sp && ME && ME.m && !VIEW ? `<button class="btn small" data-ktsp="${esc(x.id)}" type="button">📂 Bereich öffnen</button>` : ''}${x.r !== 'l' && !x.m && window.FORT ? `<button class="btn small" data-ktfp="${esc(x.id)}" type="button">📈 Fortschritt</button>` : ''}${x.r !== 'l' && !x.m ? `<button class="btn small ghost" data-ktgr="${esc(x.id)}" type="button">✏️ Klassen &amp; Gruppen</button>` : ''}${x.m ? '' : `<button class="btn small ghost" data-ktnew="${esc(x.id)}" type="button">🔁 Neues Passwort</button>${normUser(x.user) === me ? '' : `<button class="btn small ghost" data-ktdel="${esc(x.id)}" type="button">🗑️ Löschen</button>`}`}${V.sel && !x.m && normUser(x.user) !== me ? `<label class="btn small ghost" style="gap:6px"><input type="checkbox" data-ktsel="${esc(x.id)}"${V.sel.includes(x.id) ? ' checked' : ''}> auswählen</label>` : ''}</div>${V.gEdit && V.gEdit.id === x.id ? `<div style="flex-basis:100%;margin-top:6px"><label class="meta" style="display:block;margin:0 0 6px">Klassen und Gruppen (mit Komma trennen) <input type="text" id="ktGkl" list="ktKlList2" value="${esc(V.gEdit.kl)}" style="display:block;width:100%;max-width:360px;margin-top:4px"></label><datalist id="ktKlList2">${KL.map(k => `<option value="${esc(k)}">`).join('')}</datalist><div class="row" style="gap:6px">${GRUPPEN.filter(([k]) => grpOk(k)).map(([k, n]) => `<button type="button" class="btn small${V.gEdit.g.includes(k) ? ' primary' : ' ghost'}" data-ktgt="${k}">${n}</button>`).join('')}${LMOD.map(k => { const on = normKl(V.gEdit.kl).some(z => lc(z) === lc(modLabel(k))); return `<button type="button" class="btn small${on ? ' primary' : ' ghost'}" data-ktgm="${k}">${(MODG.find(m => m[0] === k) || [])[1]}</button>`; }).join('')}<button type="button" class="btn small" data-ktgs="${esc(x.id)}">Speichern</button><button type="button" class="btn small ghost" data-ktgx>Abbrechen</button></div><p class="meta" style="margin:4px 0 0">Benutzername und Passwort bleiben gleich.${x.pwSet || !x.code ? ' Nur wenn du Chor/Band/Bigband/Klavier/Schlagzeug änderst, bekommt diese Person ein neues Passwort.' : ' Ändert sich Chor/Band/Bigband/Klavier/Schlagzeug, meldet sich die Person einmal ab und wieder an.'}</p></div>` : ''}</div>`).join('') || (fActive() ? '<p class="meta" style="margin:0">Keine Treffer.</p>' : '')}</div>
     <p class="meta" style="margin:8px 0 0">Passwort vergessen? Tippe auf die Punkte, dann siehst du es. „Neues Passwort“ macht das alte ungültig. „Löschen“ entfernt den Zugang ganz (Webspace und Liste auf allen Lehrkräfte-Geräten) – das lässt sich nicht rückgängig machen.</p></div>`;
   h += masterHTML();
@@ -1562,6 +2052,8 @@ function bindAdmin(root, rerender) {
   on('#ktDupAll', () => runAdd('all'));
   on('#ktDupX', () => { V.dup = null; rerender(); });
   // Klassen-Filter, Drucken
+  kopfBind(root, rerender);
+  planBind(root, rerender);
   root.querySelectorAll('[data-ktlf]').forEach(b => b.onclick = async () => { const m = b.dataset.ktlf, on = !(FREI['@chor'] || {})[m]; b.disabled = true;
     try { await saveKonten(() => {}, p => { const f = p.frei || {}, c = f['@chor'] || {}; if (on) c[m] = 1; else delete c[m]; if (Object.keys(c).length) f['@chor'] = c; else delete f['@chor']; if (Object.keys(f).length) p.frei = f; else delete p.frei; FREI = JSON.parse(JSON.stringify(f)); lsSet('mtFrei', JSON.stringify(FREI)); });
       MT.toast(on ? '🔓 Freigegeben – der Chor sieht das Modul beim nächsten Öffnen der App.' : '🔒 Für den Chor wieder ausgeblendet.'); } catch (e) { MT.toast(e.message || 'Speichern hat nicht geklappt.'); } rerender(); });
@@ -1582,6 +2074,8 @@ function bindAdmin(root, rerender) {
     on('#ktcBack', () => { V.chk = null; rerender(); });
   }
   on('#ktFort', () => { keep(); V.fort = true; rerender(); window.scrollTo(0, 0); });
+  root.querySelectorAll('[data-ktmb]').forEach(b => b.onclick = () => { keep(); const [t, k] = b.dataset.ktmb.split('|'); V.kc = t === 'c' ? k : ''; V.kf = t === 'g' ? k : ''; V.filter = ''; V.all = false; V.fort = true; rerender(); window.scrollTo(0, 0); });
+  const lk = root.querySelector('#ktLk'); if (lk) lk.onchange = () => { keep(); V.lk = lk.value; rerender(); };
   root.querySelectorAll('[data-ktfp]').forEach(btn => btn.onclick = () => { keep(); V.fort = true; if (window.FORT && FORT.openKid) FORT.openKid(btn.dataset.ktfp); rerender(); window.scrollTo(0, 0); });   // Martin 9.12.: Schüler antippen → Fortschritt
   if (V.fort && window.FORT) FORT.bindTeacher(root, rerender, () => { V.fort = false; rerender(); });
   on('[data-ktpdo]', () => printSheet(V.print.list, V.print.titel));
@@ -1648,10 +2142,22 @@ window.KONTO = {
   // Klassen der angemeldeten Lehrkraft (Master: alle) als Kürzel aus den Klassen-Namen
   klassen: () => { if (!ME || ME.rolle === 's') return []; const me = normUser(ME.user), out = {}; db().liste.filter(x => x.r !== 'l' && (ME.m || !x.by || x.by === me)).forEach(x => (x.kl || []).forEach(l => { const k = klSuffix(l); if (k && !out[k]) out[k] = { key: k, label: l, j: jgOf([l]) }; })); return Object.values(out).sort((a, b) => a.key.localeCompare(b.key, 'de', { numeric: true })); },
   setFrei: async (key, mode, ids) => { key = String(key || '').toLowerCase(); if (!key) throw new Error('Bitte eine Klasse wählen.'); await saveKonten(() => {}, p => { const f = p.frei || {}; f[key] = f[key] || {}; if (ids && ids.length) f[key][mode] = ids; else delete f[key][mode]; if (!Object.keys(f[key]).length) delete f[key]; if (Object.keys(f).length) p.frei = f; else delete p.frei; FREI = JSON.parse(JSON.stringify(f)); lsSet('mtFrei', JSON.stringify(FREI)); }); },
+  // Leistungsnachweise: Schüler – meine Freischaltungen; Lehrkraft – alle, freischalten, Gruppen, Schulkopf
+  lnMine, lnAll: () => LN,
+  lnGruppen: () => { if (!ME || ME.rolle === 's') return []; const me = normUser(ME.user), gs = new Set(); db().liste.filter(x => x.r !== 'l' && (ME.m || !x.by || x.by === me)).forEach(x => (x.g || []).forEach(g => gs.add(g))); return [...gs].filter(g => modLabel(g)).map(g => ({ key: '@' + g, label: 'Gruppe: ' + modLabel(g) })); },
+  setLn: async (tg, key, x) => { tg = String(tg || '').toLowerCase(); if (!tg) throw new Error('Bitte eine Klasse oder Gruppe wählen.');
+    await saveKonten(() => {}, p => { const f = p.ln || {}; f[tg] = f[tg] || {}; if (x) f[tg][key] = { von: x.von, bis: x.bis, by: meU(), t: Date.now() }; else delete f[tg][key]; if (!Object.keys(f[tg]).length) delete f[tg];
+      if (Object.keys(f).length) p.ln = f; else delete p.ln; LN = JSON.parse(JSON.stringify(f)); lsSet('mtLn', JSON.stringify(LN)); }); },
+  lnfOf: (by, key) => (LNF[normUser(by || '')] || {})[key] || '', lnfMine: key => (LNF[meU()] || {})[key] || '', lnfGet, lnfSave, lnfSet, me_u: () => meU(),
+  _mb: L => meinBereichHTML(L), _pl: { mz: plMusikZellen, mix: plMix, parse: plParse, words: plWords, lines: plLines, prep: plPrep, ocr: plOcr, key: plKey, st: plStunden, html: planHTML }, ln2Of: (id, key) => (LN2[id] || {})[key] || null,
+  setLn2: async (id, key, x) => { if (!id) throw new Error('Kein Zugang gewählt.');
+    await saveKonten(() => {}, p => { const f = p.ln2 || {}; f[id] = f[id] || {}; if (x) f[id][key] = { von: x.von, bis: x.bis, by: meU(), t: Date.now() }; else delete f[id][key]; if (!Object.keys(f[id]).length) delete f[id];
+      if (Object.keys(f).length) p.ln2 = f; else delete p.ln2; LN2 = JSON.parse(JSON.stringify(f)); lsSet('mtLn2', JSON.stringify(LN2)); }); },
+  kopf: () => kopfGet(), kopfSet: (d) => kopfSet(d), _kopfPrep: async f => { const { cv, pdf } = await kopfCanvas(f); const a = pdf ? kopfAuto(cv) : { top: 0, end: 100 }; return { a, w: cv.width, h: cv.height, img: kopfCut(cv, a.top, a.end) }; },
   // Fortschritt (fortschritt.js): nur Schüler mit Passwort vom Zettel – Lehrkraft kennt es und kann so mitlesen
-  fortKey: async () => ME && ME.rolle === 's' && LAST && LAST.typ === 'c' && LAST.code && normUser(LAST.user) === normUser(ME.user) ? { id: await idOf(LAST.user), code: LAST.code } : null, lehrer: () => !!(ME && ME.rolle === 'l' && ADMIN), demo: isDemo, adminKey: () => ADMIN, adminWrite,
+  fortKey: async () => { const c = fortSrc(); return c ? { id: await idOf(LAST.user), code: c } : null; }, fortAuto: () => !!(SYNC && fortSrc()), lehrer: () => !!(ME && ME.rolle === 'l' && ADMIN), demo: isDemo, adminKey: () => ADMIN, adminWrite,
   sichtbar, login, logout, check, loginHTML, bindLogin, refresh, regHTML, bindReg, regOn: () => !!REG, register, masterSetup,
-  adminHTML, bindAdmin, namesFromRows, linesToNames, rowsFromFile,
+  adminHTML, bindAdmin, subOpen: () => !!(V.fort || V.print || V.chk), subClose() { V.fort = false; V.print = null; V.chk = null; }, namesFromRows, linesToNames, rowsFromFile,
   show(v) { if (v === 'area' || v === 'start' || v === 'home') refresh(); demoStyle(); }
 };
 // Kästen auf Startseite und Bereichsauswahl
