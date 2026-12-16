@@ -1,6 +1,0 @@
-mg-freeze|breakdance freeze b-boy|Ein B-Boy im „Freeze“ beim Breaking
-mg-kaffeehaus|Zimmermannsches Kaffeehaus Leipzig|Zimmermanns Kaffeehaus in Leipzig, wo Bachs Collegium musicum spielte
-mg-kinoorgel|Wurlitzer theatre organ console|Spieltisch einer Kinoorgel (Wurlitzer)
-mg-kraftwerk|Kraftwerk live concert|Die Elektronik-Pioniere Kraftwerk auf der Bühne
-mg-theremin|Theremin instrument|Ein Theremin: gespielt wird, ohne es zu berühren
-mg-trautonium|Trautonium|Das Trautonium, ein frühes elektronisches Instrument
