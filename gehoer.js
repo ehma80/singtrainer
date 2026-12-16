@@ -6132,7 +6132,7 @@ function renderList(v) {
   ${BLOCKS.map((b, bi) => !show(b) ? '' : `${!bi || BLOCKS[bi - 1].g !== b.g ? `<h2 class="th-gradeH">${esc(gName(b.jg ? b.jg.join('./') : b.g))}</h2>` : ''}<div class="panel th-block" id="thBlk${bi}"><h2>Block ${bNo(bi)}: ${esc(bName(b))}</h2><div class="th-list">${bIds(b).map(id => {
     const r = D.d[id], ok = isDone(id), bl = built(id), no = lessonNo(id);
     const lk = bl && locked(id);
-    return `<button type="button" class="th-item${id[0] === 'w' ? ' th-w' : ''}${ok ? ' th-ok' : ''}${bl ? '' : ' th-soon'}${lk ? ' th-lock' : ''}" data-id="${id}"${bl && !lk ? '' : ' aria-disabled="true"'}><span class="th-no">${ok ? '✓' : lk ? '🔒' : no || '↻'}</span><span class="th-t">${esc(T[id])}</span><small>${!bl ? 'kommt bald' : lk ? 'erst das Thema davor schaffen' : r ? `beste Runde ${r.s} %` : id[0] === 'w' ? 'Wiederholung und Abfrage' : ''}</small></button>`; }).join('')}</div></div>`).join('')}
+    return `<button type="button" class="th-item${id[0] === 'w' ? ' th-w' : ''}${ok ? ' th-ok' : ''}${bl ? '' : ' th-soon'}${lk ? ' th-lock' : ''}" data-id="${id}"${bl && !lk ? '' : ' aria-disabled="true"'}><span class="th-no">${ok ? '✓' : lk ? '🔒' : no || '↻'}</span><span class="th-t">${esc(T[id])}</span><small>${!bl ? 'kommt bald' : lk ? 'erst das Thema davor schaffen' : r ? `beste Runde ${r.s} %` : id[0] === 'w' ? 'Wiederholung und Abfrage' : ''}</small></button>`; }).join('')}${teach || ST.gs ? '' : lnTile(b)}</div></div>`).join('')}
   <div class="panel th-voice"><h2>🔊 Vorlesestimme</h2><div class="row"><select id="thVoice" aria-label="Vorlesestimme"></select><button type="button" class="btn small ghost" id="thVTest">▶ Probehören</button></div>
     <p class="lead" style="font-size:14px;margin:8px 0 0">Die App nimmt automatisch die schönste deutsche Stimme deines Geräts. <b>Tipp fürs iPad/iPhone:</b> Viel natürlichere Stimmen gibt es kostenlos unter <i>Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch</i>. Lade dort z. B. „Anna“ in der Variante <b>Premium</b> oder <b>Erweitert</b> – oder als Männerstimme „Markus“, „Yannick“ oder „Martin“ und öffne danach die App neu. Die Siri-Stimmen geben Apple-Geräte leider nicht für Webseiten frei.</p></div>
   <p class="lead" style="font-size:14px;margin-top:14px">${MODE === 'mg' ? 'Die Inhalte orientieren sich am LehrplanPLUS Musik der bayerischen Realschule (Lernbereich „Musik – Mensch – Zeit“). Die Hörbeispiele in der App sind selbst erzeugt und zeigen die Themen vereinfacht. Die YouTube-Knöpfe öffnen eine Suche nach Aufnahmen bekannter Orchester und Ensembles in einem neuen Fenster.' : 'Die Inhalte orientieren sich am LehrplanPLUS Musik der bayerischen Realschule (Lernbereich „Musik und ihre Grundlagen“). Alle Klänge werden in der App erzeugt, das Vorlesen übernimmt dein Gerät.'}</p>`;
@@ -6143,7 +6143,7 @@ function renderList(v) {
   if (teach && !ST.gs) { frBind(v); lnTeachBind(v); } else lnStudentBind(v);
   v.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { const el = $('#thBlk' + b.dataset.jump); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   voiceUI();
-  v.querySelectorAll('.th-item').forEach(b => b.onclick = () => { if (!built(b.dataset.id)) { MT.toast('Diese Lektion kommt bald – sie ist schon geplant.'); return; } if (locked(b.dataset.id)) { MT.toast('🔒 Schaff erst das Thema davor: mindestens 2 Übungen und 4 von 5 Fragen richtig.'); return; } open(b.dataset.id); });
+  v.querySelectorAll('.th-item[data-id]').forEach(b => b.onclick = () => { if (!built(b.dataset.id)) { MT.toast('Diese Lektion kommt bald – sie ist schon geplant.'); return; } if (locked(b.dataset.id)) { MT.toast('🔒 Schaff erst das Thema davor: mindestens 2 Übungen und 4 von 5 Fragen richtig.'); return; } open(b.dataset.id); });
 }
 function head(v, sub) {
   const no = lessonNo(ST.id), L = ST.L;
@@ -11838,6 +11838,26 @@ function lnHome() {
   return '';
 }
 const lnWin = (t0, t1) => lnDEs(lnYmd(t0)) + ' bis ' + lnDEs(lnYmd(t1 - 1));
+/* Am Ende jedes Blocks (Martin 16.12.): der Leistungsnachweis als graue Kachel mit Schloss; sobald die Lehrkraft
+   die Stunde festgelegt hat, steht dort der Termin mit Countdown in Tagen. Schreiben geht erst in der Stunde. */
+function lnCount(von) {
+  const d = Math.round((lnDay0(lnT0(von)) - lnDay0(Date.now())) / LN_DAY), hm = String(von).includes('T') ? ' ab ' + lnHM(von) + ' Uhr' : '';
+  return d <= 0 ? 'heute' + hm : d === 1 ? 'morgen' + hm : 'noch ' + d + ' Tage';
+}
+function lnTile(b) {
+  if (!lnLess(b).length) return ''; const md = MODE === 'mg' ? 'mg' : 'theo', key = md + ':' + b.ids[0], as = lnAssigns()[key], s = lnState(key, as), best = s.best;
+  const nm = '📝 Leistungsnachweis (Stegreifaufgabe)', when = as && as.von ? lnFmt(as.von, as.bis) : '';
+  const can = s.st === 'offen' || s.st === 'offen2' || s.st === 'laeuft', lock = !can && !best;
+  let sub = '';
+  if (!as && !best) sub = 'Den Termin legt deine Lehrkraft fest.';
+  else if (s.st === 'bald') sub = `📅 ${esc(when)} · <b>${lnCount(as.von)}</b>${as.lz && s.di.d < s.di.n ? ` · Lektionen bis ${lnWT(as.lz)} ${lnDEs(as.lz)} schaffen (${s.di.d} von ${s.di.n})` : ''}`;
+  else if (s.st === 'lernen') sub = `Jetzt dran (bis ${lnUntil(as.bis)}) – aber erst alle Lektionen schaffen: ${s.di.d} von ${s.di.n}`;
+  else if (can) sub = s.st === 'laeuft' ? 'Angefangen – tippe zum Weiterschreiben' : `Jetzt offen – schreiben bis ${s.st === 'offen2' && s.b1 ? lnDEs(lnYmd(s.b1 - 1)) : lnUntil(as.bis)}`;
+  else if (s.st === 'verpasst') sub = 'Die Stunde ist vorbei – nicht geschrieben. Sprich mit deiner Lehrkraft.';
+  else if (best) sub = `Note <b>${best.n}</b> (${best.pt} von ${LN_MAX} Punkten)${s.st === 'warten2' && s.b0 ? ` · zweite Chance ${lnCount(lnYmd(s.b0))}` : ''}`;
+  const attr = can ? ` data-lngo="${esc(key)}"` : best ? ` data-lnsee="${esc(key)}"` : ' aria-disabled="true" data-lnlock="1"';
+  return `<button type="button" class="th-item th-lnit${lock ? ' th-lock' : ''}${can ? ' on' : ''}${best ? ' th-ok' : ''}"${attr}><span class="th-no">${lock ? '🔒' : can ? '✏️' : '📝'}</span><span class="th-t">${nm}</span><small>${sub}</small></button>`;
+}
 /* Panel oben in der Lektionsliste (Schüler): Freigaben dieses Moduls mit Frist und Stand */
 function lnStudentHTML() {
   if (isTeacher() || ST.gs) return '';
@@ -11857,6 +11877,7 @@ function lnStudentHTML() {
   return `<div class="panel th-ln"><h2>📝 Deine Leistungsnachweise</h2>${rows.join('')}<p class="th-exsub" style="margin:8px 0 0">30 Punkte · Note 1 ab 27, 2 ab 23, 3 ab 19, 4 ab 15, 5 ab 10 Punkten. Bei Note 4, 5 oder 6 bekommst du eine zweite Chance.</p></div>`;
 }
 function lnStudentBind(v) {
+  v.querySelectorAll('[data-lnlock]').forEach(b => b.onclick = () => MT.toast('🔒 Der Leistungsnachweis öffnet sich erst in der Stunde, die deine Lehrkraft festlegt.'));
   v.querySelectorAll('[data-lngo]').forEach(b => b.onclick = () => lnStart(b.dataset.lngo));
   v.querySelectorAll('[data-lnles]').forEach(b => b.onclick = () => open(b.dataset.lnles));
   v.querySelectorAll('[data-lnsee]').forEach(b => b.onclick = async () => { const k = b.dataset.lnsee, rec = lnRec(k), x = lnBest(rec); if (!x) return; let T; try { T = await lnTOf(k, x); } catch (e) { MT.toast(e.message || 'Die Aufgaben ließen sich nicht laden.'); return; } ST.ln = { key: k, att: x, probe: false, T }; ST.mode = 'lnres'; render(); });
@@ -12097,7 +12118,7 @@ function lnSummary(p) {
     out.push({ key: k, name: (a[0] && a[0].t) || lnName(k), modus: lnModeName(k), a, best: lnBest(rec), cur: !!(rec && rec.cur) }); });
   return out.sort((x, y) => ((x.a[0] || {}).e || 0) - ((y.a[0] || {}).e || 0));
 }
-const LN_CSS = `#v-theo .th-lned{border:2px dashed #c7cfdb;border-radius:14px;padding:8px;margin:0 0 14px}#v-theo .th-lnedbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 6px}#v-theo .th-lnedbar select{font-size:15px;padding:4px 6px;border-radius:8px;border:1px solid #c7cfdb;margin-left:4px}#v-theo .th-lnedpt{display:inline-flex;gap:4px;align-items:center}#v-theo .th-lnedq .th-lnq{margin:0}#v-theo .th-lnsol{margin:6px 4px 0;color:#0e7a4f;font-weight:600}#v-theo .th-lnsum{font-size:18px;margin:0 0 10px}#v-theo .th-lnsum.ok{color:#0e7a4f}#v-theo .th-lnsum.bad{color:#b42318}#v-theo .th-lnedfoot select{font-size:15px;padding:5px 8px;border-radius:8px;border:1px solid #c7cfdb}#v-theo .th-ln{border-color:var(--th-c)}#v-theo .th-lnrow{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}#v-theo .th-lnrow:first-of-type{border-top:0}#v-theo .th-lnrow>div{flex:1 1 220px}#v-theo .th-lnrow small{display:block;color:var(--mut);font-size:14px;margin-top:2px}#v-theo .th-lnrow.on b{color:var(--th-c)}
+const LN_CSS = `#v-theo .th-lnit{border-style:dashed;grid-column:1/-1}#v-theo .th-lnit.th-lock{background:#eceff3;color:#5b6472}#v-theo .th-lnit.on{border-color:var(--th-c);background:#fff8e1}#v-theo .th-lnit small{white-space:normal}#v-theo .th-lned{border:2px dashed #c7cfdb;border-radius:14px;padding:8px;margin:0 0 14px}#v-theo .th-lnedbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 6px}#v-theo .th-lnedbar select{font-size:15px;padding:4px 6px;border-radius:8px;border:1px solid #c7cfdb;margin-left:4px}#v-theo .th-lnedpt{display:inline-flex;gap:4px;align-items:center}#v-theo .th-lnedq .th-lnq{margin:0}#v-theo .th-lnsol{margin:6px 4px 0;color:#0e7a4f;font-weight:600}#v-theo .th-lnsum{font-size:18px;margin:0 0 10px}#v-theo .th-lnsum.ok{color:#0e7a4f}#v-theo .th-lnsum.bad{color:#b42318}#v-theo .th-lnedfoot select{font-size:15px;padding:5px 8px;border-radius:8px;border:1px solid #c7cfdb}#v-theo .th-ln{border-color:var(--th-c)}#v-theo .th-lnrow{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}#v-theo .th-lnrow:first-of-type{border-top:0}#v-theo .th-lnrow>div{flex:1 1 220px}#v-theo .th-lnrow small{display:block;color:var(--mut);font-size:14px;margin-top:2px}#v-theo .th-lnrow.on b{color:var(--th-c)}
 #v-theo .th-lnform{display:flex;flex-wrap:wrap;gap:8px 12px;margin:6px 0 10px}#v-theo .th-lnform label{display:flex;flex-direction:column;font-weight:700;font-size:14px;gap:3px}#v-theo .th-lnform select,#v-theo .th-lnform input{font-size:16px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);max-width:min(100%,520px)}
 #v-theo .th-lnq h2,#v-theo .th-lnq h3{font-size:18px;line-height:1.35}#v-theo .th-lnno{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:99px;background:var(--th-c);color:#fff;font-size:15px;margin-right:4px}#v-theo .th-lnpt{font-size:14px;color:var(--mut);font-weight:700;white-space:nowrap}
 #v-theo .th-opt.th-sel{border-color:var(--th-c);background:color-mix(in srgb,var(--th-c) 14%,var(--card));box-shadow:0 0 0 2px var(--th-c) inset}
