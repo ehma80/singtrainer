@@ -483,6 +483,7 @@ async function fillLib() {
 }
 function ltStartHTML() {
   return `<div class="areas" style="grid-template-columns:minmax(0,1fr)">
+    ${window.KONTO && window.KONTO.adminHTML ? '<button type="button" style="background:#6d28d9" data-ltsec="klassen"><b>🏫 Meine Klassenverwaltung</b><span>Meine Klassen (5.–10. Klasse) und Gruppen: Fortschritt, Übungszeiten, Noten der Leistungsnachweise und ihre Planung</span></button>' : ''}
     <button type="button" style="background:#1f7a52" data-ltsec="add"><b>➕ Musik hinzufügen</b><span>Noten, Fotos, Liedtexte, Songs und Leadsheets – für Singen, Blasinstrument, Band oder Musik allgemein</span></button>
     <button type="button" style="background:#0f5e9c" data-ltsec="lib"><b>📚 Bibliothek</b><span>Alle Stücke auf einen Blick: wo es Noten, Liedtext und Aufnahme gibt</span></button>
     <button type="button" style="background:#b42318" data-ltsec="del"><b>🗑️ Musik löschen</b><span>Alles, was du hochgeladen hast, in einer Liste: Noten, Liedtexte, Leadsheets, Audios und Pakete</span></button>
@@ -837,7 +838,7 @@ function ltAdminHTML() {
 function bindLevels() {
   const on = (id, f) => { const e = $('#' + id); if (e) e.onclick = f; };
   const top = () => window.scrollTo(0, 0);
-  document.querySelectorAll('[data-ltsec]').forEach(b => b.onclick = () => { T.sec = b.dataset.ltsec; T.area = null; renderTeacher(); top(); });
+  document.querySelectorAll('[data-ltsec]').forEach(b => b.onclick = () => { T.sec = b.dataset.ltsec; T.area = null; if (window.KONTO && KONTO.subClose) KONTO.subClose(); renderTeacher(); top(); });
   document.querySelectorAll('[data-ltarea]').forEach(b => b.onclick = () => { T.area = b.dataset.ltarea; T.auRes = null; renderTeacher(); top(); });
   document.querySelectorAll('[data-ltdelf]').forEach(b => b.onclick = () => { T.delF = b.dataset.ltdelf; renderTeacher(); });
   on('ltLsNew', () => { if (window.BAND) window.BAND.editLs({}); });
@@ -908,7 +909,7 @@ function bindLevels() {
 function renderTeacher() {
   if (unlocked()) { if (!sessionOpen) openSession(); pushChanged(); }
   const v = $('#v-lkt'), lk = LK();
-  let h = `<button class="btn small ghost back" id="lktBack">← ${!unlocked() ? (MT.P() ? 'Menü' : 'Zurück') : T.open ? 'Zurück' : T.sec === 'add' && T.area ? 'Bereich wählen' : T.sec ? 'Übersicht' : (MT.P() ? 'Menü' : 'Zurück')}</button><h1>Für Lehrkräfte</h1>`;
+  let h = `<button class="btn small ghost back" id="lktBack">← ${!unlocked() ? (MT.P() ? 'Menü' : 'Zurück') : T.open ? 'Zurück' : T.sec === 'add' && T.area ? 'Bereich wählen' : (T.sec === 'klassen' || T.sec === 'users') && window.KONTO && KONTO.subOpen && KONTO.subOpen() ? (T.sec === 'klassen' ? 'Meine Klassen' : 'Benutzerverwaltung') : T.sec ? 'Übersicht' : (MT.P() ? 'Menü' : 'Zurück')}</button><h1>Für Lehrkräfte</h1>`;
   if (!unlocked()) {
     const rec = pwRec();
     h += `<p class="lead">In drei Schritten zum Übungspaket für deine Klasse:</p>${stepsHTML()}`;
@@ -971,8 +972,8 @@ function renderTeacher() {
       <div class="row" style="margin-top:10px"><button class="btn small" id="ltCodeCopy" type="button">Code kopieren</button><button class="btn small primary" id="ltCodeOk" type="button">Ich habe ihn notiert</button></div></div>`;
   }
   if (!T.open) {
-    h = h.replace('<h1>Für Lehrkräfte</h1>', T.sec === 'add' ? (T.area ? `<p class="meta" style="margin:8px 0 -6px;font-weight:800">➕ Musik hinzufügen</p><h1>${esc((LT_AREAS.find(x => x[0] === T.area) || [, , ''])[2])}</h1>` : '<h1>➕ Musik hinzufügen</h1>') : T.sec === 'del' ? '<h1>🗑️ Musik löschen</h1>' : T.sec === 'admin' ? '<h1>⚙️ Verwaltung</h1>' : T.sec === 'lib' ? '<h1>📚 Bibliothek</h1>' : '<h1>Was möchtest du tun?</h1>');
-    h += T.sec === 'add' ? ltAddHTML() : T.sec === 'del' ? ltDelHTML() : T.sec === 'admin' ? ltAdminHTML() : T.sec === 'lib' ? ltLibHTML() : T.sec === 'users' ? '<div id="ltUsers">' + (window.KONTO ? window.KONTO.adminHTML() : '') + '</div>' : ltStartHTML();
+    h = h.replace('<h1>Für Lehrkräfte</h1>', T.sec === 'add' ? (T.area ? `<p class="meta" style="margin:8px 0 -6px;font-weight:800">➕ Musik hinzufügen</p><h1>${esc((LT_AREAS.find(x => x[0] === T.area) || [, , ''])[2])}</h1>` : '<h1>➕ Musik hinzufügen</h1>') : T.sec === 'del' ? '<h1>🗑️ Musik löschen</h1>' : T.sec === 'admin' ? '<h1>⚙️ Verwaltung</h1>' : T.sec === 'lib' ? '<h1>📚 Bibliothek</h1>' : T.sec === 'klassen' ? '<h1>🏫 Meine Klassenverwaltung</h1>' : T.sec === 'users' ? '<h1>👥 Benutzerverwaltung</h1>' : '<h1>Was möchtest du tun?</h1>');
+    h += T.sec === 'add' ? ltAddHTML() : T.sec === 'del' ? ltDelHTML() : T.sec === 'admin' ? ltAdminHTML() : T.sec === 'lib' ? ltLibHTML() : T.sec === 'users' || T.sec === 'klassen' ? '<div id="ltUsers">' + (window.KONTO ? window.KONTO.adminHTML(T.sec === 'klassen' ? 'klassen' : '') : '') + '</div>' : ltStartHTML();
   } else {
     const p = pack(T.open);
     if (p.tmp) h += '<h2 style="margin:10px 0 0">✏️ Noten schreiben</h2>';
@@ -1161,7 +1162,7 @@ function startEdit(st, idx) {
 function bindTeacher() {
   const on = (id, f, ev = 'onclick') => { const e = $('#' + id); if (e) e[ev] = f; };
   const lk = LK(), p = T.open && pack(T.open);
-  on('lktBack', () => { if (T.open) { T.open = null; T.draft = null; T.preArea = null; renderTeacher(); } else if (T.sec === 'add' && T.area) { T.area = null; renderTeacher(); } else if (T.sec) { T.sec = null; T.area = null; renderTeacher(); } else MT.show(MT.P() ? 'home' : 'start'); window.scrollTo(0, 0); });
+  on('lktBack', () => { if (T.open) { T.open = null; T.draft = null; T.preArea = null; renderTeacher(); } else if (T.sec === 'add' && T.area) { T.area = null; renderTeacher(); } else if ((T.sec === 'klassen' || T.sec === 'users') && window.KONTO && KONTO.subOpen && KONTO.subOpen()) { KONTO.subClose(); renderTeacher(); } else if (T.sec) { T.sec = null; T.area = null; renderTeacher(); } else MT.show(MT.P() ? 'home' : 'start'); window.scrollTo(0, 0); });
   on('ltCodeCopy', async () => { try { await navigator.clipboard.writeText(T.showCode); MT.toast('Code kopiert – z. B. in deine Notizen oder eine Mail an dich selbst einfügen.'); } catch (e) { MT.toast('Bitte den Code abschreiben oder abfotografieren.'); } });
   on('ltCodeOk', () => { T.showCode = null; renderTeacher(); });
   on('ltLock', () => { T.sec = null; T.area = null; sessionOpen = false; try { sessionStorage.removeItem('mtLehrkraftOffen'); } catch (e) {} T.open = null; MT.show(MT.P() ? 'home' : 'start'); });
