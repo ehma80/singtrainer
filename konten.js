@@ -788,7 +788,7 @@ function meinBereichHTML(L) {
   const who = master ? (V.lk ? (tl.find(x => normUser(x.user) === V.lk) || {}).name : '') : '';
   return `<div class="panel" style="border-color:#0f5e9c"><h2>🏫 ${master ? (who ? 'Bereich von ' + esc(who) : 'Bereiche der Lehrkräfte') : 'Mein Bereich: meine Klassen und Gruppen'}</h2>
     ${master ? `<label class="meta" style="display:block;font-weight:600;margin:0 0 8px">Lehrkraft<select id="ktLk" style="display:block;margin-top:4px;min-width:220px;font-size:16px;padding:6px 8px;border-radius:10px;border:1px solid #c7cfdb;background:#fff"><option value="">Alle Lehrkräfte</option>${tl.map(x => `<option value="${esc(normUser(x.user))}"${normUser(x.user) === V.lk ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : '<p class="meta" style="margin:0 0 8px">Hier siehst du nur deine eigenen Klassen und Gruppen. Tippe darauf: Dann siehst du die Schülerinnen und Schüler mit ihrem Fortschritt, ihren Übungszeiten und den Noten der Leistungsnachweise. Dort kannst du auch die zweite Chance freischalten.</p>'}
-    ${tiles.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px">${tiles.map(t => `<button type="button" class="btn" data-ktmb="${t.typ}|${esc(t.k)}" style="flex:0 1 auto;text-align:left;padding:8px 12px"><b>${t.typ === 'c' ? '🎒' : '👥'} ${esc(t.lab)}</b><span class="meta" style="display:block;font-weight:400">${t.n} ${t.n === 1 ? 'Kind' : 'Kinder'} · 📈 Fortschritt &amp; Noten</span></button>`).join('')}</div>` : '<p class="meta" style="margin:0">Noch keine Klassen oder Gruppen.</p>'}</div>`;
+    ${tiles.length ? mbGrid(tiles) : '<p class="meta" style="margin:0">Noch keine Klassen oder Gruppen.</p>'}</div>`;
 }
 /* ================= Meine Planung von Leistungsnachweisen (Martin 15.12.) =================
    Die Lehrkraft lädt ihren Stundenplan hoch (PDF, Foto oder Scan). Die App liest ihn im Browser (Text der PDF über MuPDF,
@@ -1121,6 +1121,17 @@ async function setLnMany(tg, list) {
   try { window.dispatchEvent(new Event('mt-frei')); } catch (e) {}
 }
 
+// Übersichtlich (Martin 16.12.): Klassen nach Jahrgangsstufe 5–10 in Zeilen, darunter die Gruppen
+function mbGrid(tiles) {
+  const btn = t => `<button type="button" class="btn" data-ktmb="${t.typ}|${esc(t.k)}" style="flex:0 0 auto;min-width:86px;text-align:left;padding:6px 12px"><b>${esc(t.typ === 'c' ? klSuffix(t.k) || t.k : t.lab)}</b><span class="meta" style="display:block;font-weight:400">${t.n} ${t.n === 1 ? 'Kind' : 'Kinder'}</span></button>`;
+  const cls = tiles.filter(t => t.typ === 'c'), grp = tiles.filter(t => t.typ !== 'c'), by = {};
+  cls.forEach(t => { const j = jgOf([t.k]) || 0; (by[j] = by[j] || []).push(t); });
+  const row = (lab, ts) => `<div style="display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid #e3e8ef"><b style="flex:0 0 84px">${lab}</b><div style="display:flex;flex-wrap:wrap;gap:6px">${ts.map(btn).join('')}</div></div>`;
+  const js = Object.keys(by).map(Number).sort((a, b) => (a || 99) - (b || 99));
+  return (cls.length ? `<h3 style="margin:4px 0 2px">🎒 Klassen</h3>${js.map(j => row(j ? j + '. Klasse' : 'Sonstige', by[j].sort((a, b) => a.k.localeCompare(b.k, 'de', { numeric: true })))).join('')}` : '')
+    + (grp.length ? `<h3 style="margin:12px 0 2px">👥 Gruppen</h3><div style="display:flex;flex-wrap:wrap;gap:6px;padding:6px 0;border-top:1px solid #e3e8ef">${grp.sort((a, b) => a.lab.localeCompare(b.lab, 'de')).map(btn).join('')}</div>` : '')
+    + '<p class="meta" style="margin:8px 0 0">Antippen: Schülerinnen und Schüler mit Fortschritt, Übungszeiten und Noten der Leistungsnachweise.</p>';
+}
 /* ================= Benutzerverwaltung (Lehrkräfte) ================= */
 const V = { gEdit: null, eigen: false, tab: 'list', gruppe: '', mods: [], rolle: 's', kl: '', kf: '', kc: '', all: false, print: null, text: '', busy: '', err: '', neu: null, filter: '' };
 const db = () => { const d = MT.db(); if (!d.konten || !Array.isArray(d.konten.liste)) d.konten = { liste: [] }; return d.konten; };
@@ -1220,7 +1231,7 @@ async function userFor(name, taken, kl) {
   throw new Error('Für „' + name + '“ ist kein Benutzername mehr frei.');
 }
 const meU = () => ME ? normUser(ME.user) : '';
-async function addPeople(names, g, rolle, onp, eigen, bereich, kl) {
+async function addPeople(names, g, rolle, onp, eigen, bereich, kl, fix) {   // fix: { user, code } – fester Name/Passwort (Test-Schüler)
   eigen = !!eigen; kl = rolle === 'l' ? [] : normKl(Array.isArray(kl) ? kl.join(',') : kl);
   if (g.includes('chor') && !(window.TEXTT && window.TEXTT.rawKey())) throw new Error('Bitte zuerst einmal das Passwort von „Unsere Lieder“ eintragen (Verwaltung), damit die App den Schlüssel für den Chor hat.');
   if (g.includes('band') && !(window.SCHUL && window.SCHUL.rawKey('band'))) await ensureBandKey();
@@ -1228,12 +1239,12 @@ async function addPeople(names, g, rolle, onp, eigen, bereich, kl) {
   const f = await fetchKonten(); KONTEN = (f.paket && f.paket.konten) || {};
   const taken = new Set(db().liste.map(x => normUser(x.user))), out = [];
   for (let i = 0; i < names.length; i++) {
-    const name = names[i], user = await userFor(name, taken, kl[0] || ''), code = newCode();
+    const name = names[i], user = fix ? fix.user : await userFor(name, taken, kl[0] || ''), code = fix ? fix.code : newCode();
     const n = rndHex(4), ps = rndHex(16), sp = rolle === 'l' && bereich ? newSpace() : null, t = curSpace();
     const data = { r: rolle, g, k: keysFor(g, rolle), ps, u: user, vn: splitName(name).vor }; if (rolle !== 'l' && jgOf(kl)) data.j = jgOf(kl); if (sp) { data.k = { admin: b64e(ADMIN), lieder: sp.lieder, band: sp.band }; data.t = sp.t; } else if (t) data.t = t;
     const entry = await makeEntry(code, data);
     if (eigen) Object.assign(entry, { n, p: 1 }); if (rolle === 'l') entry.vb = 1; if (sp) entry.sp = await spWrap(sp);
-    out.push(Object.assign({ name, user, code, g: g.slice(), r: rolle, id: await idOf(user), zeit: Date.now(), by: meU(), entry }, kl.length ? { kl: kl.slice() } : {}, data.j ? { jv: data.j } : {}, eigen ? { n, ps, p: 1 } : {}, t ? { t } : {}, sp ? { sp } : {}));
+    out.push(Object.assign({ name, user, code, g: g.slice(), r: rolle, id: await idOf(user), zeit: Date.now(), by: meU(), entry }, kl.length ? { kl: kl.slice() } : {}, data.j ? { jv: data.j } : {}, eigen ? { n, ps, p: 1 } : {}, t ? { t } : {}, sp ? { sp } : {}, fix ? { test: 1 } : {}));
     if (onp) onp(i + 1, names.length);
     await new Promise(r => setTimeout(r, 0));
   }
@@ -1594,7 +1605,7 @@ const autoG = name => { const n = String(name || '').toLowerCase(); return (/big
 const appUrl = () => location.origin + location.pathname.replace(/index\.html$/, '');
 /* Zugangsliste + Passwortzettel (Martin 8.12., wie im Beispiel „Zugänge für Bandklasse 5e“):
    Seite 1 Übersicht für die Lehrkraft, ab Seite 2 je ein Zettel pro Kind zum Ausschneiden. Gedruckt wird direkt aus der App (oder als PDF sichern). */
-const pwOf = x => x.m || x.pwSet ? 'eigenes Passwort' : x.code ? String(x.code).toLowerCase() : '– (neues Passwort geben)';
+const pwOf = x => x.m || x.pwSet ? 'eigenes Passwort' : x.code ? (x.test ? String(x.code) : String(x.code).toLowerCase()) : '– (neues Passwort geben)';
 const host = () => appUrl().replace(/^https?:\/\//, '');
 function sheetHTML(list, titel) {
   const mix = list.some(x => x.r === 'l') || new Set(list.map(x => (x.kl || []).join(', '))).size > 1;
@@ -1877,7 +1888,7 @@ function ownTeacherHTML() {
   return `<div class="panel" style="border-color:#1f4580"><h2>🔑 Lehrkräfte-Zugänge auf diesem Gerät</h2><p class="lead" style="margin:0 0 8px">Diese Zugänge wurden auf diesem Gerät angelegt. Tippe auf „Damit anmelden“.</p>
     <div class="plist">${L.map(x => `<div class="cust"><div><b>${esc(x.name)}</b><div class="meta"><span style="font-family:ui-monospace,Menlo,monospace">${esc(x.user)}</span> · ${x.pwSet ? '🔒 eigenes Passwort' : `${x.p ? 'Start-Code' : 'Code'} <b style="font-family:ui-monospace,Menlo,monospace">${esc(x.code)}</b>`}</div></div>${x.pwSet ? '' : `<button class="btn small primary" type="button" data-ktown="${esc(x.id)}">Damit anmelden</button>`}</div>`).join('')}</div></div>`;
 }
-function adminHTML() {
+function adminHTML(only) {
   if (!SYNC) return '<div class="panel"><p class="lead" style="margin:0">Für die Benutzerverwaltung braucht die App einen Webspace (Einstellung „syncAdresse“).</p></div>';
   if (school()) return '<div class="panel"><p class="lead" style="margin:0">Die Benutzerverwaltung geht nur auf deinem eigenen Gerät – die Namensliste wird dort gespeichert, auf einem Leihgerät ginge sie verloren.</p></div>';
   const intro = '<p class="lead" style="margin:0 0 10px">Jede Schülerin und jeder Schüler bekommt einen eigenen Zugang: Benutzername (z. B. EhrMar5e: 3 Buchstaben Nachname, 3 Buchstaben Vorname, Klasse) und Passwort (z. B. gp67-fw3u). Du ordnest sie Klassen und Gruppen zu und druckst je Klasse eine Übersicht und Passwortzettel. Jeder Zugang braucht mindestens eine Klasse oder Gruppe. Erst nach der Anmeldung erscheinen – nur für die Gruppe und ganz oben – „Unsere Lieder“ (Chor), „Unsere Band-Songs“ (Band), „Unsere Bigband-Songs“ (Bigband, Blasinstrument), „Unsere Klaviersongs“ (Klavier) und „Unsere Schlagzeug-Songs“ (Schlagzeug). Gruppen lassen sich kombinieren; „Musik allgemein“ bekommt nur, wer zugeordnet ist.</p><details class="help" style="margin:0 0 12px"><summary>Datenschutz – wo liegen die Namen?</summary><p class="meta" style="margin:6px 0 0">Die Namensliste mit den Codes liegt auf den Geräten der angemeldeten Lehrkräfte. Damit alle Lehrkräfte-Geräte dieselbe Liste sehen, liegt sie zusätzlich <b>verschlüsselt</b> auf dem Webspace – lesen können sie nur angemeldete Lehrkräfte, auf dem Webspace selbst ist nichts lesbar. Sichere die Liste als Datei (z. B. im ByCS Drive), sonst ist sie weg, wenn das Gerät verloren geht. Bitte die Nutzung mit der Schulleitung abstimmen.</p></details>';
@@ -1908,11 +1919,13 @@ function adminHTML() {
   if (V.print) return printViewHTML(V.print.list, V.print.titel);
   if (V.chk) return checkViewHTML(V.chk);
   if (V.fort && window.FORT) return FORT.teacherHTML(shown, kfTitel);
+  // Eigene Seite „Meine Klassenverwaltung“ (Martin 16.12.): nur Klassen/Gruppen und die Planung der Leistungsnachweise
+  if (only === 'klassen') return VIEW ? '<div class="panel"><p class="lead" style="margin:0">Du bist gerade im Bereich einer anderen Lehrkraft – wechsle in der Benutzerverwaltung zurück zu deinem Bereich.</p></div>' : meinBereichHTML(L) + planHTML();
   const mono = 'font-family:ui-monospace,Menlo,monospace';
   const pwCell = x => x.m || x.pwSet ? '🔒 eigenes Passwort' : !x.code ? 'Passwort unbekannt – „Neues Passwort“ geben' : `Passwort <span class="ktcode" data-ktshow="${esc(x.id)}" style="${mono};cursor:pointer;font-weight:700" title="Antippen zum Anzeigen">••••-••••</span>`;
   const tag = t => `<span style="display:inline-block;border:1px solid #c7cfdb;border-radius:999px;padding:0 8px;margin:2px 2px 0 0;font-size:12px">${esc(t)}</span>`;
   let h = `<div class="panel" style="border-color:#1f4580"><h2>👥 Benutzerverwaltung</h2>${intro}<p class="meta" style="margin:0">Angemeldet als <b>${esc(ME ? ME.anz || ME.user : '')}</b> (${ME && ME.m ? '👑 Master – du siehst alle Zugänge' : 'Lehrkraft – du siehst deinen Zugang und deine Schüler'}) · ${L.length} ${L.length === 1 ? 'Zugang' : 'Zugänge'} · ${KONTEN ? Object.keys(KONTEN).length : '…'} insgesamt auf dem Webspace</p></div>`;
-  if (!VIEW) h += meinBereichHTML(L) + planHTML();
+  if (!VIEW) h += '<p class="meta" style="margin:0 0 12px">🏫 Deine Klassen und Gruppen mit Fortschritt, Noten und der Planung der Leistungsnachweise findest du jetzt im Menü unter <b>„Meine Klassenverwaltung“</b>.</p>';
   if (!own || (ME && ME.m)) h += fremdHTML();
   if (VIEW) h += `<div class="panel" style="border-color:#7c3aed"><p class="lead" style="margin:0 0 8px">📂 Du bist gerade im Bereich von <b>${esc(VIEW.name)}</b>. Was du jetzt hochlädst oder anlegst, landet dort.</p><button class="btn primary" type="button" id="ktSpBack">↩ Zurück zu meinem Bereich</button></div>`;
   // Neue Zugänge
@@ -1930,6 +1943,10 @@ function adminHTML() {
     ${V.dup ? `<div class="cust" id="ktDup" style="display:block;border-color:#e9a514;background:#fdf6e3;margin-top:10px"><b>⚠️ ${V.dup.length === 1 ? 'Diesen Namen gibt es schon' : 'Diese Namen gibt es schon'}:</b><ul style="margin:6px 0 8px;padding-left:20px">${V.dup.map(d => `<li>${esc(d.name)} – schon da als <b>${esc(d.x.name)}</b> (<span style="${mono}">${esc(d.x.user)}</span>${d.x.r === 'l' ? ', Lehrkraft' : (d.x.kl || []).length ? ', ' + esc(d.x.kl.join(', ')) : ''})${d.self ? ' – steht doppelt in deiner Eingabe' : ''}</li>`).join('')}</ul><div class="row" style="gap:6px"><button class="btn small primary" type="button" id="ktDupSkip">Doppelte weglassen</button><button class="btn small" type="button" id="ktDupAll">Trotzdem alle anlegen</button><button class="btn small ghost" type="button" id="ktDupX">Abbrechen</button></div></div>` : ''}
     <div class="row" style="margin-top:10px"><button class="btn primary" id="ktAdd" type="button">Zugänge erstellen</button></div>
     <p class="lead" id="ktBusy" style="margin:8px 0 0" ${V.busy ? '' : 'hidden'}>${esc(V.busy)}</p><p class="ferr" id="ktErr" ${V.err ? '' : 'hidden'}>${esc(V.err)}</p></div>`;
+  // Test-Schüler (Martin 15.12.): eigener Benutzername + eigenes Passwort, um die Schüler-Sicht auszuprobieren
+  if (!V.imp) h += `<div class="panel" style="border-color:#16a34a"><h2>🧪 Test-Schüler anlegen</h2><p class="lead" style="margin:0 0 8px">Damit siehst du, was deine Schülerinnen und Schüler sehen. Name, Benutzername und Passwort wählst du selbst. Danach kannst du den Test-Schüler unten in der Liste (Gruppe „Test“) mit <b>✏️ Klassen &amp; Gruppen</b> jederzeit anderen Modulen und Klassen zuordnen – Benutzername und Passwort bleiben gleich. Zum Ausprobieren in einem anderen Browser oder privaten Fenster anmelden.</p>
+    <div class="row" style="gap:10px;align-items:flex-end"><label class="meta" style="display:block;font-weight:600">Name<input type="text" id="ktTsN" value="${esc(V.tsN || 'Max Muster')}" style="display:block;margin-top:4px;min-width:180px"></label><label class="meta" style="display:block;font-weight:600">Benutzername<input type="text" id="ktTsU" value="${esc(V.tsU || 'Max.Muster')}" autocomplete="off" autocapitalize="off" style="display:block;margin-top:4px;min-width:160px"></label><label class="meta" style="display:block;font-weight:600">Passwort<input type="text" id="ktTsP" value="" autocomplete="off" autocapitalize="off" placeholder="selbst wählen" style="display:block;margin-top:4px;min-width:140px"></label><button class="btn primary" id="ktTsGo" type="button">Anlegen</button></div>
+    <p class="meta" style="margin:6px 0 0">Bitte nicht an Schüler weitergeben – das Passwort ist absichtlich einfach. Löschen geht wie bei jedem Zugang.</p></div>`;
   // Liste
   const nOf = f => L.filter(f).length, opt = (k, t, n, cur) => `<option value="${esc(k)}"${lc(cur) === lc(k) ? ' selected' : ''}>${esc(t)}${n != null ? ' (' + n + ')' : ''}</option>`;
   const nL = nOf(x => x.r === 'l'), n0 = nOf(x => x.r !== 'l' && !(x.kl || []).length);
@@ -1947,7 +1964,7 @@ function adminHTML() {
     ${!fActive() ? `<div class="row" style="gap:8px;align-items:center;margin:0 0 6px"><p class="meta" style="margin:0">Wähle eine Gruppe oder Klasse oder suche einen Namen. Insgesamt ${L.length} ${L.length === 1 ? 'Zugang' : 'Zugänge'}.</p>${L.length ? `<button class="btn small ghost" type="button" id="ktAll">Alle anzeigen</button>` : ''}</div>` : `<p class="meta" style="margin:0 0 6px">${shown.length} ${shown.length === 1 ? 'Zugang' : 'Zugänge'} – ${esc(kfTitel)}${V.kf || V.kc || V.filter || V.all ? ' · <a href="#" id="ktFx">Filter zurücksetzen</a>' : ''}</p>`}
     ${seeAll && shown.length ? `<div class="row" style="margin:0 0 8px;gap:6px;align-items:center">${V.sel ? `<button class="btn small ghost" type="button" id="ktSelAll">Alle ${shown.filter(x => !x.m && normUser(x.user) !== me).length} auswählen</button><button class="btn small" type="button" id="ktSelDel" style="border-color:#c62828;color:#c62828"${V.sel.length ? '' : ' disabled'}>🗑️ ${V.sel.length} ausgewählte löschen</button><button class="btn small ghost" type="button" id="ktSelX">Abbrechen</button>` : `<button class="btn small ghost" type="button" id="ktSel">☑️ Mehrere auswählen und löschen</button>`}</div>` : ''}
     ${shown.length ? `<div class="row" style="margin:0 0 8px"><button class="btn small primary" id="ktPrintKf" type="button">🖨️ Passwortzettel drucken – ${esc(kfTitel)}</button><button class="btn small" id="ktChkKf" type="button">📝 Liste mit Kästchen</button><button class="btn small" id="ktCsvKf" type="button">💾 Als Datei sichern</button>${window.FORT ? `<button class="btn small" id="ktFort" type="button">📈 Statistik &amp; Fortschritt</button>` : ''}</div>` : ''}
-    <div class="plist">${shown.map(x => `<div class="cust"><div><b>${esc(x.name)}</b>${normUser(x.user) === me ? ' <span class="meta">(du)</span>' : ''}<div class="meta">Kennung <span style="${mono};font-weight:700">${esc(x.user)}</span> · ${pwCell(x)}</div><div>${x.r === 'l' ? tag(x.m ? '👑 Master' : '🎓 Lehrkraft') : ''}${(x.kl || []).map(tag).join('')}${x.r !== 'l' ? (x.g || []).map(g => tag(gInfo(g)[1])).join('') : ''}</div></div><div class="row">${x.sp && ME && ME.m && !VIEW ? `<button class="btn small" data-ktsp="${esc(x.id)}" type="button">📂 Bereich öffnen</button>` : ''}${x.r !== 'l' && !x.m && window.FORT ? `<button class="btn small" data-ktfp="${esc(x.id)}" type="button">📈 Fortschritt</button>` : ''}${x.r !== 'l' && !x.m ? `<button class="btn small ghost" data-ktgr="${esc(x.id)}" type="button">✏️ Klassen &amp; Gruppen</button>` : ''}${x.m ? '' : `<button class="btn small ghost" data-ktnew="${esc(x.id)}" type="button">🔁 Neues Passwort</button>${normUser(x.user) === me ? '' : `<button class="btn small ghost" data-ktdel="${esc(x.id)}" type="button">🗑️ Löschen</button>`}`}${V.sel && !x.m && normUser(x.user) !== me ? `<label class="btn small ghost" style="gap:6px"><input type="checkbox" data-ktsel="${esc(x.id)}"${V.sel.includes(x.id) ? ' checked' : ''}> auswählen</label>` : ''}</div>${V.gEdit && V.gEdit.id === x.id ? `<div style="flex-basis:100%;margin-top:6px"><label class="meta" style="display:block;margin:0 0 6px">Klassen und Gruppen (mit Komma trennen) <input type="text" id="ktGkl" list="ktKlList2" value="${esc(V.gEdit.kl)}" style="display:block;width:100%;max-width:360px;margin-top:4px"></label><datalist id="ktKlList2">${KL.map(k => `<option value="${esc(k)}">`).join('')}</datalist><div class="row" style="gap:6px">${GRUPPEN.filter(([k]) => grpOk(k)).map(([k, n]) => `<button type="button" class="btn small${V.gEdit.g.includes(k) ? ' primary' : ' ghost'}" data-ktgt="${k}">${n}</button>`).join('')}${LMOD.map(k => { const on = normKl(V.gEdit.kl).some(z => lc(z) === lc(modLabel(k))); return `<button type="button" class="btn small${on ? ' primary' : ' ghost'}" data-ktgm="${k}">${(MODG.find(m => m[0] === k) || [])[1]}</button>`; }).join('')}<button type="button" class="btn small" data-ktgs="${esc(x.id)}">Speichern</button><button type="button" class="btn small ghost" data-ktgx>Abbrechen</button></div><p class="meta" style="margin:4px 0 0">Benutzername und Passwort bleiben gleich.${x.pwSet || !x.code ? ' Nur wenn du Chor/Band/Bigband/Klavier/Schlagzeug änderst, bekommt diese Person ein neues Passwort.' : ' Ändert sich Chor/Band/Bigband/Klavier/Schlagzeug, meldet sich die Person einmal ab und wieder an.'}</p></div>` : ''}</div>`).join('') || (fActive() ? '<p class="meta" style="margin:0">Keine Treffer.</p>' : '')}</div>
+    <div class="plist">${shown.map(x => `<div class="cust"><div><b>${esc(x.name)}</b>${normUser(x.user) === me ? ' <span class="meta">(du)</span>' : ''}<div class="meta">Kennung <span style="${mono};font-weight:700">${esc(x.user)}</span> · ${pwCell(x)}</div><div>${x.test ? tag('🧪 Test-Schüler') : ''}${x.r === 'l' ? tag(x.m ? '👑 Master' : '🎓 Lehrkraft') : ''}${(x.kl || []).map(tag).join('')}${x.r !== 'l' ? (x.g || []).map(g => tag(gInfo(g)[1])).join('') : ''}</div></div><div class="row">${x.sp && ME && ME.m && !VIEW ? `<button class="btn small" data-ktsp="${esc(x.id)}" type="button">📂 Bereich öffnen</button>` : ''}${x.r !== 'l' && !x.m && window.FORT ? `<button class="btn small" data-ktfp="${esc(x.id)}" type="button">📈 Fortschritt</button>` : ''}${x.r !== 'l' && !x.m ? `<button class="btn small ghost" data-ktgr="${esc(x.id)}" type="button">✏️ Klassen &amp; Gruppen</button>` : ''}${x.m ? '' : `<button class="btn small ghost" data-ktnew="${esc(x.id)}" type="button">🔁 Neues Passwort</button>${normUser(x.user) === me ? '' : `<button class="btn small ghost" data-ktdel="${esc(x.id)}" type="button">🗑️ Löschen</button>`}`}${V.sel && !x.m && normUser(x.user) !== me ? `<label class="btn small ghost" style="gap:6px"><input type="checkbox" data-ktsel="${esc(x.id)}"${V.sel.includes(x.id) ? ' checked' : ''}> auswählen</label>` : ''}</div>${V.gEdit && V.gEdit.id === x.id ? `<div style="flex-basis:100%;margin-top:6px"><label class="meta" style="display:block;margin:0 0 6px">Klassen und Gruppen (mit Komma trennen) <input type="text" id="ktGkl" list="ktKlList2" value="${esc(V.gEdit.kl)}" style="display:block;width:100%;max-width:360px;margin-top:4px"></label><datalist id="ktKlList2">${KL.map(k => `<option value="${esc(k)}">`).join('')}</datalist><div class="row" style="gap:6px">${GRUPPEN.filter(([k]) => grpOk(k)).map(([k, n]) => `<button type="button" class="btn small${V.gEdit.g.includes(k) ? ' primary' : ' ghost'}" data-ktgt="${k}">${n}</button>`).join('')}${LMOD.map(k => { const on = normKl(V.gEdit.kl).some(z => lc(z) === lc(modLabel(k))); return `<button type="button" class="btn small${on ? ' primary' : ' ghost'}" data-ktgm="${k}">${(MODG.find(m => m[0] === k) || [])[1]}</button>`; }).join('')}<button type="button" class="btn small" data-ktgs="${esc(x.id)}">Speichern</button><button type="button" class="btn small ghost" data-ktgx>Abbrechen</button></div><p class="meta" style="margin:4px 0 0">Benutzername und Passwort bleiben gleich.${x.pwSet || !x.code ? ' Nur wenn du Chor/Band/Bigband/Klavier/Schlagzeug änderst, bekommt diese Person ein neues Passwort.' : ' Ändert sich Chor/Band/Bigband/Klavier/Schlagzeug, meldet sich die Person einmal ab und wieder an.'}</p></div>` : ''}</div>`).join('') || (fActive() ? '<p class="meta" style="margin:0">Keine Treffer.</p>' : '')}</div>
     <p class="meta" style="margin:8px 0 0">Passwort vergessen? Tippe auf die Punkte, dann siehst du es. „Neues Passwort“ macht das alte ungültig. „Löschen“ entfernt den Zugang ganz (Webspace und Liste auf allen Lehrkräfte-Geräten) – das lässt sich nicht rückgängig machen.</p></div>`;
   h += masterHTML();
   h += `<div class="panel" style="border-color:#7c3aed"><h2>🎓 Kollegiums-Code</h2><p class="lead" style="margin:0 0 8px">Ein gemeinsamer Code fürs Kollegium (z. B. per Schulmanager verschicken). Lehrkräfte, die du oben unter „Neue Zugänge → 🎓 Lehrkraft“ angelegt hast, melden sich beim ersten Mal mit <b>Vorname, Nachname, E-Mail + Kollegiums-Code</b> an (Startseite → Registrieren) und bekommen Benutzername und Passwort angezeigt – Zettel brauchst du dann nicht zu verteilen. Gib ihn nur im Kollegium weiter, nicht an Schüler.</p>
@@ -2019,6 +2036,18 @@ function bindAdmin(root, rerender) {
     catch (x) { fail(x.message); }
   };
   on('#ktAdd', () => runAdd());
+  on('#ktTsGo', async () => {
+    const b = root.querySelector('#ktTsGo'), n = root.querySelector('#ktTsN').value.trim(), u = root.querySelector('#ktTsU').value.trim(), pw = root.querySelector('#ktTsP').value.trim();
+    V.tsN = n; V.tsU = u;
+    if (!n || !u) return MT.toast('Bitte Name und Benutzername eintragen.');
+    if (normCode(pw).length < 4) return MT.toast('Das Passwort braucht mindestens 4 Buchstaben oder Ziffern.');
+    if (db().liste.some(x => normUser(x.user) === normUser(u))) return MT.toast('Diesen Benutzernamen gibt es schon. Bitte einen anderen wählen.');
+    if ((await fetchKonten().then(f => (f.paket && f.paket.konten) || {}).catch(() => ({})))[await idOf(u)]) return MT.toast('Diesen Benutzernamen gibt es schon. Bitte einen anderen wählen.');
+    b.disabled = true; b.textContent = 'Lege an …';
+    try { await addPeople([n], [], 's', null, false, false, ['Test'], { user: u, code: pw }); keep(); V.kf = 'Test'; V.kc = ''; V.tsN = ''; V.tsU = ''; MT.toast('Test-Schüler angelegt. Ordne ihn jetzt mit „✏️ Klassen & Gruppen“ den Modulen zu.'); }
+    catch (x) { MT.toast(x.message); }
+    rerender();
+  });
   on('#ktDupSkip', () => runAdd('skip'));
   on('#ktDupAll', () => runAdd('all'));
   on('#ktDupX', () => { V.dup = null; rerender(); });
@@ -2128,7 +2157,7 @@ window.KONTO = {
   // Fortschritt (fortschritt.js): nur Schüler mit Passwort vom Zettel – Lehrkraft kennt es und kann so mitlesen
   fortKey: async () => { const c = fortSrc(); return c ? { id: await idOf(LAST.user), code: c } : null; }, fortAuto: () => !!(SYNC && fortSrc()), lehrer: () => !!(ME && ME.rolle === 'l' && ADMIN), demo: isDemo, adminKey: () => ADMIN, adminWrite,
   sichtbar, login, logout, check, loginHTML, bindLogin, refresh, regHTML, bindReg, regOn: () => !!REG, register, masterSetup,
-  adminHTML, bindAdmin, namesFromRows, linesToNames, rowsFromFile,
+  adminHTML, bindAdmin, subOpen: () => !!(V.fort || V.print || V.chk), subClose() { V.fort = false; V.print = null; V.chk = null; }, namesFromRows, linesToNames, rowsFromFile,
   show(v) { if (v === 'area' || v === 'start' || v === 'home') refresh(); demoStyle(); }
 };
 // Kästen auf Startseite und Bereichsauswahl
