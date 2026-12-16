@@ -582,7 +582,7 @@ function bindTeacher(root, rerender, back) {
   root.querySelectorAll('[data-ln2von],[data-ln2bis]').forEach(i => i.onclick = e => e.stopPropagation());
   root.querySelectorAll('[data-lnp]').forEach(b => b.onclick = e => { e.stopPropagation(); const [id, key, v, sol] = b.dataset.lnp.split('|'), d = FV.data[id], T = TH(); if (!d || !d.p || !T) return;
     const a = ((d.p.ln || {})[key] || { a: [] }).a.find(z => z.v === v), r = (FV.last ? FV.last.rows : []).find(z => z.x.id === id); if (!a) return; const x = r ? r.x : {};
-    T.lnPrint({ key, ar: a.ar, s: a.s, v: a.v, ans: a.ans, pt: a.pt, n: a.n, e: a.e, w: a.w, name: x.name || '', klasse: (x.kl || []).join(', '), loes: sol === '1' }); });
+    T.lnPrint({ key, ar: a.ar, s: a.s, v: a.v, f: a.f, ans: a.ans, pt: a.pt, n: a.n, e: a.e, w: a.w, name: x.name || '', klasse: (x.kl || []).join(', '), loes: sol === '1' }); });
   const bk = root.querySelector('[data-fpback]'); if (bk) bk.onclick = () => { FV.open = ''; back(); };
 }
 

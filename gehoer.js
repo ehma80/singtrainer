@@ -6068,6 +6068,7 @@ function render() {
   const v = $('#v-' + MODE); if (!v) return; css(); echoClear(); const ov = $('#v-' + (MODE === 'mg' ? 'theo' : 'mg')); if (ov) ov.innerHTML = '';
   if (ST.mode === 'ln' && ST.ln) return lnRender(v);
   if (ST.mode === 'lnres' && ST.ln) return lnResult(v);
+  if (ST.mode === 'lned' && ST.lne) return lnEditRender(v);
   if (ST.mode === 'list' || !ST.L) return renderList(v);
   if (ST.mode === 'page') return renderPage(v);
   if (ST.mode === 'quiz') return renderQuiz(v);
@@ -11858,16 +11859,16 @@ function lnStudentHTML() {
 function lnStudentBind(v) {
   v.querySelectorAll('[data-lngo]').forEach(b => b.onclick = () => lnStart(b.dataset.lngo));
   v.querySelectorAll('[data-lnles]').forEach(b => b.onclick = () => open(b.dataset.lnles));
-  v.querySelectorAll('[data-lnsee]').forEach(b => b.onclick = () => { const rec = lnRec(b.dataset.lnsee), x = lnBest(rec); if (x) { ST.ln = { key: b.dataset.lnsee, att: x, probe: false }; ST.mode = 'lnres'; render(); } });
+  v.querySelectorAll('[data-lnsee]').forEach(b => b.onclick = async () => { const k = b.dataset.lnsee, rec = lnRec(k), x = lnBest(rec); if (!x) return; let T; try { T = await lnTOf(k, x); } catch (e) { MT.toast(e.message || 'Die Aufgaben ließen sich nicht laden.'); return; } ST.ln = { key: k, att: x, probe: false, T }; ST.mode = 'lnres'; render(); });
 }
 /* Starten (oder einen angefangenen Versuch fortsetzen – mit denselben Fragen) */
-function lnStart(key, probe) {
+async function lnStart(key, probe) {
   speakStop(); try { MT.hush(); } catch (e) {}
   let cur;
   if (probe) cur = { v: 'A', s: Math.floor(Math.random() * 2 ** 31), ar: AR(), z: Date.now(), ans: [] };
   else { const s = lnState(key, lnAssigns()[key]); if (!['offen', 'offen2', 'laeuft'].includes(s.st)) { MT.toast('Dieser Leistungsnachweis ist gerade nicht offen.'); render(); return; }
-    const rec = lnRec(key, true); if (!rec.cur) { const as = lnAssigns()[key] || {}; rec.cur = { v: s.v, s: Math.floor(Math.random() * 2 ** 31), ar: AR(), z: Date.now(), ans: [], w: s.v === 'B' ? (as.z2 ? [as.z2.von, as.z2.bis] : s.b0 ? [lnYmd(s.b0), lnYmd(s.b1 - 1)] : null) : as.von ? [as.von, as.bis] : null }; try { MT.save(); } catch (e) {} } cur = rec.cur; }
-  const T = lnBuild(key, cur.ar, cur.s, cur.v);
+    const rec = lnRec(key, true); if (!rec.cur) { const as = lnAssigns()[key] || {}; rec.cur = { v: s.v, f: lnFid(key, as) || undefined, s: Math.floor(Math.random() * 2 ** 31), ar: AR(), z: Date.now(), ans: [], w: s.v === 'B' ? (as.z2 ? [as.z2.von, as.z2.bis] : s.b0 ? [lnYmd(s.b0), lnYmd(s.b1 - 1)] : null) : as.von ? [as.von, as.bis] : null }; try { MT.save(); } catch (e) {} } cur = rec.cur; }
+  let T; try { T = await lnTOf(key, cur); } catch (e) { MT.toast(e.message || 'Die Aufgaben ließen sich nicht laden.'); return; }
   if (!T.qs.length) { MT.toast('Für diesen Block gibt es noch keine Fragen.'); return; }
   ST.ln = { key, cur, T, probe: !!probe }; ST.mode = 'ln'; render(); window.scrollTo(0, 0);
 }
@@ -11906,7 +11907,7 @@ function lnRender(v) {
     lnFinish(); };
 }
 function lnFinish() {
-  const L = ST.ln, sc = lnScore(L.T.qs, L.cur.ans), att = { v: L.cur.v, s: L.cur.s, ar: L.cur.ar, z: L.cur.z, w: L.cur.w || null, e: Date.now(), ans: L.cur.ans, pt: sc.pt, n: sc.n, r: sc.r, t: L.T.t, m: lnSplit(L.key).mode };
+  const L = ST.ln, sc = lnScore(L.T.qs, L.cur.ans), att = { v: L.cur.v, f: L.cur.f, s: L.cur.s, ar: L.cur.ar, z: L.cur.z, w: L.cur.w || null, e: Date.now(), ans: L.cur.ans, pt: sc.pt, n: sc.n, r: sc.r, t: L.T.t, m: lnSplit(L.key).mode };
   if (!L.probe) { const rec = lnRec(L.key, true); rec.a = (rec.a || []).filter(x => x.v !== att.v).concat([att]); delete rec.cur; try { MT.save(); } catch (e) {}
     try { if (MT.fortLog) MT.fortLog(lnSplit(L.key).mode, 'Leistungsnachweis' + (att.v === 'B' ? ' (2. Versuch)' : '') + ': ' + L.T.t + ' – Note ' + att.n + ' (' + att.pt + '/' + LN_MAX + ' P.)', att.n <= 4); } catch (e) {}
     try { if (window.FORT && FORT.push) FORT.push(true); } catch (e) {} }
@@ -11933,6 +11934,78 @@ function lnResult(v) {
   v.querySelectorAll('[data-rv]').forEach(b => b.onclick = () => open(b.dataset.rv));
   homeText();
 }
+/* ---------- Eigene Fassung der Lehrkraft (Martin 16.12.): vorher ansehen, Fragen austauschen, Aufgabenform ändern ----------
+   Gespeichert als feste Fragenliste für den ersten Versuch (A) und die zweite Chance (B) unter einem eigenen Code (konten.js lnfSave).
+   Schüler einer Lehrkraft mit Fassung bekommen genau diese Fragen; ohne Fassung bleibt alles wie bisher (Zufall je Kind). */
+const lnFid = (key, as) => { try { return as && as.by && window.KONTO && KONTO.lnfOf ? KONTO.lnfOf(as.by, key) : ''; } catch (e) { return ''; } };
+async function lnTOf(key, o) {
+  if (o && o.f && window.KONTO && KONTO.lnfGet) { const F = await KONTO.lnfGet(o.f);
+    if (F) { const qs = (o.v === 'B' && F.B && F.B.length ? F.B : F.A) || []; return { qs: JSON.parse(JSON.stringify(qs)), t: F.t || lnName(key) }; } }
+  return lnBuild(key, (o && o.ar) || 'allg', o && o.s, (o && o.v) || 'A');
+}
+const LN_FIX = { mc: 0, fr: 0 }; // nur bei Auswahl und Frei antworten lassen sich die Punkte frei wählen (1–4)
+const lnPtsSum = qs => qs.reduce((s, q) => s + q.pt, 0);
+function lnBalance(qs) {
+  let d = LN_MAX - lnPtsSum(qs); const adj = qs.map((q, i) => i).filter(i => qs[i].k in LN_FIX).sort((a, b) => (!!qs[a].gw - !!qs[b].gw) || (qs[a].k === 'mc' ? -1 : 1));
+  for (let g = 0; d !== 0 && g < 200; g++) { const i = adj.find(j => d > 0 ? qs[j].pt < (qs[j].k === 'mc' ? 3 : 4) : qs[j].pt > 1); if (i == null) break; qs[i].pt += d > 0 ? 1 : -1; d += d > 0 ? -1 : 1; }
+}
+const lnTyp = q => (q.gw ? 'g' : 't') + q.k;
+const lnSigE = q => lnSig(q) + '|' + (q.items ? q.items.map(x => x.s || x.ans || '').join('/') : '') + (q.it ? q.it.join('/') : '');
+function lnCands(E) {
+  if (E.c) return E.c; const c = {}, seen = new Set();
+  for (let n = 1; n <= 12; n++) { const T = lnBuild(E.key, E.ar, (E.seed + n * 7919) >>> 0, n % 3 ? 'A' : 'B');
+    T.qs.forEach(q => { const sg = lnSigE(q); if (seen.has(sg)) return; seen.add(sg); (c[lnTyp(q)] = c[lnTyp(q)] || []).push(q); }); }
+  return (E.c = c);
+}
+function lnCandFor(E, typ, not) {
+  const used = new Set(E.A.concat(E.B).map(lnSigE)), from = new Set(E.A.concat(E.B).flatMap(q => q.from || []));
+  const all = (lnCands(E)[typ] || []).filter(q => !used.has(lnSigE(q)) && lnSigE(q) !== not), clean = all.filter(q => !(q.from || []).some(f => from.has(f))), list = clean.length ? clean : all;
+  return list.length ? JSON.parse(JSON.stringify(list[Math.floor(Math.random() * list.length)])) : null;
+}
+async function lnEdit(key) {
+  const ar = AR(), fid = window.KONTO && KONTO.lnfMine ? KONTO.lnfMine(key) : '', seed = Math.floor(Math.random() * 2 ** 31);
+  let A, B, saved = false;
+  if (fid) { try { const F = await KONTO.lnfGet(fid); if (F) { A = F.A; B = F.B; saved = true; } } catch (e) { MT.toast(e.message); } }
+  if (!A) { A = lnBuild(key, ar, seed, 'A').qs; B = lnBuild(key, ar, seed, 'B').qs; }
+  if (!A.length) { MT.toast('Für diesen Block gibt es noch keine Fragen.'); return; }
+  ST.lne = { key, ar, seed, A: JSON.parse(JSON.stringify(A)), B: JSON.parse(JSON.stringify(B || [])), v: 'A', fid, saved, dirty: false, t: lnName(key) };
+  ST.mode = 'lned'; render(); window.scrollTo(0, 0);
+}
+function lnEditRender(v) {
+  const E = ST.lne, qs = E[E.v], sum = lnPtsSum(qs), nGw = qs.filter(q => q.gw).length, c = lnCands(E);
+  const types = g => Object.keys(c).filter(t => t[0] === g && c[t].length).map(t => t.slice(1));
+  const opt = (q, i) => { const ts = types(q.gw ? 'g' : 't'); return `<select data-lnet="${i}" aria-label="Aufgabenform">${ts.map(k => `<option value="${k}"${k === q.k ? ' selected' : ''}>${LN_KIND[k]}</option>`).join('')}</select>`; };
+  v.innerHTML = `<div class="row" style="justify-content:space-between"><button class="btn small ghost back" id="lneOut">← Inhaltsverzeichnis</button><span class="th-crumb">Leistungsnachweis anpassen</span></div>
+  <h1 class="th-h1">✏️ ${esc(E.t)}</h1>
+  <div class="panel th-lnhead"><p>So sieht der Leistungsnachweis aus – mit Lösungen. Du kannst <b>einzelne Aufgaben austauschen</b> (🔄), <b>die Aufgabenform ändern</b>, Aufgaben entfernen oder hinzufügen und bei „Auswahl“ und „Frei antworten“ die Punkte ändern. Zusammen müssen es genau ${LN_MAX} Punkte sein.</p>
+  <p class="th-exsub">${E.saved && !E.dirty ? '✅ Das ist deine gespeicherte Fassung. ' : ''}Wenn du speicherst, bekommen <b>alle deine Klassen und Gruppen</b> für diesen Block genau diese Aufgaben (ohne eigene Fassung bekommt jedes Kind zufällig andere). Wer schon angefangen oder abgegeben hat, behält seine Aufgaben.</p>
+  <div class="row" style="gap:6px"><button type="button" class="btn small${E.v === 'A' ? ' primary' : ' ghost'}" data-lnev="A">1. Versuch</button><button type="button" class="btn small${E.v === 'B' ? ' primary' : ' ghost'}" data-lnev="B">Zweite Chance (andere Aufgaben)</button></div></div>
+  ${qs.map((q, i) => (i === 0 && nGw ? '<h2 class="th-lnsec">Grundwissen</h2>' : i === nGw ? `<h2 class="th-lnsec">Aufgaben zum Thema</h2>` : '') +
+    `<div class="th-lned"><div class="th-lnedbar"><button type="button" class="btn small" data-lner="${i}" title="Andere Aufgabe derselben Form">🔄 Andere Aufgabe</button><label>Form ${opt(q, i)}</label>${q.k in LN_FIX ? `<span class="th-lnedpt"><button type="button" class="btn small ghost" data-lnep="${i}|-1" aria-label="ein Punkt weniger"${q.pt <= 1 ? ' disabled' : ''}>−</button><b>${q.pt} P.</b><button type="button" class="btn small ghost" data-lnep="${i}|1" aria-label="ein Punkt mehr"${q.pt >= 4 ? ' disabled' : ''}>+</button></span>` : `<span class="th-lnedpt"><b>${q.pt} P.</b></span>`}<button type="button" class="btn small ghost" data-lnex="${i}" title="Aufgabe entfernen"${qs.length <= 2 ? ' disabled' : ''}>🗑️</button></div>
+    <div class="th-lnedq" inert>${lnQApp(q, i, undefined, true)}</div><p class="th-lnsol">✔ Lösung: ${esc(lnSolTxt(q))}</p></div>`).join('')}
+  <div class="panel th-lnedfoot"><p class="th-lnsum${sum === LN_MAX ? ' ok' : ' bad'}">Zusammen: <b>${sum} von ${LN_MAX} Punkten</b>${sum === LN_MAX ? ' ✓' : sum > LN_MAX ? ' – bitte ' + (sum - LN_MAX) + ' Punkt(e) wegnehmen' : ' – es fehlen ' + (LN_MAX - sum) + ' Punkt(e)'}</p>
+    <div class="row" style="gap:6px;align-items:center"><select id="lneAddT" aria-label="Aufgabenform">${types('t').map(k => `<option value="t${k}">${LN_KIND[k]}</option>`).join('')}${types('g').map(k => `<option value="g${k}">Grundwissen: ${LN_KIND[k]}</option>`).join('')}</select><button type="button" class="btn small" id="lneAdd">➕ Aufgabe hinzufügen</button></div>
+    <div class="row" style="gap:6px;margin-top:10px"><button type="button" class="btn primary" id="lneSave"${sum === LN_MAX ? '' : ' disabled'}>💾 Fassung speichern</button><button type="button" class="btn ghost" id="lnePrint">🖨 Ausdruck mit Lösungen</button><button type="button" class="btn ghost" id="lneNew">🎲 Ganz neu zusammenstellen</button>${E.fid ? '<button type="button" class="btn ghost" id="lneDrop">↩ Eigene Fassung löschen (wieder Zufall)</button>' : ''}</div>
+    <p class="msg" id="lneMsg" aria-live="polite"></p></div>`;
+  const up = () => { E.dirty = true; render(); };
+  $('#lneOut').onclick = () => { if (E.dirty && !$('#lneOut').dataset.sure) { $('#lneOut').dataset.sure = 1; $('#lneOut').textContent = 'Ohne Speichern zurück?'; return; } ST.mode = 'list'; ST.lne = null; ST.lnOpen = true; render(); };
+  v.querySelectorAll('[data-lnev]').forEach(b => b.onclick = () => { E.v = b.dataset.lnev; render(); });
+  v.querySelectorAll('[data-lner]').forEach(b => b.onclick = () => { const i = +b.dataset.lner, q = qs[i], n = lnCandFor(E, lnTyp(q), lnSigE(q)); if (!n) { MT.toast('Für diese Aufgabenform gibt es im Block keine weitere Aufgabe.'); return; }
+    if (n.k in LN_FIX) n.pt = Math.min(n.k === 'mc' ? 3 : 4, q.pt); qs[i] = n; lnBalance(qs); up(); });
+  v.querySelectorAll('[data-lnet]').forEach(s => s.onchange = () => { const i = +s.dataset.lnet, q = qs[i], n = lnCandFor(E, (q.gw ? 'g' : 't') + s.value); if (!n) { MT.toast('Dafür gibt es im Block keine passende Aufgabe.'); render(); return; } qs[i] = n; lnBalance(qs); up(); });
+  v.querySelectorAll('[data-lnep]').forEach(b => b.onclick = () => { const [i, d] = b.dataset.lnep.split('|').map(Number); qs[i].pt = Math.max(1, Math.min(4, qs[i].pt + d)); up(); });
+  v.querySelectorAll('[data-lnex]').forEach(b => b.onclick = () => { qs.splice(+b.dataset.lnex, 1); lnBalance(qs); up(); });
+  $('#lneAdd').onclick = () => { const t = $('#lneAddT').value, n = lnCandFor(E, t); if (!n) { MT.toast('Dafür gibt es im Block keine weitere Aufgabe.'); return; }
+    if (n.gw) qs.splice(qs.filter(q => q.gw).length, 0, n); else if (n.k === 'mc') qs.push(n); else { const j = qs.findIndex(q => !q.gw && q.k === 'mc'); qs.splice(j < 0 ? qs.length : j, 0, n); } lnBalance(qs); up(); };
+  $('#lneNew').onclick = () => { const b = $('#lneNew'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich alles neu?'; return; } E.seed = Math.floor(Math.random() * 2 ** 31); E.c = null; E.A = lnBuild(E.key, E.ar, E.seed, 'A').qs; E.B = lnBuild(E.key, E.ar, E.seed, 'B').qs; up(); };
+  $('#lnePrint').onclick = () => lnPrint({ key: E.key, v: E.v, T: { qs: E[E.v], t: E.t }, blank: true });
+  $('#lneSave').onclick = async () => { const b = $('#lneSave'); if (lnPtsSum(E.A) !== LN_MAX || (E.B.length && lnPtsSum(E.B) !== LN_MAX)) { $('#lneMsg').textContent = `Beide Fassungen brauchen genau ${LN_MAX} Punkte (1. Versuch: ${lnPtsSum(E.A)}, zweite Chance: ${lnPtsSum(E.B)}).`; return; }
+    b.disabled = true; $('#lneMsg').textContent = 'Wird gespeichert …';
+    try { E.fid = await KONTO.lnfSave(E.key, { key: E.key, ar: E.ar, t: E.t, A: E.A, B: E.B }); E.saved = true; E.dirty = false; MT.toast('💾 Gespeichert – deine Klassen bekommen ab jetzt diese Aufgaben.'); render(); }
+    catch (e) { $('#lneMsg').textContent = e.message || 'Speichern hat nicht geklappt.'; b.disabled = false; } };
+  const dr = $('#lneDrop'); if (dr) dr.onclick = async () => { if (!dr.dataset.sure) { dr.dataset.sure = 1; dr.textContent = 'Wirklich löschen?'; return; } dr.disabled = true;
+    try { await KONTO.lnfSet(E.key, ''); MT.toast('Eigene Fassung gelöscht – jedes Kind bekommt wieder zufällige Aufgaben.'); ST.mode = 'list'; ST.lne = null; ST.lnOpen = true; render(); } catch (e) { MT.toast(e.message || 'Hat nicht geklappt.'); dr.disabled = false; } };
+}
 /* ---------- Lehrkraft: freischalten mit Zeitraum, Probe, Druckvorlage ---------- */
 function lnTargets() {
   const K = window.KONTO; let ks = []; try { ks = K && K.klassen ? K.klassen() : []; } catch (e) {}
@@ -11957,11 +12030,11 @@ function lnTeachHTML() {
     <label>Tag der Stunde<input type="date" id="lnTag" value="${ST.lnTag || today}"></label><label>von<input type="time" id="lnVon" value="${ST.lnVon || '08:00'}"></label><label>bis<input type="time" id="lnBis" value="${ST.lnBis || '08:45'}"></label>` : ''}
   </div>
   ${tg.length ? '<div class="row"><button type="button" class="btn primary small" id="lnSave">📝 Freischalten</button></div>' : '<p class="th-exsub">Melde dich als Lehrkraft an und lege in der Benutzerverwaltung Zugänge mit Klasse oder Gruppe an – dann kannst du hier freischalten.</p>'}
-  <div class="row"><button type="button" class="btn small ghost" id="lnProbe">👀 Probe ansehen</button><button type="button" class="btn small ghost" id="lnPrint">🖨 Druckvorlage mit Lösungen</button></div>`}</details>`;
+  <div class="row"><button type="button" class="btn small" id="lnEdit">✏️ Ansehen &amp; anpassen${window.KONTO && KONTO.lnfMine && KONTO.lnfMine(md + ':' + sel) ? ' (eigene Fassung ✓)' : ''}</button><button type="button" class="btn small ghost" id="lnProbe">👀 Probe ansehen</button><button type="button" class="btn small ghost" id="lnPrint">🖨 Druckvorlage mit Lösungen</button></div>`}</details>`;
 }
 function lnTeachBind(v) {
   const d = v.querySelector('.th-lnt'); if (!d) return; d.ontoggle = () => { ST.lnOpen = d.open; };
-  const md = MODE === 'mg' ? 'mg' : 'theo', bs = $('#lnB'); if (bs) bs.onchange = () => { ST.lnB = bs.value; };
+  const md = MODE === 'mg' ? 'mg' : 'theo', bs = $('#lnB'); if (bs) bs.onchange = () => { ST.lnB = bs.value; ST.lnOpen = true; render(); };
   const key = () => md + ':' + (bs ? bs.value : '');
   const sv = $('#lnSave'); if (sv) sv.onclick = async () => { const tag = $('#lnTag').value, hv = $('#lnVon').value, hb = $('#lnBis').value, von = tag + 'T' + hv, bis = tag + 'T' + hb;
     if (!tag || !hv || !hb || hb <= hv) { MT.toast('Bitte Tag und Uhrzeit wählen – „bis“ muss nach „von“ liegen.'); return; }
@@ -11971,13 +12044,14 @@ function lnTeachBind(v) {
   v.querySelectorAll('[data-lndel]').forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Wirklich zurücknehmen?'; return; } const [t, k] = b.dataset.lndel.split('|'); b.disabled = true;
     try { await KONTO.setLn(t, k, null); MT.toast('Freigabe zurückgenommen.'); ST.lnOpen = true; render(); } catch (e) { MT.toast(e.message || 'Speichern hat nicht geklappt.'); b.disabled = false; } });
   const pr = $('#lnProbe'); if (pr) pr.onclick = () => lnStart(key(), true);
-  const pp = $('#lnPrint'); if (pp) pp.onclick = () => lnPrint({ key: key(), ar: AR(), s: Math.floor(Math.random() * 2 ** 31), v: 'A', blank: true });
+  const ed = $('#lnEdit'); if (ed) ed.onclick = () => { if (!(window.KONTO && KONTO.lehrer && KONTO.lehrer())) { MT.toast('Zum Speichern einer eigenen Fassung bitte als Lehrkraft anmelden – ansehen und ausprobieren geht trotzdem.'); } lnEdit(key()); };
+  const pp = $('#lnPrint'); if (pp) pp.onclick = () => lnPrint({ key: key(), ar: AR(), s: Math.floor(Math.random() * 2 ** 31), v: 'A', blank: true, f: window.KONTO && KONTO.lnfMine ? KONTO.lnfMine(key()) : '' });
 }
 /* ---------- Ausdruck (Martin 15.12.): mit Schulkopf, Name, Klasse, Datum – auch mit Lösungen ----------
    o = { key, ar, s, v, ans?, pt?, n?, e?, name?, klasse?, loes?: true, blank?: true (Vorlage + Lösungsblatt) }
    Druckt im App-Fenster (body.ln-printing) – „Als PDF sichern“ geht über den Druckdialog bzw. am iPad über Teilen. */
 async function lnPrint(o) {
-  const T = lnBuild(o.key, o.ar || 'allg', o.s, o.v || 'A'); if (!T.qs.length) { MT.toast('Keine Fragen gefunden.'); return; }
+  let T; try { T = o.T || await lnTOf(o.key, o); } catch (e) { MT.toast(e.message || 'Fragen nicht gefunden.'); return; } if (!T.qs.length) { MT.toast('Keine Fragen gefunden.'); return; }
   let kopf = ''; try { kopf = window.KONTO && KONTO.kopf ? await KONTO.kopf() : ''; } catch (e) {}
   const nGw = T.qs.filter(q => q.gw).length;
   const sheet = (sol, filled) => {
@@ -12023,7 +12097,7 @@ function lnSummary(p) {
     out.push({ key: k, name: (a[0] && a[0].t) || lnName(k), modus: lnModeName(k), a, best: lnBest(rec), cur: !!(rec && rec.cur) }); });
   return out.sort((x, y) => ((x.a[0] || {}).e || 0) - ((y.a[0] || {}).e || 0));
 }
-const LN_CSS = `#v-theo .th-ln{border-color:var(--th-c)}#v-theo .th-lnrow{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}#v-theo .th-lnrow:first-of-type{border-top:0}#v-theo .th-lnrow>div{flex:1 1 220px}#v-theo .th-lnrow small{display:block;color:var(--mut);font-size:14px;margin-top:2px}#v-theo .th-lnrow.on b{color:var(--th-c)}
+const LN_CSS = `#v-theo .th-lned{border:2px dashed #c7cfdb;border-radius:14px;padding:8px;margin:0 0 14px}#v-theo .th-lnedbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 6px}#v-theo .th-lnedbar select{font-size:15px;padding:4px 6px;border-radius:8px;border:1px solid #c7cfdb;margin-left:4px}#v-theo .th-lnedpt{display:inline-flex;gap:4px;align-items:center}#v-theo .th-lnedq .th-lnq{margin:0}#v-theo .th-lnsol{margin:6px 4px 0;color:#0e7a4f;font-weight:600}#v-theo .th-lnsum{font-size:18px;margin:0 0 10px}#v-theo .th-lnsum.ok{color:#0e7a4f}#v-theo .th-lnsum.bad{color:#b42318}#v-theo .th-lnedfoot select{font-size:15px;padding:5px 8px;border-radius:8px;border:1px solid #c7cfdb}#v-theo .th-ln{border-color:var(--th-c)}#v-theo .th-lnrow{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}#v-theo .th-lnrow:first-of-type{border-top:0}#v-theo .th-lnrow>div{flex:1 1 220px}#v-theo .th-lnrow small{display:block;color:var(--mut);font-size:14px;margin-top:2px}#v-theo .th-lnrow.on b{color:var(--th-c)}
 #v-theo .th-lnform{display:flex;flex-wrap:wrap;gap:8px 12px;margin:6px 0 10px}#v-theo .th-lnform label{display:flex;flex-direction:column;font-weight:700;font-size:14px;gap:3px}#v-theo .th-lnform select,#v-theo .th-lnform input{font-size:16px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);max-width:min(100%,520px)}
 #v-theo .th-lnq h2,#v-theo .th-lnq h3{font-size:18px;line-height:1.35}#v-theo .th-lnno{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:99px;background:var(--th-c);color:#fff;font-size:15px;margin-right:4px}#v-theo .th-lnpt{font-size:14px;color:var(--mut);font-weight:700;white-space:nowrap}
 #v-theo .th-opt.th-sel{border-color:var(--th-c);background:color-mix(in srgb,var(--th-c) 14%,var(--card));box-shadow:0 0 0 2px var(--th-c) inset}
