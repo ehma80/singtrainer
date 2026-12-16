@@ -1,0 +1,127 @@
+mg-bts -> []
+mg-adele -> ["Adele 'Adele Live 2016' - Nashville DSC04865 (30113943110).jpg", 'Adele Live 2016 tour.jpeg', "Adele 'Adele Live 2016' - Nashville Adele 2 (30155271140).jpg"]
+OK mg-adele 9 KB (480, 360) CC BY 2.0 | Kristopher Harris from Charlotte, NC 
+mg-sheeran -> ['Adelaide Oval Loop Tour March 2026.jpg', "The Stage for Ed Sheeran's Loop Tour at Marvel Stadium, Melbourne - 28 February 2026.jpg", 'El Camino Real - Loop Tour at Bosque del Apache Wildlife Refuge - NARA - 7718288.jpg']
+OK mg-sheeran 33 KB (480, 429) CC BY 4.0 | Ashie6213 
+mg-1d -> ['1D Take Me Home Tour.jpg', 'One-direction-pressbild-mm.jpg', 'One Direction NRJ 2013.jpg']
+OK mg-1d 18 KB (480, 360) CC BY 2.5 | _alwaays 
+mg-avicii -> ['하석진-2016.jpg', 'Avicii @ London tentparty (cropped2).jpg']
+OK mg-avicii 6 KB (480, 477) CC BY 3.0 | Drama Addict Channel 
+mg-beyonce -> ['Renaissance World Tour Logo.png', 'Renaissance World Tour alternative logo.png', 'Renaissance World Tour alternative logo (cropped).png']
+OK mg-beyonce 1 KB (480, 41) CC BY-SA 4.0 | Beyoncé 
+mg-amy -> ['Amy Winehouse -Virgin Festival, black white.jpg', 'Amy Winehouse, 2011 (cropped).jpg', 'Amy-Winehouse-Tribute-Concert-Bucharest.jpg']
+OK mg-amy 9 KB (367, 480) CC0 | Liar80 
+mg-coldplay -> ['Coldplay live in Kai Tak Stadium 9 April 2025 as part of their Music of Spheres World Tour.jpg', 'Concerto dei Coldplay a Milano.jpg', 'Coldplay Jakarta.jpg']
+OK mg-coldplay 30 KB (480, 360) CC BY-SA 4.0 | Netaholic13 
+mg-gaga -> ['Composite of Lady Gaga and Beyonce.png', 'Lady Gaga-65188.jpg', 'Lady Gaga-65189.jpg']
+OK mg-gaga 26 KB (480, 358) CC BY 2.0 | For Gaga (left): Michael Spencer For Bey 
+mg-rammstein -> ['Rammstein at Stadio Olimpico Grande Torino, Turin - July 12th, 2022.jpg', 'Rammstein Live at Madison Square Garden.jpg', 'Rammstein live at Wembley Arena, February 4, 2010.jpg']
+OK mg-rammstein 24 KB (480, 361) CC BY-SA 4.0 | Dennis Radaelli 
+mg-whitney -> []
+mg-robbie -> []
+mg-elton -> []
+mg-metallica -> ['Metallica at Ippodromo San Siro, Milan, May 8th, 2019.jpg', 'Metallica at Ippodromo San Siro, Milan, May 8th, 2019 (2).jpg', 'Nemophora metallica Brassy Long-horn (45076184805).jpg']
+OK mg-metallica 24 KB (480, 360) CC BY-SA 4.0 | Dennis Radaelli 
+mg-bowie -> []
+mg-prince -> []
+mg-tina -> ['Tina turner 21021985 01 350.jpg', 'Tina Turner 1985.jpg', 'Tina Turner 1985 (cropped).jpg']
+OK mg-tina 14 KB (315, 480) CC BY-SA 4.0 | Helge Øverås 
+mg-wham -> ['Last Christmas by Wham UK gatefold back cover.png', 'Wham in 1984.jpg', 'George Michael with Wham! circa 1984-85.jpg']
+OK mg-wham 8 KB (480, 475) Public domain | Epic Records / CBS Records Inc. 
+mg-u2 -> ['U2 360 tour stage Zagreb 1.JPG', 'U2 360 tour stage Zagreb 2.JPG', 'U2 360 tour stage - Philadelphia - July 2011.jpg']
+OK mg-u2 22 KB (480, 360) CC BY-SA 2.5 | Luka Krstulović 
+mg-hinterbuehne -> ['Drury Lane Star trap VA.jpg']
+OK mg-hinterbuehne 13 KB (480, 359) Public domain | Photo: Andreas Praefcke 
+mg-intendanz -> ['Nationaltheater München, interior to ceiling.jpg', 'Jahreskonzert der Freunde des Nationaltheaters im Nationaltheater München.jpg', 'NationaltheaterMünchenL1050072 (2).jpg']
+OK mg-intendanz 30 KB (480, 360) CC BY-SA 4.0 | Gerda Arendt 
+OK mg-dirigent 5 KB (412, 298) CC BY 2.0 | Apoorva Guptay 
+mg-buehnenmodell -> []
+mg-schnuerboden -> ["Julius Cahn's official theatrical guide. (1896) (14595241828).jpg", "Julius Cahn's official theatrical guide. (1896) (14758883376).jpg"]
+ LICENSE? No restrictions Julius Cahn's official theatrical guide. (1896) (14595241828).jpg
+ LICENSE? No restrictions Julius Cahn's official theatrical guide. (1896) (14595241828).jpg
+ LICENSE? No restrictions Julius Cahn's official theatrical guide. (1896) (14595241828).jpg
+ LICENSE? No restrictions Julius Cahn's official theatrical guide. (1896) (14758883376).jpg
+ LICENSE? No restrictions Julius Cahn's official theatrical guide. (1896) (14758883376).jpg
+ LICENSE? No restrictions Julius Cahn's official theatrical guide. (1896) (14758883376).jpg
+mg-inspizient -> []
+mg-freeze -> ['B Boy doing a freeze.jpg', 'B-boyFreeze.jpg', 'Freeze Grocery and Post Office - Freeze, Idaho.jpg']
+OK mg-freeze 16 KB (480, 320) CC BY-SA 2.0 | Flickr Creative Commons 
+mg-kaffeehaus -> ['Zimmermannsches Caffeehaus.jpg', 'Ensemble Café Zimmermann.jpg', 'Café Zimmermann Katherinenstraße Leipzig 1720.jpg']
+OK mg-kaffeehaus 32 KB (236, 480) Public domain | Johann Georg Schreiber 
+mg-kinoorgel -> ['Wurlitzer theatre organ console front, Wurlitzer Theatre Organ spectacular, The Buttermarket, Shrewsbury, 2013-09-22 (9903683056) (2).jpg', 'Wurlitzer theatre organ console music stand logo, Wurlitzer Theatre Organ spectacular, The Buttermarket, Shrewsbury, 2013-09-22 (9902723504).jpg', 'Wurlitzer theatre organ console left angled view, Wurlitzer Theatre Organ spectacular, The Buttermarket, Shrewsbury, 2013-09-22 (9903663336).jpg']
+OK mg-kinoorgel 23 KB (480, 320) CC BY-SA 2.0 | Jon Tandy 
+mg-kraftwerk -> []
+mg-theremin -> ['Theremin in Musical Instrument Museum.jpg', 'Etherwave Theremin Kit.jpg', 'Theremin in Stadtbibliothek Erlangen.jpg']
+OK mg-theremin 20 KB (360, 480) CC BY-SA 4.0 | Andrevan 
+mg-trautonium -> []
+mg-kendrick -> []
+mg-cro -> []
+mg-armstrong -> []
+mg-joplin -> ['Scott Joplin 19072.jpg']
+OK mg-joplin 4 KB (200, 260) Public domain | Unknown authorUnknown author 
+mg-goodman -> ['Benny Goodman with Sid Catlett (William P. Gottlieb).jpg', 'Benny Goodman, Leonard Bernstein, and Max Hollander, Carnegie Hall, New York, N.Y., between 1946 and 1948 (William P. Gottlieb 15151).jpg', 'Leonard Bernstein, Benny Goodman, and Max Hollander, Carnegie Hall, New York, between 1946 and 1948 (William P. Gottlieb 00731).jpg']
+OK mg-goodman 11 KB (364, 480) Public domain | William P. Gottlieb 
+mg-parker -> []
+mg-gillespie -> []
+mg-milesdavis -> []
+mg-bbking -> ['B.B. King, Lucille, 2009-07-17.jpg', 'B.B. King con Lucille.jpg', 'Gibson Lucille .jpg']
+OK mg-bbking 18 KB (319, 480) CC BY 3.0 | Werner100359 
+mg-mahalia -> []
+mg-preservation -> []
+mg-secondline -> []
+mg-broenner -> []
+mg-glennmiller -> ["Glenn-Miller-President's-Birthday-Ball-1942.jpg", 'Glenn Miller Billboard.jpg', 'Billboard Top Ten, 24 Jan 1942.png']
+OK mg-glennmiller 21 KB (480, 480) Public domain | Bluebird Records 
+mg-coltrane -> ['John Coltrane in 1963.jpg', 'John Coltrane 1963.jpg', 'John Coltrane 1963 cropped ver2.jpg']
+OK mg-coltrane 11 KB (480, 384) CC0 | Hugo van Gelderen (Anefo) 
+mg-ella -> ['Ella Fitzgerald (Gottlieb 02871).jpg', 'Ella Fitzgerald (Gottlieb 02871) b.jpg', 'Ella Fitzgerald (Gottlieb 02871) (cropped).jpg']
+OK mg-ella 11 KB (454, 480) Public domain | William P. Gottlieb 
+OK mg-allstar 25 KB (480, 318) Public domain | Photographer unknown for CBS Radio 
+OK mg-cottonpickers 49 KB (480, 346) Public domain | Unknown authorUnknown author 
+OK mg-slaveship 38 KB (402, 480) Public domain | Printed by James Phillips 
+OK mg-jugstompers 17 KB (480, 360) Public domain | Herald Mosley 
+OK mg-mcdowell 28 KB (480, 319) Public domain | Lee Friedlander 
+OK mg-marainey 14 KB (305, 480) Public domain | Unknown authorUnknown author 
+OK mg-sinatra 19 KB (388, 480) Public domain | William P. Gottlieb 
+mg-bonamassa -> []
+mg-buddyguy -> ['Chicago (ILL) Near North Side, 329 N Dearborn St. " House of Blues " (4825327694).jpg']
+OK mg-buddyguy 17 KB (320, 480) CC BY 2.0 | (vincent desjardins) from Paris, France 
+mg-buble -> []
+mg-clapton -> ['Eric Clapton\'s "Blackie" ca.1956-57 Fender Stratocaster composite - Play It Loud. MET (2019-05-13 18.49.56 by Eden, Janine and Jim).jpg', '武道館 (48624744327).jpg']
+OK mg-clapton 10 KB (480, 270) CC BY 2.0 | Eden, Janine and Jim from New York City 
+mg-muddy -> ['Muddy Waters 1976.jpg', 'Jambalaya 1976 Muddy Waters.jpg', 'Muddy Waters november 1976.jpg']
+OK mg-muddy 19 KB (330, 480) CC BY-SA 4.0 | Lionel Decoster 
+mg-aretha -> []
+mg-jamesbrown -> ['James-Brown 1973.jpg', 'James Brown Live Hamburg 1973 1702730029.jpg', 'James Brown Live Hamburg 1973 1702730029 (cropped).jpg']
+OK mg-jamesbrown 10 KB (480, 321) CC BY-SA 2.0 | Heinrich Klaffs 
+mg-maceo -> []
+OK mg-elvis 11 KB (372, 480) Public domain | Metro-Goldwyn-Mayer, Inc. Reproduction N 
+OK mg-beatles 14 KB (480, 480) Public domain | United Press International (UPI Telephot 
+mg-woodstock -> []
+mg-hendrix -> []
+mg-acdc -> ['Entry ticket AC DC - Power Up Tour.jpg', 'ACDC Power Up Tour, Brisbane, 14 December 2025 17.jpg', 'ACDC Power Up Tour, Brisbane, 14 December 2025 14.jpg']
+OK mg-acdc 17 KB (480, 353) CC BY-SA 4.0 | Lupus in Saxonia 
+mg-wacken -> ['Dio Disciples - Wacken Open Air 2024 12.jpg', 'Dio Disciples - Wacken Open Air 2024 11.jpg', 'Dio Disciples - Wacken Open Air 2024 20.jpg']
+OK mg-wacken 19 KB (480, 320) CC BY-SA 4.0 | Frank Schwichtenberg 
+mg-marley -> ['Bob-Marley.jpg', 'Bob-Marley-in-Concert Zurich 05-30-80.jpg', 'Bob Marley in 1980.jpg']
+OK mg-marley 18 KB (323, 480) CC BY 2.0 | Eddie Mallin 
+mg-donnasummer -> ['Donna Summer 1977.JPG', 'Donna Summer (1977 Casablanca publicity headshot).jpg', 'Donna Summer in 1982.jpg']
+OK mg-donnasummer 6 KB (315, 480) Public domain | Casablanca Records 
+OK mg-abba 34 KB (480, 409) CC BY-SA 3.0 nl | AVRO 
+mg-mercury -> []
+mg-mjackson -> []
+mg-madonna -> ['Madonna - The Celebration tour live - London 15 10 2023 (53272099461).jpg', 'Madonna Celebration Tour logo.png', 'Madonna Celebration Tour 2023 NYC (53398716370) (cropped).jpg']
+OK mg-madonna 8 KB (360, 480) CC BY-SA 2.0 | chrisweger 
+mg-walkman -> []
+mg-nena -> []
+mg-liveaid -> []
+mg-loveparade -> []
+mg-cobain -> ['Kurt Cobain 1992.jpg', 'Kurt Cobain in 1992.jpg', 'Nirvana around 1992.jpg']
+OK mg-cobain 3 KB (139, 264) CC BY-SA 2.0 | P.B. Rage from USA 
+mg-oasis -> ['Oasis Live in Manchester, 12th July 2025.jpg', 'Oasis Live in Manchester, 12th July 2025 (cropped).jpg', "Oasis '25 tour at Rogers Stadium, Toronto, Ontario, 2025-08-24.jpg"]
+OK mg-oasis 32 KB (410, 480) CC BY 4.0 | Edwardrhodes06 
+mg-bts -> []
+mg-studio -> ['Western Electric 23C Speech input mixing console (1940s) purchased by Floyd Ramsey at Audio Recorders (studio) in 1954, & unknown recording studio rack - MIM Phoenix AZ (2017-12-04 14.04.59 by bobintraveling 140459).jpg', 'Mixing desk at the Hipposonic Recording Studio.jpg', 'Larry Crane mixing on Rupert Neve Designs 5088 console, Jackpot! Recording Studio (Portland, Oregon).jpg']
+OK mg-studio 40 KB (480, 360) CC BY 2.0 | bobistraveling 
+mg-tresor -> ['Tresor Nightclub Berlin Entrance BW.jpg', 'Tresor Nightclub Berlin Entrance 1.jpg', 'Tresor Nightclub Berlin Entrance Sign.jpg']
+OK mg-tresor 27 KB (480, 360) CC BY-SA 2.0 | Angie Linder 
