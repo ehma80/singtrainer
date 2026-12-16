@@ -788,7 +788,7 @@ function meinBereichHTML(L) {
   const who = master ? (V.lk ? (tl.find(x => normUser(x.user) === V.lk) || {}).name : '') : '';
   return `<div class="panel" style="border-color:#0f5e9c"><h2>🏫 ${master ? (who ? 'Bereich von ' + esc(who) : 'Bereiche der Lehrkräfte') : 'Mein Bereich: meine Klassen und Gruppen'}</h2>
     ${master ? `<label class="meta" style="display:block;font-weight:600;margin:0 0 8px">Lehrkraft<select id="ktLk" style="display:block;margin-top:4px;min-width:220px;font-size:16px;padding:6px 8px;border-radius:10px;border:1px solid #c7cfdb;background:#fff"><option value="">Alle Lehrkräfte</option>${tl.map(x => `<option value="${esc(normUser(x.user))}"${normUser(x.user) === V.lk ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : '<p class="meta" style="margin:0 0 8px">Hier siehst du nur deine eigenen Klassen und Gruppen. Tippe darauf: Dann siehst du die Schülerinnen und Schüler mit ihrem Fortschritt, ihren Übungszeiten und den Noten der Leistungsnachweise. Dort kannst du auch die zweite Chance freischalten.</p>'}
-    ${tiles.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px">${tiles.map(t => `<button type="button" class="btn" data-ktmb="${t.typ}|${esc(t.k)}" style="flex:0 1 auto;text-align:left;padding:8px 12px"><b>${t.typ === 'c' ? '🎒' : '👥'} ${esc(t.lab)}</b><span class="meta" style="display:block;font-weight:400">${t.n} ${t.n === 1 ? 'Kind' : 'Kinder'} · 📈 Fortschritt &amp; Noten</span></button>`).join('')}</div>` : '<p class="meta" style="margin:0">Noch keine Klassen oder Gruppen.</p>'}</div>`;
+    ${tiles.length ? mbGrid(tiles) : '<p class="meta" style="margin:0">Noch keine Klassen oder Gruppen.</p>'}</div>`;
 }
 /* ================= Meine Planung von Leistungsnachweisen (Martin 15.12.) =================
    Die Lehrkraft lädt ihren Stundenplan hoch (PDF, Foto oder Scan). Die App liest ihn im Browser (Text der PDF über MuPDF,
@@ -1121,6 +1121,17 @@ async function setLnMany(tg, list) {
   try { window.dispatchEvent(new Event('mt-frei')); } catch (e) {}
 }
 
+// Übersichtlich (Martin 16.12.): Klassen nach Jahrgangsstufe 5–10 in Zeilen, darunter die Gruppen
+function mbGrid(tiles) {
+  const btn = t => `<button type="button" class="btn" data-ktmb="${t.typ}|${esc(t.k)}" style="flex:0 0 auto;min-width:86px;text-align:left;padding:6px 12px"><b>${esc(t.typ === 'c' ? klSuffix(t.k) || t.k : t.lab)}</b><span class="meta" style="display:block;font-weight:400">${t.n} ${t.n === 1 ? 'Kind' : 'Kinder'}</span></button>`;
+  const cls = tiles.filter(t => t.typ === 'c'), grp = tiles.filter(t => t.typ !== 'c'), by = {};
+  cls.forEach(t => { const j = jgOf([t.k]) || 0; (by[j] = by[j] || []).push(t); });
+  const row = (lab, ts) => `<div style="display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid #e3e8ef"><b style="flex:0 0 84px">${lab}</b><div style="display:flex;flex-wrap:wrap;gap:6px">${ts.map(btn).join('')}</div></div>`;
+  const js = Object.keys(by).map(Number).sort((a, b) => (a || 99) - (b || 99));
+  return (cls.length ? `<h3 style="margin:4px 0 2px">🎒 Klassen</h3>${js.map(j => row(j ? j + '. Klasse' : 'Sonstige', by[j].sort((a, b) => a.k.localeCompare(b.k, 'de', { numeric: true })))).join('')}` : '')
+    + (grp.length ? `<h3 style="margin:12px 0 2px">👥 Gruppen</h3><div style="display:flex;flex-wrap:wrap;gap:6px;padding:6px 0;border-top:1px solid #e3e8ef">${grp.sort((a, b) => a.lab.localeCompare(b.lab, 'de')).map(btn).join('')}</div>` : '')
+    + '<p class="meta" style="margin:8px 0 0">Antippen: Schülerinnen und Schüler mit Fortschritt, Übungszeiten und Noten der Leistungsnachweise.</p>';
+}
 /* ================= Benutzerverwaltung (Lehrkräfte) ================= */
 const V = { gEdit: null, eigen: false, tab: 'list', gruppe: '', mods: [], rolle: 's', kl: '', kf: '', kc: '', all: false, print: null, text: '', busy: '', err: '', neu: null, filter: '' };
 const db = () => { const d = MT.db(); if (!d.konten || !Array.isArray(d.konten.liste)) d.konten = { liste: [] }; return d.konten; };
@@ -1877,7 +1888,7 @@ function ownTeacherHTML() {
   return `<div class="panel" style="border-color:#1f4580"><h2>🔑 Lehrkräfte-Zugänge auf diesem Gerät</h2><p class="lead" style="margin:0 0 8px">Diese Zugänge wurden auf diesem Gerät angelegt. Tippe auf „Damit anmelden“.</p>
     <div class="plist">${L.map(x => `<div class="cust"><div><b>${esc(x.name)}</b><div class="meta"><span style="font-family:ui-monospace,Menlo,monospace">${esc(x.user)}</span> · ${x.pwSet ? '🔒 eigenes Passwort' : `${x.p ? 'Start-Code' : 'Code'} <b style="font-family:ui-monospace,Menlo,monospace">${esc(x.code)}</b>`}</div></div>${x.pwSet ? '' : `<button class="btn small primary" type="button" data-ktown="${esc(x.id)}">Damit anmelden</button>`}</div>`).join('')}</div></div>`;
 }
-function adminHTML() {
+function adminHTML(only) {
   if (!SYNC) return '<div class="panel"><p class="lead" style="margin:0">Für die Benutzerverwaltung braucht die App einen Webspace (Einstellung „syncAdresse“).</p></div>';
   if (school()) return '<div class="panel"><p class="lead" style="margin:0">Die Benutzerverwaltung geht nur auf deinem eigenen Gerät – die Namensliste wird dort gespeichert, auf einem Leihgerät ginge sie verloren.</p></div>';
   const intro = '<p class="lead" style="margin:0 0 10px">Jede Schülerin und jeder Schüler bekommt einen eigenen Zugang: Benutzername (z. B. EhrMar5e: 3 Buchstaben Nachname, 3 Buchstaben Vorname, Klasse) und Passwort (z. B. gp67-fw3u). Du ordnest sie Klassen und Gruppen zu und druckst je Klasse eine Übersicht und Passwortzettel. Jeder Zugang braucht mindestens eine Klasse oder Gruppe. Erst nach der Anmeldung erscheinen – nur für die Gruppe und ganz oben – „Unsere Lieder“ (Chor), „Unsere Band-Songs“ (Band), „Unsere Bigband-Songs“ (Bigband, Blasinstrument), „Unsere Klaviersongs“ (Klavier) und „Unsere Schlagzeug-Songs“ (Schlagzeug). Gruppen lassen sich kombinieren; „Musik allgemein“ bekommt nur, wer zugeordnet ist.</p><details class="help" style="margin:0 0 12px"><summary>Datenschutz – wo liegen die Namen?</summary><p class="meta" style="margin:6px 0 0">Die Namensliste mit den Codes liegt auf den Geräten der angemeldeten Lehrkräfte. Damit alle Lehrkräfte-Geräte dieselbe Liste sehen, liegt sie zusätzlich <b>verschlüsselt</b> auf dem Webspace – lesen können sie nur angemeldete Lehrkräfte, auf dem Webspace selbst ist nichts lesbar. Sichere die Liste als Datei (z. B. im ByCS Drive), sonst ist sie weg, wenn das Gerät verloren geht. Bitte die Nutzung mit der Schulleitung abstimmen.</p></details>';
@@ -1908,11 +1919,13 @@ function adminHTML() {
   if (V.print) return printViewHTML(V.print.list, V.print.titel);
   if (V.chk) return checkViewHTML(V.chk);
   if (V.fort && window.FORT) return FORT.teacherHTML(shown, kfTitel);
+  // Eigene Seite „Meine Klassenverwaltung“ (Martin 16.12.): nur Klassen/Gruppen und die Planung der Leistungsnachweise
+  if (only === 'klassen') return VIEW ? '<div class="panel"><p class="lead" style="margin:0">Du bist gerade im Bereich einer anderen Lehrkraft – wechsle in der Benutzerverwaltung zurück zu deinem Bereich.</p></div>' : meinBereichHTML(L) + planHTML();
   const mono = 'font-family:ui-monospace,Menlo,monospace';
   const pwCell = x => x.m || x.pwSet ? '🔒 eigenes Passwort' : !x.code ? 'Passwort unbekannt – „Neues Passwort“ geben' : `Passwort <span class="ktcode" data-ktshow="${esc(x.id)}" style="${mono};cursor:pointer;font-weight:700" title="Antippen zum Anzeigen">••••-••••</span>`;
   const tag = t => `<span style="display:inline-block;border:1px solid #c7cfdb;border-radius:999px;padding:0 8px;margin:2px 2px 0 0;font-size:12px">${esc(t)}</span>`;
   let h = `<div class="panel" style="border-color:#1f4580"><h2>👥 Benutzerverwaltung</h2>${intro}<p class="meta" style="margin:0">Angemeldet als <b>${esc(ME ? ME.anz || ME.user : '')}</b> (${ME && ME.m ? '👑 Master – du siehst alle Zugänge' : 'Lehrkraft – du siehst deinen Zugang und deine Schüler'}) · ${L.length} ${L.length === 1 ? 'Zugang' : 'Zugänge'} · ${KONTEN ? Object.keys(KONTEN).length : '…'} insgesamt auf dem Webspace</p></div>`;
-  if (!VIEW) h += meinBereichHTML(L) + planHTML();
+  if (!VIEW) h += '<p class="meta" style="margin:0 0 12px">🏫 Deine Klassen und Gruppen mit Fortschritt, Noten und der Planung der Leistungsnachweise findest du jetzt im Menü unter <b>„Meine Klassenverwaltung“</b>.</p>';
   if (!own || (ME && ME.m)) h += fremdHTML();
   if (VIEW) h += `<div class="panel" style="border-color:#7c3aed"><p class="lead" style="margin:0 0 8px">📂 Du bist gerade im Bereich von <b>${esc(VIEW.name)}</b>. Was du jetzt hochlädst oder anlegst, landet dort.</p><button class="btn primary" type="button" id="ktSpBack">↩ Zurück zu meinem Bereich</button></div>`;
   // Neue Zugänge
@@ -2128,7 +2141,7 @@ window.KONTO = {
   // Fortschritt (fortschritt.js): nur Schüler mit Passwort vom Zettel – Lehrkraft kennt es und kann so mitlesen
   fortKey: async () => { const c = fortSrc(); return c ? { id: await idOf(LAST.user), code: c } : null; }, fortAuto: () => !!(SYNC && fortSrc()), lehrer: () => !!(ME && ME.rolle === 'l' && ADMIN), demo: isDemo, adminKey: () => ADMIN, adminWrite,
   sichtbar, login, logout, check, loginHTML, bindLogin, refresh, regHTML, bindReg, regOn: () => !!REG, register, masterSetup,
-  adminHTML, bindAdmin, namesFromRows, linesToNames, rowsFromFile,
+  adminHTML, bindAdmin, subOpen: () => !!(V.fort || V.print || V.chk), subClose() { V.fort = false; V.print = null; V.chk = null; }, namesFromRows, linesToNames, rowsFromFile,
   show(v) { if (v === 'area' || v === 'start' || v === 'home') refresh(); demoStyle(); }
 };
 // Kästen auf Startseite und Bereichsauswahl

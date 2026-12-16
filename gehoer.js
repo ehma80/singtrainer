@@ -563,6 +563,7 @@ const TITLES = () => ({
   l71: 'Die Stimme – unser Instrument', l72: 'Die richtige Körperhaltung', l73: 'Atmen beim Singen', l74: 'Wie ein Ton entsteht', l75: 'Resonanz: Rachen, Mund und Nase', l76: 'Einsingen: die Stimme aufwärmen', l77: 'Gemeinsam singen: Chor und Kanon',
   l78: 'Der Kehlkopf genauer', l79: 'Die Atmung genauer: Atemwege und Stütze', l80: 'Artikulation: Vokale und Konsonanten', l81: 'Der Stimmbruch', l82: 'Gesund mit der Stimme umgehen', l83: 'Brust- und Kopfstimme', l84: 'Singen mit Ausdruck',
   l85: 'Notensystem, Violinschlüssel und Notennamen', l86: 'Notenwerte und Pausen', l87: 'Takt, Taktarten und Auftakt', l88: 'Halbton und Ganzton', l89: 'Das Kreuz ♯', l90: 'Das Be ♭ und das Auflösungszeichen ♮', l91: 'Die C-Dur-Tonleiter', l92: 'Intervalle: Prime bis Oktave', l93: 'Lautstärke und Tempo',
+  l94: 'Was ist Schall?', l95: 'Wie sich Schall ausbreitet', l96: 'Knall, Klang und Geräusch', l97: 'Die Tonhöhe: Frequenz und Hertz', l98: 'Kammerton und Hörgrenzen', l99: 'Die Lautstärke: Amplitude und Dezibel', l100: 'Lärm und Gehörschutz', l101: 'Die Tondauer', l102: 'Die Klangfarbe', l103: 'Resonanz: Mitschwingen', l104: 'Unser Ohr', l105: 'Echo, Nachhall und Konzertsäle', l106: 'Signale und Geräusche im Alltag',
   l40: V({ sing: 'Singen nach Noten: do – re – mi', drum: 'Stimmen, Pflege und Gehörschutz', klav: 'Improvisieren am Klavier', blas: 'Blasorchester und Bigband', band: 'Soundcheck und Auftritt', allg: 'Instrumente selbst bauen', def: '' }),
   ...Object.fromEntries(BLOCKS.map(b => [b.ids[b.ids.length - 1], b.test ? bName(b) : 'Große Abfrage: ' + bName(b)]))
 });
@@ -5823,6 +5824,587 @@ REVIEW.w16 = { sum: () => [['Noten lesen', 'Violinschlüssel (g’ auf der 2. Li
 })();
 
 
+/* ================= AKUSTIK (Martin 16.12.2026): 6. Klasse „Akustik: Schall und Geräusche im Alltag“ =================
+   l94–l106 + Große Abfrage w17. Inhalt nach Martins Arbeitsblatt „Einführung in die Akustik“ und LehrplanPLUS Realschule Musik 6.
+   Eigene Übungsarten (k:'ak'): Schall-Messer mit Mikrofon (Wellenbild, grobe Dezibel, Hertz), Ton-Labor (Frequenz, Amplitude,
+   Schwingungsform), Hörtest (obere Hörgrenze). Das Mikrofon hört nur live zu, nichts wird aufgenommen. */
+const AK_IDS = ['l94', 'l95', 'l96', 'l97', 'l98', 'l99', 'l100', 'l101', 'l102', 'l103', 'l104', 'l105', 'l106'];
+AK_IDS.forEach(id => IK_IDS.add(id)); /* 3–4 Übungen je Seite wie in der Instrumentenkunde */
+const AK_W = { sin: 'Sinus (reiner Ton)', sq: 'Rechteck', saw: 'Sägezahn', tri: 'Dreieck' };
+const akFn = (type, x, seed) => {
+  const s = Math.sin;
+  switch (type) {
+    case 'sq': return s(x) >= 0 ? 0.8 : -0.8;
+    case 'saw': { const ph = ((x / (2 * Math.PI)) % 1 + 1) % 1; return ph * 2 - 1; }
+    case 'tri': { const ph = ((x / (2 * Math.PI)) % 1 + 1) % 1; return ph < 0.5 ? ph * 4 - 1 : 3 - ph * 4; }
+    case 'klang': return (s(x) + 0.5 * s(2 * x + 0.4) + 0.3 * s(3 * x + 1)) / 1.5;
+    case 'flute': return (s(x) + 0.12 * s(2 * x)) / 1.1;
+    case 'trp': return (s(x) + 0.7 * s(2 * x) + 0.55 * s(3 * x) + 0.4 * s(4 * x) + 0.3 * s(5 * x)) / 2.2;
+    case 'noise': { const v = Math.sin(x * 12.9898 + (seed || 1) * 78.233) * 43758.5453; return ((v - Math.floor(v)) * 2 - 1) * (0.55 + 0.45 * Math.sin(x * 0.37)); }
+    default: return s(x);
+  }
+};
+/* Wellenbild: o = { type, f: Schwingungen im Bild, a: Höhe 0–1, w, h, col, lab, anim, decay, knall, axis } */
+function akWave(o) {
+  o = Object.assign({ type: 'sin', f: 3, a: 0.8, w: 300, h: 90, col: '#6a3fa0' }, o || {});
+  const W = o.w, H = o.h, mid = H / 2, amp = (H / 2 - 6) * o.a, per = W / o.f, ext = o.anim ? per : 0, N = Math.round((W + ext) * (o.type === 'noise' ? 1 : 0.8));
+  let d = '';
+  for (let i = 0; i <= N; i++) { const x = i * (W + ext) / N; let y;
+    if (o.knall) { const t = x / W; y = t < 0.12 ? 0 : Math.exp(-(t - 0.12) * 9) * akFn('noise', x * 0.9, 3) * 1.25; }
+    else { y = akFn(o.type, 2 * Math.PI * x / per, 7) * (o.decay ? Math.exp(-x / W * o.decay) : 1); }
+    d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + (mid - y * amp).toFixed(1); }
+  return `<svg viewBox="0 0 ${W} ${H + (o.lab ? 18 : 0)}" role="img" aria-label="${esc(o.lab || 'Schwingung')}" class="ak-wave"><line x1="0" y1="${mid}" x2="${W}" y2="${mid}" stroke="#c7cfdb" stroke-dasharray="4 4"/>${o.axis ? `<text class="th-lab2" x="4" y="12" fill="#7a8394">Ausschlag</text><text class="th-lab2" x="${W - 4}" y="${H - 2}" text-anchor="end" fill="#7a8394">Zeit →</text>` : ''}<g style="clip-path:inset(0 0 0 0)"><svg x="0" y="0" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" overflow="hidden"><path d="${d}" fill="none" stroke="${o.col}" stroke-width="2.6" stroke-linejoin="round"${o.anim ? ` class="ak-mv" style="--ak-p:${-per}px"` : ''}/></svg></g>${o.lab ? `<text class="th-lab2" x="${W / 2}" y="${H + 14}" text-anchor="middle">${o.lab}</text>` : ''}</svg>`;
+}
+const akWaves = (...ws) => `<div class="ak-waves">${ws.map(w => `<div>${akWave(Object.assign({ w: 260, h: 70, anim: true }, w))}</div>`).join('')}</div>`;
+/* Schallwellen breiten sich aus: Kreise um eine Schallquelle */
+const akRings = (lab, src) => `<div class="th-anim"><svg viewBox="0 0 320 200" role="img" aria-label="${esc(lab || 'Schallwellen breiten sich in alle Richtungen aus')}"><g class="ak-rings">${[0, 1, 2, 3].map(i => `<circle cx="160" cy="100" r="20" style="animation-delay:${i * 0.75}s"/>`).join('')}</g><circle cx="160" cy="100" r="13" fill="#6a3fa0"/><text x="160" y="105" text-anchor="middle" font-size="15">${src || '🔔'}</text><text class="th-lab2" x="160" y="194" text-anchor="middle">${lab || 'Schall breitet sich in alle Richtungen aus'}</text></svg></div>`;
+/* Luftteilchen werden angestoßen: Verdichtung wandert weiter */
+const akLuft = () => `<div class="th-anim"><svg viewBox="0 0 320 110" role="img" aria-label="Luftteilchen stoßen sich gegenseitig an"><rect x="4" y="24" width="20" height="56" rx="4" fill="#6a3fa0" class="ak-membran"/>${Array.from({ length: 16 }, (_, i) => Array.from({ length: 4 }, (_, j) => `<circle cx="${40 + i * 17}" cy="${32 + j * 14}" r="4" fill="#2f6fb5" class="ak-teil" style="animation-delay:${(i * 0.09).toFixed(2)}s"/>`).join('')).join('')}<text class="th-lab2" x="4" y="100">Lautsprecher</text><text class="th-lab2" x="316" y="100" text-anchor="end">Teilchen stoßen sich an →</text></svg></div>`;
+/* Dezibel-Leiter */
+const AK_DB = [[0, 'Hörschwelle', '#2e7d32'], [20, 'Blätterrauschen', '#2e7d32'], [30, 'Flüstern', '#2e7d32'], [50, 'leise Musik, Wohngebiet am Tag', '#7cb342'], [60, 'normales Gespräch – ab hier oft lästig', '#c0ca33'], [80, 'lautes Reden, Straßenverkehr', '#fbc02d'], [90, 'Motorrad', '#fb8c00'], [100, 'Disco, Kopfhörer ganz laut – schädlich', '#f4511e'], [120, 'Flugzeugmotor in der Nähe', '#e53935'], [130, 'Schmerzschwelle', '#b71c1c']];
+const akDbFig = () => `<div class="ak-db">${AK_DB.map(([d, t, c]) => `<div><b style="background:${c}">${d} dB</b><span>${t}</span></div>`).join('')}</div>`;
+/* Das Ohr (vereinfachte Zeichnung) */
+const akOhr = () => `<div class="th-anim"><svg viewBox="0 0 340 190" role="img" aria-label="Aufbau des Ohres: Außenohr, Mittelohr, Innenohr">
+  <rect x="0" y="0" width="120" height="190" fill="#fdecea"/><rect x="120" y="0" width="90" height="190" fill="#e8f1fb"/><rect x="210" y="0" width="130" height="190" fill="#eef7ea"/>
+  <text class="th-lab2" x="8" y="16">Außenohr</text><text class="th-lab2" x="126" y="16">Mittelohr</text><text class="th-lab2" x="216" y="16">Innenohr</text>
+  <path d="M40 40c-30 10-30 90 0 110 12 8 22-6 16-18-6-10 6-20 10-30 6-14 6-40-4-56-6-8-14-8-22-6z" fill="#f2b8a8" stroke="#a5573f" stroke-width="2"/>
+  <path d="M58 88h64" stroke="#a5573f" stroke-width="14" stroke-linecap="round"/><path d="M58 88h64" stroke="#fbe3dc" stroke-width="9" stroke-linecap="round"/>
+  <path d="M124 70q6 18 0 36" stroke="#c0392b" stroke-width="4" fill="none" class="ak-tf"/>
+  <g fill="#7a5a3a"><circle cx="140" cy="84" r="6"/><rect x="138" y="84" width="4" height="16" rx="2"/><circle cx="160" cy="80" r="6"/><path d="M175 84h20l-4 10h-12z"/></g>
+  <path d="M236 92c0-22 30-22 30 0s-22 22-22 6 14-14 14-2" stroke="#2e7d32" stroke-width="5" fill="none"/><path d="M262 66c10-20 26-30 40-28" stroke="#2e7d32" stroke-width="3" fill="none"/><path d="M270 100c20 6 40 20 60 40" stroke="#f9a825" stroke-width="4" fill="none"/>
+  <text class="th-lab2" x="4" y="178">Ohrmuschel</text><text class="th-lab2" x="62" y="114">Gehörgang</text><text class="th-lab2" x="100" y="58">Trommelfell</text><text class="th-lab2" x="126" y="124">Hammer,</text><text class="th-lab2" x="126" y="138">Amboss,</text><text class="th-lab2" x="126" y="152">Steigbügel</text><text class="th-lab2" x="222" y="132">Schnecke</text><text class="th-lab2" x="236" y="34">Gleichgewicht</text><text class="th-lab2" x="282" y="160">Hörnerv</text></svg></div>`;
+/* Klangstäbe / Saiten: Länge → Tonhöhe */
+const akStaebe = () => `<div class="th-anim"><svg viewBox="0 0 320 130" role="img" aria-label="Lange und kurze Klangstäbe"><rect x="20" y="30" width="270" height="22" rx="5" fill="#c0392b"/><text class="th-lab2" x="22" y="70">roter Klangstab, 60 cm → tiefer</text><rect x="20" y="82" width="180" height="22" rx="5" fill="#2e7d32"/><text class="th-lab2" x="22" y="122">grüner Klangstab, 40 cm → höher</text></svg></div>`;
+/* Echo: Schall prallt an einer Wand zurück */
+const akEchoFig = () => `<div class="th-anim"><svg viewBox="0 0 320 130" role="img" aria-label="Schall wird an einer Felswand zurückgeworfen"><rect x="270" y="10" width="44" height="110" fill="#8d6e63"/><text x="20" y="80" font-size="34">🧒</text><path d="M60 60 H262" stroke="#6a3fa0" stroke-width="3" marker-end="url(#akA)" class="ak-hin"/><path d="M262 78 H60" stroke="#e0457b" stroke-width="3" stroke-dasharray="6 5" marker-end="url(#akB)" class="ak-rueck"/><defs><marker id="akA" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#6a3fa0"/></marker><marker id="akB" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#e0457b"/></marker></defs><text class="th-lab2" x="100" y="52">Ruf</text><text class="th-lab2" x="100" y="98">Echo (zurückgeworfen)</text><text class="th-lab2" x="250" y="128">Felswand</text></svg></div>`;
+/* Gehörschutz: Kapselgehörschutz und Stöpsel (Zeichnung) */
+const akSchutz = () => `<div class="th-anim"><svg viewBox="0 0 320 140" role="img" aria-label="Kapselgehörschutz und Gehörschutz-Stöpsel"><path d="M50 80 Q50 18 110 18 Q170 18 170 80" fill="none" stroke="#2a2d36" stroke-width="9" stroke-linecap="round"/><rect x="28" y="62" width="42" height="62" rx="18" fill="#2f6fb5"/><rect x="150" y="62" width="42" height="62" rx="18" fill="#2f6fb5"/><rect x="36" y="70" width="10" height="46" rx="5" fill="#1d4a80"/><rect x="174" y="70" width="10" height="46" rx="5" fill="#1d4a80"/><g fill="#f39c12"><path d="M236 70h26l6 40h-38z" rx="6"/><path d="M276 70h26l6 40h-38z"/></g><text class="th-lab2" x="40" y="138">Kapselgehörschutz</text><text class="th-lab2" x="232" y="138">Stöpsel</text></svg></div>`;
+/* Weinglas mit Schwingung */
+const akGlas = () => `<div class="th-anim"><svg viewBox="0 0 320 150" role="img" aria-label="Ein Glas schwingt mit"><g class="ak-g1" style="transform-origin:160px 120px"><path d="M130 20 Q128 80 160 92 Q192 80 190 20 Z" fill="#e8f1fb" stroke="#5a6475" stroke-width="3"/><path d="M160 92 V128 M138 130 H182" stroke="#5a6475" stroke-width="3" stroke-linecap="round"/></g><g class="ak-rings2">${[0, 1, 2].map(i => `<path d="M${206 + i * 22} 30q10 22 0 44" stroke="#6a3fa0" stroke-width="3" fill="none" style="animation-delay:${i * 0.4}s"/>`).join('')}</g><text x="60" y="60" font-size="30">🎤</text><text class="th-lab2" x="160" y="148" text-anchor="middle">gleiche Schwingungszahl → das Glas schwingt mit</text></svg></div>`;
+/* Resonanz: zwei Stimmgabeln */
+const akReso = () => `<div class="th-anim"><svg viewBox="0 0 320 140" role="img" aria-label="Eine Stimmgabel bringt eine zweite gleiche Stimmgabel zum Mitschwingen"><g class="ak-g1"><path d="M70 20v60M90 20v60M70 80q10 14 20 0" stroke="#5a6475" stroke-width="6" fill="none" stroke-linecap="round"/></g><rect x="60" y="92" width="40" height="30" fill="#c97a3a"/><g class="ak-g2"><path d="M230 20v60M250 20v60M230 80q10 14 20 0" stroke="#5a6475" stroke-width="6" fill="none" stroke-linecap="round"/></g><rect x="220" y="92" width="40" height="30" fill="#c97a3a"/><g class="ak-rings2">${[0, 1, 2].map(i => `<path d="M${110 + i * 30} 40q10 20 0 40" stroke="#6a3fa0" stroke-width="3" fill="none" style="animation-delay:${i * 0.4}s"/>`).join('')}</g><text class="th-lab2" x="40" y="136">angeschlagen: 440 Hz</text><text class="th-lab2" x="196" y="136">schwingt mit: 440 Hz</text></svg></div>`;
+
+/* ---------- Klänge für die Akustik (alles berechnet) ---------- */
+function akOsc(hz, t, d, type, v) { const c = ctx(), o = c.createOscillator(), g = c.createGain(); o.type = { sq: 'square', saw: 'sawtooth', tri: 'triangle' }[type] || 'sine'; o.frequency.value = hz;
+  const pk = (v == null ? 0.5 : v) * (type && type !== 'sin' ? 0.12 : 0.28); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(pk, t + 0.03); g.gain.setValueAtTime(pk, t + Math.max(0.03, d - 0.08)); g.gain.linearRampToValueAtTime(0.0001, t + d);
+  o.connect(g); g.connect(out()); o.start(t); o.stop(t + d + 0.05); return o; }
+const AKS = {
+  hz: (l, hz, d, type, v) => ({ l, f: t => { akOsc(hz, t, d || 1.6, type, v); return (d || 1.6) + 0.2; } }),
+  /* mehrere Frequenzen nacheinander: list = [[Hz, Dauer], …] */
+  seq: (l, list, type, v) => ({ l, f: t => { let x = 0; list.forEach(([hz, d]) => { akOsc(hz, t + x, d, type, v); x += d + 0.15; }); return x + 0.2; } }),
+  sweep: (l, f0, f1, d, v) => ({ l, f: t => { const c = ctx(), o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); const pk = (v || 0.4) * 0.25; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(pk, t + 0.1); g.gain.setValueAtTime(pk, t + d - 0.1); g.gain.linearRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(out()); o.start(t); o.stop(t + d + 0.05); return d + 0.2; } }),
+  noise: (l, d) => ({ l, f: t => { noiseHit(t, d || 1.4, 0.25, 'bandpass', 1200, 0.3); noiseHit(t + 0.2, (d || 1.4) * 0.8, 0.15, 'lowpass', 500); return (d || 1.4) + 0.3; } }),
+  knall: l => ({ l, f: t => { noiseHit(t, 0.35, 0.9, 'lowpass', 3000); thud(140, 40, t, 0.4, 0.9); return 1; } }),
+  klang: (l, m) => ({ l, f: t => { I('violin', m || 60, t, 1.6); return 1.9; } }),
+  laut: (l, hz, vols) => ({ l, f: t => { vols.forEach((v, i) => akOsc(hz, t + i * 1.1, 0.9, 'sin', v)); return vols.length * 1.1 + 0.2; } }),
+  echo: (l, gap, n) => ({ l, f: t => { for (let i = 0; i <= (n || 1); i++) P('klatschen', t + i * gap, i ? Math.pow(0.45, i) : 1); return (n || 1) * gap + 0.8; } }),
+  hall: l => ({ l, f: t => { const c = ctx(), g = c.createGain(); g.gain.value = 1; g.connect(reverb()); [0, 0.8].forEach(x => { const n = c.createBufferSource(), f = c.createBiquadFilter(), gg = c.createGain(); n.buffer = noiseBuf(); f.type = 'bandpass'; f.frequency.value = 1300; f.Q.value = 1.2; gg.gain.setValueAtTime(0.6, t + x); gg.gain.exponentialRampToValueAtTime(0.0001, t + x + 0.07); n.connect(f); f.connect(gg); gg.connect(out()); gg.connect(g); n.start(t + x); n.stop(t + x + 0.1); }); return 4.4; } }),
+  /* Stimmgabel ohne und mit Resonanzkörper */
+  reso: l => ({ l, f: t => { akOsc(440, t, 1.8, 'sin', 0.18); akOsc(440, t + 2.2, 2.2, 'sin', 0.75); akOsc(880, t + 2.2, 2.2, 'sin', 0.08); return 4.6; } }),
+  /* Martinshorn: Quarte a’–d’’ (tatü-tata) */
+  horn: l => ({ l, f: t => { for (let i = 0; i < 4; i++) { akOsc(440, t + i * 1.2, 0.58, 'saw', 0.6); akOsc(587.3, t + i * 1.2 + 0.6, 0.58, 'saw', 0.6); } return 5; } }),
+  /* Doppler: Ton fährt vorbei (erst höher, dann tiefer) */
+  doppler: l => ({ l, f: t => { const c = ctx(), o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(470, t); o.frequency.setValueAtTime(470, t + 1.6); o.frequency.linearRampToValueAtTime(415, t + 2.1); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.13, t + 1.8); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.8); o.connect(g); g.connect(out()); o.start(t); o.stop(t + 3.9); return 4; } }),
+  /* Tondauer: verklingend (Klavier) und gehalten (Orgel) */
+  dauer: l => ({ l, f: t => { I('piano', 60, t, 2.6); I('organ', 60, t + 3, 2.4); return 5.8; } })
+};
+
+/* ---------- Übungsart 'ak' ---------- */
+const AKX = {
+  /* Schall-Messer mit Mikrofon. goal: quiet | loud | noise | klang | hz | hilo | free */
+  mic: (t, goal, o) => Object.assign({ k: 'ak', m: 'mic', t, goal }, o || {}),
+  /* Ton-Labor: Frequenz, Lautstärke (Amplitude) und Schwingungsform selbst einstellen. show = ['f','a','w'] */
+  lab: (t, show, o) => Object.assign({ k: 'ak', m: 'lab', t, show: show || ['f', 'a', 'w'] }, o || {}),
+  /* Hörtest: Bis zu welcher Frequenz hörst du? */
+  hoer: t => ({ k: 'ak', m: 'hoer', t }),
+  quiz: (t, qs, n) => IKX.quiz(t, qs, n),
+  /* Hörrätsel Knall – Klang – Geräusch */
+  art: (t, n) => X.drill(t, () => { const L = [['Knall', AKS.knall('Anhören')], ['Klang', AKS.klang('Anhören', pick([55, 60, 64, 67]))], ['Geräusch', AKS.noise('Anhören')]], i = rnd(3); return { q: 'Was hörst du?', snd: L[i][1], o: L.map(x => x[0]), a: i, w: ['Ein Knall: plötzlich und kurz (explosionsartig).', 'Ein Klang: geordnete, regelmäßige Schwingungen – man hört eine Tonhöhe.', 'Ein Geräusch: ungeordnete Schwingungen – keine klare Tonhöhe.'][i] }; }, n || 5),
+  /* Höher oder tiefer? (zwei Frequenzen) */
+  hilo: (t, n) => X.drill(t, () => { const a = pick([220, 262, 330, 392, 440, 523]), up = Math.random() < 0.5, b = Math.round(a * (up ? pick([1.25, 1.5, 2]) : pick([0.8, 0.67, 0.5]))); return { q: `Erst ${a} Hz, dann ${b} Hz. Ist der zweite Ton höher oder tiefer?`, snd: AKS.seq('Anhören', [[a, 0.8], [b, 0.8]]), o: ['höher', 'tiefer'], a: up ? 0 : 1, w: up ? 'Mehr Hertz = mehr Schwingungen pro Sekunde = höher.' : 'Weniger Hertz = weniger Schwingungen = tiefer.' }; }, n || 4),
+  /* Welches Wellenbild passt? */
+  bild: (t, n) => X.drill(t, () => { const L = [['hoher Ton', { f: 8, a: 0.6 }], ['tiefer Ton', { f: 2, a: 0.6 }], ['lauter Ton', { f: 4, a: 0.95 }], ['leiser Ton', { f: 4, a: 0.25 }]], i = rnd(4); return { q: 'Was zeigt dieses Wellenbild?', fig: akWave(Object.assign({ w: 240, h: 80 }, L[i][1])), o: L.map(x => x[0]), a: i, w: ['Viele Schwingungen dicht hintereinander = hohe Frequenz = hoher Ton.', 'Wenige, breite Schwingungen = niedrige Frequenz = tiefer Ton.', 'Großer Ausschlag (Amplitude) = laut.', 'Kleiner Ausschlag (Amplitude) = leise.'][i] }; }, n || 4),
+  /* Gewitter: Sekunden zählen → Entfernung */
+  blitz: n => X.drill('Wie weit ist das Gewitter weg?', () => { const s = pick([3, 6, 9, 12, 15]), km = s / 3; return { q: `Zwischen Blitz und Donner zählst du ${s} Sekunden. Wie weit ist das Gewitter ungefähr entfernt?`, o: [km + ' km', s + ' km', (km * 2) + ' km'].filter((x, i, a) => a.indexOf(x) === i), a: 0, mix: true, w: `Der Schall schafft etwa 1 km in 3 Sekunden: ${s} : 3 = ${km} km.` }; }, n || 4)
+};
+const AKM = { a: null };
+function akStop() { const a = AKM.a; if (!a) return; a.done = true; AKM.a = null; try { MT.mic.stop(); } catch (e) {} }
+function akGenStop() { const g = AKM.g; if (!g) return; AKM.g = null; try { g.gain.gain.setTargetAtTime(0.0001, MT.now(), 0.03); g.osc.stop(MT.now() + 0.2); } catch (e) {} if (g.btn && g.btn.isConnected) g.btn.textContent = '▶ Ton an'; }
+window.addEventListener('mt-hush', () => { akGenStop(); });
+const akHz = m => Math.round(440 * Math.pow(2, (m - 69) / 12));
+const akDbOf = lv => Math.max(20, Math.min(120, Math.round(100 + 20 * Math.log10(Math.max(lv, 1e-6)))));
+const AK_GOAL = {
+  quiet: ['🤫 Ziel: 5 Sekunden lang ganz leise sein (unter etwa 45 dB).', a => a.quietT >= 5000],
+  loud: ['📣 Ziel: einmal richtig laut werden – klatschen oder „Hey!“ rufen (über etwa 80 dB).', a => a.maxDb >= 80],
+  noise: ['🌬️ Ziel: ein Geräusch ohne Tonhöhe – mach 2 Sekunden lang „schhhh“ oder „ffff“.', a => a.noiseT >= 2000],
+  klang: ['🎵 Ziel: ein Klang mit Tonhöhe – summe 2 Sekunden lang einen gleichbleibenden Ton.', a => a.klangT >= 2000],
+  hilo: ['↕️ Ziel: Sing (oder summe) erst ganz tief, dann ganz hoch. Die App merkt sich deinen tiefsten und höchsten Ton.', a => a.hiHz && a.loHz && a.hiHz / a.loHz >= 1.5],
+  hz: ['🎯 Ziel: Triff mit deiner Stimme den Bereich um den Kammerton a’ (etwa 400–480 Hz) für 1 Sekunde.', a => a.hzT >= 1000],
+  free: ['🔍 Probier verschiedene Geräusche und Klänge aus und beobachte das Wellenbild.', a => a.runT >= 8000]
+};
+function exAk(b, e) {
+  if (e.m === 'mic') return akMic(b, e);
+  if (e.m === 'lab') return akLab(b, e);
+  if (e.m === 'hoer') return akHoer(b, e);
+}
+function akMic(b, e) {
+  const G = AK_GOAL[e.goal] || AK_GOAL.free;
+  b.innerHTML = `<div class="ak-mic"><p data-read><b>🎤 ${e.t}</b></p><p class="th-exsub">${G[0]}</p>
+    <canvas class="ak-scope" width="600" height="160" aria-label="Wellenbild vom Mikrofon"></canvas>
+    <div class="ak-now"><div><span>Lautstärke</span><b data-db>–</b><small>dB (grob)</small></div><div><span>Tonhöhe</span><b data-hz>–</b><small data-hzs>Hz</small></div>${e.goal === 'hilo' ? '<div><span>tiefster / höchster</span><b data-hl>–</b><small>Hz</small></div>' : ''}</div>
+    <div class="th-meter"><i data-lv></i></div>
+    <div class="row"><button type="button" class="btn small primary" data-go>🎤 Mikrofon an</button><button type="button" class="btn small ghost" data-st hidden>■ Stopp</button></div>
+    <p class="th-echoMsg" data-msg aria-live="polite"></p>
+    <small class="th-echoNote">Das Mikrofon hört nur live zu. Es wird nichts aufgenommen oder gespeichert. Die Dezibel sind nur geschätzt – ein Handy ist kein geeichtes Messgerät.</small></div>`;
+  const q = s => b.querySelector(s), msg = h => { q('[data-msg]').innerHTML = h; };
+  q('[data-st]').onclick = () => { akStop(); q('[data-st]').hidden = true; q('[data-go]').hidden = false; q('[data-go]').textContent = '🎤 Nochmal'; };
+  q('[data-go]').onclick = () => {
+    if (!MT.mic || !navigator.mediaDevices) { msg('In diesem Browser kann die App leider nicht zuhören. Probier es in Safari oder Chrome.'); return; }
+    akStop(); akGenStop(); msg('Mikrofon wird vorbereitet …');
+    MT.mic.ready(ok => { if (!ok) { msg('Ohne Mikrofon geht diese Übung leider nicht. Bitte erlaube das Mikrofon.'); return; }
+      MT.mic.start().then(ok2 => { if (!ok2) { msg('Kein Zugriff aufs Mikrofon – bitte erlauben.'); return; }
+        const a = { b, t0: performance.now(), last: performance.now(), tick: 0, quietT: 0, noiseT: 0, klangT: 0, hzT: 0, runT: 0, maxDb: 0, hiHz: 0, loHz: 0, okd: false, pit: [], done: false };
+        AKM.a = a; q('[data-go]').hidden = true; q('[data-st]').hidden = false; msg('Ich höre zu …');
+        const cv = q('.ak-scope'), g2 = cv.getContext('2d'); let wbuf = null;
+        MT.mic.loop(now => {
+          if (a.done) return; if (!b.isConnected) { akStop(); return; }
+          if (now - a.tick < 40) return; const dt = Math.min(200, now - a.last); a.last = now; a.tick = now; a.runT += dt;
+          const m = MT.mic.pitch(), lv = MT.mic.level(), db = akDbOf(lv), gate = MT.mic.gate ? MT.mic.gate() : 0.01, loud = lv > gate;
+          a.maxDb = Math.max(a.maxDb, db);
+          q('[data-db]').textContent = db; q('[data-lv]').style.width = Math.min(100, (db - 20)) + '%';
+          q('[data-lv]').style.background = db >= 85 ? '#e53935' : db >= 65 ? '#fb8c00' : '#43a047';
+          const hz = m != null && loud ? akHz(m) : null; q('[data-hz]').textContent = hz || '–'; q('[data-hzs]').textContent = hz ? 'Hz' : loud ? 'kein Ton → Geräusch' : 'Hz';
+          if (db < 45) a.quietT += dt; else a.quietT = 0;
+          if (loud && m == null) a.noiseT += dt; else if (!loud) a.noiseT = Math.max(0, a.noiseT - dt);
+          if (hz) { a.pit.push(m); if (a.pit.length > 6) a.pit.shift(); const st = a.pit.length >= 5 && Math.max(...a.pit) - Math.min(...a.pit) < 1; a.klangT = st ? a.klangT + dt : 0;
+            if (hz >= 400 && hz <= 480) a.hzT += dt; else a.hzT = 0;
+            if (a.pit.length >= 4) { a.hiHz = Math.max(a.hiHz, hz); a.loHz = a.loHz ? Math.min(a.loHz, hz) : hz; } } else { a.pit = []; a.klangT = 0; a.hzT = 0; }
+          const hl = q('[data-hl]'); if (hl && a.loHz) hl.textContent = a.loHz + ' / ' + a.hiHz;
+          /* Wellenbild */
+          const an = MT.mic.an && MT.mic.an(); const W = cv.width, H = cv.height; g2.clearRect(0, 0, W, H); g2.strokeStyle = '#c7cfdb'; g2.beginPath(); g2.moveTo(0, H / 2); g2.lineTo(W, H / 2); g2.stroke();
+          if (an) { if (!wbuf || wbuf.length !== an.fftSize) wbuf = new Float32Array(an.fftSize); an.getFloatTimeDomainData(wbuf);
+            let st = 0; for (let i = 1; i < wbuf.length / 2; i++) if (wbuf[i - 1] < 0 && wbuf[i] >= 0) { st = i; break; }
+            const n = Math.min(wbuf.length - st, 900), sc = Math.min(40, 0.45 / Math.max(0.004, lv * 2.2)); g2.strokeStyle = '#6a3fa0'; g2.lineWidth = 3; g2.beginPath();
+            for (let i = 0; i < n; i++) { const x = i / n * W, y = H / 2 - wbuf[st + i] * sc * H / 2; i ? g2.lineTo(x, y) : g2.moveTo(x, y); } g2.stroke(); }
+          if (!a.okd && G[1](a)) { a.okd = true; exDone(b, true); msg('✓ Geschafft! ' + ({ quiet: 'So leise war es: Stille hat auch eine Lautstärke – nie ganz 0 dB.', loud: `Dein lautester Wert: etwa ${a.maxDb} dB. Achtung: Dauerhaft über 85 dB schadet den Ohren!`, noise: 'Bei „schhh“ findet die App keine Tonhöhe: ungeordnete Schwingungen = Geräusch.', klang: 'Beim Summen gibt es eine feste Tonhöhe: geordnete Schwingungen = Klang.', hilo: `Dein Umfang: ${a.loHz} bis ${a.hiHz} Hz.`, hz: 'Du hast den Kammerton a’ (440 Hz) getroffen!', free: 'Super beobachtet!' })[e.goal || 'free'] + ' Du kannst weiter ausprobieren oder auf Stopp tippen.'); }
+        });
+      });
+    });
+  };
+}
+const AK_LOG = f => Math.round(20 * Math.pow(1000, f / 1000)); /* Regler 0–1000 → 20–20 000 Hz */
+const AK_ILOG = hz => Math.round(Math.log(hz / 20) / Math.log(1000) * 1000);
+function akLab(b, e) {
+  const S0 = Object.assign({ f: 440, a: 0.6, w: 'sin' }, e.start || {}), st = Object.assign({}, S0), sh = e.show, lo = e.min || 20, hi = e.max || 4000; let changes = 0;
+  b.innerHTML = `<div class="ak-lab"><p data-read><b>🎛️ ${e.t}</b></p>
+    <div class="ak-labfig" data-fig></div>
+    ${sh.includes('f') ? `<label class="ak-rg"><span>Frequenz (Tonhöhe): <b data-fv></b></span><input type="range" min="${AK_ILOG(lo)}" max="${AK_ILOG(hi)}" value="${AK_ILOG(st.f)}" data-f aria-label="Frequenz"></label>` : ''}
+    ${sh.includes('a') ? `<label class="ak-rg"><span>Amplitude (Lautstärke): <b data-av></b></span><input type="range" min="5" max="100" value="${Math.round(st.a * 100)}" data-a aria-label="Amplitude"></label>` : ''}
+    ${sh.includes('w') ? `<div class="ak-wv">${Object.keys(AK_W).map(k => `<button type="button" class="btn small ghost${k === st.w ? ' on' : ''}" data-w="${k}">${AK_W[k]}</button>`).join('')}</div>` : ''}
+    <div class="row"><button type="button" class="btn small primary" data-pl>▶ Ton an</button></div><p class="th-exm" aria-live="polite"></p>
+    <small class="th-echoNote">Tipp: Mach dein Gerät nicht zu laut. Sehr hohe und sehr tiefe Töne kann ein kleiner Lautsprecher oft nicht abspielen – mit Kopfhörern (leise!) klappt es besser.</small></div>`;
+  const q = s => b.querySelector(s);
+  const draw = () => { q('[data-fig]').innerHTML = akWave({ type: st.w, f: Math.max(1, Math.min(40, Math.round(st.f / 110))), a: st.a, w: 300, h: 100, anim: true, axis: true });
+    if (q('[data-fv]')) q('[data-fv]').textContent = st.f.toLocaleString('de-DE') + ' Hz'; if (q('[data-av]')) q('[data-av]').textContent = Math.round(st.a * 100) + ' %';
+    const g = AKM.g; if (g && g.b === b) { g.osc.frequency.setTargetAtTime(st.f, MT.now(), 0.02); g.osc.type = { sq: 'square', saw: 'sawtooth', tri: 'triangle' }[st.w] || 'sine'; g.gain.gain.setTargetAtTime(st.a * (st.w === 'sin' ? 0.3 : 0.12), MT.now(), 0.03); } };
+  const ch = () => { changes++; draw(); if (changes >= 4 && AKM.g && AKM.g.b === b) { exDone(b, true); q('.th-exm').textContent = '✓ Super ausprobiert! ' + (e.done || ''); } };
+  const fi = q('[data-f]'); if (fi) fi.oninput = () => { st.f = Math.max(lo, Math.min(hi, AK_LOG(+fi.value))); ch(); };
+  const ai = q('[data-a]'); if (ai) ai.oninput = () => { st.a = +ai.value / 100; ch(); };
+  b.querySelectorAll('[data-w]').forEach(x => x.onclick = () => { st.w = x.dataset.w; b.querySelectorAll('[data-w]').forEach(y => y.classList.toggle('on', y === x)); ch(); });
+  q('[data-pl]').onclick = () => {
+    if (AKM.g && AKM.g.b === b) { MT.hush(); akGenStop(); return; }
+    akStop(); play({ l: 'Ton', f: t => { akGenStop(); const c = ctx(), o = c.createOscillator(), g = c.createGain(); o.type = { sq: 'square', saw: 'sawtooth', tri: 'triangle' }[st.w] || 'sine'; o.frequency.value = st.f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(st.a * (st.w === 'sin' ? 0.3 : 0.12), t + 0.05); o.connect(g); g.connect(out()); o.start(t); o.stop(t + 60); AKM.g = { osc: o, gain: g, b, btn: q('[data-pl]') }; q('[data-pl]').textContent = '■ Ton aus'; return 60; } });
+  };
+  draw();
+}
+function akHoer(b, e) {
+  b.innerHTML = `<div class="ak-lab"><p data-read><b>👂 ${e.t}</b></p><p class="th-exsub">Gleich erklingt ein Pfeifton, der immer höher wird (bis 20 000 Hz). Tippe auf „Jetzt höre ich nichts mehr“, sobald der Ton für dich verschwindet. Stell vorher eine angenehme, nicht zu laute Lautstärke ein.</p>
+    <div class="ak-now"><div><span>gerade</span><b data-hz>–</b><small>Hz</small></div></div>
+    <div class="row"><button type="button" class="btn small primary" data-go>▶ Hörtest starten</button><button type="button" class="btn small" data-x hidden>✋ Jetzt höre ich nichts mehr</button></div><p class="th-exm" aria-live="polite"></p>
+    <small class="th-echoNote">Kein ärztlicher Hörtest! Viele Tablet- und Handy-Lautsprecher schaffen die ganz hohen Töne gar nicht – mit Kopfhörern ist das Ergebnis genauer. Ältere Menschen hören die hohen Töne oft nicht mehr; das ist normal.</small></div>`;
+  const q = s => b.querySelector(s), F0 = 2000, F1 = 20000, D = 24; let t0 = 0, iv = 0;
+  const cur = () => Math.round(F0 * Math.pow(F1 / F0, Math.min(1, (MT.now() - t0) / D)));
+  q('[data-go]').onclick = () => { akStop(); akGenStop(); clearInterval(iv); q('.th-exm').textContent = '';
+    play({ l: 'Hörtest', f: t => { t0 = t; AKS.sweep('', F0, F1, D, 0.35).f(t); return D; }, end: () => { clearInterval(iv); q('[data-x]').hidden = true; q('[data-go]').hidden = false; } });
+    q('[data-go]').hidden = true; q('[data-x]').hidden = false;
+    iv = setInterval(() => { if (!b.isConnected) { clearInterval(iv); return; } const h = cur(); q('[data-hz]').textContent = MT.now() < t0 ? '–' : h.toLocaleString('de-DE'); if (MT.now() - t0 > D) { clearInterval(iv); } }, 100); };
+  q('[data-x]').onclick = () => { const h = cur(); clearInterval(iv); MT.hush(); q('[data-x]').hidden = true; q('[data-go]').hidden = false; q('[data-go]').textContent = '↻ Nochmal';
+    q('.th-exm').innerHTML = `Du hörst bis etwa <b>${h.toLocaleString('de-DE')} Hz</b>. ${h >= 16000 ? 'Sehr gute hohe Hörgrenze – typisch für junge Ohren!' : h >= 12000 ? 'Das ist gut. Vielleicht schafft dein Lautsprecher die ganz hohen Töne nicht.' : 'Vielleicht war der Lautsprecher zu leise oder schafft die hohen Töne nicht. Probier es mit Kopfhörern.'} Frag Erwachsene, bis wohin sie hören!`;
+    exDone(b, true); };
+}
+function akCss() {
+  return `#v-theo .ak-wave{width:100%;height:auto;display:block}#v-theo .ak-mv{animation:akMv 1.6s linear infinite}@keyframes akMv{to{transform:translateX(var(--ak-p))}}
+#v-theo .ak-waves{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;width:100%}
+#v-theo .ak-rings circle{fill:none;stroke:#6a3fa0;stroke-width:3;transform-origin:160px 100px;animation:akRing 3s linear infinite;opacity:0}@keyframes akRing{0%{transform:scale(1);opacity:.9}100%{transform:scale(4.6);opacity:0}}
+#v-theo .ak-teil{animation:akTeil 1.4s ease-in-out infinite}@keyframes akTeil{0%,100%{transform:translateX(0)}30%{transform:translateX(6px)}}#v-theo .ak-membran{animation:akTeil 1.4s ease-in-out infinite}
+#v-theo .ak-tf{animation:akTf .3s ease-in-out infinite alternate}@keyframes akTf{to{transform:translateX(3px)}}
+#v-theo .ak-g1,#v-theo .ak-g2{transform-origin:80px 80px;animation:akG .12s linear infinite alternate}#v-theo .ak-g2{transform-origin:240px 80px;animation-delay:.06s}@keyframes akG{to{transform:skewX(2deg)}}
+#v-theo .ak-rings2 path{animation:akR2 1.2s linear infinite;opacity:0}@keyframes akR2{0%{opacity:0}30%{opacity:1}100%{opacity:0;transform:translateX(20px)}}
+#v-theo .ak-hin{stroke-dasharray:6 5;animation:akHin 1s linear infinite}@keyframes akHin{to{stroke-dashoffset:-22}}#v-theo .ak-rueck{animation:akHin 1s linear infinite}
+#v-theo .ak-db{display:grid;gap:4px;max-width:460px;width:100%;margin:6px auto}#v-theo .ak-db div{display:flex;gap:10px;align-items:center}#v-theo .ak-db b{flex:none;width:72px;text-align:center;color:#fff;border-radius:8px;padding:3px 0;font-size:15px;text-shadow:0 1px 1px rgba(0,0,0,.35)}#v-theo .ak-db span{font-size:15px}
+#v-theo .ak-scope{width:100%;max-width:520px;height:auto;aspect-ratio:600/160;background:#f6f3fb;border-radius:10px;display:block;margin:6px 0}
+#v-theo .ak-now{display:flex;flex-wrap:wrap;gap:16px;margin:4px 0}#v-theo .ak-now div{display:flex;flex-direction:column;min-width:96px}#v-theo .ak-now span{font-size:14px;color:var(--mut)}#v-theo .ak-now b{font:700 30px Georgia,serif;line-height:1.1}#v-theo .ak-now small{font-size:13px;color:var(--mut)}
+#v-theo .ak-rg{display:block;margin:8px 0}#v-theo .ak-rg span{display:block;font-size:15px;margin-bottom:2px}#v-theo .ak-rg input{width:100%;max-width:480px}
+#v-theo .ak-wv{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}#v-theo .ak-wv .on{background:var(--th-c);color:#fff;border-color:var(--th-c)}#v-theo .ak-labfig{max-width:420px;background:#f6f3fb;border-radius:10px;padding:4px}
+#v-theo .ak-tab{border-collapse:collapse;margin:8px auto;font-size:15px}#v-theo .ak-tab th,#v-theo .ak-tab td{padding:4px 10px;border-bottom:1px solid var(--line);text-align:left}
+@media (prefers-reduced-motion:reduce){#v-theo .ak-mv,#v-theo .ak-rings circle,#v-theo .ak-teil,#v-theo .ak-membran,#v-theo .ak-tf,#v-theo .ak-g1,#v-theo .ak-g2,#v-theo .ak-rings2 path,#v-theo .ak-hin,#v-theo .ak-rueck{animation:none;opacity:1}}`;
+}
+const akTab = (head, rows) => `<table class="ak-tab"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+
+/* ---------- l94: Was ist Schall? ---------- */
+ikDef('l94', () => ({
+  pages: [
+    { h: 'Akustik – die Lehre vom Schall', x: ['Musik, Sprache, Vogelgezwitscher, das Klingeln der Schulglocke: Alles, was wir hören, ist <b>Schall</b>. Die Wissenschaft vom Schall heißt <b>Akustik</b>. Das Wort kommt aus dem Griechischen: „akouein“ bedeutet „hören“.', 'Die Akustik fragt zum Beispiel: Wie entsteht ein Ton? Warum klingt eine Geige anders als eine Trompete? Wie kommt der Schall in unser Ohr? Und wann wird Schall zu Lärm, der uns krank macht?', 'Musikerinnen und Musiker, Instrumentenbauer, Tontechniker und Architekten von Konzertsälen brauchen dieses Wissen jeden Tag.'],
+      fig: akRings('Alles, was wir hören, ist Schall'), snd: [AKS.klang('Ein Klang', 60), AKS.noise('Ein Geräusch')],
+      ex: [X.do('Schließ eine Minute lang die Augen und sei ganz still. Zähle an den Fingern mit, wie viele verschiedene Schallquellen du hörst. Schreib sie danach auf.', { timer: true }), AKX.mic('Miss, wie laut es gerade bei dir ist.', 'free'), AKX.quiz('Akustik', [['Was bedeutet Akustik?', ['die Lehre vom Schall', 'die Lehre von den Noten', 'die Lehre vom Licht'], 0, 'Akustik = Lehre vom Schall.'], ['Aus welcher Sprache kommt das Wort Akustik?', ['Griechisch', 'Italienisch', 'Englisch'], 0, 'akouein = hören.'], ['Wer braucht Wissen über Akustik?', ['Instrumentenbauer und Tontechniker', 'nur Ärzte', 'niemand'], 0, 'Und viele mehr!']])] },
+    { h: 'Ohne Schwingung kein Schall', x: ['Schall entsteht immer dann, wenn ein Körper <b>schwingt</b>: Er bewegt sich ganz schnell hin und her. Eine Gitarrensaite, ein Trommelfell, deine Stimmlippen oder die Zinken einer Stimmgabel – sie alle schwingen.', 'Den schwingenden Körper nennt man <b>Schallquelle</b> oder Schallerzeuger. Oft sind die Schwingungen so schnell, dass man sie nicht sehen, aber fühlen kann.', 'Eine angeschlagene Stimmgabel, die man ins Wasser hält, lässt das Wasser spritzen. Reiskörner auf einer Trommel hüpfen, wenn man darauf schlägt.'],
+      fig: row(FT('stimmgabel'), akWave({ f: 5, a: 0.8, w: 240, h: 90, anim: true, lab: 'Schwingung: hin und her' })), snd: [S.one('Stimmgabel', 'sine', 69, 2.4), hit('trommel')],
+      ex: [X.do('Leg zwei Finger vorne an deinen Hals und summe „mmmm“. Spürst du das Kribbeln? Das sind deine schwingenden Stimmlippen.'), X.do('Halte ein Lineal fest an die Tischkante, so dass ein Stück übersteht. Zupf es an. Was siehst du, was hörst du? Mach das überstehende Stück kürzer: Was ändert sich?'), AKX.quiz('Schallquellen', [['Was muss passieren, damit Schall entsteht?', ['Ein Körper muss schwingen.', 'Es muss hell sein.', 'Es muss warm sein.'], 0, 'Ohne Schwingung kein Schall.'], ['Was schwingt bei der Gitarre?', ['die Saite', 'der Gurt', 'das Plektrum'], 0, 'Die Saite.'], ['Was schwingt, wenn du singst?', ['die Stimmlippen', 'die Zähne', 'die Ohren'], 0, 'Die Stimmlippen im Kehlkopf.'], ['Wie nennt man den schwingenden Körper?', ['Schallquelle', 'Schallmauer', 'Schalldämpfer'], 0, 'Schallquelle oder Schallerzeuger.']])] },
+    { h: 'Schall braucht einen Mittler', x: ['Der Schall muss von der Schallquelle zu unserem Ohr kommen. Dafür braucht er einen <b>Mittler</b> (auch Träger genannt): meistens die Luft. Schall kann aber auch durch Wasser, Holz, Metall oder Stein wandern.', 'Im Weltall gibt es keine Luft. Dort ist es vollkommen still – selbst eine gewaltige Explosion könnte man nicht hören. Astronauten sprechen deshalb über Funk miteinander.', 'Halte ein Ohr auf den Tisch und klopfe leise mit dem Finger: Durch das Holz hörst du das Klopfen sogar lauter als durch die Luft.'],
+      fig: akLuft(), snd: [S.hit('Klopfen', 'holzblock', 4, 0.4)],
+      ex: [X.do('Leg ein Ohr auf die Tischplatte und halte das andere Ohr zu. Ein Partner kratzt oder klopft ganz leise am anderen Ende des Tisches. Vergleiche: Wie klingt es durch die Luft, wie durch das Holz?'), X.do('Bastle ein Dosen- oder Becher-Telefon: zwei Becher, dazwischen ein langer, straff gespannter Faden. Was ist hier der Mittler?'), AKX.quiz('Mittler', [['Was ist meistens der Mittler für den Schall?', ['die Luft', 'das Licht', 'der Strom'], 0, 'Meist die Luft.'], ['Warum hört man im Weltall nichts?', ['Dort gibt es keine Luft.', 'Dort ist es zu kalt.', 'Dort ist es zu dunkel.'], 0, 'Ohne Mittler kein Schall.'], ['Kann Schall auch durch Holz wandern?', ['ja', 'nein'], 0, 'Ja, durch feste Stoffe sogar besonders gut.']])] },
+    { h: 'Schall ist überall', x: ['Wir unterscheiden in der Akustik drei große Bereiche: Wie Schall <b>entsteht</b> (Schallquelle), wie er sich <b>ausbreitet</b> (Mittler) und wie wir ihn <b>wahrnehmen</b> (Ohr und Gehirn).', 'Unser Gehör arbeitet Tag und Nacht. Die Ohren kann man nicht schließen wie die Augen. Darum wecken uns Geräusche auch im Schlaf.'],
+      box: 'Merke: Akustik = die Lehre vom Schall. Schall entsteht, wenn ein Körper schwingt (Schallquelle). Schall braucht einen Mittler, meist Luft. Ohne Mittler (im Weltall) gibt es keinen Schall.',
+      fig: akTab(['Schallquelle', 'Mittler', 'Empfänger'], [['Gitarrensaite', 'Luft', 'Ohr'], ['Wal', 'Wasser', 'anderer Wal'], ['Klopfen am Tisch', 'Holz', 'Ohr am Tisch']]),
+      ex: [AKX.quiz('Quelle, Mittler oder Empfänger?', [['Was ist die Glocke beim Läuten?', ['Schallquelle', 'Mittler', 'Empfänger'], 0, 'Sie schwingt.'], ['Was ist die Luft zwischen Glocke und Ohr?', ['Mittler', 'Schallquelle', 'Empfänger'], 0, 'Sie trägt den Schall weiter.'], ['Was ist das Ohr?', ['Empfänger', 'Mittler', 'Schallquelle'], 0, 'Es nimmt den Schall auf.'], ['Was ist beim Wal-Gesang der Mittler?', ['das Wasser', 'die Luft', 'der Sand'], 0, 'Unter Wasser trägt das Wasser den Schall.']], 4), X.do('Zeichne in dein Heft eine Schallquelle, den Mittler und ein Ohr – mit Pfeilen. Beschrifte alles.'), X.do('Spielt „Schallquelle raten“: Einer macht hinter dem Rücken ein Geräusch (Schlüssel, Papier, Stift). Die anderen raten mit geschlossenen Augen.')] }
+  ],
+  quiz: [
+    { q: 'Was ist Akustik?', o: ['die Lehre vom Schall', 'eine Tonart', 'ein Instrument'], a: 0, w: 'Lehre vom Schall.' },
+    { q: 'Wodurch entsteht Schall?', o: ['durch Schwingungen eines Körpers', 'durch Licht', 'durch Wärme'], a: 0, w: 'Ein Körper schwingt.' },
+    { q: 'Was braucht Schall, um zu uns zu kommen?', o: ['einen Mittler, z. B. Luft', 'Strom', 'Sonnenlicht'], a: 0, w: 'Meist die Luft.' },
+    { q: 'Warum ist es im Weltall still?', o: ['Es gibt keine Luft als Mittler.', 'Es ist zu groß.', 'Die Sterne sind zu weit weg.'], a: 0, w: 'Kein Mittler – kein Schall.' },
+    { q: 'Was ist eine Schallquelle?', o: ['ein Körper, der schwingt und Schall erzeugt', 'ein Mikrofon', 'ein Ohr'], a: 0, w: 'Schallerzeuger.' },
+    { q: 'Was passiert, wenn man eine angeschlagene Stimmgabel ins Wasser hält?', o: ['Das Wasser spritzt.', 'Nichts.', 'Das Wasser wird warm.'], a: 0, w: 'Die Zinken schwingen.' },
+    { q: 'Kann man die Ohren schließen wie die Augen?', o: ['nein', 'ja'], a: 0, w: 'Das Gehör arbeitet immer.' }
+  ],
+  qm: [['Schallquelle', 'schwingt'], ['Mittler', 'trägt den Schall, meist Luft'], ['Akustik', 'Lehre vom Schall']]
+}));
+
+/* ---------- l95: Wie sich Schall ausbreitet ---------- */
+ikDef('l95', () => ({
+  pages: [
+    { h: 'Schallwellen', x: ['Wenn ein Körper schwingt, stößt er die Luftteilchen neben sich an. Diese stoßen ihre Nachbarn an, und so weiter. So wandert eine <b>Schallwelle</b> durch die Luft – ähnlich wie eine „La-Ola-Welle“ im Stadion.', 'Die Luftteilchen selbst bleiben fast an ihrem Platz. Sie schwingen nur ein kleines Stück hin und her. Weiter wandert nur der Anstoß, also die Welle.', 'Wirf einen Stein ins Wasser: Die Wellenringe zeigen dir sehr schön, wie sich Schall ausbreitet.'],
+      fig: akLuft(), snd: [AKS.hz('Ein Ton aus dem Lautsprecher', 220, 2)],
+      ex: [X.do('Macht in der Klasse eine La-Ola-Welle: Jeder steht nur kurz auf und setzt sich wieder. Wer bewegt sich weiter – die Menschen oder die Welle?'), X.do('Stellt euch in einer Reihe auf, Hände auf die Schultern des Vordermanns. Der Letzte schubst ganz sanft. Wie wandert der Stoß nach vorne?'), AKX.quiz('Schallwellen', [['Was wandert bei einer Schallwelle weiter?', ['der Anstoß (die Welle)', 'die Luftteilchen selbst bis zum Ohr', 'der Wind'], 0, 'Die Teilchen schwingen nur am Platz.'], ['Womit kann man Schallwellen vergleichen?', ['mit Wellenringen im Wasser', 'mit einem Blitz', 'mit einem Schatten'], 0, 'Wellenringe nach einem Steinwurf.'], ['Was stößt die schwingende Saite an?', ['die Luftteilchen', 'das Licht', 'die Wärme'], 0, 'Die Luftteilchen neben ihr.']])] },
+    { h: 'In alle Richtungen gleichmäßig', x: ['Schall breitet sich von der Schallquelle <b>in alle Richtungen gleichmäßig</b> aus – nach vorne, hinten, oben und unten. Darum hörst du eine Glocke auch dann, wenn du hinter ihr stehst.', 'Je weiter der Schall läuft, desto mehr verteilt er sich. Er wird dabei immer leiser. In doppelter Entfernung ist ein Ton deutlich leiser.', 'Ein Sprachrohr oder deine Hände vor dem Mund bündeln den Schall in eine Richtung. So kommt er weiter.'],
+      fig: akRings('In alle Richtungen gleichmäßig', '📢'), snd: [AKS.laut('Erst nah, dann immer weiter weg', 440, [0.9, 0.5, 0.25, 0.12])],
+      ex: [X.do('Ruf einem Partner etwas zu – einmal normal, einmal mit den Händen als Trichter vor dem Mund. Wann versteht er dich besser?'), AKX.mic('Halte das Gerät nah an eine Schallquelle (z. B. Radio, summender Partner), dann weiter weg. Beobachte die Dezibel.', 'free'), AKX.quiz('Ausbreitung', [['In welche Richtungen breitet sich Schall aus?', ['in alle Richtungen gleichmäßig', 'nur nach vorne', 'nur nach oben'], 0, 'Gleichmäßig in alle Richtungen.'], ['Was passiert mit dem Schall, je weiter er läuft?', ['Er wird leiser.', 'Er wird lauter.', 'Er wird höher.'], 0, 'Er verteilt sich.'], ['Wozu dient ein Sprachrohr?', ['Es bündelt den Schall in eine Richtung.', 'Es macht den Ton höher.', 'Es macht Schall sichtbar.'], 0, 'Gebündelt kommt Schall weiter.']])] },
+    { h: 'Wie schnell ist Schall?', x: ['Schall ist schnell, aber viel langsamer als Licht. In der Luft legt er etwa <b>340 Meter in einer Sekunde</b> zurück. Für einen Kilometer braucht er also ungefähr 3 Sekunden.', 'Das merkst du beim Gewitter: Den Blitz siehst du sofort, der Donner kommt später. Zähle die Sekunden zwischen Blitz und Donner und teile durch 3. Dann weißt du, wie viele Kilometer das Gewitter entfernt ist.', 'Im Wasser ist Schall viermal schneller als in der Luft, in Stahl sogar etwa fünfzehnmal so schnell.'],
+      fig: FT('blitz'), snd: [AKS.knall('Donner')],
+      ex: [AKX.blitz(4), X.do('Stell dich mit einem Partner auf dem Pausenhof oder Sportplatz weit auseinander (mindestens 100 m). Er klatscht laut mit erhobenen Armen. Siehst du das Klatschen, bevor du es hörst?'), X.do('Zähle die Sekunden: „einundzwanzig, zweiundzwanzig …“. Übe mit der Stoppuhr, bis deine Sekunden genau sind.', { timer: true })] },
+    { h: 'Schall im Alltag', x: ['Weil Schall durch feste Stoffe so gut wandert, hört man die Schritte der Nachbarn durch die Decke. Häuser bekommen deshalb dicke Wände und Schallschutz.', 'Früher legten Menschen ein Ohr auf die Schiene, um zu hören, ob ein Zug kommt – durch den Stahl kam der Schall früher an als durch die Luft. Das ist heute natürlich viel zu gefährlich!'],
+      box: 'Merke: Schall breitet sich als Schallwelle in alle Richtungen gleichmäßig aus. In der Luft ist er etwa 340 m pro Sekunde schnell (1 km in 3 Sekunden). In Wasser und festen Stoffen ist er schneller. Gewitter: Sekunden zählen und durch 3 teilen = Entfernung in km.',
+      fig: akTab(['Mittler', 'Geschwindigkeit'], [['Luft', 'etwa 340 m/s'], ['Wasser', 'etwa 1 500 m/s'], ['Stahl', 'etwa 5 000 m/s']]),
+      ex: [AKX.quiz('Schnell oder langsam?', [['Wo ist Schall am schnellsten?', ['in Stahl', 'in Luft', 'im Weltall'], 0, 'Feste Stoffe leiten am schnellsten.'], ['Wie schnell ist Schall in der Luft ungefähr?', ['340 m pro Sekunde', '3 m pro Sekunde', '300 000 km pro Sekunde'], 0, '300 000 km/s ist das Licht!'], ['Warum sieht man den Blitz vor dem Donner?', ['Licht ist viel schneller als Schall.', 'Der Donner kommt später los.', 'Die Augen sind schneller als die Ohren.'], 0, 'Licht ist fast eine Million Mal schneller.']], 4), AKX.blitz(3), X.do('Klopf mit einem Stift leise an ein Heizungsrohr. Ein Partner hört in einem anderen Zimmer mit dem Ohr am Rohr. Kommt das Klopfen an?')] }
+  ],
+  quiz: [
+    { q: 'Wie breitet sich Schall aus?', o: ['als Welle in alle Richtungen', 'nur geradeaus', 'nur nach oben'], a: 0, w: 'In alle Richtungen gleichmäßig.' },
+    { q: 'Wie weit kommt Schall in der Luft in 3 Sekunden?', o: ['etwa 1 km', 'etwa 10 km', 'etwa 10 m'], a: 0, w: '340 m pro Sekunde.' },
+    { q: 'Du zählst 9 Sekunden zwischen Blitz und Donner. Wie weit ist das Gewitter weg?', o: ['3 km', '9 km', '1 km'], a: 0, w: '9 : 3 = 3 km.' },
+    { q: 'In welchem Stoff ist Schall schneller als in Luft?', o: ['im Wasser', 'im Weltall', 'nirgends'], a: 0, w: 'Wasser und feste Stoffe.' },
+    { q: 'Was passiert mit den Luftteilchen bei einer Schallwelle?', o: ['Sie schwingen am Platz hin und her.', 'Sie fliegen bis zum Ohr.', 'Sie bleiben ganz still.'], a: 0, w: 'Nur der Anstoß wandert.' },
+    { q: 'Warum wird Schall mit der Entfernung leiser?', o: ['Er verteilt sich in alle Richtungen.', 'Er wird von der Sonne verschluckt.', 'Er wird höher.'], a: 0, w: 'Er verteilt sich.' }
+  ],
+  qm: [['Schallwelle', 'wandernder Anstoß'], ['340 m/s', 'Schall in Luft'], ['Blitz', 'sieht man zuerst']]
+}));
+
+/* ---------- l96: Knall, Klang und Geräusch ---------- */
+ikDef('l96', () => ({
+  pages: [
+    { h: 'Drei Arten von Schall', x: ['Nicht jeder Schall ist gleich. Die Akustik unterscheidet drei Arten: den <b>Knall</b>, den <b>Klang</b> und das <b>Geräusch</b>.', 'Ein Knall ist plötzlich und kurz, er entsteht <b>explosionsartig</b>: ein platzender Luftballon, ein Peitschenhieb, ein Startschuss.', 'Ein Klang besteht aus <b>geordneten Wellen</b>. Er hat eine Tonhöhe, die man nachsingen kann. Ein Geräusch besteht aus <b>ungeordneten Wellen</b>: Rauschen, Rascheln, Zischen.'],
+      fig: akWaves({ knall: true, anim: false, lab: 'Knall' }, { type: 'klang', f: 4, lab: 'Klang' }, { type: 'noise', f: 4, anim: false, lab: 'Geräusch' }), snd: [AKS.knall('Knall'), AKS.klang('Klang', 60), AKS.noise('Geräusch')],
+      ex: [AKX.art('Knall, Klang oder Geräusch?', 6), X.do('Erzeuge mit Gegenständen aus deinem Mäppchen je einen Knall, einen Klang und ein Geräusch. Lass die anderen raten.'), AKX.quiz('Drei Arten', [['Wie entsteht ein Knall?', ['explosionsartig', 'durch geordnete Wellen', 'durch langes Summen'], 0, 'Plötzlich und kurz.'], ['Woraus besteht ein Klang?', ['aus geordneten Wellen', 'aus ungeordneten Wellen', 'aus Licht'], 0, 'Regelmäßige Schwingungen.'], ['Woraus besteht ein Geräusch?', ['aus ungeordneten Wellen', 'aus geordneten Wellen', 'aus Stille'], 0, 'Unregelmäßige Schwingungen.']])] },
+    { h: 'Der Klang: geordnete Wellen', x: ['Bei einem Klang wiederholt sich die Schwingung immer wieder gleich. Das Wellenbild sieht regelmäßig aus, wie ein Muster. Deshalb hören wir eine bestimmte <b>Tonhöhe</b>.', 'Fast alle Musikinstrumente erzeugen Klänge: Geige, Flöte, Klavier, Stimme. Ganz genau genommen ist ein Klang aus vielen Tönen zusammengesetzt, dem Grundton und den leisen <b>Obertönen</b>.', 'Einen ganz reinen Ton ohne Obertöne gibt es fast nur bei der Stimmgabel oder aus dem Computer. Man nennt ihn Sinuston.'],
+      fig: row(akWave({ type: 'sin', f: 4, w: 220, h: 80, anim: true, lab: 'reiner Ton (Sinus)' }), akWave({ type: 'klang', f: 4, w: 220, h: 80, anim: true, lab: 'Klang mit Obertönen' })), snd: [AKS.hz('Reiner Ton', 262, 1.8), AKS.klang('Klang einer Geige', 60)],
+      ex: [AKX.mic('Summe einen gleichbleibenden Ton. Sieh dir das Wellenbild an: Es wiederholt sich regelmäßig.', 'klang'), X.echo(S.seq('Sing den Klang nach', 'voice', [[60, 1], [64, 1], [67, 2]], 90), 'Ein Klang hat eine Tonhöhe – darum kann man ihn nachsingen.', 'Nachsingen'), AKX.quiz('Klang', [['Was hört man bei einem Klang?', ['eine bestimmte Tonhöhe', 'nur Rauschen', 'gar nichts'], 0, 'Geordnete Wellen = Tonhöhe.'], ['Wie heißt ein ganz reiner Ton ohne Obertöne?', ['Sinuston', 'Knallton', 'Rauschton'], 0, 'z. B. Stimmgabel.']])] },
+    { h: 'Das Geräusch: ungeordnete Wellen', x: ['Beim Geräusch schwingt alles durcheinander. Das Wellenbild ist zackig und unregelmäßig. Eine Tonhöhe kann man nicht nachsingen.', 'Geräusche hören wir ständig: Wind, Regen, Verkehr, Rascheln von Papier, das „Sch“ und das „F“ beim Sprechen. Auch viele Schlaginstrumente wie Rassel, Becken oder Snare erzeugen eher Geräusche.', 'In der Musik sind Geräusche sehr wichtig. Ohne die Geräusche von Schlagzeug und Percussion hätte Popmusik keinen Groove.'],
+      fig: akWave({ type: 'noise', f: 4, w: 300, h: 90, lab: 'Geräusch: ungeordnet' }), snd: [AKS.noise('Rauschen'), S.hit('Rassel', 'schellen', 4, 0.35), S.hit('Becken', 'becken')],
+      ex: [AKX.mic('Mach „schhhh“ oder „ffff“. Die App findet keine Tonhöhe – so erkennst du ein Geräusch.', 'noise'), X.do('Erfindet mit Papier (knüllen, reißen, wedeln) eine Geräusch-Musik: leise beginnen, lauter werden, leise aufhören.'), AKX.quiz('Geräusch', [['Welches Beispiel ist ein Geräusch?', ['Regen auf dem Dach', 'ein Flötenton', 'ein gesungenes „a“'], 0, 'Ungeordnete Wellen.'], ['Welcher Laut beim Sprechen ist ein Geräusch?', ['„sch“', '„a“', '„o“'], 0, 'Zischlaute haben keine Tonhöhe.'], ['Welches Instrument erzeugt eher ein Geräusch?', ['Rassel', 'Querflöte', 'Geige'], 0, 'Die Rassel rauscht.']])] },
+    { h: 'Der Knall und die Stille', x: ['Ein Knall ist ein einzelner, sehr kräftiger Stoß in die Luft. Er ist kurz, aber oft sehr laut. Ein Knall direkt am Ohr kann das Gehör sofort schädigen, zum Beispiel ein Böller an Silvester.', 'Und die Stille? Völlige Stille gibt es auf der Erde fast nie. Selbst im leisesten Raum hört man noch das eigene Blut rauschen. In der Musik ist Stille trotzdem wichtig: Pausen machen Musik spannend.'],
+      box: 'Merke: Wir unterscheiden drei Arten von Schall: den Knall (explosionsartig), den Klang (geordnete Wellen, mit Tonhöhe) und das Geräusch (ungeordnete Wellen, ohne klare Tonhöhe).',
+      fig: akWave({ knall: true, w: 300, h: 90, lab: 'Knall: plötzlich, kurz, kräftig' }), snd: [AKS.knall('Knall')],
+      ex: [X.do('Klatscht alle gleichzeitig EINEN lauten Klatscher – und haltet danach 5 Sekunden völlige Stille. Wie fühlt sich die Stille nach dem Knall an?'), AKX.art('Hörrätsel: Knall, Klang oder Geräusch?', 4), AKX.quiz('Zuordnen', [['Ein Luftballon platzt.', ['Knall', 'Klang', 'Geräusch'], 0, 'Explosionsartig.'], ['Eine Trompete spielt ein c.', ['Klang', 'Knall', 'Geräusch'], 0, 'Geordnete Wellen.'], ['Das Meer rauscht.', ['Geräusch', 'Klang', 'Knall'], 0, 'Ungeordnete Wellen.'], ['Eine Tür fällt laut ins Schloss.', ['Knall', 'Klang', 'Geräusch'], 0, 'Plötzlich und kurz.']], 4)] }
+  ],
+  quiz: [
+    { q: 'Welche drei Arten von Schall gibt es?', o: ['Knall, Klang, Geräusch', 'Ton, Takt, Tempo', 'laut, leise, still'], a: 0, w: 'Knall, Klang, Geräusch.' },
+    { q: 'Was ist ein Knall?', o: ['explosionsartiger Schall', 'geordnete Wellen', 'ungeordnete Wellen'], a: 0, w: 'Plötzlich und kurz.' },
+    { q: 'Was ist ein Klang?', o: ['Schall aus geordneten Wellen', 'Schall ohne Tonhöhe', 'ein Knall'], a: 0, w: 'Mit Tonhöhe.' },
+    { q: 'Was ist ein Geräusch?', o: ['Schall aus ungeordneten Wellen', 'Schall aus geordneten Wellen', 'Stille'], a: 0, w: 'Ohne klare Tonhöhe.' },
+    { q: 'Was kann man bei einem Klang nachsingen?', o: ['die Tonhöhe', 'nichts', 'nur den Rhythmus'], a: 0, w: 'Geordnete Wellen.' },
+    { q: 'Wie heißt der reine Ton einer Stimmgabel?', o: ['Sinuston', 'Geräusch', 'Knall'], a: 0, w: 'Ohne Obertöne.' },
+    { q: 'Welches Beispiel ist ein Knall?', o: ['ein Startschuss', 'ein Geigenton', 'Blätterrauschen'], a: 0, w: 'Explosionsartig.' }
+  ],
+  qm: [['Knall', 'explosionsartig'], ['Klang', 'geordnete Wellen'], ['Geräusch', 'ungeordnete Wellen']]
+}));
+
+/* ---------- l97: Die Tonhöhe – Frequenz und Hertz ---------- */
+ikDef('l97', () => ({
+  pages: [
+    { h: 'Schnell oder langsam schwingen', x: ['Ob ein Ton hoch oder tief klingt, hängt davon ab, wie schnell die Schallquelle schwingt. Schwingt sie schnell, klingt der Ton <b>hoch</b>. Schwingt sie langsam, klingt er <b>tief</b>.', 'Die Tonhöhe ergibt sich aus der <b>Anzahl der Schwingungen pro Sekunde</b>. Diese Zahl heißt <b>Frequenz</b>. Das Wort kommt aus dem Lateinischen und bedeutet „Häufigkeit“.', 'Gemessen wird die Frequenz in <b>Hertz</b> (abgekürzt Hz). 100 Hz heißt: Die Schallquelle schwingt 100-mal in einer Sekunde hin und her.'],
+      fig: row(akWave({ f: 8, a: 0.6, w: 220, h: 80, anim: true, lab: 'hoher Ton: viele Schwingungen' }), akWave({ f: 2, a: 0.6, w: 220, h: 80, anim: true, lab: 'tiefer Ton: wenige Schwingungen' })), snd: [AKS.hz('Hoher Ton: 880 Hz', 880), AKS.hz('Tiefer Ton: 110 Hz', 110)],
+      ex: [AKX.hilo('Höher oder tiefer?', 5), AKX.lab('Stell die Frequenz ein: Wie verändert sich das Wellenbild, wenn der Ton höher wird?', ['f'], { min: 60, max: 2000, done: 'Je höher die Frequenz, desto dichter liegen die Wellen.' }), AKX.bild('Hoch oder tief? Lies das Wellenbild.', 4)] },
+    { h: 'Hertz – benannt nach einem Forscher', x: ['Die Einheit Hertz ist nach dem deutschen Physiker <b>Heinrich Hertz</b> (1857–1894) benannt. Er erforschte Schwingungen und Wellen.', 'Einige Beispiele: Eine tiefe Basstrommel schwingt etwa 60-mal pro Sekunde, also 60 Hz. Die Stimme eines Mannes beim Sprechen liegt bei etwa 120 Hz, die einer Frau bei etwa 220 Hz. Ein Kinder-Lachen kann über 1 000 Hz erreichen.', 'Je höher die Frequenz, desto höher der Ton. Verdoppelt sich die Frequenz, erklingt genau eine <b>Oktave</b> höher.'],
+      fig: akTab(['Schallquelle', 'Frequenz etwa'], [['Basstrommel', '60 Hz'], ['Männerstimme (Sprechen)', '120 Hz'], ['Frauenstimme (Sprechen)', '220 Hz'], ['Kammerton a’', '440 Hz'], ['Pfeifen', '2 000 Hz']]), snd: [AKS.seq('Oktaven: 110 – 220 – 440 – 880 Hz', [[110, 0.8], [220, 0.8], [440, 0.8], [880, 0.8]])],
+      ex: [AKX.mic('Sprich ein paar Sätze und lies ab, wie viele Hertz deine Sprechstimme hat.', 'free'), AKX.mic('Sing oder summe erst ganz tief, dann ganz hoch. Wie viele Hertz schafft deine Stimme?', 'hilo'), AKX.quiz('Hertz', [['Was bedeutet 200 Hz?', ['200 Schwingungen pro Sekunde', '200 Töne pro Minute', '200 Dezibel'], 0, 'Hertz = Schwingungen pro Sekunde.'], ['Was passiert, wenn sich die Frequenz verdoppelt?', ['Der Ton klingt eine Oktave höher.', 'Der Ton wird doppelt so laut.', 'Der Ton wird tiefer.'], 0, 'Doppelte Frequenz = Oktave.'], ['Nach wem ist die Einheit Hertz benannt?', ['Heinrich Hertz', 'Wolfgang Hertz', 'Ludwig van Beethoven'], 0, 'Ein Physiker aus Hamburg.']])] },
+    { h: 'Länge, Dicke, Spannung', x: ['Was macht eine Schallquelle schnell oder langsam? Ausprobieren hilft: Ein roter Klangstab von 60 cm klingt <b>tiefer</b> als ein grüner von 40 cm. Ein E-Bass klingt tiefer als eine E-Gitarre, weil seine Saiten <b>dicker</b> und länger sind.', 'Die Regel lautet: Je <b>kürzer</b>, <b>dünner</b> bzw. <b>straffer</b> eine Saite, eine Luftsäule oder ein Klangstab ist, desto <b>höher</b> ist der Ton. Je länger, dicker oder lockerer, desto tiefer.', 'Darum sind die Bass-Saiten im Klavier lang und dick, die Pfeifen für tiefe Orgeltöne riesig und die Piccoloflöte winzig.'],
+      fig: akStaebe(), snd: [S.one('Roter Klangstab (lang)', 'xylo', 60, 1.2), S.one('Grüner Klangstab (kurz)', 'xylo', 67, 1.2), S.one('E-Bass', 'bass', 33, 1.4), S.one('E-Gitarre', 'egit', 52, 1.4)],
+      ex: [X.do('Spann ein Gummiband über eine offene Schachtel und zupf es. Zieh es straffer: Wird der Ton höher oder tiefer? Nimm ein dickeres Gummiband: Was passiert?'), X.do('Füll Gläser verschieden hoch mit Wasser und puste über die Öffnung (Flaschen gehen besonders gut). Welche klingt am höchsten? Hier schwingt die Luftsäule: wenig Luft = kurz = hoch.'), AKX.quiz('Je … desto …', [['Ein Klangstab ist 60 cm lang, ein anderer 40 cm. Welcher klingt höher?', ['der 40-cm-Stab', 'der 60-cm-Stab', 'beide gleich'], 0, 'Kürzer = höher.'], ['Warum klingt ein E-Bass tiefer als eine E-Gitarre?', ['Seine Saiten sind dicker und länger.', 'Er ist lauter.', 'Er hat mehr Saiten.'], 0, 'Dicker = tiefer.'], ['Du spannst eine Saite straffer. Der Ton wird …', ['höher', 'tiefer', 'leiser'], 0, 'Straffer = höher.'], ['Welche Orgelpfeife klingt am tiefsten?', ['die längste', 'die kürzeste', 'die dünnste'], 0, 'Lang = tief.']], 4)] },
+    { h: 'Tonhöhe auf Instrumenten', x: ['Musiker verändern die Tonhöhe ständig: Gitarristen drücken die Saite auf ein Bundstäbchen und machen sie so kürzer. Bläser verkürzen die Luftsäule mit Klappen, Ventilen oder dem Posaunenzug. Beim Stimmen einer Gitarre dreht man an den Wirbeln und spannt die Saite.', 'Auch deine Stimme funktioniert so: Für hohe Töne werden die Stimmlippen gespannt und dünner, für tiefe Töne lockerer und dicker.'],
+      box: 'Merke: Die Tonhöhe ergibt sich aus der Anzahl der Schwingungen pro Sekunde. Sie heißt Frequenz (lat. = Häufigkeit) und wird in Hertz (Hz) gemessen. Je kürzer, dünner bzw. straffer eine Saite, Luftsäule oder ein Klangstab ist, desto höher ist der Ton. Doppelte Frequenz = eine Oktave höher.',
+      fig: FT('gitarre'), snd: [S.seq('Saite immer kürzer gegriffen', 'guitar', [[52, 1], [54, 1], [56, 1], [57, 1], [59, 2]], 100)],
+      ex: [X.key('Spiel auf der Klaviatur von tief nach hoch: c – e – g – c’. Die Saiten im Klavier werden dabei immer kürzer und dünner.', [48, 52, 55, 60], 48, 72), AKX.lab('Finde mit dem Regler den Ton, der für dich gerade noch angenehm hoch und gerade noch angenehm tief klingt.', ['f'], { min: 40, max: 4000 }), AKX.hilo('Hörprüfung: höher oder tiefer?', 4)] }
+  ],
+  quiz: [
+    { q: 'Wovon hängt die Tonhöhe ab?', o: ['von der Anzahl der Schwingungen pro Sekunde', 'von der Lautstärke', 'von der Farbe des Instruments'], a: 0, w: 'Frequenz.' },
+    { q: 'Wie heißt die Anzahl der Schwingungen pro Sekunde?', o: ['Frequenz', 'Amplitude', 'Dezibel'], a: 0, w: 'Lat. Häufigkeit.' },
+    { q: 'In welcher Einheit misst man die Frequenz?', o: ['Hertz (Hz)', 'Dezibel (dB)', 'Meter (m)'], a: 0, w: 'Hertz.' },
+    { q: 'Je kürzer eine Saite, desto …', o: ['höher der Ton', 'tiefer der Ton', 'leiser der Ton'], a: 0, w: 'Kurz = hoch.' },
+    { q: 'Je dicker eine Saite, desto …', o: ['tiefer der Ton', 'höher der Ton', 'lauter der Ton'], a: 0, w: 'Dick = tief.' },
+    { q: 'Ein Ton hat 220 Hz. Welche Frequenz hat der Ton eine Oktave höher?', o: ['440 Hz', '330 Hz', '110 Hz'], a: 0, w: 'Verdoppeln.' },
+    { q: 'Was bedeutet „Frequenz“ übersetzt?', o: ['Häufigkeit', 'Lautstärke', 'Farbe'], a: 0, w: 'lat. frequentia.' }
+  ],
+  qm: [['Frequenz', 'Schwingungen pro Sekunde'], ['Hertz', 'Einheit der Frequenz'], ['kurz, dünn, straff', 'hoher Ton']]
+}));
+
+/* ---------- l98: Kammerton und Hörgrenzen ---------- */
+ikDef('l98', () => ({
+  pages: [
+    { h: 'Der Kammerton a’', x: ['Damit alle Instrumente auf der Welt zusammenpassen, braucht man eine feste Schwingungszahl für einen Ton. Dafür wurde weltweit vereinbart: Der Ton <b>a’ hat 440 Schwingungen pro Sekunde</b>. Man nennt ihn <b>Kammerton</b> oder Stimmton.', 'Vor einem Konzert spielt die Oboe das a’, und alle Musikerinnen und Musiker stimmen ihr Instrument danach. Gitarristen benutzen ein Stimmgerät, das die Hertz-Zahl misst.', 'Von a’ aus kann man rechnen: Das a’’ eine Oktave höher hat 880 Hz, das a eine Oktave tiefer 220 Hz.'],
+      fig: row(FT('stimmgabel'), akTab(['Ton', 'Frequenz'], [['a', '220 Hz'], ['a’', '440 Hz'], ['cis’’', '550 Hz'], ['e’’', '660 Hz'], ['a’’', '880 Hz']])), snd: [AKS.hz('Kammerton a’ = 440 Hz', 440, 2.4), AKS.seq('a – a’ – a’’', [[220, 0.9], [440, 0.9], [880, 0.9]])],
+      ex: [AKX.mic('Triff mit deiner Stimme den Kammerton a’. Hör ihn dir vorher oben an!', 'hz'), X.echo(S.one('Kammerton a’', 'voice', 69, 2), 'Sing den Kammerton a’ nach.', 'Nachsingen'), AKX.quiz('Kammerton', [['Wie viele Schwingungen pro Sekunde hat der Kammerton a’?', ['440', '400', '880'], 0, 'a’ = 440 Hz.'], ['Welche Frequenz hat a’’?', ['880 Hz', '440 Hz', '660 Hz'], 0, 'Eine Oktave höher = doppelt.'], ['Welches Instrument gibt im Orchester meist den Stimmton?', ['die Oboe', 'die Pauke', 'die Harfe'], 0, 'Die Oboe gibt das a’.']])] },
+    { h: 'Die Hörgrenzen des Menschen', x: ['Unsere Ohren hören nicht jede Frequenz. Die <b>Hörgrenzen</b> des Menschen reichen ungefähr von <b>16 Hz bis 20 000 Hz</b>.', 'Töne unter 16 Hz heißen <b>Infraschall</b>. Wir hören sie nicht, aber manchmal spüren wir sie im Bauch, etwa bei einem Gewitter oder einem Erdbeben. Töne über 20 000 Hz heißen <b>Ultraschall</b>.', 'Die <b>obere Grenze</b> nimmt mit dem Alter ab. Kinder hören oft fast bis 20 000 Hz, Erwachsene mit 50 Jahren oft nur noch bis 12 000 Hz.'],
+      fig: akTab(['Bereich', 'Frequenz'], [['Infraschall', 'unter 16 Hz'], ['Hörbereich des Menschen', '16 bis 20 000 Hz'], ['Ultraschall', 'über 20 000 Hz']]), snd: [AKS.sweep('Von 50 bis 12 000 Hz', 50, 12000, 6, 0.3)],
+      ex: [AKX.hoer('Hörtest: Bis wohin hörst du?'), AKX.quiz('Hörgrenzen', [['Von wo bis wo hört der Mensch ungefähr?', ['16 bis 20 000 Hz', '0 bis 100 Hz', '1 000 bis 100 000 Hz'], 0, 'Die Hörgrenzen.'], ['Wie heißen Töne über 20 000 Hz?', ['Ultraschall', 'Infraschall', 'Überschall'], 0, 'Ultra = jenseits.'], ['Wie heißen Töne unter 16 Hz?', ['Infraschall', 'Ultraschall', 'Unterton'], 0, 'Infra = unterhalb.'], ['Welche Hörgrenze nimmt mit dem Alter ab?', ['die obere', 'die untere'], 0, 'Hohe Töne hört man im Alter schlechter.']], 4), X.do('Macht den Hörtest auch mit Eltern oder Großeltern. Wer hört die höchsten Töne? Schreibt die Ergebnisse in eine Tabelle.')] },
+    { h: 'Tiere hören anders', x: ['Viele Tiere hören Töne, die für uns unhörbar sind. <b>Fledermäuse</b> stoßen Ultraschall-Rufe aus und hören das Echo. So finden sie im Dunkeln Insekten und Hindernisse.', 'Hunde hören bis etwa 45 000 Hz. Darum gibt es Hundepfeifen, die nur der Hund hört. Elefanten dagegen verständigen sich mit Infraschall über viele Kilometer.', 'Auch Ärzte nutzen Ultraschall: Mit einem Ultraschallgerät kann man in den Bauch schauen, zum Beispiel auf ein Baby vor der Geburt.'],
+      fig: FT('fledermaus'), snd: [AKS.sweep('Fledermaus-Ruf (stark verlangsamt und tiefer gemacht)', 3000, 1200, 0.4, 0.4)],
+      ex: [AKX.quiz('Tiere und Technik', [['Wie finden Fledermäuse im Dunkeln ihren Weg?', ['mit Ultraschall-Rufen und Echo', 'mit sehr guten Augen', 'mit dem Geruch'], 0, 'Echoortung.'], ['Wer verständigt sich mit Infraschall?', ['Elefanten', 'Fledermäuse', 'Mücken'], 0, 'Über viele Kilometer.'], ['Wozu benutzen Ärzte Ultraschall?', ['um in den Körper zu schauen', 'um Musik zu machen', 'um Zähne zu putzen'], 0, 'Ultraschall-Untersuchung.'], ['Bis wohin hören Hunde ungefähr?', ['45 000 Hz', '2 000 Hz', '200 Hz'], 0, 'Hundepfeife!']], 4), X.do('Spielt „Fledermaus“: Einer hat die Augen verbunden und ruft „Fleder!“. Die anderen, die als Bäume im Raum stehen, antworten „Maus!“. Kann die Fledermaus den Bäumen ausweichen?'), X.do('Recherchiere: Welches Tier hört die höchsten Töne? Schreib es in dein Heft.')] }
+  ],
+  quiz: [
+    { q: 'Wie heißt der Ton a’ mit 440 Hz noch?', o: ['Kammerton', 'Grundton', 'Leitton'], a: 0, w: 'Stimmton.' },
+    { q: 'Welche Frequenz hat der Kammerton a’?', o: ['440 Hz', '220 Hz', '880 Hz'], a: 0, w: '440.' },
+    { q: 'Der Ton a’’ hat 880 Hz. Welche Frequenz hat a’?', o: ['440 Hz', '1 760 Hz', '220 Hz'], a: 0, w: 'Halbieren.' },
+    { q: 'Wie weit reichen die Hörgrenzen des Menschen?', o: ['von 16 bis 20 000 Hz', 'von 100 bis 1 000 Hz', 'von 0 bis 1 Million Hz'], a: 0, w: '16 Hz bis 20 000 Hz.' },
+    { q: 'Wie heißt Schall über 20 000 Hz?', o: ['Ultraschall', 'Infraschall', 'Knall'], a: 0, w: 'Ultraschall.' },
+    { q: 'Was passiert mit der oberen Hörgrenze im Alter?', o: ['Sie nimmt ab.', 'Sie steigt.', 'Sie bleibt gleich.'], a: 0, w: 'Hohe Töne hört man schlechter.' },
+    { q: 'Welches Tier nutzt Ultraschall zur Orientierung?', o: ['Fledermaus', 'Elefant', 'Kuh'], a: 0, w: 'Echoortung.' }
+  ],
+  qm: [['Kammerton a’', '440 Hz'], ['Infraschall', 'unter 16 Hz'], ['Ultraschall', 'über 20 000 Hz']]
+}));
+
+/* ---------- l99: Die Lautstärke – Amplitude und Dezibel ---------- */
+ikDef('l99', () => ({
+  pages: [
+    { h: 'Großer oder kleiner Ausschlag', x: ['Ein Ton kann gleich hoch, aber verschieden laut sein. Die <b>Lautstärke</b> wird durch die Höhe der <b>Amplitude</b> bestimmt. Amplitude kommt aus dem Lateinischen und heißt „Ausschlag“: Wie weit schwingt die Schallquelle hin und her?', 'Zupfst du eine Gitarrensaite kräftig, schwingt sie weit aus: Der Ton ist laut. Zupfst du sie sanft, schwingt sie nur ein kleines Stück: Der Ton ist leise. Die Tonhöhe bleibt dabei gleich.', 'Im Wellenbild erkennt man die Lautstärke an der Höhe der Wellen, die Tonhöhe an ihrem Abstand.'],
+      fig: row(akWave({ f: 4, a: 0.95, w: 220, h: 80, anim: true, lab: 'laut: große Amplitude' }), akWave({ f: 4, a: 0.25, w: 220, h: 80, anim: true, lab: 'leise: kleine Amplitude' })), snd: [AKS.laut('Gleicher Ton: laut – leise', 330, [0.9, 0.2]), AKS.laut('Immer leiser', 330, [1, 0.6, 0.35, 0.18, 0.08])],
+      ex: [AKX.lab('Verändere nur die Amplitude: Wie sieht das Wellenbild aus, wenn der Ton leiser wird?', ['a'], { start: { f: 330 }, done: 'Kleine Amplitude = leise, große Amplitude = laut. Die Tonhöhe bleibt gleich.' }), AKX.bild('Laut, leise, hoch oder tief?', 5), X.do('Zupf ein Gummiband oder eine Gitarrensaite einmal ganz sanft und einmal kräftig. Schau genau hin: Wie weit schwingt es aus?')] },
+    { h: 'Dezibel – die Einheit der Lautstärke', x: ['Die Lautstärke wird in <b>Dezibel</b> gemessen, abgekürzt <b>dB</b>. 0 dB ist die Hörschwelle: Das ist der leiseste Schall, den ein gesundes Ohr gerade noch hört.', 'Die Dezibel-Skala ist besonders: Schon 10 dB mehr empfinden wir als etwa <b>doppelt so laut</b>. 80 dB sind also nicht ein bisschen lauter als 70 dB, sondern doppelt so laut!', 'Gemessen wird mit einem Schallpegelmesser. Es gibt auch Apps dafür; ein Handy misst aber nur ungefähr.'],
+      fig: FT('schallpegel'), snd: [AKS.laut('Je 10 dB lauter', 500, [0.08, 0.16, 0.32, 0.64])],
+      ex: [AKX.mic('Miss die Lautstärke: erst flüstern, dann normal sprechen, dann laut rufen. Vergleiche die Dezibel.', 'loud'), AKX.mic('Seid so leise wie möglich. Schafft ihr 5 Sekunden unter 45 dB?', 'quiet'), AKX.quiz('Dezibel', [['In welcher Einheit misst man die Lautstärke?', ['Dezibel (dB)', 'Hertz (Hz)', 'Gramm (g)'], 0, 'Dezibel.'], ['Was bedeutet 0 dB?', ['die Hörschwelle', 'völlig unhörbar laut', 'ein Knall'], 0, 'Gerade noch hörbar.'], ['Wie viel lauter empfinden wir 10 dB mehr?', ['etwa doppelt so laut', 'kaum lauter', 'zehnmal so laut'], 0, '+10 dB ≈ doppelt so laut.']])] },
+    { h: 'Schätzaufgabe: Wie laut ist das?', x: ['Ein paar Werte zum Merken: Flüstern hat etwa 30 dB, ein normales Gespräch etwa 60 dB, lautes Reden etwa 80 dB. Ein Motorrad kommt auf etwa 90 dB, ein Flugzeugmotor in der Nähe auf etwa 120 dB.', 'Als lästig empfindet man Geräusche etwa ab 60 dB. Bei 130 dB liegt die <b>Schmerzschwelle</b>: Dann tut der Schall richtig weh.'],
+      box: 'Merke: Die Lautstärke wird durch die Höhe der Amplitude (lat. = Ausschlag) bestimmt. Sie wird in Dezibel (dB) gemessen. Große Amplitude = laut, kleine Amplitude = leise. 10 dB mehr wirken etwa doppelt so laut. Schmerzschwelle: etwa 130 dB.',
+      fig: akDbFig(),
+      ex: [X.drill('Schätze: Wie laut ist das?', () => { const L = [['Flüstern', '30 dB'], ['normales Gespräch', '60 dB'], ['Motorrad', '90 dB'], ['Flugzeugmotor', '120 dB']], i = rnd(4); return { q: 'Wie viele Dezibel hat ungefähr: ' + L[i][0] + '?', o: L.map(x => x[1]), a: i, w: L[i][0] + ': etwa ' + L[i][1] + '.' }; }, 5), AKX.mic('Miss drei Orte in der Schule (Klassenzimmer, Gang, Pausenhof). Wo ist es am lautesten?', 'free'), X.do('Ordnet euch als Klasse zu einer „Dezibel-Leiter“: Jeder bekommt eine Schallquelle (Flüstern, Staubsauger, Motorrad, Konzert …) und stellt sich an die richtige Stelle.')] }
+  ],
+  quiz: [
+    { q: 'Wodurch wird die Lautstärke bestimmt?', o: ['durch die Höhe der Amplitude', 'durch die Frequenz', 'durch die Länge der Saite'], a: 0, w: 'Amplitude = Ausschlag.' },
+    { q: 'Was bedeutet Amplitude?', o: ['Ausschlag', 'Häufigkeit', 'Geschwindigkeit'], a: 0, w: 'Lat. Ausschlag.' },
+    { q: 'In welcher Einheit misst man die Lautstärke?', o: ['Dezibel', 'Hertz', 'Sekunden'], a: 0, w: 'dB.' },
+    { q: 'Wie laut ist Flüstern ungefähr?', o: ['30 dB', '90 dB', '130 dB'], a: 0, w: 'Etwa 30 dB.' },
+    { q: 'Wo liegt die Schmerzschwelle?', o: ['bei etwa 130 dB', 'bei etwa 30 dB', 'bei etwa 60 dB'], a: 0, w: '130 dB.' },
+    { q: 'Du zupfst eine Saite kräftiger. Was ändert sich?', o: ['Der Ton wird lauter.', 'Der Ton wird höher.', 'Der Ton wird tiefer.'], a: 0, w: 'Größere Amplitude.' },
+    { q: 'Ab wie viel dB empfindet man Geräusche als lästig?', o: ['ab etwa 60 dB', 'ab 0 dB', 'erst ab 130 dB'], a: 0, w: 'Etwa ab 60 dB.' }
+  ],
+  qm: [['Amplitude', 'Lautstärke'], ['Frequenz', 'Tonhöhe'], ['Dezibel', 'Einheit der Lautstärke']]
+}));
+
+/* ---------- l100: Lärm und Gehörschutz ---------- */
+ikDef('l100', () => ({
+  pages: [
+    { h: 'Wann wird Schall zu Lärm?', x: ['Schall, der stört, belästigt oder krank macht, nennt man <b>Lärm</b>. Ob etwas Lärm ist, empfindet jeder etwas anders: Deine Lieblingsmusik ist für dich schön, für die Nachbarn vielleicht Lärm.', 'Damit Menschen gut schlafen und leben können, gibt es Regeln. In reinen Wohngebieten sollen tagsüber höchstens etwa <b>50 dB</b>, nachts sogar nur etwa <b>35 dB</b> von außen ankommen. Darum gibt es die Nachtruhe.', 'Dauerlärm macht müde, unkonzentriert und gereizt. Er kann zu Kopfschmerzen und hohem Blutdruck führen – auch wenn man sich scheinbar daran gewöhnt.'],
+      fig: akDbFig(), snd: [AKS.noise('Straßenlärm (leise abgespielt)', 2.5)],
+      ex: [AKX.mic('Miss die Lautstärke in deinem Klassenzimmer während einer Gruppenarbeit. Liegt ihr über 60 dB?', 'free'), AKX.quiz('Lärm', [['Was ist Lärm?', ['Schall, der stört oder krank macht', 'jede Musik', 'nur sehr hohe Töne'], 0, 'Lärm stört.'], ['Wie laut darf es nachts in reinen Wohngebieten ungefähr sein?', ['etwa 35 dB', 'etwa 85 dB', 'etwa 120 dB'], 0, 'Nachtruhe.'], ['Was kann Dauerlärm bewirken?', ['Müdigkeit, Kopfschmerzen, hohen Blutdruck', 'bessere Noten', 'besseres Hören'], 0, 'Lärm macht krank.']]), X.do('Führt eine Woche lang ein „Lärm-Tagebuch“: Wann und wo hat dich Schall gestört? Wie laut war es ungefähr?')] },
+    { h: 'Laut macht die Ohren kaputt', x: ['Im Innenohr sitzen winzige <b>Haarzellen</b>. Sie verwandeln Schall in Signale für das Gehirn. Bei zu viel Lärm knicken sie ab wie Grashalme, auf die man tritt. Erholen sie sich nicht, sind sie für immer kaputt – sie wachsen nicht nach.', '<b>Schädliche Dauerbelastungen</b> beginnen schon ab etwa 85 dB, bei 100 dB (Disco, Kopfhörer auf voller Lautstärke) reicht schon eine Viertelstunde. Ein Böller direkt am Ohr kann das Gehör in einer Sekunde schädigen.', 'Warnzeichen sind ein Pfeifen oder Rauschen im Ohr (<b>Tinnitus</b>) und ein dumpfes Gefühl nach einem lauten Konzert. Dann brauchen die Ohren dringend Ruhe.'],
+      fig: akOhr(), snd: [AKS.hz('So ähnlich klingt ein Tinnitus (leise)', 6000, 2, 'sin', 0.15)],
+      ex: [AKX.quiz('Gehör in Gefahr', [['Ab wie viel dB wird Dauerschall schädlich?', ['ab etwa 85 dB', 'ab 20 dB', 'erst ab 150 dB'], 0, 'Ab etwa 85 dB.'], ['Wachsen kaputte Haarzellen wieder nach?', ['nein', 'ja, nach einer Woche'], 0, 'Schäden bleiben.'], ['Wie heißt ein Pfeifen im Ohr nach Lärm?', ['Tinnitus', 'Echo', 'Resonanz'], 0, 'Warnzeichen!'], ['Wie lange darf man 100 dB ungefähr hören?', ['etwa eine Viertelstunde', 'den ganzen Tag', 'eine Woche'], 0, 'Kurz!']], 4), X.do('Prüfe die Lautstärke-Einstellung deiner Kopfhörer zu Hause. Viele Handys haben eine Funktion „Kopfhörer-Sicherheit“ oder „Lautstärke begrenzen“. Schaltet sie mit euren Eltern ein.'), AKX.mic('Miss, wie laut Musik aus deinen Kopfhörern ist: Leg den Kopfhörer direkt ans Mikrofon. Bleibst du unter 85 dB?', 'free')] },
+    { h: 'Gehörschutz für Musiker', x: ['Wer laut Musik macht, schützt seine Ohren. Schlagzeuger, Bläser und Bands tragen <b>Gehörschutz</b>. Es gibt einfache Schaumstoff-Stöpsel, Kapselgehörschutz für Kinder bei Konzerten und spezielle Musiker-Gehörschutze, die alle Töne gleichmäßig leiser machen.', 'Die <b>60-60-Regel</b> für Kopfhörer: höchstens 60 Prozent der Lautstärke und höchstens 60 Minuten am Stück. Danach eine Pause.', 'Bei Konzerten hilft es, nicht direkt vor den Lautsprechern zu stehen. Und nach einer lauten Party brauchen die Ohren mindestens einen ruhigen Tag.'],
+      box: 'Merke: Lärm ist Schall, der stört oder krank macht. Ab etwa 60 dB empfindet man Schall als lästig, ab etwa 85–100 dB schadet Dauerlärm dem Gehör, bei 130 dB liegt die Schmerzschwelle. Kaputte Haarzellen wachsen nicht nach. Schutz: Gehörschutz, Abstand, Pausen, 60-60-Regel.',
+      fig: akSchutz(),
+      ex: [AKX.quiz('Richtig schützen', [['Was besagt die 60-60-Regel?', ['höchstens 60 % Lautstärke und 60 Minuten am Stück', '60 Lieder am Tag', 'mindestens 60 dB'], 0, 'Dann Pause.'], ['Wo stellst du dich bei einem Konzert besser nicht hin?', ['direkt vor die Lautsprecher', 'in die Mitte des Saals', 'nach hinten'], 0, 'Abstand schützt.'], ['Wer trägt oft Gehörschutz?', ['Schlagzeuger', 'Leser in der Bibliothek', 'Maler'], 0, 'Am Drumset wird es über 100 dB laut.']], 3), X.do('Gestaltet in der Gruppe ein Plakat „Schütz deine Ohren!“ mit drei Tipps und einer Dezibel-Leiter.'), X.do('Probiert Gehörschutz-Stöpsel (oder Finger in den Ohren) aus: Klatscht und sprecht. Was hört man noch, was nicht mehr?')] }
+  ],
+  quiz: [
+    { q: 'Was ist Lärm?', o: ['Schall, der stört oder krank macht', 'jeder hohe Ton', 'nur Verkehr'], a: 0, w: 'Störender Schall.' },
+    { q: 'Ab wie viel dB gibt es schädliche Dauerbelastungen?', o: ['ab etwa 85–100 dB', 'ab 30 dB', 'ab 50 dB'], a: 0, w: 'Fachleute warnen schon ab 85 dB, ab 100 dB reicht eine Viertelstunde.' },
+    { q: 'Was passiert bei zu viel Lärm im Innenohr?', o: ['Haarzellen werden geschädigt.', 'Das Trommelfell wird dicker.', 'Nichts.'], a: 0, w: 'Sie wachsen nicht nach.' },
+    { q: 'Was ist ein Tinnitus?', o: ['ein Pfeifen oder Rauschen im Ohr', 'ein Instrument', 'ein Gehörschutz'], a: 0, w: 'Warnzeichen.' },
+    { q: 'Wie laut sollte es nachts in reinen Wohngebieten höchstens sein?', o: ['etwa 35 dB', 'etwa 70 dB', 'etwa 100 dB'], a: 0, w: 'Nachtruhe.' },
+    { q: 'Was hilft gegen Hörschäden?', o: ['Gehörschutz, Abstand und Pausen', 'lauter drehen', 'nur tiefe Musik hören'], a: 0, w: 'Schutz!' }
+  ],
+  qm: [['Tinnitus', 'Pfeifen im Ohr'], ['Gehörschutz', 'macht leiser'], ['Lärm', 'stört oder macht krank']]
+}));
+
+/* ---------- l101: Die Tondauer ---------- */
+ikDef('l101', () => ({
+  pages: [
+    { h: 'Wie lange schwingt es?', x: ['Neben Tonhöhe und Lautstärke hat jeder Ton eine Dauer. Die <b>Tondauer</b> hängt von der <b>Schwingungszeit</b> ab: Solange die Schallquelle schwingt, hören wir den Ton.', 'Manche Schallquellen schwingen nur kurz: Ein Holzblock oder ein Xylophon klingt schnell ab. Andere schwingen lange nach: Eine große Glocke, ein Becken oder eine Klaviersaite mit Pedal klingen viele Sekunden.', 'Bei Blas- und Streichinstrumenten und beim Singen bestimmt der Musiker selbst, wie lange der Ton dauert: Solange Luft strömt oder der Bogen streicht, schwingt der Ton weiter.'],
+      fig: row(akWave({ f: 10, a: 0.9, decay: 4, w: 220, h: 80, lab: 'verklingt: z. B. Klavier, Glocke' }), akWave({ f: 10, a: 0.7, w: 220, h: 80, lab: 'gehalten: z. B. Orgel, Flöte, Stimme' })), snd: [AKS.dauer('Klavier (verklingt) – Orgel (gehalten)'), S.hit('Holzblock (kurz)', 'holzblock', 1), S.hit('Becken (lang)', 'becken', 1)],
+      ex: [X.do('Schlag verschiedene Gegenstände an (Glas, Topfdeckel, Holzlineal, Schlüssel). Miss mit der Stoppuhr, wie lange du sie hörst. Welcher klingt am längsten?', { timer: true }), X.do('Sing einen Ton so lange, wie du kannst. Miss die Zeit mit der Stoppuhr. Wer schafft am längsten?', { timer: true }), AKX.quiz('Tondauer', [['Wovon hängt die Tondauer ab?', ['von der Schwingungszeit', 'von der Farbe', 'von der Frequenz'], 0, 'Solange es schwingt, hört man es.'], ['Welches Instrument klingt besonders lange nach?', ['ein großes Becken', 'ein Holzblock', 'Klanghölzer'], 0, 'Metall schwingt lange.'], ['Wer bestimmt bei der Flöte, wie lange ein Ton dauert?', ['der Spieler mit seinem Atem', 'niemand', 'die Flöte selbst'], 0, 'Solange Luft strömt.']])] },
+    { h: 'Dämpfen und Abstoppen', x: ['Musiker können die Schwingung auch absichtlich stoppen: Man nennt das <b>dämpfen</b>. Der Gitarrist legt die Hand auf die Saiten, der Schlagzeuger greift ans Becken, beim Klavier fallen Filzdämpfer auf die Saiten, sobald man die Taste loslässt.', 'Mit dem rechten Pedal des Klaviers (Fortepedal) heben sich alle Dämpfer: Die Töne klingen weiter, auch wenn man die Tasten loslässt.', 'In der Notenschrift zeigt der <b>Notenwert</b>, wie lange ein Ton dauern soll: Ganze, Halbe, Viertel, Achtel.'],
+      fig: rStaff('w | h h | q q q q', { w: 300 }), snd: [rSnd('Ganze – Halbe – Viertel', 'w | h h | q q q q', 80, null, { inst: 'organ', m: 60 })],
+      ex: [X.do('Schlag ein Glas oder einen Topfdeckel an und dämpfe ihn nach 1 Sekunde mit der Hand. Wie verändert sich der Klang?'), rTap('Klatsch die Notenwerte: Ganze (4 Schläge), zwei Halbe, vier Viertel.', 'w | h h | q q q q', 76), AKX.quiz('Dämpfen', [['Was bedeutet „dämpfen“?', ['die Schwingung absichtlich stoppen', 'lauter spielen', 'höher spielen'], 0, 'Abstoppen.'], ['Was macht das rechte Klavierpedal?', ['Es hebt die Dämpfer – die Töne klingen weiter.', 'Es macht leiser.', 'Es macht höher.'], 0, 'Fortepedal.'], ['Was zeigt in den Noten die Tondauer an?', ['der Notenwert', 'der Notenschlüssel', 'die Taktart allein'], 0, 'Ganze, Halbe, Viertel …']])] },
+    { h: 'Ein Ton hat vier Eigenschaften', x: ['Jetzt kennst du die Eigenschaften des Schalls: <b>Tonhöhe</b> (Frequenz), <b>Lautstärke</b> (Amplitude), <b>Tondauer</b> (Schwingungszeit) und – das kommt als Nächstes – die <b>Klangfarbe</b>.', 'Mit diesen vier Eigenschaften kann man jeden Ton beschreiben: „Ein hoher, leiser, langer Flötenton“ oder „ein tiefer, lauter, kurzer Paukenschlag“.'],
+      box: 'Merke: Die Tondauer hängt von der Schwingungszeit ab. Manche Klänge verklingen (Klavier, Glocke), andere werden gehalten (Orgel, Flöte, Stimme). Dämpfen = Schwingung absichtlich stoppen. Vier Eigenschaften eines Tons: Tonhöhe, Lautstärke, Tondauer, Klangfarbe.',
+      fig: akTab(['Eigenschaft', 'hängt ab von', 'Einheit'], [['Tonhöhe', 'Frequenz', 'Hertz (Hz)'], ['Lautstärke', 'Amplitude', 'Dezibel (dB)'], ['Tondauer', 'Schwingungszeit', 'Sekunden'], ['Klangfarbe', 'Material, Schwingungsform', '–']]),
+      ex: [X.drill('Beschreibe den Ton', () => { const L = [['hoch, leise, lang', AKS.hz('Anhören', 880, 2.4, 'sin', 0.2)], ['tief, laut, kurz', AKS.hz('Anhören', 110, 0.4, 'sin', 1)], ['tief, leise, lang', AKS.hz('Anhören', 130, 2.4, 'sin', 0.25)], ['hoch, laut, kurz', AKS.hz('Anhören', 880, 0.4, 'sin', 0.9)]], i = rnd(4); return { q: 'Welche Beschreibung passt?', snd: L[i][1], o: L.map(x => x[0]), a: i, w: 'Es war: ' + L[i][0] + '.' }; }, 4), AKX.lab('Erzeuge einen Ton, der hoch und leise ist – und dann einen, der tief und laut ist.', ['f', 'a'], { min: 60, max: 2000 }), X.do('Beschreibe drei Töne aus deinem Alltag mit den vier Eigenschaften (z. B. Schulgong, Fahrradklingel, Handy-Klingelton).')] }
+  ],
+  quiz: [
+    { q: 'Wovon hängt die Tondauer ab?', o: ['von der Schwingungszeit', 'von der Amplitude', 'von der Frequenz'], a: 0, w: 'Schwingungszeit.' },
+    { q: 'Welches Instrument verklingt von selbst?', o: ['Klavier', 'Orgel', 'Blockflöte'], a: 0, w: 'Die Saite schwingt aus.' },
+    { q: 'Was bedeutet dämpfen?', o: ['die Schwingung stoppen', 'lauter machen', 'stimmen'], a: 0, w: 'Abstoppen.' },
+    { q: 'Welche vier Eigenschaften hat ein Ton?', o: ['Tonhöhe, Lautstärke, Tondauer, Klangfarbe', 'Takt, Tempo, Tonart, Text', 'Hertz, Meter, Gramm, Liter'], a: 0, w: 'Die vier Eigenschaften des Schalls.' },
+    { q: 'Was zeigt in den Noten die Dauer eines Tons?', o: ['der Notenwert', 'der Violinschlüssel', 'das Kreuz'], a: 0, w: 'Ganze, Halbe, Viertel.' },
+    { q: 'Was passiert beim Klavier mit dem rechten Pedal?', o: ['Die Töne klingen weiter.', 'Die Töne werden höher.', 'Das Klavier wird gestimmt.'], a: 0, w: 'Die Dämpfer heben sich.' }
+  ],
+  qm: [['Tondauer', 'Schwingungszeit'], ['Tonhöhe', 'Frequenz'], ['Lautstärke', 'Amplitude']]
+}));
+
+/* ---------- l102: Die Klangfarbe ---------- */
+ikDef('l102', () => ({
+  pages: [
+    { h: 'Gleicher Ton – anderer Klang', x: ['Spielen eine Blockflöte und eine Trompete denselben Ton gleich laut und gleich lang, erkennst du trotzdem sofort, welches Instrument spielt. Der Unterschied heißt <b>Klangfarbe</b>.', 'Die Klangfarbe ergibt sich aus dem <b>Material</b> des Klangkörpers und den jeweils dafür typischen <b>Schwingungsformen</b>. Holz klingt anders als Metall, eine Saite anders als eine Luftsäule.', 'Auch jede menschliche Stimme hat ihre eigene Klangfarbe. Darum erkennst du Freunde schon am Telefon.'],
+      fig: row(akWave({ type: 'flute', f: 4, w: 220, h: 80, anim: true, lab: 'Blockflöte: fast rund' }), akWave({ type: 'trp', f: 4, w: 220, h: 80, anim: true, lab: 'Trompete: zackig' })), snd: [S.one('Blockflöte: c’’', 'recorder', 72, 1.6), S.one('Trompete: c’’', 'trumpet', 72, 1.6), S.one('Geige: c’’', 'violin', 72, 1.6)],
+      ex: [IKX.hoer('Gleicher Ton, andere Farbe: Welches Instrument spielt?', ['blockfl', 'trompete', 'geige', 'klarinette']), AKX.mic('Sing ein „a“ und dann ein „u“ auf derselben Tonhöhe. Vergleiche die Wellenbilder.', 'free'), AKX.quiz('Klangfarbe', [['Woraus ergibt sich die Klangfarbe?', ['aus dem Material und der Schwingungsform', 'nur aus der Lautstärke', 'nur aus der Tonhöhe'], 0, 'Material + Schwingungsform.'], ['Woran erkennst du eine Stimme am Telefon?', ['an der Klangfarbe', 'an der Frequenz allein', 'an den Dezibel'], 0, 'Jede Stimme klingt anders.'], ['Blockflöte und Trompete spielen das gleiche c’’. Was ist verschieden?', ['die Klangfarbe', 'die Tonhöhe', 'nichts'], 0, 'Gleicher Ton, andere Farbe.']])] },
+    { h: 'Obertöne: das Geheimnis der Klangfarbe', x: ['Ein Instrument spielt nie nur einen einzigen Ton. Über dem <b>Grundton</b> schwingen leise viele <b>Obertöne</b> mit, zum Beispiel die doppelte und die dreifache Frequenz.', 'Welche Obertöne wie laut sind, ist bei jedem Instrument anders. Die Flöte hat nur wenige, schwache Obertöne: Sie klingt weich und rund. Die Trompete hat viele starke Obertöne: Sie klingt hell und strahlend.', 'Mit dem Computer kann man Klangfarben künstlich erzeugen. Ein Synthesizer formt aus einfachen Schwingungsformen wie Sinus, Rechteck oder Sägezahn ganz neue Klänge.'],
+      fig: akTab(['Schwingungsform', 'klingt …'], [['Sinus', 'ganz rein, wie eine Stimmgabel'], ['Dreieck', 'weich, ein bisschen wie eine Flöte'], ['Rechteck', 'hohl, wie eine Klarinette oder ein alter Videospiel-Sound'], ['Sägezahn', 'scharf und hell, wie Trompete oder Geige']]), snd: [AKS.hz('Sinus', 262, 1.2), AKS.hz('Dreieck', 262, 1.2, 'tri'), AKS.hz('Rechteck', 262, 1.2, 'sq'), AKS.hz('Sägezahn', 262, 1.2, 'saw')],
+      ex: [AKX.lab('Klang-Labor: Gleiche Frequenz, andere Schwingungsform. Wie verändert sich die Klangfarbe?', ['w', 'f'], { start: { f: 262 }, min: 100, max: 1000, done: 'Die Schwingungsform bestimmt die Klangfarbe.' }), X.drill('Welche Schwingungsform hörst du?', () => { const L = [['Sinus', 'sin'], ['Rechteck', 'sq'], ['Sägezahn', 'saw']], i = rnd(3); return { q: 'Welche Schwingungsform?', snd: AKS.hz('Anhören', 262, 1.2, L[i][1]), o: L.map(x => x[0]), a: i, w: ['Ganz rein und weich.', 'Hohl, ein bisschen wie eine Klarinette.', 'Scharf und hell.'][i] }; }, 4), X.do('Sing einen langen Ton und verändere dabei langsam den Vokal: u – o – a – e – i. Die Tonhöhe bleibt gleich, nur die Klangfarbe ändert sich!')] },
+    { h: 'Klangfarben im Alltag', x: ['Klangfarben helfen uns im Alltag: Am Klang erkennen wir, ob ein Glas aus Kristall oder aus Plastik ist, ob ein Auto ein Elektroauto ist oder ob der Wasserkocher gleich fertig ist.', 'Komponisten nutzen Klangfarben wie Maler ihre Farben. Ein Wiegenlied klingt auf der Flöte anders als auf der Trompete. Die Kunst, Instrumente klug zu mischen, heißt <b>Instrumentation</b>.'],
+      box: 'Merke: Die Klangfarbe ergibt sich aus dem Material des Klangkörpers und den jeweils dafür typischen Schwingungsformen (Beispiel: Blockflöte – Trompete). Über dem Grundton schwingen Obertöne mit; ihre Mischung macht die Klangfarbe.',
+      fig: fotos('blockfl', 'trompete', 'geige', 'xylophon'), snd: [demo('blockfl'), demo('trompete'), demo('xylophon')],
+      ex: [X.do('Klopf mit einem Stift nacheinander an Holz, Metall, Glas und Plastik. Beschreibe jede Klangfarbe mit einem Wort (z. B. warm, hell, dumpf, klirrend).'), IKX.hoer('Hör genau: Holz, Metall oder Saite?', ['xylophon', 'glockenspiel', 'gitarre']), AKX.quiz('Material', [['Was klingt eher hell und klirrend?', ['Metall', 'Holz', 'Fell'], 0, 'Metall hat viele hohe Obertöne.'], ['Wie heißt die Kunst, Instrumente klug zu mischen?', ['Instrumentation', 'Akustik', 'Resonanz'], 0, 'Klangfarben-Malerei.'], ['Woran erkennst du ein Kristallglas?', ['am hellen, langen Klang', 'an der Farbe', 'am Gewicht'], 0, 'Material = Klangfarbe.']])] }
+  ],
+  quiz: [
+    { q: 'Woraus ergibt sich die Klangfarbe?', o: ['aus Material und Schwingungsform', 'aus der Lautstärke', 'aus dem Tempo'], a: 0, w: 'Material + Schwingungsform.' },
+    { q: 'Was schwingt über dem Grundton leise mit?', o: ['Obertöne', 'Untertöne', 'Pausen'], a: 0, w: 'Obertöne.' },
+    { q: 'Welches Instrument hat viele starke Obertöne?', o: ['Trompete', 'Blockflöte', 'Stimmgabel'], a: 0, w: 'Hell und strahlend.' },
+    { q: 'Welches Beispiel zeigt verschiedene Klangfarben?', o: ['Blockflöte und Trompete spielen den gleichen Ton', 'eine Flöte spielt hoch und tief', 'ein Klavier spielt laut und leise'], a: 0, w: 'Gleicher Ton, andere Farbe.' },
+    { q: 'Welche Schwingungsform klingt ganz rein?', o: ['Sinus', 'Sägezahn', 'Rechteck'], a: 0, w: 'Wie eine Stimmgabel.' },
+    { q: 'Was ändert sich, wenn du auf gleicher Tonhöhe „u“ und dann „i“ singst?', o: ['die Klangfarbe', 'die Frequenz', 'die Tondauer'], a: 0, w: 'Vokale sind Klangfarben.' }
+  ],
+  qm: [['Klangfarbe', 'Material und Schwingungsform'], ['Obertöne', 'schwingen über dem Grundton mit'], ['Sinus', 'reiner Ton']]
+}));
+
+/* ---------- l103: Resonanz ---------- */
+ikDef('l103', () => ({
+  pages: [
+    { h: 'Mitschwingen', x: ['Unter <b>Resonanz</b> versteht man, dass ein Körper mit einer bestimmten Schwingungszahl einen anderen mit <b>gleicher Schwingungszahl</b> zum <b>Mitschwingen</b> bringt. Der Klang wird dadurch verstärkt.', 'Ein Beispiel: Stehen zwei gleiche Stimmgabeln nebeneinander und man schlägt nur eine an, beginnt die andere von selbst mitzuschwingen. Dämpft man die erste, hört man die zweite leise weiterklingen.', 'Das Wort kommt aus dem Lateinischen: „resonare“ heißt „widerhallen“ oder „zurückklingen“.'],
+      fig: akReso(), snd: [AKS.reso('Stimmgabel: ohne – mit Resonanz')],
+      ex: [X.do('Öffne einen Klavierdeckel, drück das rechte Pedal und sing laut einen Ton hinein. Hör dann still zu: Die Saiten mit deinem Ton schwingen mit und klingen nach!'), X.do('Sing in eine leere Gießkanne, eine große Dose oder einen Eimer verschiedene Töne. Bei einem Ton „brummt“ der Behälter besonders stark mit – das ist seine Resonanz.'), AKX.quiz('Resonanz', [['Was ist Resonanz?', ['Mitschwingen eines Körpers mit gleicher Schwingungszahl', 'ein sehr leiser Ton', 'ein Notenzeichen'], 0, 'Mitschwingen.'], ['Was passiert mit dem Klang durch Resonanz?', ['Er wird verstärkt.', 'Er wird höher.', 'Er verschwindet.'], 0, 'Verstärkt.'], ['Was bedeutet „resonare“?', ['widerhallen', 'schwingen', 'singen'], 0, 'Lateinisch.']])] },
+    { h: 'Der Resonanzkörper', x: ['Eine schwingende Stimmgabel hört man in der Luft kaum. Stellt man sie aber auf eine Holzplatte oder einen Tisch, überträgt sie die Schwingungen: Die Holzplatte schwingt mit, und man hört den Klang deutlich lauter.', 'Darum haben viele Instrumente einen <b>Resonanzkörper</b>: Gitarre, Geige und Cello haben einen hohlen Holzkasten, das Klavier einen großen Resonanzboden, die Trommel einen Kessel.', 'Ohne Resonanzkörper wären diese Instrumente kaum zu hören. Eine E-Gitarre hat keinen hohlen Körper – sie braucht einen Verstärker.'],
+      fig: row(FT('stimmgabel'), FT('gitarre')), snd: [AKS.reso('Stimmgabel in der Luft – auf dem Tisch')],
+      ex: [X.do('Wenn ihr eine Stimmgabel habt: Schlag sie an und halte sie in die Luft. Dann stell den Stiel auf den Tisch, eine Schachtel oder eine Tür. Wo klingt sie am lautesten?'), X.do('Spann ein Gummiband um ein Lineal und zupf es. Halte das Lineal dann auf eine leere Schachtel und zupf noch einmal. Was ändert sich?'), AKX.quiz('Resonanzkörper', [['Wozu hat die Gitarre einen hohlen Holzkasten?', ['als Resonanzkörper, der den Klang verstärkt', 'zum Aufbewahren der Plektren', 'damit sie leichter ist'], 0, 'Resonanzkörper.'], ['Was braucht eine E-Gitarre statt eines Resonanzkörpers?', ['einen Verstärker', 'ein Fell', 'Wasser'], 0, 'Tonabnehmer + Verstärker.'], ['Wie heißt der Resonanzkörper im Klavier?', ['Resonanzboden', 'Schallloch', 'Mundstück'], 0, 'Eine große Holzplatte.']])] },
+    { h: 'Resonanz im Alltag – auch gefährlich', x: ['Resonanz kann sehr stark werden. Eine Opernsängerin kann mit einem sehr lauten, genau passenden Ton ein dünnes Weinglas zum Zerspringen bringen. Marschierende Soldaten sollen früher im Gleichschritt Brücken zum Schwingen gebracht haben – darum gehen Gruppen über Brücken nicht im Gleichschritt.', 'Auch dein Körper nutzt Resonanz: Mund, Rachen und Nase sind die Resonanzräume deiner Stimme. Darum klingt die Stimme bei Schnupfen so anders.'],
+      box: 'Merke: Resonanz bedeutet, dass ein Körper mit einer bestimmten Schwingungszahl einen anderen mit gleicher Schwingungszahl zum Mitschwingen bringt. Der Klang wird dadurch verstärkt (Beispiel: Stimmgabel auf einer Holzplatte). Resonanzkörper: Gitarre, Geige, Klavier.',
+      fig: akGlas(),
+      ex: [X.do('Halte dir die Nase zu und sprich „Mama, Nina, Nudeln“. Was fehlt? Dein Nasen-Resonanzraum ist ausgeschaltet!'), X.do('Fahre mit einem nassen Finger langsam über den Rand eines dünnen Weinglases (mit Erwachsenen!). Das Glas beginnt zu singen – es schwingt in seiner Eigenfrequenz.'), AKX.quiz('Alltag', [['Warum klingt die Stimme bei Schnupfen anders?', ['Der Resonanzraum der Nase ist verstopft.', 'Die Stimmlippen sind weg.', 'Die Ohren hören schlechter.'], 0, 'Resonanzräume.'], ['Was kann ein sehr lauter, genau passender Ton mit einem Weinglas tun?', ['Es zum Zerspringen bringen', 'Es füllen', 'Es kälter machen'], 0, 'Resonanz!'], ['Welche Resonanzräume hat die Stimme?', ['Mund, Rachen, Nase', 'Lunge, Magen, Füße', 'Ohren, Augen, Haare'], 0, 'Resonanzräume.']])] }
+  ],
+  quiz: [
+    { q: 'Was versteht man unter Resonanz?', o: ['Ein Körper bringt einen anderen mit gleicher Schwingungszahl zum Mitschwingen.', 'Ein Ton wird leiser.', 'Schall prallt zurück.'], a: 0, w: 'Mitschwingen.' },
+    { q: 'Was bewirkt Resonanz beim Klang?', o: ['Er wird verstärkt.', 'Er wird tiefer.', 'Er wird kürzer.'], a: 0, w: 'Verstärkung.' },
+    { q: 'Eine Stimmgabel steht auf einer Holzplatte. Was passiert?', o: ['Die Platte schwingt mit, der Ton wird lauter.', 'Der Ton hört sofort auf.', 'Der Ton wird höher.'], a: 0, w: 'Resonanz.' },
+    { q: 'Welches Instrument hat einen Resonanzkörper aus Holz?', o: ['Gitarre', 'E-Gitarre', 'Synthesizer'], a: 0, w: 'Hohler Holzkasten.' },
+    { q: 'Welche Schwingungszahl muss der mitschwingende Körper haben?', o: ['die gleiche', 'die doppelte', 'egal'], a: 0, w: 'Gleiche Schwingungszahl.' },
+    { q: 'Wo sind die Resonanzräume der Stimme?', o: ['Mund, Rachen, Nase', 'Lunge und Bauch', 'Hände'], a: 0, w: 'Resonanzräume.' }
+  ],
+  qm: [['Resonanz', 'Mitschwingen'], ['Resonanzkörper', 'verstärkt den Klang'], ['Verstärker', 'braucht die E-Gitarre']]
+}));
+
+/* ---------- l104: Unser Ohr ---------- */
+ikDef('l104', () => ({
+  pages: [
+    { h: 'Das Außenohr', x: ['Das Ohr besteht aus drei Teilen: <b>Außenohr</b>, <b>Mittelohr</b> und <b>Innenohr</b>. Was wir „Ohr“ nennen, ist nur die <b>Ohrmuschel</b>, der sichtbare Teil des Außenohrs.', 'Die Ohrmuschel fängt den Schall auf wie ein Trichter und leitet ihn in den <b>Gehörgang</b>. Der Gehörgang ist etwa 2,5 cm lang. Am Ende ist er durch das <b>Trommelfell</b> verschlossen, eine dünne Haut.', 'Wenn Schallwellen auf das Trommelfell treffen, beginnt es zu schwingen – genau im Takt des Schalls.'],
+      fig: akOhr(), snd: [AKS.hz('Ein Ton trifft das Trommelfell', 330, 1.6)],
+      ex: [X.do('Leg deine Hände hinter die Ohren und forme so größere „Ohrmuscheln“. Hörst du Geräusche von vorne jetzt lauter? Dreh dich: Was ändert sich?'), X.do('Zeig an deinem eigenen Kopf: Wo ist die Ohrmuschel, wo beginnt der Gehörgang? (Nie etwas in den Gehörgang stecken!)'), AKX.quiz('Außenohr', [['Was gehört zum Außenohr?', ['Ohrmuschel und Gehörgang', 'Schnecke und Hörnerv', 'Hammer und Amboss'], 0, 'Außenohr.'], ['Was verschließt den Gehörgang?', ['das Trommelfell', 'die Schnecke', 'der Steigbügel'], 0, 'Eine dünne Haut.'], ['Wozu dient die Ohrmuschel?', ['Sie fängt den Schall auf wie ein Trichter.', 'Sie macht Töne.', 'Sie hält die Brille.'], 0, 'Trichter.']])] },
+    { h: 'Das Mittelohr: die kleinsten Knochen', x: ['Hinter dem Trommelfell liegt das <b>Mittelohr</b>. Dort sitzen die drei kleinsten Knochen des Körpers: <b>Hammer</b>, <b>Amboss</b> und <b>Steigbügel</b>. Der Steigbügel ist nur etwa 3 Millimeter groß!', 'Die drei Gehörknöchelchen leiten die Schwingungen des Trommelfells weiter und verstärken sie dabei, wie ein kleiner Hebel.', 'Eine Röhre verbindet das Mittelohr mit dem Rachen. Sie gleicht den Luftdruck aus. Darum hilft Schlucken oder Gähnen, wenn im Flugzeug die Ohren „zugehen“.'],
+      fig: akOhr(),
+      ex: [AKX.quiz('Mittelohr', [['Wie heißen die drei Gehörknöchelchen?', ['Hammer, Amboss, Steigbügel', 'Hammer, Säge, Zange', 'Trommel, Becken, Pauke'], 0, 'Die kleinsten Knochen des Körpers.'], ['Was machen die Gehörknöchelchen?', ['Sie leiten die Schwingungen weiter und verstärken sie.', 'Sie halten das Ohr fest.', 'Sie machen Töne.'], 0, 'Wie ein Hebel.'], ['Was hilft, wenn im Flugzeug die Ohren zugehen?', ['schlucken oder gähnen', 'laut singen', 'Augen zu machen'], 0, 'Druckausgleich.'], ['Wie groß ist der Steigbügel ungefähr?', ['3 Millimeter', '3 Zentimeter', '3 Meter'], 0, 'Winzig!']], 4), X.do('Baut mit drei Klassenkameraden eine „Gehörknöchelchen-Kette“: Der erste (Trommelfell) bekommt einen sanften Stups und gibt ihn an Hammer, Amboss und Steigbügel weiter.'), X.do('Zeichne die drei Teile des Ohres in dein Heft und beschrifte sie: Außenohr, Mittelohr, Innenohr.')] },
+    { h: 'Das Innenohr und das Gehirn', x: ['Der Steigbügel drückt auf ein kleines Fenster zum <b>Innenohr</b>. Dort liegt die <b>Schnecke</b>, ein mit Flüssigkeit gefülltes, aufgerolltes Röhrchen. In ihr sitzen etwa 15 000 <b>Haarzellen</b>.', 'Die Haarzellen verwandeln die Schwingungen in elektrische Signale. Am Anfang der Schnecke reagieren sie auf hohe Töne, am Ende auf tiefe. Der <b>Hörnerv</b> leitet die Signale zum Gehirn. Erst dort „hören“ wir wirklich: Das Gehirn erkennt Sprache, Musik und Geräusche.', 'Im Innenohr sitzt auch das Gleichgewichtsorgan. Darum wird einem manchmal schwindelig, wenn das Ohr entzündet ist.'],
+      fig: akOhr(), snd: [AKS.seq('Hohe Töne – vorne in der Schnecke, tiefe – hinten', [[3000, 0.7], [1000, 0.7], [300, 0.7], [100, 0.9]])],
+      ex: [AKX.quiz('Innenohr', [['Wie heißt das aufgerollte Röhrchen im Innenohr?', ['Schnecke', 'Muschel', 'Trommel'], 0, 'Die Hörschnecke.'], ['Was machen die Haarzellen?', ['Sie verwandeln Schwingungen in Signale für das Gehirn.', 'Sie lassen Haare wachsen.', 'Sie schützen vor Wasser.'], 0, 'Schall → Signal.'], ['Was leitet die Signale zum Gehirn?', ['der Hörnerv', 'der Gehörgang', 'die Ohrmuschel'], 0, 'Hörnerv.'], ['Was liegt außer der Schnecke noch im Innenohr?', ['das Gleichgewichtsorgan', 'die Zunge', 'die Stimmlippen'], 0, 'Darum Schwindel.']], 4), X.drill('Bring den Weg des Schalls in die richtige Reihenfolge', () => { const W = ['Ohrmuschel', 'Gehörgang', 'Trommelfell', 'Hammer, Amboss, Steigbügel', 'Schnecke', 'Hörnerv', 'Gehirn'], i = rnd(W.length - 1); return { q: 'Was kommt nach: ' + W[i] + '?', o: [W[i + 1]].concat(shuffle(W.filter((x, j) => j !== i && j !== i + 1)).slice(0, 2)), a: 0, mix: true, w: W[i] + ' → ' + W[i + 1] + '.' }; }, 5), X.do('Wer hört Richtungen? Ein Kind sitzt mit geschlossenen Augen in der Mitte, die anderen schnipsen leise von verschiedenen Seiten. Das Kind zeigt in die Richtung. Probiert es auch mit einem zugehaltenen Ohr!')] },
+    { h: 'Mit zwei Ohren hören', x: ['Wir haben zwei Ohren, damit wir die <b>Richtung</b> hören können. Kommt ein Geräusch von links, erreicht es das linke Ohr ein winziges bisschen früher und lauter als das rechte. Das Gehirn rechnet daraus die Richtung aus.', 'Kopfhörer nutzen das für Stereo-Musik: Manche Instrumente hört man mehr links, andere mehr rechts – so entsteht ein Raumklang.'],
+      box: 'Merke: Weg des Schalls: Ohrmuschel → Gehörgang → Trommelfell → Hammer, Amboss, Steigbügel (Mittelohr) → Schnecke mit Haarzellen (Innenohr) → Hörnerv → Gehirn. Mit zwei Ohren hören wir die Richtung.',
+      fig: akOhr(), snd: [{ l: 'Links – rechts (mit Kopfhörern)', f: t => { const c = ctx(); [-1, 1, -1, 1].forEach((pan, i) => { const o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : null; o.frequency.value = 523; g.gain.setValueAtTime(0.0001, t + i * 0.8); g.gain.linearRampToValueAtTime(0.18, t + i * 0.8 + 0.02); g.gain.linearRampToValueAtTime(0.0001, t + i * 0.8 + 0.6); o.connect(g); if (p) { p.pan.value = pan; g.connect(p); p.connect(out()); } else g.connect(out()); o.start(t + i * 0.8); o.stop(t + i * 0.8 + 0.65); }); return 3.4; } }],
+      ex: [X.do('Setz Kopfhörer auf und spiel oben „Links – rechts“ ab. Zeig mit der Hand, von wo der Ton kommt.'), AKX.quiz('Zwei Ohren', [['Wozu haben wir zwei Ohren?', ['um die Richtung zu hören', 'damit eins Pause machen kann', 'nur zur Zierde'], 0, 'Richtungshören.'], ['Ein Geräusch kommt von links. Welches Ohr hört es zuerst?', ['das linke', 'das rechte', 'beide gleichzeitig'], 0, 'Winzig früher und lauter.']], 2), X.do('Erkläre einem Partner mit eigenen Worten den Weg des Schalls vom Instrument bis ins Gehirn. Der Partner zeigt dabei auf die Zeichnung.')] }
+  ],
+  quiz: [
+    { q: 'Aus welchen drei Teilen besteht das Ohr?', o: ['Außenohr, Mittelohr, Innenohr', 'Ohrmuschel, Nase, Mund', 'oben, Mitte, unten'], a: 0, w: 'Drei Teile.' },
+    { q: 'Was beginnt zu schwingen, wenn Schall am Ende des Gehörgangs ankommt?', o: ['das Trommelfell', 'die Ohrmuschel', 'der Hörnerv'], a: 0, w: 'Trommelfell.' },
+    { q: 'Wie heißen die Gehörknöchelchen?', o: ['Hammer, Amboss, Steigbügel', 'Hammer, Nagel, Schraube', 'Trommel, Becken, Glocke'], a: 0, w: 'Im Mittelohr.' },
+    { q: 'Wo sitzen die Haarzellen?', o: ['in der Schnecke im Innenohr', 'in der Ohrmuschel', 'im Trommelfell'], a: 0, w: 'Schnecke.' },
+    { q: 'Wo „hören“ wir eigentlich?', o: ['im Gehirn', 'in der Ohrmuschel', 'im Gehörgang'], a: 0, w: 'Das Gehirn erkennt, was wir hören.' },
+    { q: 'Wozu haben wir zwei Ohren?', o: ['um die Richtung des Schalls zu hören', 'damit wir lauter hören', 'für den Druckausgleich'], a: 0, w: 'Richtungshören.' },
+    { q: 'Was liegt neben der Schnecke im Innenohr?', o: ['das Gleichgewichtsorgan', 'die Stimmlippen', 'der Gehörgang'], a: 0, w: 'Gleichgewicht.' }
+  ],
+  qm: [['Trommelfell', 'Ende des Gehörgangs'], ['Steigbügel', 'kleinster Knochen'], ['Schnecke', 'Innenohr mit Haarzellen']]
+}));
+
+/* ---------- l105: Echo, Nachhall und Konzertsäle ---------- */
+ikDef('l105', () => ({
+  pages: [
+    { h: 'Das Echo', x: ['Trifft Schall auf eine harte Wand, einen Felsen oder ein Gebäude, wird er <b>zurückgeworfen</b> wie ein Ball. Kommt der zurückgeworfene Schall deutlich später an als der Ruf, hören wir ein <b>Echo</b>.', 'Ein Echo hört man erst, wenn die Wand mindestens etwa <b>17 Meter</b> entfernt ist. Dann braucht der Schall für den Hin- und Rückweg (34 m) etwa eine Zehntelsekunde – so viel Abstand braucht das Ohr, um zwei Schallereignisse zu trennen.', 'In den Bergen kann ein Echo mehrmals zurückkommen, weil der Schall von verschiedenen Felswänden zurückgeworfen wird.'],
+      fig: akEchoFig(), snd: [AKS.echo('Klatschen mit Echo', 0.5, 2)],
+      ex: [X.do('Sucht auf dem Schulgelände eine große Wand (Turnhalle, Schulhaus). Stellt euch 20–30 m davor und klatscht laut. Hört ihr das Echo?'), AKX.quiz('Echo', [['Was ist ein Echo?', ['zurückgeworfener Schall, den man getrennt hört', 'ein besonders hoher Ton', 'ein Instrument'], 0, 'Zurückgeworfen.'], ['Wie weit muss eine Wand mindestens weg sein, damit man ein Echo hört?', ['etwa 17 m', 'etwa 1 m', 'etwa 1 km'], 0, 'Hin und zurück 34 m.'], ['Wo hört man oft ein Echo?', ['in den Bergen', 'unter der Bettdecke', 'im Wald mit weichem Moos'], 0, 'An Felswänden.']]), X.drill('Wie weit ist die Wand weg?', () => { const s = pick([0.2, 0.4, 0.6, 1]), m = Math.round(s * 340 / 2); return { q: `Du rufst, und das Echo kommt nach ${String(s).replace('.', ',')} Sekunden zurück. Wie weit ist die Felswand ungefähr weg? (Schall: 340 m pro Sekunde, hin UND zurück!)`, o: [m + ' m', m * 2 + ' m', Math.round(m / 2) + ' m'], a: 0, mix: true, w: `${String(s).replace('.', ',')} s × 340 m = ${m * 2} m für Hin- und Rückweg, also ${m} m bis zur Wand.` }; }, 3)] },
+    { h: 'Der Nachhall', x: ['In einem Raum wird der Schall von allen Wänden, der Decke und dem Boden immer wieder zurückgeworfen. Die vielen Rückwürfe kommen so schnell nacheinander, dass sie zu einem langen Ausklingen verschmelzen. Das nennt man <b>Nachhall</b>.', 'In einer großen Kirche mit Steinwänden dauert der Nachhall mehrere Sekunden. In einem Wohnzimmer mit Teppich, Sofa und Vorhängen klingt alles sofort trocken ab, denn weiche Stoffe <b>schlucken</b> den Schall.', 'Im Musikstudio bauen Tontechniker den Hall künstlich mit dem Computer dazu.'],
+      fig: (window.FOTO ? FOTO.tag('mg-wieskirche', '') : ''), snd: [AKS.hall('Klatschen in einer großen Kirche'), S.hit('Klatschen im Wohnzimmer', 'klatschen', 2, 0.8)],
+      ex: [X.do('Klatsch einmal laut in verschiedenen Räumen der Schule: Klassenzimmer, Treppenhaus, Turnhalle, Toilette. Wo hallt es am längsten? Warum?'), X.do('Sing einen Ton im Treppenhaus und einen im Klassenzimmer. Wo klingt deine Stimme voller?'), AKX.quiz('Nachhall', [['Was ist Nachhall?', ['viele schnelle Rückwürfe, die zu einem Ausklingen verschmelzen', 'ein einzelnes Echo', 'ein sehr tiefer Ton'], 0, 'Nachhall.'], ['Wo ist der Nachhall besonders lang?', ['in einer großen Steinkirche', 'in einem Zimmer mit Teppich', 'unter freiem Himmel'], 0, 'Harte Wände, großer Raum.'], ['Was schluckt den Schall?', ['weiche Stoffe wie Vorhänge und Teppiche', 'Glas', 'Fliesen'], 0, 'Weiches dämpft.']])] },
+    { h: 'Akustik im Konzertsaal', x: ['Ein guter Konzertsaal klingt in jeder Reihe klar und warm. Architekten und Akustiker planen ihn deshalb ganz genau: Form, Material der Wände, Sitze und Decke werden berechnet.', 'Die <b>Elbphilharmonie</b> in Hamburg (eröffnet 2017) hat im Großen Saal etwa 10 000 Gipsplatten mit kleinen Mulden an Wänden und Decke. Sie verteilen den Schall gleichmäßig im ganzen Saal. Kein Platz ist mehr als 30 Meter vom Dirigenten entfernt.', 'Auch dein Klassenzimmer braucht gute Akustik: Schallschluckende Decken sorgen dafür, dass man die Lehrkraft gut versteht und es nicht zu laut wird.'],
+      box: 'Merke: Schall wird an harten Flächen zurückgeworfen. Ein Echo hört man getrennt (Wand mindestens etwa 17 m entfernt). Viele schnelle Rückwürfe im Raum ergeben den Nachhall. Weiche Stoffe schlucken Schall, harte werfen ihn zurück. Konzertsäle werden akustisch genau geplant.',
+      fig: FT('elbphilharmonie'),
+      ex: [AKX.mic('Miss die Lautstärke im Klassenzimmer, wenn alle gleichzeitig reden – und dann, wenn alle flüstern. Wie viel leiser wird es?', 'free'), AKX.quiz('Konzertsaal', [['Wozu dienen die Gipsplatten in der Elbphilharmonie?', ['Sie verteilen den Schall gleichmäßig im Saal.', 'Sie sind nur Schmuck.', 'Sie halten die Wärme.'], 0, 'Akustik-Planung.'], ['In welcher Stadt steht die Elbphilharmonie?', ['Hamburg', 'München', 'Berlin'], 0, 'An der Elbe.'], ['Was hilft in einem lauten Klassenzimmer?', ['schallschluckende Decken und Vorhänge', 'Fliesen an allen Wänden', 'offene Fenster zur Straße'], 0, 'Schall schlucken.']]), X.do('Plant zu zweit ein „Traum-Musikzimmer“: Was kommt an Wände, Decke und Boden, damit es gut klingt, aber nicht hallt? Zeichnet einen Plan.')] }
+  ],
+  quiz: [
+    { q: 'Was passiert, wenn Schall auf eine harte Wand trifft?', o: ['Er wird zurückgeworfen.', 'Er verschwindet.', 'Er wird höher.'], a: 0, w: 'Wie ein Ball.' },
+    { q: 'Wie weit muss eine Wand mindestens entfernt sein, damit man ein Echo hört?', o: ['etwa 17 m', 'etwa 2 m', 'etwa 200 m'], a: 0, w: '17 m hin, 17 m zurück.' },
+    { q: 'Was ist Nachhall?', o: ['viele schnelle Rückwürfe des Schalls im Raum', 'ein einzelnes Echo', 'Stille'], a: 0, w: 'Nachhall.' },
+    { q: 'Was schluckt Schall?', o: ['Vorhänge und Teppiche', 'Steinwände', 'Glasscheiben'], a: 0, w: 'Weiche Stoffe.' },
+    { q: 'Wo ist der Nachhall besonders lang?', o: ['in einer Kirche', 'in einem Kleiderschrank', 'im Auto'], a: 0, w: 'Großer, harter Raum.' },
+    { q: 'Welcher Konzertsaal wurde 2017 in Hamburg eröffnet?', o: ['Elbphilharmonie', 'Semperoper', 'Gasteig'], a: 0, w: 'Elbphilharmonie.' }
+  ],
+  qm: [['Echo', 'zurückgeworfener Schall, getrennt hörbar'], ['Nachhall', 'langes Ausklingen im Raum'], ['Vorhang', 'schluckt Schall']]
+}));
+
+/* ---------- l106: Geräusche im Alltag ---------- */
+ikDef('l106', () => ({
+  pages: [
+    { h: 'Signale, die uns warnen', x: ['Viele Geräusche und Klänge im Alltag haben eine Aufgabe: Sie <b>warnen</b> oder <b>informieren</b> uns. Das Martinshorn der Feuerwehr, der Rettung und der Polizei spielt abwechselnd zwei Töne im Abstand einer Quarte: „Ta-tü-ta-ta“.', 'Warnsignale sind absichtlich laut, hoch und durchdringend, damit man sie auch im Auto oder mit Kopfhörern hört. Der Rauchmelder piept mit etwa 3 000 Hz – genau dort hört unser Ohr am empfindlichsten.', 'Fährt ein Rettungswagen an dir vorbei, klingt das Martinshorn erst höher und dann tiefer. Das nennt man den <b>Doppler-Effekt</b>.'],
+      fig: FT('martinshorn'), snd: [AKS.horn('Martinshorn: Ta-tü-ta-ta'), AKS.doppler('Ein Ton fährt vorbei')],
+      ex: [X.echo(S.seq('Ta-tü-ta-ta', 'voice', [[69, 1], [74, 1], [69, 1], [74, 1]], 100), 'Sing das Martinshorn nach: a’ – d’’ – a’ – d’’. Das ist eine Quarte!', 'Nachsingen'), AKX.quiz('Signale', [['Welches Intervall spielt das Martinshorn?', ['eine Quarte', 'eine Oktave', 'eine Sekunde'], 0, 'Ta-tü-ta-ta.'], ['Warum sind Warnsignale meist hoch und laut?', ['damit man sie überall hört', 'weil es schöner klingt', 'weil tiefe Töne verboten sind'], 0, 'Durchdringend.'], ['Wie heißt es, wenn ein vorbeifahrendes Martinshorn erst höher, dann tiefer klingt?', ['Doppler-Effekt', 'Echo', 'Resonanz'], 0, 'Doppler-Effekt.']]), X.do('Sammle zu Hause fünf Signaltöne (Wecker, Mikrowelle, Türklingel, Handy, Auto). Was soll dir jeder Ton sagen?')] },
+    { h: 'Geräusche erzählen Geschichten', x: ['Im Film hörst du Schritte, Türen, Regen und Wind. Diese Geräusche werden meistens erst nachträglich im Studio gemacht – von <b>Geräuschemachern</b> (englisch: Foley-Artists). Kokosnussschalen klingen wie Pferdehufe, Speisestärke im Beutel wie Schritte im Schnee.', 'Alle Geräusche, die einen Ort ausmachen, nennt man eine <b>Klanglandschaft</b> (englisch: Soundscape): Der Bahnhof klingt anders als der Wald, der Pausenhof anders als die Bibliothek.'],
+      fig: akWaves({ type: 'noise', f: 4, anim: false, lab: 'Regen' }, { knall: true, anim: false, lab: 'Tür fällt zu' }), snd: [AKS.noise('Regen', 3), S.hit('Pferdehufe (Holzblock)', 'holzblock', 8, 0.25)],
+      ex: [X.do('Werdet Geräuschemacher: Erzeugt mit Alltagsgegenständen ein Gewitter (Regen = Finger trommeln, Donner = Füße stampfen, Wind = pusten). Steigert es und lasst es wieder abklingen.'), X.do('Nimm mit dem Handy eine Minute Klanglandschaft auf (Pausenhof, Küche, Wald). Spiel sie der Klasse vor: Wer errät den Ort?'), AKX.quiz('Geräusche', [['Wie nennt man Leute, die im Studio Filmgeräusche machen?', ['Geräuschemacher (Foley-Artists)', 'Dirigenten', 'Tontechniker'], 0, 'Foley-Artists.'], ['Was ist eine Klanglandschaft?', ['alle Geräusche, die einen Ort ausmachen', 'ein Bild mit Noten', 'ein Instrument'], 0, 'Soundscape.'], ['Womit kann man Pferdehufe nachmachen?', ['mit Kokosnussschalen', 'mit einer Geige', 'mit Wasser'], 0, 'Klappern!']])] },
+    { h: 'Ruhe ist wertvoll', x: ['Unser Alltag ist voller Schall. Umso wichtiger sind ruhige Momente. Ruhe hilft dem Gehör, sich zu erholen, und dem Kopf, sich zu konzentrieren.', 'Du kannst selbst viel tun: Musik nicht dauernd laufen lassen, Kopfhörer leiser stellen, in der Klasse leise arbeiten und anderen zuhören. Wer gut hört, kann auch gut Musik machen.'],
+      box: 'Merke: Signaltöne warnen und informieren (Martinshorn: Quarte, Rauchmelder etwa 3 000 Hz). Beim Doppler-Effekt klingt eine vorbeifahrende Schallquelle erst höher, dann tiefer. Geräuschemacher erzeugen Filmgeräusche. Eine Klanglandschaft sind alle Geräusche eines Ortes.',
+      fig: akRings('Hör genau hin!', '👂'),
+      ex: [AKX.mic('Die große Stille-Challenge: Schafft die ganze Klasse 5 Sekunden unter 45 dB?', 'quiet'), X.do('Macht eine Hör-Minute: Alle schließen die Augen und hören eine Minute lang nur zu. Danach zählt jeder auf, was er gehört hat – Klänge, Geräusche, Knalle?', { timer: true }), AKX.art('Zum Schluss: Knall, Klang oder Geräusch?', 4)] }
+  ],
+  quiz: [
+    { q: 'Welches Intervall spielt das Martinshorn?', o: ['Quarte', 'Terz', 'Oktave'], a: 0, w: 'Ta-tü-ta-ta.' },
+    { q: 'Was ist der Doppler-Effekt?', o: ['Eine vorbeifahrende Schallquelle klingt erst höher, dann tiefer.', 'Ein Echo kommt doppelt.', 'Zwei Töne klingen gleich.'], a: 0, w: 'Doppler-Effekt.' },
+    { q: 'Wer macht im Film die Geräusche?', o: ['Geräuschemacher', 'die Schauspieler mit dem Mund', 'das Publikum'], a: 0, w: 'Foley-Artists.' },
+    { q: 'Was ist eine Klanglandschaft?', o: ['alle Geräusche eines Ortes', 'eine Landkarte', 'ein Lied'], a: 0, w: 'Soundscape.' },
+    { q: 'Warum ist Ruhe wichtig?', o: ['Das Gehör erholt sich, man kann sich konzentrieren.', 'Weil Musik verboten ist.', 'Damit die Ohren wachsen.'], a: 0, w: 'Erholung.' },
+    { q: 'Bei welcher Frequenz piept ein Rauchmelder etwa?', o: ['3 000 Hz', '30 Hz', '30 000 Hz'], a: 0, w: 'Dort hört das Ohr am empfindlichsten.' }
+  ],
+  qm: [['Martinshorn', 'Quarte'], ['Doppler-Effekt', 'erst höher, dann tiefer'], ['Geräuschemacher', 'Filmgeräusche']]
+}));
+
+REVIEW.w17 = { sum: () => [['Schall und Ausbreitung', 'Akustik = Lehre vom Schall. Schall entsteht durch Schwingungen eines Körpers (Schallquelle), braucht einen Mittler (meist Luft) und breitet sich in alle Richtungen gleichmäßig aus, etwa 340 m pro Sekunde. Gewitter: Sekunden : 3 = km.'], ['Knall, Klang, Geräusch', 'Knall = explosionsartig, Klang = geordnete Wellen (mit Tonhöhe, Obertönen), Geräusch = ungeordnete Wellen.'], ['Eigenschaften des Schalls', 'Tonhöhe = Frequenz in Hertz (je kürzer, dünner, straffer, desto höher; a’ = 440 Hz, a’’ = 880 Hz). Hörgrenzen 16–20 000 Hz. Lautstärke = Amplitude in Dezibel. Tondauer = Schwingungszeit. Klangfarbe = Material + Schwingungsform.'], ['Lärm, Resonanz, Ohr, Raum', 'Lästig ab 60 dB, schädlich ab 85–100 dB, Schmerz 130 dB → Gehörschutz. Resonanz = Mitschwingen bei gleicher Schwingungszahl. Ohr: Ohrmuschel – Gehörgang – Trommelfell – Hammer, Amboss, Steigbügel – Schnecke – Hörnerv. Echo (ab 17 m) und Nachhall.']] };
+
+/* Block ans Ende der 6. Klasse (nach dem Sinfonieorchester) */
+(() => {
+  const j = TH_BLOCKS.findIndex(b => b.g === 7);
+  TH_BLOCKS.splice(j < 0 ? TH_BLOCKS.length : j, 0, { g: 6, n: 'Akustik: Schall und Geräusche im Alltag', ids: AK_IDS.concat('w17') });
+})();
+
+
 /* Höchstzahl Übungen: null = Standard (3–4 je Lektion), sonst Zahl je Seite */
 function exCap(id, L) {
   if (MODE === 'mg') return 4; /* Musikgeschichte (Martin 10.12.): 3–4 je Seite, Rest füllt mgFill */
@@ -5871,7 +6453,7 @@ function exHTML(pg) {
 function exBind(v, pg) {
   if (!pg.ex) return;
   v.querySelectorAll('.th-exc').forEach(card => { const e = pg.ex[+card.dataset.ex], b = card.querySelector('.th-exb');
-    if (e.k === 'do') exDo(b, e); else if (e.k === 'drill') exDrill(b, e); else if (e.k === 'tap') exTap(b, e); else if (e.k === 'key') exKey(b, e); else if (e.k === 'kit') exKit(b, e); else if (e.k === 'echo') echoBind(e); else if (e.k === 'vlt') exVlt(b, e); else if (e.k === 'draw') exDraw(b, e); else if (e.k === 'clef') exClef(b, e); else if (e.k === 'drx') exDrx(b, e); });
+    if (e.k === 'do') exDo(b, e); else if (e.k === 'drill') exDrill(b, e); else if (e.k === 'tap') exTap(b, e); else if (e.k === 'key') exKey(b, e); else if (e.k === 'kit') exKit(b, e); else if (e.k === 'echo') echoBind(e); else if (e.k === 'vlt') exVlt(b, e); else if (e.k === 'draw') exDraw(b, e); else if (e.k === 'clef') exClef(b, e); else if (e.k === 'drx') exDrx(b, e); else if (e.k === 'ak') exAk(b, e); });
 }
 const exDone = (b, ok) => { const c = b.closest('.th-exc'); if (c && ok) { c.classList.add('ok'); if (c.dataset.k) { ST.exOk.add(c.dataset.k); exCount(); } } };
 function exCount() { const el = $('#thExCnt'); if (el) el.innerHTML = exCntHTML(); }
@@ -6299,6 +6881,7 @@ function css() {
   if (CSS) return; CSS = true; const s = document.createElement('style'); s.textContent = `
 #v-theo{--th-c:#6a3fa0}
 ${stiCss()}
+${akCss()}
 #v-theo .th-start{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
 #v-theo .th-start>div{flex:1 1 240px}
 #v-theo .th-prog,#v-theo .th-qbar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:8px}#v-theo .th-prog i,#v-theo .th-qbar i{display:block;height:100%;background:var(--th-c);border-radius:99px;transition:width .4s}
