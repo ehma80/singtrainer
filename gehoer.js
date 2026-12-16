@@ -1396,7 +1396,17 @@ const gfIds = () => BLOCKS.filter(b => gfOk(b, GF())).flatMap(bIds);
 /* Sperre (Martin 9.12.): Das nächste Thema geht erst auf, wenn das vorige geschafft ist. Je Jahrgangsstufe ist das erste Thema offen.
    Keine Sperre auf Leihgeräten (alles frei) und für Lehrkräfte. */
 const locking = () => { try { if (MT.school && MT.school()) return false; const me = window.KONTO && KONTO.me && KONTO.me(); if ((me && me.rolle === 'l') || isTeacher()) return false; return !!MT.P(); } catch (e) { return false; } };
-function locked(id) { if (!locking()) return false; const b = blockOf(id); if (!b) return false; const seq = (ST.gs && b.gs ? BLOCKS.filter(x => x.gs) : GF() === 'fr+' ? BLOCKS.filter(x => gfOk(x, 'fr+')) : BLOCKS.filter(x => x.g === b.g)).flatMap(bIds).filter(built), i = seq.indexOf(id); return i > 0 && !isDone(seq[i - 1]); }
+/* Der Reihe nach (Martin 16.12.): Im Block geht eine Lektion erst auf, wenn ALLE Lektionen davor geschafft sind; die Zwischenabfrage
+   (Wiederholung / Große Abfrage) erst, wenn alle Lektionen davor im Block geschafft sind. Schon Geschafftes bleibt immer offen.
+   Das erste Thema eines Blocks braucht wie bisher das letzte Thema des Blocks davor (je Jahrgangsstufe bzw. Freigabe). */
+const lkSeq = b => (ST.gs && b.gs ? BLOCKS.filter(x => x.gs) : GF() === 'fr+' ? BLOCKS.filter(x => gfOk(x, 'fr+')) : BLOCKS.filter(x => x.g === b.g)).flatMap(bIds).filter(built);
+function lkNeed(id) { const b = blockOf(id); if (!b) return null; const own = bIds(b).filter(built), i = own.indexOf(id);
+  if (i > 0) return own.slice(0, i).find(x => !isDone(x)) || null;
+  const seq = lkSeq(b), j = seq.indexOf(id); return j > 0 && !isDone(seq[j - 1]) ? seq[j - 1] : null; }
+function locked(id) { if (!locking() || isDone(id)) return false; return !!lkNeed(id); }
+/* Was zuerst dran ist: die früheste offene Lektion, die den Weg zu id versperrt */
+function lkFirst(id) { let x = id, n = 0; while (n++ < 400) { const y = lkNeed(x); if (!y || isDone(y)) return x === id ? null : x; x = y; } return null; }
+function lkMsg(id) { const f = lkFirst(id), T = TITLES(); if (!f) return '🔒 Mach den Block der Reihe nach.'; return id[0] === 'w' && blockOf(f) === blockOf(id) ? `🔒 Die Abfrage geht erst auf, wenn du alle Lektionen davor geschafft hast. Als Nächstes: „${T[f]}“` : `🔒 Der Reihe nach: Schaff zuerst „${T[f]}“ (mindestens 2 Übungen und 4 von 5 Fragen richtig).`; }
 function nextId() { const ids = gfIds().filter(built); return ids.find(id => !isDone(id)) || ids[0] || allIds().filter(built)[0]; }
 function homeText() { try { gsHome(); } catch (e) {} const cur = MODE; try { ['theo', 'mg'].forEach(m => { setMode(m); homeText1(m === 'mg' ? '#homeMg' : '#homeTh'); }); } finally { setMode(cur); } }
 function homeText1(sel) { const el = $(sel); if (!el) return; const lnT = lnHome(); if (lnT) { el.textContent = lnT; return; } const ids = (GF().slice(-1) === '+' ? gfIds() : allIds()).filter(id => id[0] === 'l' && built(id)), n = ids.filter(isDone).length, t = GF().slice(-1) === '+' ? ids.length : TOT(); el.textContent = n ? `${n} von ${t} Lektionen geschafft` : 'Neu – ' + t + ' Lektionen' + (GF() === 'fr+' ? ' von deiner Lehrkraft' : GF().slice(-1) === '+' ? ' für die ' + gfLab(GF()) : ''); }
@@ -6619,6 +6629,7 @@ const SYMS = { '𝄋': '<svg class="th-sym" viewBox="0 0 30 30" aria-label="Segn
 const symFix = h => typeof h === 'string' ? h.replace(/𝄋|𝄌|𝄐/gu, m => SYMS[m]) : h;
 function fixSym(L) { (L.pages || []).forEach(pg => { pg.x = symFix(pg.x); pg.fig = symFix(pg.fig); }); (L.quiz || []).forEach(q => { q.q = symFix(q.q); if (q.o) q.o = q.o.map(symFix); }); }
 function open(id) {
+  if (locked(id)) { MT.toast(lkMsg(id)); const f = lkFirst(id); if (f && f !== id && !locked(f)) id = f; else { ST.mode = 'list'; render(); return; } }
   speakStop(); try { MT.hush(); } catch (e) {}
   const L = id[0] === 'w' ? buildReview(id) : LESSONS[id] && LESSONS[id]();
   if (!L) { MT.toast('Diese Lektion kommt bald.'); return; }
@@ -6699,7 +6710,7 @@ const bNo = bi => GF() === 'fr+' ? BLOCKS.filter(x => gfOk(x, 'fr+')).indexOf(BL
 function renderList(v) {
   if (!ST.gs && !isTeacher() && !ownJg() && !frList()) return renderJg(v);
   if (!ST.gs && isTeacher() && ST.ask) return renderTeachJg(v);
-  const T = TITLES(), nx = nextId(), D = data(), gf = GF(), show = b => gfOk(b, gf), fl = gfIds().filter(id => id[0] === 'l'), tot = fl.length, done = fl.filter(isDone).length, cont = D.last && !isDone(D.last) && built(D.last) && gfIds().includes(D.last), gfL = gf === 'all' ? '' : ' (' + gfLab(gf) + ')', teach = isTeacher(), oj = ownJg();
+  const T = TITLES(), nx = nextId(), D = data(), gf = GF(), show = b => gfOk(b, gf), fl = gfIds().filter(id => id[0] === 'l'), tot = fl.length, done = fl.filter(isDone).length, cont = D.last && !isDone(D.last) && built(D.last) && gfIds().includes(D.last) && !locked(D.last), gfL = gf === 'all' ? '' : ' (' + gfLab(gf) + ')', teach = isTeacher(), oj = ownJg();
   v.innerHTML = `<button class="btn small ghost back" id="thBack">← Menü</button>
   ${ST.gs && MODE === 'theo' ? `<h1>Gesangstrainer – deine Stimme</h1>
   <p class="lead">${tot} Lektionen rund um deine Stimme: Haltung, Atmung, wie ein Ton entsteht, Resonanz, Stimmlagen, Kehlkopf, Stimmbruch, Stimmpflege, Register, Gesangsstile, Lampenfieber und ein tägliches Einsingprogramm. Mit Atem-, Haltungs- und Stimmbildungsübungen, Nachsingen mit Aufnahme, Bildern, Animationen und Vorlesen 🔊. Die Lektionen gehören auch zur Theorie der 5. und 6. Klasse – dein Fortschritt zählt in beiden.</p>` : MODE === 'mg' ? `<h1>Musik – Mensch – Zeit</h1>
@@ -6714,7 +6725,7 @@ function renderList(v) {
   ${BLOCKS.map((b, bi) => !show(b) ? '' : `${!bi || BLOCKS[bi - 1].g !== b.g ? `<h2 class="th-gradeH">${esc(gName(b.jg ? b.jg.join('./') : b.g))}</h2>` : ''}<div class="panel th-block" id="thBlk${bi}"><h2>Block ${bNo(bi)}: ${esc(bName(b))}</h2><div class="th-list">${bIds(b).map(id => {
     const r = D.d[id], ok = isDone(id), bl = built(id), no = lessonNo(id);
     const lk = bl && locked(id);
-    return `<button type="button" class="th-item${id[0] === 'w' ? ' th-w' : ''}${ok ? ' th-ok' : ''}${bl ? '' : ' th-soon'}${lk ? ' th-lock' : ''}" data-id="${id}"${bl && !lk ? '' : ' aria-disabled="true"'}><span class="th-no">${ok ? '✓' : lk ? '🔒' : no || '↻'}</span><span class="th-t">${esc(T[id])}</span><small>${!bl ? 'kommt bald' : lk ? 'erst das Thema davor schaffen' : r ? `beste Runde ${r.s} %` : id[0] === 'w' ? 'Wiederholung und Abfrage' : ''}</small></button>`; }).join('')}${teach || ST.gs ? '' : lnTile(b)}</div></div>`).join('')}
+    return `<button type="button" class="th-item${id[0] === 'w' ? ' th-w' : ''}${ok ? ' th-ok' : ''}${bl ? '' : ' th-soon'}${lk ? ' th-lock' : ''}" data-id="${id}"${bl && !lk ? '' : ' aria-disabled="true"'}><span class="th-no">${ok ? '✓' : lk ? '🔒' : no || '↻'}</span><span class="th-t">${esc(T[id])}</span><small>${!bl ? 'kommt bald' : lk ? (id[0] === 'w' ? 'erst alle Lektionen davor schaffen' : (lkNeed(id) || '')[0] === 'w' ? 'erst die Abfrage davor schaffen' : 'erst die Lektion davor schaffen') : r ? `beste Runde ${r.s} %` : id[0] === 'w' ? 'Wiederholung und Abfrage' : ''}</small></button>`; }).join('')}${teach || ST.gs ? '' : lnTile(b)}</div></div>`).join('')}
   <div class="panel th-voice"><h2>🔊 Vorlesestimme</h2><div class="row"><select id="thVoice" aria-label="Vorlesestimme"></select><button type="button" class="btn small ghost" id="thVTest">▶ Probehören</button></div>
     <p class="lead" style="font-size:14px;margin:8px 0 0">Die App nimmt automatisch die schönste deutsche Stimme deines Geräts. <b>Tipp fürs iPad/iPhone:</b> Viel natürlichere Stimmen gibt es kostenlos unter <i>Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch</i>. Lade dort z. B. „Anna“ in der Variante <b>Premium</b> oder <b>Erweitert</b> – oder als Männerstimme „Markus“, „Yannick“ oder „Martin“ und öffne danach die App neu. Die Siri-Stimmen geben Apple-Geräte leider nicht für Webseiten frei.</p></div>
   <p class="lead" style="font-size:14px;margin-top:14px">${MODE === 'mg' ? 'Die Inhalte orientieren sich am LehrplanPLUS Musik der bayerischen Realschule (Lernbereich „Musik – Mensch – Zeit“). Die Hörbeispiele in der App sind selbst erzeugt und zeigen die Themen vereinfacht. Die YouTube-Knöpfe öffnen eine Suche nach Aufnahmen bekannter Orchester und Ensembles in einem neuen Fenster.' : 'Die Inhalte orientieren sich am LehrplanPLUS Musik der bayerischen Realschule (Lernbereich „Musik und ihre Grundlagen“). Alle Klänge werden in der App erzeugt, das Vorlesen übernimmt dein Gerät.'}</p>`;
@@ -6725,7 +6736,7 @@ function renderList(v) {
   if (teach && !ST.gs) { frBind(v); lnTeachBind(v); } else lnStudentBind(v);
   v.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { const el = $('#thBlk' + b.dataset.jump); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   voiceUI();
-  v.querySelectorAll('.th-item[data-id]').forEach(b => b.onclick = () => { if (!built(b.dataset.id)) { MT.toast('Diese Lektion kommt bald – sie ist schon geplant.'); return; } if (locked(b.dataset.id)) { MT.toast('🔒 Schaff erst das Thema davor: mindestens 2 Übungen und 4 von 5 Fragen richtig.'); return; } open(b.dataset.id); });
+  v.querySelectorAll('.th-item[data-id]').forEach(b => b.onclick = () => { if (!built(b.dataset.id)) { MT.toast('Diese Lektion kommt bald – sie ist schon geplant.'); return; } if (locked(b.dataset.id)) { MT.toast(lkMsg(b.dataset.id)); return; } open(b.dataset.id); });
 }
 function head(v, sub) {
   const no = lessonNo(ST.id), L = ST.L;
@@ -6861,7 +6872,7 @@ function renderQuiz(v) {
   window.scrollTo(0, 0);
 }
 function renderResult(v) {
-  const R = ST.res, ids = allIds(), i = ids.indexOf(ST.id), nx = ids.slice(i + 1).find(built);
+  const R = ST.res, ids = allIds(), i = ids.indexOf(ST.id), nx0 = ids.slice(i + 1).find(built), nx = nx0 && locked(nx0) ? lkFirst(nx0) : nx0;
   let byL = ''; if (ST.L.review && ST.qr) { const m = {}, T = TITLES(); ST.qs.forEach((q, k) => { if (!q.src) return; const x = m[q.src] = m[q.src] || { r: 0, n: 0 }; x.n++; if (ST.qr[k]) x.r++; });
     const ks = Object.keys(m); if (ks.length) byL = `<div class="th-byl"><h3>Deine Ergebnisse je Lektion</h3>${ks.map(l => { const x = m[l], good = x.r === x.n, no = lessonNo(l); return `<div class="th-bylr ${good ? 'ok' : 'bad'}"><span>${good ? '✓' : '↻'}</span><b>${no ? no + '. ' : ''}${esc(T[l] || l)}</b><small>${x.r} von ${x.n}</small>${good ? '' : `<button type="button" class="btn small ghost" data-rv="${l}">Wiederholen</button>`}</div>`; }).join('')}${ks.some(l => m[l].r < m[l].n) ? '<p class="th-exsub">Tipp: Öffne die Lektionen mit ↻, lies die Merksätze noch einmal und mach die Übungen. Dann probier die Abfrage nochmal.</p>' : '<p class="th-exsub">Alles richtig – du bist bestens vorbereitet!</p>'}</div>`; }
   v.innerHTML = head(v, 'Ergebnis') + `<div class="panel th-res ${R.ok ? 'ok' : ''}"><div class="th-big">${R.ok ? '🎉' : '💪'}</div>
