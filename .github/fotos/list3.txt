@@ -1,0 +1,6 @@
+mg-hinterbuehne|theatre backstage stage machinery|Hinter den Kulissen eines Theaters
+mg-intendanz|Nationaltheater München Zuschauerraum|Das Nationaltheater in München, Haus der Bayerischen Staatsoper
+mg-dirigent|File:Zubin Mehta at NCPA.jpg|Ein Dirigent bei der Arbeit: Zubin Mehta
+mg-buehnenmodell|stage design model theatre maquette|Ein Bühnenbildmodell
+mg-schnuerboden|fly system theatre rigging loft|Der Schnürboden über der Bühne mit seinen Zügen
+mg-inspizient|stage manager desk theatre prompt corner|Das Pult der Inspizienz neben der Bühne

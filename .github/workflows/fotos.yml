@@ -1,0 +1,23 @@
+name: Fotos nachladen
+on:
+  push:
+    branches: [claude/project-thread-yu8blp]
+    paths: ['.github/fotos/start.txt']
+permissions:
+  contents: write
+jobs:
+  fotos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pillow
+      - name: Fotos laden
+        run: |
+          for l in list2 list3 list4 list1; do python3 .github/fotos/auto.py .github/fotos/$l.txt 2>&1 | tee -a .github/fotos/log.txt || true; done
+      - name: Speichern
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git add fotos.js .github/fotos/log.txt; git commit -m "Fotos von Wikimedia Commons nachgeladen" || exit 0
+          git pull --rebase origin claude/project-thread-yu8blp && git push origin HEAD:claude/project-thread-yu8blp
