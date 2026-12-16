@@ -1395,7 +1395,8 @@ const gfLab = gf => gf === 'all' ? '' : gf === 'fr+' ? 'Freigabe deiner Lehrkraf
 const gfIds = () => BLOCKS.filter(b => gfOk(b, GF())).flatMap(bIds);
 /* Sperre (Martin 9.12.): Das nächste Thema geht erst auf, wenn das vorige geschafft ist. Je Jahrgangsstufe ist das erste Thema offen.
    Keine Sperre auf Leihgeräten (alles frei) und für Lehrkräfte. */
-const locking = () => { try { if (MT.school && MT.school()) return false; const me = window.KONTO && KONTO.me && KONTO.me(); if ((me && me.rolle === 'l') || isTeacher()) return false; return !!MT.P(); } catch (e) { return false; } };
+/* Martin 16.12.: Sperre gilt auch auf dem Leihgerät und ohne Profil (Fortschritt dann nur für diese Sitzung). Frei springen nur Lehrkräfte. */
+const locking = () => { try { const me = window.KONTO && KONTO.me && KONTO.me(); if ((me && me.rolle === 'l') || isTeacher()) return false; return true; } catch (e) { return false; } };
 /* Der Reihe nach (Martin 16.12.): Im Block geht eine Lektion erst auf, wenn ALLE Lektionen davor geschafft sind; die Zwischenabfrage
    (Wiederholung / Große Abfrage) erst, wenn alle Lektionen davor im Block geschafft sind. Schon Geschafftes bleibt immer offen.
    Das erste Thema eines Blocks braucht wie bisher das letzte Thema des Blocks davor (je Jahrgangsstufe bzw. Freigabe). */
