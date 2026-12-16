@@ -153,7 +153,7 @@ async function check() {
   if (!SYNC) return;
   try {
     const f = await fetchKonten(), k = f.paket && f.paket.konten, was = AKTIV;
-    const wasReg = REG; KONTEN = k || null; setAktiv(!!k); REG = !!(f.paket && f.paket.reg); REGNUR = !!(f.paket && f.paket.regNur); if (f.paket) { const nf = f.paket.frei || {}, nl = f.paket.ln || {}, n2 = f.paket.ln2 || {}; if (JSON.stringify(nf) !== JSON.stringify(FREI) || JSON.stringify(nl) !== JSON.stringify(LN) || JSON.stringify(n2) !== JSON.stringify(LN2)) { FREI = nf; LN = nl; LN2 = n2; lsSet('mtFrei', JSON.stringify(FREI)); lsSet('mtLn', JSON.stringify(LN)); lsSet('mtLn2', JSON.stringify(LN2)); try { window.dispatchEvent(new Event('mt-frei')); } catch (er) {} } }
+    const wasReg = REG; KONTEN = k || null; setAktiv(!!k); REG = !!(f.paket && f.paket.reg); REGNUR = !!(f.paket && f.paket.regNur); if (f.paket) { const nf = f.paket.frei || {}, nl = f.paket.ln || {}, n2 = f.paket.ln2 || {}, nff = f.paket.lnf || {}; if (JSON.stringify(nf) !== JSON.stringify(FREI) || JSON.stringify(nl) !== JSON.stringify(LN) || JSON.stringify(n2) !== JSON.stringify(LN2) || JSON.stringify(nff) !== JSON.stringify(LNF)) { FREI = nf; LN = nl; LN2 = n2; LNF = nff; lsSet('mtFrei', JSON.stringify(FREI)); lsSet('mtLn', JSON.stringify(LN)); lsSet('mtLn2', JSON.stringify(LN2)); lsSet('mtLnf', JSON.stringify(LNF)); try { window.dispatchEvent(new Event('mt-frei')); } catch (er) {} } }
     if (wasReg !== REG && was === AKTIV) { const v = MT.view(); if (v === 'lkt' && window.LK && window.LK.rerender && !document.activeElement?.closest?.('form')) window.LK.rerender(); }
     if (was !== AKTIV) { const v = MT.view(); if (v === 'lkt' && window.LK && window.LK.rerender) window.LK.rerender(); else if (v === 'lieder' || v === 'band' || v === 'chords' || v === 'bigband' || v === 'klavsongs' || v === 'drumsongs') MT.show(v); }
     if (ME && k && !k[await idOf(ME.user)]) { logout(); MT.toast('Dein Zugang gilt nicht mehr. Frag deine Lehrkraft nach einem neuen.'); }
@@ -209,6 +209,33 @@ let FREI = {}; try { FREI = JSON.parse(lsGet('mtFrei') || '{}') || {}; } catch (
 let LN = {}; try { LN = JSON.parse(lsGet('mtLn') || '{}') || {}; } catch (e) { LN = {}; }
 /* Zweite Chance von Hand (Martin 15.12.): p.ln2 = { Zugangs-ID: { 'theo:l1': { von, bis, by, t } } } – nur IDs und Daten, keine Namen */
 let LN2 = {}; try { LN2 = JSON.parse(lsGet('mtLn2') || '{}') || {}; } catch (e) { LN2 = {}; }
+/* Eigene Fassungen (Martin 16.12.): Lehrkraft sieht den Leistungsnachweis vorher, tauscht Fragen oder Aufgabenformen.
+   Die Fassung liegt unter einem eigenen Code „lnf_…“ (sync.php wie bisher); offen im Paket nur der Verweis:
+   p.lnf = { Benutzername der Lehrkraft: { 'theo:l1': 'lnf_…' } }. Jede gespeicherte Fassung bekommt einen neuen Code,
+   damit angefangene/abgegebene Tests ihre Fragen behalten. */
+let LNF = {}; try { LNF = JSON.parse(lsGet('mtLnf') || '{}') || {}; } catch (e) { LNF = {}; }
+const lnfMem = {};
+async function lnfGet(code) {
+  if (!code || !/^lnf_[a-z0-9]{6,20}$/.test(code)) return null; if (lnfMem[code]) return lnfMem[code];
+  try { const c = localStorage.getItem('mtLnfD_' + code); if (c) return (lnfMem[code] = JSON.parse(c)); } catch (e) {}
+  if (!SYNC) return null;
+  const r = await fetch(SYNC + '?code=' + code + '&t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('Die Fassung der Lehrkraft ließ sich nicht laden. Bitte Internet prüfen.');
+  const j = await r.json(), d = j.paket && j.paket.ln; if (!d) return null; lnfMem[code] = d; try { localStorage.setItem('mtLnfD_' + code, JSON.stringify(d)); } catch (e) {} return d;
+}
+async function lnfSave(key, data) {
+  if (!ADMIN) throw new Error('Bitte als Lehrkraft anmelden.');
+  const rnd = [...crypto.getRandomValues(new Uint8Array(12))].map(b => (b % 36).toString(36)).join(''), code = 'lnf_' + rnd;
+  const body = { code, key: await adminWrite(code), paket: { stuecke: [], v: 1, ln: Object.assign({}, data, { by: meU(), z: Date.now() }) } };
+  const r = await fetch(SYNC, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) }); let j = {}; try { j = await r.json(); } catch (e) {}
+  if (r.status === 413) throw new Error('Die Fassung ist zu groß zum Speichern.');
+  if (!r.ok || !j.ok) throw new Error('Speichern auf dem Webspace hat nicht geklappt' + (j.fehler ? ' (' + j.fehler + ')' : '') + '.');
+  lnfMem[code] = body.paket.ln; try { localStorage.setItem('mtLnfD_' + code, JSON.stringify(body.paket.ln)); } catch (e) {}
+  await lnfSet(key, code); return code;
+}
+async function lnfSet(key, code) {
+  const me = meU(); await saveKonten(() => {}, p => { const f = p.lnf || {}; f[me] = f[me] || {}; if (code) f[me][key] = code; else delete f[me][key]; if (!Object.keys(f[me]).length) delete f[me];
+    if (Object.keys(f).length) p.lnf = f; else delete p.lnf; LNF = JSON.parse(JSON.stringify(f)); lsSet('mtLnf', JSON.stringify(LNF)); });
+}
 let MYID = '', MYIDU = '';
 const myId = () => { if (!ME || ME.rolle !== 's') return ''; if (MYIDU !== ME.user) { MYIDU = ME.user; MYID = ''; idOf(ME.user).then(i => { MYID = i; try { window.dispatchEvent(new Event('mt-frei')); } catch (e) {} }); } return MYID; };
 const lnKeyOf = () => { if (!ME || ME.rolle !== 's') return ''; const u = normUser(ME.user), i = u.search(/\d/); if (i < 0) return ''; const r = u.slice(i);
@@ -2092,6 +2119,7 @@ window.KONTO = {
   setLn: async (tg, key, x) => { tg = String(tg || '').toLowerCase(); if (!tg) throw new Error('Bitte eine Klasse oder Gruppe wählen.');
     await saveKonten(() => {}, p => { const f = p.ln || {}; f[tg] = f[tg] || {}; if (x) f[tg][key] = { von: x.von, bis: x.bis, by: meU(), t: Date.now() }; else delete f[tg][key]; if (!Object.keys(f[tg]).length) delete f[tg];
       if (Object.keys(f).length) p.ln = f; else delete p.ln; LN = JSON.parse(JSON.stringify(f)); lsSet('mtLn', JSON.stringify(LN)); }); },
+  lnfOf: (by, key) => (LNF[normUser(by || '')] || {})[key] || '', lnfMine: key => (LNF[meU()] || {})[key] || '', lnfGet, lnfSave, lnfSet, me_u: () => meU(),
   _mb: L => meinBereichHTML(L), _pl: { mz: plMusikZellen, mix: plMix, parse: plParse, words: plWords, lines: plLines, prep: plPrep, ocr: plOcr, key: plKey, st: plStunden, html: planHTML }, ln2Of: (id, key) => (LN2[id] || {})[key] || null,
   setLn2: async (id, key, x) => { if (!id) throw new Error('Kein Zugang gewählt.');
     await saveKonten(() => {}, p => { const f = p.ln2 || {}; f[id] = f[id] || {}; if (x) f[id][key] = { von: x.von, bis: x.bis, by: meU(), t: Date.now() }; else delete f[id][key]; if (!Object.keys(f[id]).length) delete f[id];
