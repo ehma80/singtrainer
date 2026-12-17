@@ -248,7 +248,11 @@ function lnMine() {
 }
 // Chor (Martin 15.12.): Theorie und „Musik – Mensch – Zeit“ sehen Schüler im Chor erst, wenn eine Lehrkraft sie freigibt
 // (in der Benutzerverwaltung für den ganzen Chor oder in der Lektionsliste Blöcke für ihre Klasse)
-const lernFrei = mode => { if (!ME || ME.rolle !== 's' || !(ME.g || []).includes('chor')) return true; const c = FREI['@chor'];
+// Mein Lehrplan (Martin 17.12.): Hat die Lehrkraft für die Klasse oder das Kind einen Plan gespeichert, sieht der Schüler ein Modul nur,
+// wenn der Plan Blöcke daraus enthält. Ein eigener Plan für das Kind geht dem Plan der Klasse vor.
+const freiEntry = () => { if (!ME || ME.rolle !== 's') return null; const id = myId(); if (id && FREI['#' + id]) return FREI['#' + id]; const k = freiKey(); return k ? FREI[k] : null; };
+const lernFrei = mode => { if (!ME || ME.rolle !== 's') return true; const e = freiEntry(); if (e && Array.isArray(e.o)) return Array.isArray(e[mode]) && e[mode].length > 0;
+  if (!(ME.g || []).includes('chor')) return true; const c = FREI['@chor'];
   if (c && c[mode]) return true; const k = freiKey(), f = k && FREI[k] && FREI[k][mode]; return Array.isArray(f) && f.length > 0; };
 const freiKey = () => { if (!ME || ME.rolle !== 's') return ''; const u = normUser(ME.user), i = u.search(/\d/); if (i < 0) return ''; const r = u.slice(i);
   return Object.keys(FREI).filter(k => r === k || (/[a-z]$/.test(k) && r.startsWith(k) && /^\d+$/.test(r.slice(k.length)))).sort((a, b) => b.length - a.length)[0] || ''; };
@@ -689,11 +693,14 @@ function fillBoxes() {
   });
 }
 // Module ein-/ausblenden
+function lfHide() { const hide = (sel, on) => document.querySelectorAll(sel).forEach(el => { if (on) el.dataset.ktHidden = '1'; else delete el.dataset.ktHidden; });
+  hide('#v-home [data-go="theo"]:not([data-gs]), [data-lgo="theo"]', !lernFrei('theo'));
+  hide('#v-home [data-go="mg"], [data-lgo="mg"]', !lernFrei('mg')); }
+window.addEventListener('mt-frei', () => { try { lfHide(); } catch (e) {} });
 function refresh() {
   fillBoxes(); try { demoStyle(); } catch (e) {}
   const hide = (sel, on) => document.querySelectorAll(sel).forEach(el => { if (on) el.dataset.ktHidden = '1'; else delete el.dataset.ktHidden; });
-  hide('#v-home [data-go="theo"]:not([data-gs]), [data-lgo="theo"]', !lernFrei('theo'));
-  hide('#v-home [data-go="mg"], [data-lgo="mg"]', !lernFrei('mg'));
+  lfHide();
   hide('#homeSongs', !sichtbar('lieder'));
   hide('#v-home [data-go="band"]', !sichtbar('band'));
   hide('#v-home [data-go="bigband"]', !sichtbar('bigband'));
@@ -1026,14 +1033,14 @@ function planHTML() {
   const ptg = pl && !G ? [...new Set(Object.values(pl.s).flatMap(plTgs))].sort((a, b) => (a[0] === '@') - (b[0] === '@') || a.localeCompare(b, 'de', { numeric: true })) : [];
   if (ptg.length) {
     if (!ptg.includes(PV.tg)) { PV.tg = ptg[0]; PV.jg = null; }
-    const tg = PV.tg, t = tgs.find(x => x.key === tg), jgDef = (t && t.j) || jgOf([tg]) || 0, jg = PV.jg != null ? PV.jg : jgDef;
+    const tg = PV.tg, t = tgs.find(x => x.key === tg), jgDef = (t && t.j) || jgOf([tg]) || 0, jg = PV.jg != null ? PV.jg : FREI[tg] && tg[0] !== '@' ? 'lp' : jgDef;
     const today = plYmd(new Date()), st = plStunden(pl, tg, today, 44), cur = all[tg] || {};
-    const blocks = THEO.lnBlocks(PV.m, jg || 0);
+    const blocks = plBlocks(PV.m, tg, jg);
     h += `<h3 style="margin:16px 0 6px">2. Leistungsnachweise planen</h3>
     <div class="row" style="gap:10px;align-items:flex-end;margin:0 0 8px">
       <label class="meta" style="display:block;font-weight:600">Klasse oder Gruppe<select id="plTg" style="display:block;margin-top:4px;${sel}">${ptg.map(k => `<option value="${esc(k)}"${k === tg ? ' selected' : ''}>${esc(plLabel(k))}</option>`).join('')}</select></label>
       <label class="meta" style="display:block;font-weight:600">Modul<select id="plM" style="display:block;margin-top:4px;${sel}"><option value="theo"${PV.m === 'theo' ? ' selected' : ''}>Theorie</option><option value="mg"${PV.m === 'mg' ? ' selected' : ''}>Musik – Mensch – Zeit</option></select></label>
-      <label class="meta" style="display:block;font-weight:600">Blöcke der<select id="plJg" style="display:block;margin-top:4px;${sel}"><option value="0"${!jg ? ' selected' : ''}>alle Jahrgangsstufen</option>${[5, 6, 7, 8, 9, 10].map(j => `<option value="${j}"${jg === j ? ' selected' : ''}>${j}. Klasse</option>`).join('')}</select></label>
+      <label class="meta" style="display:block;font-weight:600">Blöcke der<select id="plJg" style="display:block;margin-top:4px;${sel}">${FREI[tg] && tg[0] !== '@' ? `<option value="lp"${jg === 'lp' ? ' selected' : ''}>📋 Mein Lehrplan</option>` : ''}<option value="0"${!jg ? ' selected' : ''}>alle Jahrgangsstufen</option>${[5, 6, 7, 8, 9, 10].map(j => `<option value="${j}"${jg === j ? ' selected' : ''}>${j}. Klasse</option>`).join('')}</select></label>
     </div>`;
     if (!st.length) h += '<p class="meta">Für diese Klasse findet die App in den nächsten Wochen keine Musikstunde – bitte den Stundenplan prüfen.</p>';
     else if (!blocks.length) h += '<p class="meta">Für diese Jahrgangsstufe gibt es in diesem Modul noch keine Blöcke.</p>';
@@ -1090,7 +1097,7 @@ function planBind(root, rerender) {
   // Planung
   const sTg = q('#plTg'); if (sTg) sTg.onchange = () => { PV.tg = sTg.value; PV.jg = null; rerender(); };
   const sM = q('#plM'); if (sM) sM.onchange = () => { PV.m = sM.value; rerender(); };
-  const sJ = q('#plJg'); if (sJ) sJ.onchange = () => { PV.jg = +sJ.value; rerender(); };
+  const sJ = q('#plJg'); if (sJ) sJ.onchange = () => { PV.jg = sJ.value === 'lp' ? 'lp' : +sJ.value; rerender(); };
   const pl = plMine(), tg = PV.tg, all = (window.KONTO && KONTO.lnAll ? KONTO.lnAll() : {}) || {};
   const rowOf = key => { const k = tg + '|' + key; if (!PV.rows[k]) { const sv = (all[tg] || {})[key]; PV.rows[k] = { lz: sv && sv.lz || '', st: sv ? sv.von + '|' + sv.bis : '' }; } return PV.rows[k]; };
   const today = plYmd(new Date()), st = pl ? plStunden(pl, tg, today, 44) : [];
@@ -1099,8 +1106,8 @@ function planBind(root, rerender) {
   root.querySelectorAll('[data-plx]').forEach(b => b.onclick = () => { const r = rowOf(b.dataset.plx); r.lz = ''; r.st = ''; rerender(); });
   const sS = q('#plS'), sW = q('#plW'); if (sS) sS.onchange = () => { PV.start = sS.value; }; if (sW) sW.onchange = () => { PV.wo = +sW.value; };
   on('#plAuto', () => { const from = (sS && sS.value) || today, wo = +((sW && sW.value) || 3); PV.start = from; PV.wo = wo;
-    const t = plTargets().find(x => x.key === tg), jg = PV.jg != null ? PV.jg : (t && t.j) || jgOf([tg]) || 0, cur = all[tg] || {}; let c = from, n = 0;
-    THEO.lnBlocks(PV.m, jg).forEach(b => { const d = PV.rows[tg + '|' + b.key]; if (d ? d.st : cur[b.key]) { if (d && d.st) c = d.st.slice(0, 10) > c ? d.st.slice(0, 10) : c; else if (cur[b.key] && String(cur[b.key].von).slice(0, 10) > c) c = String(cur[b.key].von).slice(0, 10); return; }
+    const t = plTargets().find(x => x.key === tg), jg = PV.jg != null ? PV.jg : FREI[tg] && tg[0] !== '@' ? 'lp' : (t && t.j) || jgOf([tg]) || 0, cur = all[tg] || {}; let c = from, n = 0;
+    plBlocks(PV.m, tg, jg).forEach(b => { const d = PV.rows[tg + '|' + b.key]; if (d ? d.st : cur[b.key]) { if (d && d.st) c = d.st.slice(0, 10) > c ? d.st.slice(0, 10) : c; else if (cur[b.key] && String(cur[b.key].von).slice(0, 10) > c) c = String(cur[b.key].von).slice(0, 10); return; }
       const x = plStunden(pl, tg, plAdd(c, wo * 7), 30)[0]; if (!x) return; PV.rows[tg + '|' + b.key] = { lz: plVorher(pl, x.ymd), st: x.von + '|' + x.bis }; c = x.ymd; n++; });
     MT.toast(n ? `⚡ ${n} ${n === 1 ? 'Block' : 'Blöcke'} vorgeschlagen – prüfen und speichern.` : 'Alle Blöcke sind schon geplant.'); rerender(); });
   on('#plUndo', () => { Object.keys(PV.rows).filter(k => k.startsWith(tg + '|')).forEach(k => delete PV.rows[k]); rerender(); });
@@ -1115,7 +1122,7 @@ async function setLnMany(tg, list) {
     list.forEach(x => { if (x.del) { delete f[tg][x.key]; return; } const o = { von: x.von, bis: x.bis, by: meU(), t: Date.now() }; if (x.lz) o.lz = x.lz; f[tg][x.key] = o;
       const md = x.key.slice(0, x.key.indexOf(':')) === 'mg' ? 'mg' : 'theo', bid = x.key.slice(x.key.indexOf(':') + 1);
       if (tg === '@chor') { fr['@chor'] = fr['@chor'] || {}; fr['@chor'][md] = 1; }
-      else if (fr[tg] && Array.isArray(fr[tg][md]) && !fr[tg][md].includes(bid)) fr[tg][md].push(bid); });
+      else if (fr[tg] && Array.isArray(fr[tg][md]) && !fr[tg][md].includes(bid)) { fr[tg][md].push(bid); if (Array.isArray(fr[tg].o) && !fr[tg].o.includes(x.key)) fr[tg].o.push(x.key); } });
     if (!Object.keys(f[tg]).length) delete f[tg]; if (Object.keys(f).length) p.ln = f; else delete p.ln; LN = JSON.parse(JSON.stringify(f)); lsSet('mtLn', JSON.stringify(LN));
     if (Object.keys(fr).length) { p.frei = fr; FREI = JSON.parse(JSON.stringify(fr)); lsSet('mtFrei', JSON.stringify(FREI)); } });
   try { window.dispatchEvent(new Event('mt-frei')); } catch (e) {}
@@ -1882,6 +1889,105 @@ function bindImport(root, rerender, say, fail) {
 
 /* ---------- Ansicht in der Lehrerverwaltung ---------- */
 // Zugang vergessen? Auf dem Gerät, auf dem die Zugänge angelegt wurden, liegen sie in der Liste (geschützt durch das Lehrkräfte-Passwort dieses Geräts)
+/* ================= Mein Lehrplan (Martin 17.12.) =================
+   Je Klasse (Kürzel wie '7b') steht der Lehrplan Musik der bayerischen Realschule (LehrplanPLUS) mit den Blöcken der Jahrgangsstufe aus
+   Theorie und „Musik – Mensch – Zeit“. Die Lehrkraft ändert die Reihenfolge, nimmt Blöcke heraus oder holt Blöcke anderer Jahrgangsstufen
+   dazu – auch als eigenen Plan für einzelne Schüler. Gespeichert offen im Paket wie die Freigaben (nur Kürzel, Zugangs-IDs, Block-IDs):
+   p.frei['7b'] = { o: ['theo:l1', 'mg:lg1', …], theo: ['l1', …], mg: ['lg1', …], t }, einzelne Schüler unter p.frei['#' + Zugangs-ID].
+   Schüler sehen genau diesen Plan in dieser Reihenfolge (gehoer.js 'fr+') und arbeiten ihn der Reihe nach ab. */
+const LP = { k: '', w: '', o: null, src: '', am: 'theo', ag: null, open: false, dirty: false };
+// Klassen der Lehrkraft: Schüler, die sie angelegt hat oder deren Klasse/Gruppe ihr zugewiesen ist (Master: alle)
+function myKlassen() {
+  if (!ME || ME.rolle === 's') return []; const out = {};
+  db().liste.filter(x => x.r !== 'l' && mine(x)).forEach(x => (x.kl || []).forEach(l => { const k = klSuffix(l); if (k && !out[k]) out[k] = { key: k, label: l, j: jgOf([l]) }; }));
+  return Object.values(out).sort((a, b) => a.key.localeCompare(b.key, 'de', { numeric: true }));
+}
+const lpKids = key => db().liste.filter(x => x.r !== 'l' && !x.m && mine(x) && (x.kl || []).some(l => klSuffix(l) === key)).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+const lpAll = () => { try { return window.THEO && THEO.planBlocks ? [...THEO.planBlocks('theo'), ...THEO.planBlocks('mg')] : []; } catch (e) { console.warn(e); return []; } };
+const lpGr = b => b.jg ? b.jg.map(Number) : b.g ? [+b.g] : [];
+const lpGrT = b => lpGr(b).length ? lpGr(b).join('./') + '. Kl.' : 'Extra';
+// Standard: Blöcke der Jahrgangsstufe, Theorie und „Musik – Mensch – Zeit“ gleichmäßig über das Schuljahr gemischt
+function lpStd(j) {
+  const A = lpAll(), t = A.filter(b => b.m === 'theo' && lpGr(b).includes(+j)), m = A.filter(b => b.m === 'mg' && lpGr(b).includes(+j)), out = [];
+  let i = 0, k = 0; while (i < t.length || k < m.length) { if (k >= m.length || (i < t.length && (i + 1) / (t.length + 1) <= (k + 1) / (m.length + 1))) out.push(t[i++].key); else out.push(m[k++].key); }
+  return out;
+}
+// Gespeicherter Plan; ältere Freigaben (nur theo/mg) werden mit dem Lehrplan für das andere Modul ergänzt
+function lpLoad(key, j) {
+  const f = FREI[key]; if (!f) return null; if (Array.isArray(f.o)) return f.o.slice(); const std = lpStd(j);
+  const part = m => Array.isArray(f[m]) && f[m].length ? f[m].map(i => m + ':' + i) : std.filter(x => x.startsWith(m + ':'));
+  return [...part('theo'), ...part('mg')];
+}
+async function setPlan(key, o) {
+  key = String(key || '').toLowerCase(); if (!key || key[0] === '@') throw new Error('Bitte eine Klasse wählen.');
+  await saveKonten(() => {}, p => { const f = p.frei || {};
+    if (o) { const ok = o.filter((x, i) => /^(theo|mg):[a-z0-9]+$/i.test(x) && o.indexOf(x) === i);
+      f[key] = { o: ok, theo: ok.filter(x => x.startsWith('theo:')).map(x => x.slice(5)), mg: ok.filter(x => x.startsWith('mg:')).map(x => x.slice(3)), t: Date.now() }; }
+    else delete f[key];
+    if (Object.keys(f).length) p.frei = f; else delete p.frei; FREI = JSON.parse(JSON.stringify(f)); lsSet('mtFrei', JSON.stringify(FREI)); });
+  try { window.dispatchEvent(new Event('mt-frei')); } catch (e) {}
+}
+// Blöcke für die Planung der Leistungsnachweise: 'lp' = in der Reihenfolge des Lehrplans der Klasse
+function plBlocks(m, tg, jg) {
+  if (jg !== 'lp') return THEO.lnBlocks(m, jg || 0);
+  const o = lpLoad(tg, jgOf([tg])) || [], all = THEO.lnBlocks(m, 0);
+  return o.map(k => all.find(b => b.key === k)).filter(Boolean);
+}
+// Benutzerverwaltung und Verwaltung sieht nur der Master (Martin 17.12.) – solange es keinen Master gibt, alle Lehrkräfte wie bisher
+function verwaltungOk() {
+  if (!AKTIV || (ME && ME.m)) return true;
+  const hatMaster = KONTEN ? Object.values(KONTEN).some(x => x && x.m) : db().liste.some(x => x.m);
+  return !hatMaster;
+}
+function lehrplanHTML() {
+  if (!ME || VIEW || !ADMIN || !window.THEO || !THEO.planBlocks) return '';
+  const ks = myKlassen(), sel = 'display:block;margin-top:4px;font-size:16px;padding:5px 8px;border-radius:10px;border:1px solid #c7cfdb;background:#fff';
+  let h = `<details class="panel" id="lpD" style="border-color:#6d28d9"${LP.open ? ' open' : ''}><summary style="cursor:pointer"><h2 style="display:inline">📋 Mein Lehrplan</h2></summary>
+  <p class="meta" style="margin:6px 0 10px">Für jede deiner Klassen steht hier der Lehrplan Musik der bayerischen Realschule (LehrplanPLUS) mit den passenden Blöcken aus <b>Theorie</b> und <b>„Musik – Mensch – Zeit“</b>. Ändere die Reihenfolge mit ↑ ↓, nimm Blöcke heraus oder hol Blöcke aus anderen Jahrgangsstufen dazu. Nach dem Speichern sehen deine Schülerinnen und Schüler genau diesen Plan in dieser Reihenfolge und arbeiten ihn der Reihe nach ab. Für einzelne Schüler kannst du einen eigenen Plan festlegen.</p>`;
+  if (!ks.length) return h + '<p class="meta" style="margin:0">Noch keine Klassen. Sobald dir Schülerinnen und Schüler mit Klasse (z. B. „7b“) zugeordnet sind, erscheinen sie hier.</p></details>';
+  if (!ks.some(k => k.key === LP.k)) { LP.k = ks[0].key; LP.w = ''; LP.o = null; LP.ag = null; }
+  const k = ks.find(x => x.key === LP.k), j = k.j || jgOf([k.key]), kids = lpKids(k.key);
+  if (LP.w && !kids.some(x => x.id === LP.w)) { LP.w = ''; LP.o = null; }
+  const tk = LP.w ? '#' + LP.w : k.key, saved = lpLoad(tk, j), cls = lpLoad(k.key, j) || lpStd(j);
+  if (!LP.o || LP.src !== tk) { LP.o = saved || cls.slice(); LP.src = tk; LP.dirty = false; }
+  const A = lpAll(), by = {}; A.forEach(b => { by[b.key] = b; }); LP.o = LP.o.filter(x => by[x]);
+  const kid = LP.w ? kids.find(x => x.id === LP.w) : null, n = LP.o.length;
+  h += `<div class="row" style="gap:10px;align-items:flex-end;margin:0 0 8px">
+    <label class="meta" style="display:block;font-weight:600">Klasse<select id="lpK" style="${sel};min-width:140px">${ks.map(x => `<option value="${esc(x.key)}"${x.key === k.key ? ' selected' : ''}>${esc(x.label)}${FREI[x.key] ? ' ✅' : ''}</option>`).join('')}</select></label>
+    <label class="meta" style="display:block;font-weight:600">Plan für<select id="lpW" style="${sel};min-width:220px"><option value="">die ganze Klasse (${kids.length})</option>${kids.map(x => `<option value="${esc(x.id)}"${x.id === LP.w ? ' selected' : ''}>${esc(x.name)}${FREI['#' + x.id] ? ' ⭐ eigener Plan' : ''}</option>`).join('')}</select></label></div>
+  <p class="meta" style="margin:0 0 8px">${kid ? (saved ? `⭐ <b>${esc(kid.name)}</b> hat einen eigenen Plan – der Plan der Klasse gilt für dieses Kind nicht.` : `Für <b>${esc(kid.name)}</b> gilt zurzeit der Plan der Klasse. Ändere ihn hier und speichere – dann gilt er nur für dieses Kind.`) : FREI[k.key] ? `✅ Dein eigener Lehrplan für die Klasse ${esc(k.label)} ist gespeichert.` : `Zurzeit gilt der Lehrplan der ${j ? j + '. Klasse' : 'Jahrgangsstufe'} (LehrplanPLUS). Passe ihn an und speichere.`}${LP.dirty ? ' <b style="color:#b45309">Noch nicht gespeichert.</b>' : ''}</p>`;
+  const bt = 'min-width:36px;padding:4px 8px';
+  h += n ? `<ol style="list-style:none;padding:0;margin:0 0 8px;display:grid;gap:4px">${LP.o.map((key, i) => { const b = by[key], other = j && !lpGr(b).includes(j);
+    return `<li style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid #d6dbe4;border-radius:10px;background:${other ? '#fffbeb' : '#fff'}"><b style="min-width:2em;text-align:right">${i + 1}.</b><span style="font-size:12px;font-weight:700;color:#fff;border-radius:999px;padding:1px 8px;background:${b.m === 'mg' ? '#0f766e' : '#6a3fa0'}">${b.m === 'mg' ? 'MMZ' : 'Theorie'}</span><span style="flex:1;min-width:0">${esc(b.name)} <span class="meta">· ${b.test ? 'Abschlusstest' : b.n + ' Lektionen'} · ${lpGrT(b)}${other ? ' · aus anderer Jahrgangsstufe' : ''}</span></span>
+      <button type="button" class="btn small ghost" style="${bt}" data-lpu="${i}"${i ? '' : ' disabled'} aria-label="nach oben">↑</button><button type="button" class="btn small ghost" style="${bt}" data-lpd="${i}"${i < n - 1 ? '' : ' disabled'} aria-label="nach unten">↓</button><button type="button" class="btn small ghost" style="${bt}" data-lpx="${i}" aria-label="aus dem Plan nehmen" title="aus dem Plan nehmen">✕</button></li>`; }).join('')}</ol>` : '<p class="lead" style="margin:0 0 8px">Der Plan ist leer – füge unten Blöcke hinzu.</p>';
+  const ag = LP.ag != null ? LP.ag : String(j || ''), pool = A.filter(b => b.m === LP.am && (ag === '' || (ag === 'x' ? !lpGr(b).length : lpGr(b).includes(+ag)))), avail = pool.filter(b => !LP.o.includes(b.key));
+  h += `<div style="margin:10px 0;padding:8px 10px;border:1px dashed #a78bfa;border-radius:10px"><b>➕ Block hinzufügen</b>
+    <div class="row" style="gap:10px;align-items:flex-end;margin:6px 0">
+      <label class="meta" style="display:block;font-weight:600">Modul<select id="lpAm" style="${sel}"><option value="theo"${LP.am === 'theo' ? ' selected' : ''}>Theorie</option><option value="mg"${LP.am === 'mg' ? ' selected' : ''}>Musik – Mensch – Zeit</option></select></label>
+      <label class="meta" style="display:block;font-weight:600">Jahrgangsstufe<select id="lpAg" style="${sel}"><option value=""${ag === '' ? ' selected' : ''}>alle</option>${[5, 6, 7, 8, 9, 10].map(g => `<option value="${g}"${ag === String(g) ? ' selected' : ''}>${g}. Klasse</option>`).join('')}${LP.am === 'theo' ? `<option value="x"${ag === 'x' ? ' selected' : ''}>Extra</option>` : ''}</select></label></div>
+    ${avail.length ? `<div style="display:grid;gap:4px;max-height:280px;overflow:auto">${avail.map(b => `<button type="button" class="btn small ghost" style="justify-content:flex-start;text-align:left" data-lpa="${esc(b.key)}">➕ ${esc(b.name)} <span class="meta">· ${lpGrT(b)}</span></button>`).join('')}</div>` : `<p class="meta" style="margin:0">${pool.length ? 'Alle Blöcke dieser Auswahl sind schon im Plan.' : 'Für diese Jahrgangsstufe gibt es in diesem Modul keine Blöcke.'}</p>`}</div>
+  <div class="row" style="gap:6px"><button type="button" class="btn primary" id="lpSave">💾 ${kid ? 'Plan für ' + esc(kid.name.split(' ')[0]) + ' speichern' : 'Lehrplan speichern'}</button><button type="button" class="btn ghost" id="lpStd">↺ ${kid ? 'Plan der Klasse übernehmen' : j ? 'Lehrplan der ' + j + '. Klasse laden' : 'Lehrplan laden'}</button>${saved ? `<button type="button" class="btn ghost" id="lpDel">🗑️ ${kid ? 'Eigenen Plan löschen' : 'Eigenen Plan löschen (LehrplanPLUS gilt wieder)'}</button>` : ''}</div></details>`;
+  return h;
+}
+function lehrplanBind(root, rerender) {
+  const q = s => root.querySelector(s), d = q('#lpD'); if (!d) return;
+  d.ontoggle = () => { LP.open = d.open; };
+  const ch = (s, f) => { const e = q(s); if (e) e.onchange = () => { f(e.value); LP.open = true; rerender(); }; };
+  ch('#lpK', v => { if (LP.dirty && !confirm('Der geänderte Plan ist noch nicht gespeichert. Trotzdem wechseln?')) return; LP.k = v; LP.w = ''; LP.o = null; LP.ag = null; });
+  ch('#lpW', v => { if (LP.dirty && !confirm('Der geänderte Plan ist noch nicht gespeichert. Trotzdem wechseln?')) return; LP.w = v; LP.o = null; });
+  ch('#lpAm', v => { LP.am = v === 'mg' ? 'mg' : 'theo'; if (LP.ag === 'x' && LP.am === 'mg') LP.ag = ''; });
+  ch('#lpAg', v => { LP.ag = v; });
+  const ed = f => { f(LP.o); LP.dirty = true; LP.open = true; rerender(); };
+  root.querySelectorAll('[data-lpu]').forEach(b => b.onclick = () => ed(o => { const i = +b.dataset.lpu; o.splice(i - 1, 0, o.splice(i, 1)[0]); }));
+  root.querySelectorAll('[data-lpd]').forEach(b => b.onclick = () => ed(o => { const i = +b.dataset.lpd; o.splice(i + 1, 0, o.splice(i, 1)[0]); }));
+  root.querySelectorAll('[data-lpx]').forEach(b => b.onclick = () => ed(o => { o.splice(+b.dataset.lpx, 1); }));
+  root.querySelectorAll('[data-lpa]').forEach(b => b.onclick = () => ed(o => { if (!o.includes(b.dataset.lpa)) o.push(b.dataset.lpa); }));
+  const sv = q('#lpSave'); if (sv) sv.onclick = async () => { if (!LP.o.length) { MT.toast('Bitte mindestens einen Block in den Plan nehmen.'); return; } sv.disabled = true;
+    try { await setPlan(LP.src, LP.o); LP.dirty = false; MT.toast(LP.w ? '⭐ Eigener Plan gespeichert – das Kind sieht ihn beim nächsten Öffnen.' : '📋 Lehrplan gespeichert – deine Klasse sieht ihn beim nächsten Öffnen.'); } catch (e) { MT.toast(e.message || 'Speichern hat nicht geklappt.'); } rerender(); };
+  const st = q('#lpStd'); if (st) st.onclick = () => { const k = myKlassen().find(x => x.key === LP.k), j = k ? k.j || jgOf([k.key]) : 0; LP.o = LP.w ? (lpLoad(LP.k, j) || lpStd(j)) : lpStd(j); LP.dirty = true; LP.open = true; rerender(); };
+  const dl = q('#lpDel'); if (dl) dl.onclick = async () => { if (!dl.dataset.sure) { dl.dataset.sure = 1; dl.textContent = 'Wirklich löschen?'; return; } dl.disabled = true;
+    try { await setPlan(LP.src, null); LP.o = null; MT.toast(LP.w ? 'Eigener Plan gelöscht – es gilt wieder der Plan der Klasse.' : 'Eigener Plan gelöscht – es gilt wieder der Lehrplan der Jahrgangsstufe.'); } catch (e) { MT.toast(e.message || 'Löschen hat nicht geklappt.'); } rerender(); };
+}
 function ownTeacherHTML() {
   const L = db().liste.filter(x => x.r === 'l');
   if (!L.length) return '';
@@ -1920,7 +2026,7 @@ function adminHTML(only) {
   if (V.chk) return checkViewHTML(V.chk);
   if (V.fort && window.FORT) return FORT.teacherHTML(shown, kfTitel);
   // Eigene Seite „Meine Klassenverwaltung“ (Martin 16.12.): nur Klassen/Gruppen und die Planung der Leistungsnachweise
-  if (only === 'klassen') return VIEW ? '<div class="panel"><p class="lead" style="margin:0">Du bist gerade im Bereich einer anderen Lehrkraft – wechsle in der Benutzerverwaltung zurück zu deinem Bereich.</p></div>' : meinBereichHTML(L) + planHTML();
+  if (only === 'klassen') return VIEW ? '<div class="panel"><p class="lead" style="margin:0">Du bist gerade im Bereich einer anderen Lehrkraft – wechsle in der Benutzerverwaltung zurück zu deinem Bereich.</p></div>' : meinBereichHTML(L) + lehrplanHTML() + planHTML();
   const mono = 'font-family:ui-monospace,Menlo,monospace';
   const pwCell = x => x.m || x.pwSet ? '🔒 eigenes Passwort' : !x.code ? 'Passwort unbekannt – „Neues Passwort“ geben' : `Passwort <span class="ktcode" data-ktshow="${esc(x.id)}" style="${mono};cursor:pointer;font-weight:700" title="Antippen zum Anzeigen">••••-••••</span>`;
   const tag = t => `<span style="display:inline-block;border:1px solid #c7cfdb;border-radius:999px;padding:0 8px;margin:2px 2px 0 0;font-size:12px">${esc(t)}</span>`;
@@ -2054,6 +2160,7 @@ function bindAdmin(root, rerender) {
   // Klassen-Filter, Drucken
   kopfBind(root, rerender);
   planBind(root, rerender);
+  lehrplanBind(root, rerender);
   root.querySelectorAll('[data-ktlf]').forEach(b => b.onclick = async () => { const m = b.dataset.ktlf, on = !(FREI['@chor'] || {})[m]; b.disabled = true;
     try { await saveKonten(() => {}, p => { const f = p.frei || {}, c = f['@chor'] || {}; if (on) c[m] = 1; else delete c[m]; if (Object.keys(c).length) f['@chor'] = c; else delete f['@chor']; if (Object.keys(f).length) p.frei = f; else delete p.frei; FREI = JSON.parse(JSON.stringify(f)); lsSet('mtFrei', JSON.stringify(FREI)); });
       MT.toast(on ? '🔓 Freigegeben – der Chor sieht das Modul beim nächsten Öffnen der App.' : '🔒 Für den Chor wieder ausgeblendet.'); } catch (e) { MT.toast(e.message || 'Speichern hat nicht geklappt.'); } rerender(); });
@@ -2137,11 +2244,12 @@ window.KONTO = {
   lehrkraft: () => !!(ME && (ME.rolle === 'l' || ME.rolle === 'd')) || teacherSession(),
   // Freigaben: Schüler bekommen die freigegebenen Blöcke ihrer Klasse (null = keine Freigabe, dann gilt die Jahrgangsstufe)
   lernFrei: mode => lernFrei(mode),
-  frei: mode => { const k = freiKey(), f = k && FREI[k] && FREI[k][mode]; return Array.isArray(f) && f.length ? f : null; },
+  frei: mode => { const e = freiEntry(); if (!e) return null; const f = e[mode]; if (Array.isArray(f) && f.length) return f; return Array.isArray(e.o) ? [] : null; },
+  planOf: key => !!FREI[String(key || '').toLowerCase()], setPlan, master: () => !!(ME && ME.m), verwaltungOk,
   freiOf: (key, mode) => { const f = FREI[key] && FREI[key][mode]; return Array.isArray(f) ? f : null; },
   // Klassen der angemeldeten Lehrkraft (Master: alle) als Kürzel aus den Klassen-Namen
-  klassen: () => { if (!ME || ME.rolle === 's') return []; const me = normUser(ME.user), out = {}; db().liste.filter(x => x.r !== 'l' && (ME.m || !x.by || x.by === me)).forEach(x => (x.kl || []).forEach(l => { const k = klSuffix(l); if (k && !out[k]) out[k] = { key: k, label: l, j: jgOf([l]) }; })); return Object.values(out).sort((a, b) => a.key.localeCompare(b.key, 'de', { numeric: true })); },
-  setFrei: async (key, mode, ids) => { key = String(key || '').toLowerCase(); if (!key) throw new Error('Bitte eine Klasse wählen.'); await saveKonten(() => {}, p => { const f = p.frei || {}; f[key] = f[key] || {}; if (ids && ids.length) f[key][mode] = ids; else delete f[key][mode]; if (!Object.keys(f[key]).length) delete f[key]; if (Object.keys(f).length) p.frei = f; else delete p.frei; FREI = JSON.parse(JSON.stringify(f)); lsSet('mtFrei', JSON.stringify(FREI)); }); },
+  klassen: () => myKlassen(),
+  setFrei: async (key, mode, ids) => { key = String(key || '').toLowerCase(); if (!key) throw new Error('Bitte eine Klasse wählen.'); await saveKonten(() => {}, p => { const f = p.frei || {}; f[key] = f[key] || {}; if (ids && ids.length) f[key][mode] = ids; else delete f[key][mode]; if (Array.isArray(f[key].o)) { const keep = f[key].o.filter(x => !x.startsWith(mode + ':') || (ids || []).includes(x.slice(mode.length + 1))); (ids || []).forEach(i => { if (!keep.includes(mode + ':' + i)) keep.push(mode + ':' + i); }); f[key].o = keep; if (!keep.length) delete f[key]; } if (!Object.keys(f[key]).length) delete f[key]; if (Object.keys(f).length) p.frei = f; else delete p.frei; FREI = JSON.parse(JSON.stringify(f)); lsSet('mtFrei', JSON.stringify(FREI)); }); },
   // Leistungsnachweise: Schüler – meine Freischaltungen; Lehrkraft – alle, freischalten, Gruppen, Schulkopf
   lnMine, lnAll: () => LN,
   lnGruppen: () => { if (!ME || ME.rolle === 's') return []; const me = normUser(ME.user), gs = new Set(); db().liste.filter(x => x.r !== 'l' && (ME.m || !x.by || x.by === me)).forEach(x => (x.g || []).forEach(g => gs.add(g))); return [...gs].filter(g => modLabel(g)).map(g => ({ key: '@' + g, label: 'Gruppe: ' + modLabel(g) })); },
