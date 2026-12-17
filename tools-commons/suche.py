@@ -23,10 +23,15 @@ def take(pages,c):
     if any(x['t']==p['title'][5:] for x in c): continue
     c.append({'t':p['title'][5:],'th':ii.get('thumburl'),'lic':lic,'art':mv('Artist')[:80],'date':mv('DateTimeOriginal')[:20],'desc':mv('ImageDescription')[:160]})
 out={}
+print('lauf 2')
 for line in open(D+'/cats.txt'):
   key,cs=line.strip().split('|'); c=[]
   for cat in cs.split(';'):
-    take(api(dict(II,generator='categorymembers',gcmtitle='Category:'+cat,gcmtype='file',gcmlimit=40)),c); time.sleep(2)
+    n=len(c); take(api(dict(II,generator='categorymembers',gcmtitle='Category:'+cat,gcmtype='file',gcmlimit=40)),c); time.sleep(2)
+    if len(c)==n:
+      sub=api({'action':'query','generator':'categorymembers','gcmtitle':'Category:'+cat,'gcmtype':'subcat','gcmlimit':5,'format':'json'})
+      for sp in list(sub.values())[:4]:
+        take(api(dict(II,generator='categorymembers',gcmtitle=sp['title'],gcmtype='file',gcmlimit=20)),c); time.sleep(2)
     if len(c)>=6: break
   if len(c)<6 and key in Q:
     take(api(dict(II,generator='search',gsrsearch=Q[key],gsrnamespace=6,gsrlimit=12)),c); time.sleep(2)
