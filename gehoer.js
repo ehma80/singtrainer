@@ -6723,7 +6723,7 @@ function renderList(v) {
   ${ORD.map((bi, oi) => { const b = BLOCKS[bi]; return !show(b) ? '' : `${hd(oi) ? `<h2 class="th-gradeH">${esc(gName(b.jg ? b.jg.join('./') : b.g))}</h2>` : ''}<div class="panel th-block" id="thBlk${bi}"><h2>Block ${bNo(bi)}: ${esc(bName(b))}</h2><div class="th-list">${bIds(b).map(id => {
     const r = D.d[id], ok = isDone(id), bl = built(id), no = lessonNo(id);
     const lk = bl && locked(id);
-    return `<button type="button" class="th-item${id[0] === 'w' ? ' th-w' : ''}${ok ? ' th-ok' : ''}${bl ? '' : ' th-soon'}${lk ? ' th-lock' : ''}" data-id="${id}"${bl && !lk ? '' : ' aria-disabled="true"'}><span class="th-no">${ok ? '✓' : lk ? '🔒' : no || '↻'}</span><span class="th-t">${esc(T[id])}</span><small>${!bl ? 'kommt bald' : lk ? (id[0] === 'w' ? 'erst alle Lektionen davor schaffen' : (lkNeed(id) || '')[0] === 'w' ? 'erst die Abfrage davor schaffen' : 'erst die Lektion davor schaffen') : r ? `beste Runde ${r.s} %` : id[0] === 'w' ? 'Wiederholung und Abfrage' : ''}</small></button>`; }).join('')}${teach || ST.gs ? '' : lnTile(b)}</div></div>`; }).join('')}
+    return `<button type="button" class="th-item${id[0] === 'w' ? ' th-w' : ''}${ok ? ' th-ok' : ''}${bl ? '' : ' th-soon'}${lk ? ' th-lock' : ''}" data-id="${id}"${bl && !lk ? '' : ' aria-disabled="true"'}><span class="th-no">${ok ? '✓' : lk ? '🔒' : no || '↻'}</span><span class="th-t">${esc(T[id])}</span><small>${!bl ? 'kommt bald' : lk ? (id[0] === 'w' ? 'erst alle Lektionen davor schaffen' : (lkNeed(id) || '')[0] === 'w' ? 'erst die Abfrage davor schaffen' : 'erst die Lektion davor schaffen') : r ? `beste Runde ${r.s} %` : id[0] === 'w' ? 'Wiederholung und Abfrage' : ''}</small></button>`; }).join('')}${ST.gs ? '' : teach ? lnTeachTile(b) : lnTile(b)}</div></div>`; }).join('')}
   <div class="panel th-voice"><h2>🔊 Vorlesestimme</h2><div class="row"><select id="thVoice" aria-label="Vorlesestimme"></select><button type="button" class="btn small ghost" id="thVTest">▶ Probehören</button></div>
     <p class="lead" style="font-size:14px;margin:8px 0 0">Die App nimmt automatisch die schönste deutsche Stimme deines Geräts. <b>Tipp fürs iPad/iPhone:</b> Viel natürlichere Stimmen gibt es kostenlos unter <i>Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch</i>. Lade dort z. B. „Anna“ in der Variante <b>Premium</b> oder <b>Erweitert</b> – oder als Männerstimme „Markus“, „Yannick“ oder „Martin“ und öffne danach die App neu. Die Siri-Stimmen geben Apple-Geräte leider nicht für Webseiten frei.</p></div>
   <p class="lead" style="font-size:14px;margin-top:14px">${MODE === 'mg' ? 'Die Inhalte orientieren sich am LehrplanPLUS Musik der bayerischen Realschule (Lernbereich „Musik – Mensch – Zeit“). Die Hörbeispiele in der App sind selbst erzeugt und zeigen die Themen vereinfacht. Die YouTube-Knöpfe öffnen eine Suche nach Aufnahmen bekannter Orchester und Ensembles in einem neuen Fenster.' : 'Die Inhalte orientieren sich am LehrplanPLUS Musik der bayerischen Realschule (Lernbereich „Musik und ihre Grundlagen“). Alle Klänge werden in der App erzeugt, das Vorlesen übernimmt dein Gerät.'}</p>`;
@@ -6731,7 +6731,7 @@ function renderList(v) {
   $('#thGo').onclick = () => open(cont ? D.last : nx);
   const jc = $('#thJgCh'); if (jc) jc.onclick = () => { setJg(0); renderList(v); };
   v.querySelectorAll('[data-gf]').forEach(b => b.onclick = () => { ST.gf = b.dataset.gf; const DD = data(); DD.gf = b.dataset.gf; try { MT.save(); } catch (e) {} renderList(v); const t = $('#thToc'); if (t) t.scrollIntoView({ block: 'start' }); });
-  if (teach && !ST.gs) { frBind(v); lnTeachBind(v); } else lnStudentBind(v);
+  if (teach && !ST.gs) { frBind(v); lnTeachBind(v); v.querySelectorAll('[data-lnteach]').forEach(x => x.onclick = () => lnEdit(x.dataset.lnteach)); } else lnStudentBind(v);
   v.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { const el = $('#thBlk' + b.dataset.jump); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   voiceUI();
   v.querySelectorAll('.th-item[data-id]').forEach(b => b.onclick = () => { if (!built(b.dataset.id)) { MT.toast('Diese Lektion kommt bald – sie ist schon geplant.'); return; } if (locked(b.dataset.id)) { MT.toast(lkMsg(b.dataset.id)); return; } open(b.dataset.id); });
@@ -16195,6 +16195,12 @@ function lnStudentHTML() {
     return `<div class="th-lnrow${can ? ' on' : ''}"><div><b>${esc(nm)}</b><small>${st}${best ? `${st ? ' · ' : ''}Note <b>${best.n}</b> (${best.pt} von ${LN_MAX} Punkten)` : ''}</small></div>${can ? `<button type="button" class="btn primary small" data-lngo="${esc(k)}">${s.st === 'laeuft' ? 'Weiterschreiben' : 'Jetzt schreiben'} ✏️</button>` : s.st === 'lernen' && s.di.open && s.di.open[0] ? `<button type="button" class="btn small ghost" data-lnles="${esc(s.di.open[0])}">Weiterlernen</button>` : best ? `<button type="button" class="btn small ghost" data-lnsee="${esc(k)}">Ansehen</button>` : ''}</div>`; });
   if (!rows.join('')) return '';
   return `<div class="panel th-ln"><h2>📝 Deine Leistungsnachweise</h2>${rows.join('')}<p class="th-exsub" style="margin:8px 0 0">30 Punkte · Note 1 ab 27, 2 ab 23, 3 ab 19, 4 ab 15, 5 ab 10 Punkten. Bei Note 4, 5 oder 6 bekommst du eine zweite Chance.</p></div>`;
+}
+/* Lehrkräfte sehen die Stegreifaufgaben-Kachel am Blockende auch (Martin 17.12.): Tippen öffnet „Ansehen & anpassen“. */
+function lnTeachTile(b) {
+  if (!lnLess(b).length) return ''; const md = MODE === 'mg' ? 'mg' : 'theo', key = md + ':' + b.ids[0];
+  const own = window.KONTO && KONTO.lnfMine && KONTO.lnfMine(key);
+  return `<button type="button" class="th-item th-lnit" data-lnteach="${esc(key)}"><span class="th-no">📝</span><span class="th-t">📝 Leistungsnachweis (Stegreifaufgabe)</span><small>Für Lehrkräfte: ansehen, Fragen tauschen${own ? ' · eigene Fassung ✓' : ''} · Termin in „Meine Klassenverwaltung“</small></button>`;
 }
 function lnStudentBind(v) {
   v.querySelectorAll('[data-lnlock]').forEach(b => b.onclick = () => MT.toast('🔒 Der Leistungsnachweis öffnet sich erst in der Stunde, die deine Lehrkraft festlegt.'));
