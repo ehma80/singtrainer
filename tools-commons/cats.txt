@@ -1,0 +1,26 @@
+mg-pr-entartete-musik|Entartete Musik
+mg-pr-swingjugend|Swing Kids;Swingjugend
+mg-pr-edelweiss|Edelweißpiraten;Edelweiss Pirates
+mg-pr-weisse-rose|White Rose;Weiße Rose
+mg-pr-truemmer|Trümmerfrauen;Rubble women
+mg-pr-glennmiller|Glenn Miller
+mg-pr-lagerkapelle|Prisoner orchestras in Nazi concentration camps;Music in Nazi concentration camps
+mg-pr-bejarano|Esther Bejarano
+mg-pr-elvis|Elvis Presley in 1956;Elvis Presley
+mg-pr-holiday|Billie Holiday
+mg-pr-washington|March on Washington for Jobs and Freedom
+mg-pr-baez-dylan|Joan Baez in 1963;Joan Baez
+mg-pr-dylan|Bob Dylan in 1963;Bob Dylan
+mg-pr-simone|Nina Simone
+mg-pr-woodstock|Woodstock Festival
+mg-pr-puhdys|Puhdys
+mg-pr-biermann|Wolf Biermann
+mg-pr-mauerfall|Fall of the Berlin Wall
+mg-pr-punk|Punk fashion;Punk subculture
+mg-pr-aerzte|Die Ärzte
+mg-pr-marley|Bob Marley
+mg-pr-liveaid|Live Aid
+mg-pr-kendrick|Kendrick Lamar
+mg-pr-loveparade|Love Parade;Loveparade
+mg-pr-wirsindmehr|Wir sind mehr;Wirsindmehr
+mg-pr-kalush|Kalush Orchestra

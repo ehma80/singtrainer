@@ -1,0 +1,19 @@
+# Einmalig (mit Martins OK 17.12.): sucht frei lizenzierte Fotos auf Wikimedia Commons, wird danach wieder entfernt.
+name: Commons-Fotosuche
+on:
+  push:
+    branches: [claude/project-thread-g3a0l6]
+    paths: [tools-commons/suche.py]
+permissions:
+  contents: write
+jobs:
+  suche:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools-commons/suche.py
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add tools-commons
+          git commit -m "Commons-Kandidaten" && git push
