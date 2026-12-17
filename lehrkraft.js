@@ -481,14 +481,16 @@ async function fillLib() {
     b.disabled = true; try { await SCL().renameSong(b.dataset.ltrenb, neu); MT.toast('Umbenannt.'); } catch (e) { MT.toast(e.message); } fillLib();
   });
 }
+// Benutzerverwaltung und Verwaltung nur für Admin/Master (Martin 17.12.)
+const vwOk = () => { try { return !window.KONTO || !KONTO.verwaltungOk || KONTO.verwaltungOk(); } catch (e) { return true; } };
 function ltStartHTML() {
   return `<div class="areas" style="grid-template-columns:minmax(0,1fr)">
-    ${window.KONTO && window.KONTO.adminHTML ? '<button type="button" style="background:#6d28d9" data-ltsec="klassen"><b>🏫 Meine Klassenverwaltung</b><span>Meine Klassen (5.–10. Klasse) und Gruppen: Fortschritt, Übungszeiten, Noten der Leistungsnachweise und ihre Planung</span></button>' : ''}
+    ${window.KONTO && window.KONTO.adminHTML ? '<button type="button" style="background:#6d28d9" data-ltsec="klassen"><b>🏫 Meine Klassenverwaltung</b><span>Meine Klassen (5.–10. Klasse) und Gruppen: Mein Lehrplan, Fortschritt, Übungszeiten, Noten der Leistungsnachweise und ihre Planung</span></button>' : ''}
     <button type="button" style="background:#1f7a52" data-ltsec="add"><b>➕ Musik hinzufügen</b><span>Noten, Fotos, Liedtexte, Songs und Leadsheets – für Singen, Blasinstrument, Band oder Musik allgemein</span></button>
     <button type="button" style="background:#0f5e9c" data-ltsec="lib"><b>📚 Bibliothek</b><span>Alle Stücke auf einen Blick: wo es Noten, Liedtext und Aufnahme gibt</span></button>
     <button type="button" style="background:#b42318" data-ltsec="del"><b>🗑️ Musik löschen</b><span>Alles, was du hochgeladen hast, in einer Liste: Noten, Liedtexte, Leadsheets, Audios und Pakete</span></button>
-    <button type="button" style="background:#2563c9" data-ltsec="users"><b>👥 Benutzerverwaltung</b><span>Zugänge für Chor, Band, Bigband und Lehrkräfte: Namen eintippen oder Liste hochladen, Benutzername und Passwort zum Ausdrucken</span></button>
-    <button type="button" style="background:#2f3340" data-ltsec="admin"><b>⚙️ Verwaltung</b><span>Klassen &amp; Gruppen mit Klassen-Codes, Passwörter für dich und deine Schüler, weitere Lehrkräfte</span></button></div>
+    ${vwOk() ? `<button type="button" style="background:#2563c9" data-ltsec="users"><b>👥 Benutzerverwaltung</b><span>Zugänge für Chor, Band, Bigband und Lehrkräfte: Namen eintippen oder Liste hochladen, Benutzername und Passwort zum Ausdrucken</span></button>
+    <button type="button" style="background:#2f3340" data-ltsec="admin"><b>⚙️ Verwaltung</b><span>Klassen &amp; Gruppen mit Klassen-Codes, Passwörter für dich und deine Schüler, weitere Lehrkräfte</span></button>` : ''}</div>
     <div class="row" style="margin-top:16px"><button class="btn small ghost" id="ltLock">🔒 Sperren</button></div>`;
 }
 // Auswahl „in welches Klassen-Paket?“ für Noten-Dateien (PDF/MusicXML), selbst schreiben oder KI
@@ -971,6 +973,7 @@ function renderTeacher() {
       <div style="font:800 26px/1.2 ui-monospace,Menlo,monospace;letter-spacing:2px;background:var(--bg);border:2px dashed #e9a514;border-radius:12px;padding:12px;text-align:center;user-select:all" id="ltCodeShow">${esc(T.showCode)}</div>
       <div class="row" style="margin-top:10px"><button class="btn small" id="ltCodeCopy" type="button">Code kopieren</button><button class="btn small primary" id="ltCodeOk" type="button">Ich habe ihn notiert</button></div></div>`;
   }
+  if ((T.sec === 'users' || T.sec === 'admin') && !vwOk()) T.sec = 'klassen'; // normale Lehrkräfte: nur Admin/Master (Martin 17.12.)
   if (!T.open) {
     h = h.replace('<h1>Für Lehrkräfte</h1>', T.sec === 'add' ? (T.area ? `<p class="meta" style="margin:8px 0 -6px;font-weight:800">➕ Musik hinzufügen</p><h1>${esc((LT_AREAS.find(x => x[0] === T.area) || [, , ''])[2])}</h1>` : '<h1>➕ Musik hinzufügen</h1>') : T.sec === 'del' ? '<h1>🗑️ Musik löschen</h1>' : T.sec === 'admin' ? '<h1>⚙️ Verwaltung</h1>' : T.sec === 'lib' ? '<h1>📚 Bibliothek</h1>' : T.sec === 'klassen' ? '<h1>🏫 Meine Klassenverwaltung</h1>' : T.sec === 'users' ? '<h1>👥 Benutzerverwaltung</h1>' : '<h1>Was möchtest du tun?</h1>');
     h += T.sec === 'add' ? ltAddHTML() : T.sec === 'del' ? ltDelHTML() : T.sec === 'admin' ? ltAdminHTML() : T.sec === 'lib' ? ltLibHTML() : T.sec === 'users' || T.sec === 'klassen' ? '<div id="ltUsers">' + (window.KONTO ? window.KONTO.adminHTML(T.sec === 'klassen' ? 'klassen' : '') : '') + '</div>' : ltStartHTML();
@@ -1360,6 +1363,7 @@ async function fromHash() {
 }
 window.LK = {
   rerender() { if (MT.view() === 'lkt') renderTeacher(); },
+  openKlassen() { T.sec = 'klassen'; T.area = null; T.open = null; T.draft = null; MT.show('lkt'); },
   openUsers() { T.sec = 'users'; T.area = null; T.open = null; T.draft = null; MT.show('lkt'); },
   openAdmin() { T.sec = 'admin'; T.area = null; T.open = null; T.draft = null; MT.show('lkt'); setTimeout(() => { renderTeacher(); const e = $('#ltBandPw'); if (e) e.scrollIntoView({ block: 'center' }); }, 0); },
   texte: {
