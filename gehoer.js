@@ -520,12 +520,15 @@ const TH_BLOCKS = [
   { g: 5, n: 'Takt und Dynamik', ids: ['l16', 'l17', 'l31', 'w4'] },
   { g: 5, n: 'Die Tonleiter', ids: ['l59', 'l21', 'l22', 'l23', 'l60', 'l61', 'l62', 'l63', 'w5'] },
   { g: 5, n: 'Instrumente kennenlernen', ids: ['l45', 'l46', 'l47', 'l48', 'l49', 'w10'] },
+  /* Lehrplan-Abgleich (Martin 18.12.): Sinfonieorchester nach LehrplanPLUS in die 5. Klasse, Holz- und Blechbläser genauer in die 8. */
+  { g: 5, n: 'Das Sinfonieorchester', ids: ['l41', 'l44', 'l52', 'l67', 'l68', 'l69', 'l53', 'w11'] },
   { g: 6, n: 'Moll, Bassschlüssel und Quintenzirkel', ids: ['l64', 'l24', 'l65', 'l8b', 'l66', 'l25', 'w13'] },
   { g: 6, n: 'Tempo, Stimme, Intervalle und Akkorde', ids: ['l32', 'l42', 'l26', 'l27', 'w6'] },
-  { g: 6, n: 'Das Sinfonieorchester', ids: ['l41', 'l44', 'l50', 'l51', 'l52', 'l67', 'l68', 'l69', 'l53', 'w11'] },
+  /* Lehrplan 6. Klasse: Instrumente der Popmusik, akustisch und elektrisch */
+  { g: 6, n: 'Bandinstrumente', ids: ['l43', 'l54', 'l70', 'l55', 'l56', 'l57', 'l58', 'w12'] },
   { g: 7, n: 'Akkorde, Takt und Rhythmus', ids: ['l28', 'l29', 'l18', 'l19', 'l20', 'w7'] },
   { g: 7, n: 'Form und Gestaltung', ids: ['l35', 'l34', 'l33', 'l30', 'w9'] },
-  { g: 7, n: 'Bandinstrumente', ids: ['l43', 'l54', 'l70', 'l55', 'l56', 'l57', 'l58', 'w12'] },
+  { g: 8, n: 'Holz- und Blechbläser', ids: ['l50', 'l51', 'w18'] },
   { g: 0, n: () => V({ sing: 'Meine Stimme', drum: 'Rund ums Schlagzeug', klav: 'Rund ums Klavier', blas: 'Rund ums Blasinstrument', band: 'Die Band', allg: 'Instrumente und Orchester', def: 'Mein Instrument' }), ids: ['l36', 'l37', 'l38', 'l39', 'l40', 'w8'] }
 ];
 /* Musikgeschichte (Martin 9.12.) nutzt denselben Ablauf: MODE 'theo' | 'mg' tauscht nur die Blöcke, den Speicher und die Ansicht */
@@ -6412,6 +6415,7 @@ ikDef('l106', () => ({
 }));
 
 REVIEW.w17 = { sum: () => [['Schall und Ausbreitung', 'Akustik = Lehre vom Schall. Schall entsteht durch Schwingungen eines Körpers (Schallquelle), braucht einen Mittler (meist Luft) und breitet sich in alle Richtungen gleichmäßig aus, etwa 340 m pro Sekunde. Gewitter: Sekunden : 3 = km.'], ['Knall, Klang, Geräusch', 'Knall = explosionsartig, Klang = geordnete Wellen (mit Tonhöhe, Obertönen), Geräusch = ungeordnete Wellen.'], ['Eigenschaften des Schalls', 'Tonhöhe = Frequenz in Hertz (je kürzer, dünner, straffer, desto höher; a’ = 440 Hz, a’’ = 880 Hz). Hörgrenzen 16–20 000 Hz. Lautstärke = Amplitude in Dezibel. Tondauer = Schwingungszeit. Klangfarbe = Material + Schwingungsform.'], ['Lärm, Resonanz, Ohr, Raum', 'Lästig ab 60 dB, schädlich ab 85–100 dB, Schmerz 130 dB → Gehörschutz. Resonanz = Mitschwingen bei gleicher Schwingungszahl. Ohr: Ohrmuschel – Gehörgang – Trommelfell – Hammer, Amboss, Steigbügel – Schnecke – Hörnerv. Echo (ab 17 m) und Nachhall.']] };
+REVIEW.w18 = { sum: () => [['Holzbläser', 'Ton an einer Kante (Querflöte, Piccolo, Blockflöte), mit einfachem Rohrblatt (Klarinette, Saxophon) oder Doppelrohrblatt (Oboe, Fagott). Holz meint die Art der Tonerzeugung, nicht das Material.'], ['Blechbläser', 'Lippen schwingen im Kesselmundstück: Trompete, Horn, Posaune (Zug), Tuba, Euphonium. Ventile oder Zug verlängern das Rohr.'], ['Im Orchester', 'Holzbläser sitzen hinter den Streichern, dahinter das Blech. Die Oboe gibt das a’ zum Stimmen.']] };
 
 /* Block ans Ende der 6. Klasse (nach dem Sinfonieorchester) */
 (() => {
@@ -6684,7 +6688,7 @@ function renderJg(v) {
   v.querySelectorAll('[data-jg]').forEach(b => b.onclick = () => { setJg(+b.dataset.jg); ST.gf = null; renderList(v); });
 }
 /* Lehrkraft: vorab die Klasse wählen (Martin 15.12.: „grundsätzlich eine Abfrage der Klassenstufe vorgeschaltet“) */
-const gfOpts = () => MODE === 'mg' ? [['all', 'Alle der Reihe nach'], ['5', '5. Klasse'], ['6', '6. Klasse'], ['7', '7. Klasse'], ['8', '8. Klasse'], ['9', '9. Klasse'], ['10', '10. Klasse']] : [['all', 'Alle der Reihe nach'], ['5', '5. Klasse'], ['6', '6. Klasse'], ['7', '7. Klasse'], ['x', 'Extra']].filter(([k]) => k === 'all' || (k === 'x' ? BLOCKS.some(b => !b.g) : grades().includes(+k)));
+const gfOpts = () => MODE === 'mg' ? [['all', 'Alle der Reihe nach'], ['5', '5. Klasse'], ['6', '6. Klasse'], ['7', '7. Klasse'], ['8', '8. Klasse'], ['9', '9. Klasse'], ['10', '10. Klasse']] : [['all', 'Alle der Reihe nach'], ['5', '5. Klasse'], ['6', '6. Klasse'], ['7', '7. Klasse'], ['8', '8. Klasse'], ['x', 'Extra']].filter(([k]) => k === 'all' || (k === 'x' ? BLOCKS.some(b => !b.g) : grades().includes(+k)));
 function renderTeachJg(v) {
   v.innerHTML = `<button class="btn small ghost back" id="thBack">← Menü</button>
   <h1>${MODE === 'mg' ? 'Musik – Mensch – Zeit' : 'Theorie – Musik verstehen'}</h1>
@@ -7055,6 +7059,8 @@ const MG_BLOCKS = [
   { g: 7, u: 'kla', n: 'Wiener Klassik: die Formen', ids: ['lg76', 'lg77', 'wg19'] },
   { g: 7, u: 'kla', n: 'Joseph Haydn und Wolfgang Amadeus Mozart', ids: ['lg20', 'lg78', 'lg21', 'lg79', 'wg6'] },
   { g: 7, u: 'kla', n: 'Ludwig van Beethoven – Rebell und Titan', ids: ['lg22', 'lg40', 'lg41', 'lg42', 'lg43', 'wg11'] },
+  /* Lehrplan 7. Klasse: Anfänge von Rock und Pop (1950er/60er) – eigener Block ohne Einheit, damit der Abschlusstest „70er und 80er“ in der 8. bleibt */
+  { g: 7, n: 'Rock ’n’ Roll, Beat und die 60er', ids: ['lg128','lg129','lg130','wg41'] },
   { g: 7, u: 'werb', n: 'Musik in der Werbung', ids: ['lg202','lg203','lg204','lg205','lg206','lg207','lg208','lg209','lg210','lg211','lg212','lg213','lg214','lg217','lg215','lg216','wg61'] },
   { g: 8, u: 'rom', n: 'Romantik: Zeit, Lebensgefühl und Merkmale', ids: ['lg23', 'lg68', 'lg69', 'wg7'] },
   { g: 8, u: 'rom', n: 'Romantik: Lied und Klaviermusik', ids: ['lg24', 'lg70', 'lg27', 'lg71', 'wg8'] },
@@ -7064,7 +7070,6 @@ const MG_BLOCKS = [
   { g: 8, u: 'jazz', n: 'Spiritual, Gospel und Blues', ids: ['lg109','lg110','lg111','lg124','lg112','lg125','wg28'] },
   { g: 8, u: 'jazz', n: 'Ragtime, New Orleans Jazz und Swing', ids: ['lg113','lg114','lg115','lg116','lg117','lg126','wg29'] },
   { g: 8, u: 'jazz', n: 'Bebop, Cool Jazz, Soul, Funk und Jazz heute', ids: ['lg118','lg119','lg127','lg120','wg38'] },
-  { g: 8, u: 'rp8', n: 'Rock ’n’ Roll, Beat und die 60er', ids: ['lg128','lg129','lg130','wg41'] },
   { g: 8, u: 'rp8', n: 'Die 70er: Hard Rock, Heavy Metal, Reggae und Disco', ids: ['lg131','lg132','lg133','lg134','lg135','wg42'] },
   { g: 8, u: 'rp8', n: 'Die 80er: MTV, Synthesizer und Neue Deutsche Welle', ids: ['lg136','lg137','lg138','wg43'] },
   { g: 8, u: 'hip', n: 'Hip-Hop: Kultur und Wurzeln', ids: ['lg94','lg95','lg96','lg97','wg24'] },
@@ -7081,11 +7086,6 @@ const MG_BLOCKS = [
   { g: 9, u: 'oper', n: 'Verdi: Aida', ids: ['lg60', 'lg61', 'lg62', 'lg63', 'wg15'] },
   { g: 9, u: 'oper', n: 'Puccini: Tosca', ids: ['lg64', 'lg65', 'lg66', 'lg67', 'wg16'] },
   { g: 9, n: 'Berufe am Theater', ids: ['lg173','lg174','lg175','lg176','lg177','lg178','wg54'] },
-  { g: 9, u: 'film', n: 'Filmmusik: Was sie ist und was sie kann', ids: ['lg218','lg219','lg220','lg221','wg62'] },
-  { g: 9, u: 'film', n: 'Filmmusik: Geschichte vom Stummfilm bis heute', ids: ['lg222','lg223','lg224','lg225','lg226','wg63'] },
-  { g: 9, u: 'film', n: 'Filmmusik: Wie sie wirkt – Funktionen und Techniken', ids: ['lg227','lg228','lg229','lg230','lg231','wg64'] },
-  { g: 9, u: 'film', n: 'Filmmusik: Berühmte Komponistinnen und Komponisten', ids: ['lg232','lg233','lg234','lg235','lg236','wg65'] },
-  { g: 9, u: 'film', n: 'Filmmusik: Filmsongs, Videospiele und eigene Vertonung', ids: ['lg237','lg238','lg239','lg240','lg241','wg66'] },
   { g: 9, u: 'mus', n: 'Musical 1: Von der Operette zum Broadway', ids: ['lg242','lg243','lg244','lg245','lg246','wg68'] },
   { g: 9, u: 'mus', n: 'Musical 2: Broadway, Rock und Megamusical', ids: ['lg247','lg248','lg249','lg250','lg251','wg69'] },
   { g: 9, u: 'mus', n: 'Musical 3: Andrew Lloyd Webber und Musicals von heute', ids: ['lg252','lg253','lg254','lg255','lg256','wg70'] },
@@ -7100,7 +7100,13 @@ const MG_BLOCKS = [
   { g: 10, u: 'prot', n: 'Protestmusik 2: Musik im Nationalsozialismus und im Zweiten Weltkrieg', ids: ['lg272','lg273','lg274','lg275','lg276','lg277','wg75'] },
   { g: 10, u: 'prot', n: 'Protestmusik 3: Rock ’n’ Roll, Folk, Hippies und die Mauer', ids: ['lg278','lg279','lg280','lg281','lg282','wg76'] },
   { g: 10, u: 'prot', n: 'Protestmusik 4: Punk, Reggae, Hip-Hop, Techno – von der Subkultur zum Mainstream', ids: ['lg283','lg284','lg285','lg286','lg287','wg77'] },
-  { g: 10, u: 'prot', n: 'Protestmusik 5: Protest heute und unser eigener Protestsong', ids: ['lg288','lg289','lg290','lg291','wg78'] }
+  { g: 10, u: 'prot', n: 'Protestmusik 5: Protest heute und unser eigener Protestsong', ids: ['lg288','lg289','lg290','lg291','wg78'] },
+  /* Lehrplan 10. Klasse: Filmmusik ist Pflichtthema der 10. (Martin 18.12.) */
+  { g: 10, u: 'film', n: 'Filmmusik: Was sie ist und was sie kann', ids: ['lg218','lg219','lg220','lg221','wg62'] },
+  { g: 10, u: 'film', n: 'Filmmusik: Geschichte vom Stummfilm bis heute', ids: ['lg222','lg223','lg224','lg225','lg226','wg63'] },
+  { g: 10, u: 'film', n: 'Filmmusik: Wie sie wirkt – Funktionen und Techniken', ids: ['lg227','lg228','lg229','lg230','lg231','wg64'] },
+  { g: 10, u: 'film', n: 'Filmmusik: Berühmte Komponistinnen und Komponisten', ids: ['lg232','lg233','lg234','lg235','lg236','wg65'] },
+  { g: 10, u: 'film', n: 'Filmmusik: Filmsongs, Videospiele und eigene Vertonung', ids: ['lg237','lg238','lg239','lg240','lg241','wg66'] },
 ];
 const MG_T = {
   lg1: 'Musikgeschichte: eine Zeitreise', lg2: 'Wie Musik überliefert wird', lg3: 'Mittelalter: Musik im Kloster', lg4: 'Mittelalter: Ritter, Minnesänger und Spielleute',
@@ -16362,7 +16368,7 @@ REVIEW.wg82 = { sum: () => [['Konzerte', 'Musik live vor Publikum. Sinfonie-, Ka
 
 /* Abschlusstests am Ende jeder großen Einheit (Martin 10.12.): Blöcke mit u (Einheit) bekommen danach einen Block { test: true } mit 20 Fragen aus allen Lektionen. */
 (function () {
-  const TESTS = { ma: ['wg30', 'Mittelalter und Renaissance'], moz: ['wg31', 'Mozart'], bar: ['wg32', 'Barock'], kla: ['wg33', 'Wiener Klassik und Beethoven'], rom: ['wg34', 'Romantik'], jh: ['wg35', 'Das 20. Jahrhundert'], oper: ['wg36', 'Die Oper'], hip: ['wg37', 'Hip-Hop'], jazz: ['wg40', 'Jazz'], rp8: ['wg44', 'Rock und Pop von 1950 bis 1989'], rp9: ['wg47', 'Pop seit 1990 und der Musikmarkt'], pop10: ['wg53', 'Popgeschichte 1980 bis heute', 40], welt: ['wg60', 'Musik der Welt', 25], film: ['wg67', 'Filmmusik', 25], mus: ['wg73', 'Musical', 25], prot: ['wg79', 'Protestmusik und Musik in der Gesellschaft', 25] };
+  const TESTS = { ma: ['wg30', 'Mittelalter und Renaissance'], moz: ['wg31', 'Mozart'], bar: ['wg32', 'Barock'], kla: ['wg33', 'Wiener Klassik und Beethoven'], rom: ['wg34', 'Romantik'], jh: ['wg35', 'Das 20. Jahrhundert'], oper: ['wg36', 'Die Oper'], hip: ['wg37', 'Hip-Hop'], jazz: ['wg40', 'Jazz'], rp8: ['wg44', 'Rock und Pop der 70er und 80er'], rp9: ['wg47', 'Pop seit 1990 und der Musikmarkt'], pop10: ['wg53', 'Popgeschichte 1980 bis heute', 40], welt: ['wg60', 'Musik der Welt', 25], film: ['wg67', 'Filmmusik', 25], mus: ['wg73', 'Musical', 25], prot: ['wg79', 'Protestmusik und Musik in der Gesellschaft', 25] };
   const src = MG_BLOCKS.filter(b => !b.test), out = [];
   src.forEach((b, i) => { out.push(b); const nx = src[i + 1], T = b.u && TESTS[b.u]; if (!T || (nx && nx.u === b.u)) return;
     const mine = () => src.filter(x => x.u === b.u);
